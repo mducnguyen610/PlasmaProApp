@@ -66,8 +66,9 @@ function toEvaluation(row: Row): Evaluation {
   } as Evaluation;
 }
 
-/** So nội dung, không xét thứ tự trường (jsonb đổi thứ tự) và thời điểm ghi. */
-const contentKey = (value: unknown): string => JSON.stringify(value, (_key, v) => {
+/** So nội dung, không xét thứ tự trường (jsonb đổi thứ tự), thời điểm ghi, và mã khung hình tạm (sinh lại mỗi lần mở nháp). */
+const contentKey = (value: unknown): string => JSON.stringify(value, (key, v) => {
+  if (key === 'selectedFrameId') return undefined;
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return undefined;
   return v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v;
 });
