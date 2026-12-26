@@ -41,6 +41,8 @@ services:
       STORAGE_DIR: /data/photos
       CORS_ORIGINS: http://localhost:${WEB_PORT:-8081}
       HOST: 0.0.0.0
+      NODE_ENV: ${NODE_ENV:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
     # API_BIND=0.0.0.0 để điện thoại cùng mạng Wi-Fi gọi được.
     ports: ['${API_BIND:-127.0.0.1}:${API_PORT:-3000}:3000']
     command: sh -c "npm run build && npm start"
@@ -59,6 +61,18 @@ services:
       CI: 1
     ports: ['127.0.0.1:${WEB_PORT:-8081}:8081']
     command: sh -c "npm ci --no-audit --no-fund && npx expo start --web --port 8081"
+
+  # HTTPS cố định trên máy chủ có tên miền (DOMAIN trỏ tới máy, mở cổng 80 và 443). Caddy tự xin và gia hạn chứng chỉ.
+  https:
+    profiles: [https]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: sh -c 'caddy reverse-proxy --from "$${DOMAIN:?Đặt DOMAIN trong .env}" --to api:3000'
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    ports: ['80:80', '443:443']
+    volumes: ['caddy:/data']
+    depends_on: [api]
 
   # Địa chỉ https tạm thời ra Internet qua Cloudflare. Ai biết địa chỉ cũng gọi được, chỉ bật với dữ liệu mô phỏng.
   tunnel:
@@ -119,3 +133,4 @@ volumes:
   deps:
   app-deps:
   photos:
+  caddy:

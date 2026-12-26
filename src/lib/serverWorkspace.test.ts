@@ -74,7 +74,16 @@ release([record()]);
 await late;
 assert.equal(ws.state(), null);
 
+session = { url: 'http://x', user: { ...user, role: 'admin' as never } };
+await assert.rejects(ws.open(), /bác sĩ hoặc bệnh nhân/);
+// Bệnh nhân: tải đúng hồ sơ của mình, tài khoản trên màn là bệnh nhân, chỉ mở các màn đã nối.
 session = { url: 'http://x', user: { ...user, role: 'patient' as never } };
-await assert.rejects(ws.open(), /tài khoản bác sĩ/);
+answer = (path) => (path === '/patients/me' ? record() : []);
+await ws.open();
+const mine = toAppData(ws.state()!, { images: [] } as unknown as AppData);
+assert.deepEqual([mine.accounts.map((a) => [a.role, a.patientId]), mine.patients.length], [[['patient', record().id]], 1]);
+assert.equal(serverRouteReady('connect-device', 'patient') && serverRouteReady('session-monitor', 'patient') && !serverRouteReady('patients/[id]', 'patient') && !serverRouteReady('plan/[patientId]', 'patient'), true);
+assert.equal(serverRouteReady('connect-device'), false);
+ws.close();
 assert.equal(serverRouteReady('patients/[id]') && serverRouteReady('guided-capture') && !serverRouteReady('device-diagnostics'), true);
 console.log('serverWorkspace.test: đạt');

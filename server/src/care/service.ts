@@ -12,7 +12,7 @@ export const PLAN = `p.id, p.plan_key AS "planKey", p.version, p.patient_id AS "
   to_char(p.start_date, 'YYYY-MM-DD') AS "startDate", to_char(p.end_date, 'YYYY-MM-DD') AS "endDate", to_char(p.effective_from, 'YYYY-MM-DD') AS "effectiveFrom",
   p.sessions_per_day AS "sessionsPerDay", p.min_interval_min AS "minIntervalMin", p.duration_sec AS "durationSec", p.dose_level::float8 AS "doseLevel",
   p.treatment_mode AS "treatmentMode", p.phases, p.notes, p.reason, p.created_by AS "createdBy", p.created_at AS "createdAt",
-  p.patient_ack_at AS "patientAckAt", p.superseded_by AS "supersededBy", p.extra`;
+  p.patient_ack_at AS "patientAckAt", p.superseded_by AS "supersededBy", p.extensions, p.extra`;
 export const SESSION = `p.id, p.device_id AS "deviceId", p.device_session_id AS "deviceSessionId", p.patient_id AS "patientId", p.wound_id AS "woundId", p.plan_id AS "planId",
   p.started_at AS "startedAt", p.ended_at AS "endedAt", p.duration_sec AS "durationSec", p.energy_wh::float8 AS "energyWh", p.status, p.source,
   p.end_state AS "endState", p.stop_cause AS "stopCause", p.received_at AS "receivedAt"`;
@@ -73,7 +73,7 @@ export class CareService {
     }
     if (patient.archived_at) throw new ForbiddenException('Hồ sơ đã lưu trữ, chỉ xem được.');
     if (wound.status === 'closed') throw new ConflictException('Vết thương đã kết thúc theo dõi.');
-    const { rows: versions } = await tx.query('SELECT id, plan_key, version, status FROM treatment_plan WHERE wound_id = $1', [body.woundId]);
+    const { rows: versions } = await tx.query('SELECT id, plan_key, version, status FROM treatment_plan WHERE wound_id = $1 AND status <> \'deleted\'', [body.woundId]);
     const open = versions.filter((v) => ['active', 'paused', 'scheduled'].includes(v.status));
     let version = 1;
     let paused = false;
@@ -129,7 +129,30 @@ export class CareService {
     await settlePlans(tx, found.patientId);
     const plan = await this.plan(tx, id);
     const { rows: [{ latest }] } = await tx.query('SELECT max(version) AS latest FROM treatment_plan WHERE plan_key = $1', [plan.planKey]);
-    if (body.action === 'end') {
+    if (plan.status === 'deleted') throw new ConflictException('Phác đồ đã xóa.');
+    if (body.action === 'extend') {
+      const open = ['active', 'paused', 'expired'].includes(plan.status);
+      const why = plan.version !== latest && plan.status !== 'active' && plan.status !== 'paused' ? 'Chỉ gia hạn phiên bản đang áp dụng.'
+        : !open ? 'Chỉ gia hạn phác đồ đang hoạt động, tạm dừng hoặc hết hạn.'
+        : !body.toEnd ? 'Thiếu ngày kết thúc mới.'
+        : body.toEnd <= plan.endDate ? 'Ngày kết thúc mới phải sau ngày kết thúc hiện tại.'
+        : plan.status === 'expired' && body.toEnd < today() ? 'Phác đồ đã hết hạn: ngày kết thúc mới phải từ hôm nay trở đi.' : null;
+      if (why) throw new ConflictException(why);
+      // Bản đang hiệu lực và bản chờ áp dụng cùng đổi ngày kết thúc.
+      const { rows: targets } = await tx.query(
+        `SELECT ${PLAN} FROM treatment_plan p WHERE p.plan_key = $1 AND (p.id = $2 OR p.status = 'scheduled') AND p.end_date < $3`, [plan.planKey, id, body.toEnd]);
+      for (const v of targets) {
+        const phases = v.phases?.length ? v.phases.map((ph: object, i: number, all: object[]) => (i === all.length - 1 ? { ...ph, to: body.toEnd } : ph)) : v.phases;
+        const extension = { at: new Date().toISOString(), by: user.id, fromEnd: v.endDate, toEnd: body.toEnd, reason: body.reason.trim() };
+        await tx.query(`UPDATE treatment_plan SET end_date = $2, phases = $3, extensions = extensions || $4::jsonb, status = CASE WHEN status = 'expired' THEN 'active' ELSE status END WHERE id = $1`,
+          [v.id, body.toEnd, phases && JSON.stringify(phases), JSON.stringify(extension)]);
+      }
+    } else if (body.action === 'delete') {
+      const { rowCount: used } = await tx.query(
+        `SELECT 1 FROM treatment_plan p WHERE p.plan_key = $1 AND (EXISTS (SELECT 1 FROM treatment_session s WHERE s.plan_id = p.id) OR EXISTS (SELECT 1 FROM device_link_log l WHERE l.plan_id = p.id))`, [plan.planKey]);
+      if (used) throw new ConflictException('Phác đồ đã nạp xuống máy hoặc đã có phiên nên không xóa được. Kết thúc phác đồ thay vì xóa.');
+      await tx.query(`UPDATE treatment_plan SET status = 'deleted' WHERE plan_key = $1`, [plan.planKey]);
+    } else if (body.action === 'end') {
       const { rowCount } = await tx.query(`UPDATE treatment_plan SET status = 'ended' WHERE plan_key = $1 AND status <> 'ended'`, [plan.planKey]);
       if (!rowCount) throw new ConflictException('Phác đồ đã kết thúc.');
     } else {
@@ -148,8 +171,11 @@ export class CareService {
     await settlePlans(tx, found.patientId);
     const plan = await this.plan(tx, body.planId);
     if (plan.status !== 'active' && plan.status !== 'paused') throw new ConflictException('Phiên bản này không còn áp dụng.');
-    if (!plan.patientAckAt) {
-      await tx.query('UPDATE treatment_plan SET patient_ack_at = now() WHERE id = $1', [body.planId]);
+    const unread = plan.extensions.some((e: { ackAt?: string }) => !e.ackAt);
+    if (!plan.patientAckAt || unread) {
+      const at = new Date().toISOString();
+      await tx.query('UPDATE treatment_plan SET patient_ack_at = coalesce(patient_ack_at, now()), extensions = $2::jsonb WHERE id = $1',
+        [body.planId, JSON.stringify(plan.extensions.map((e: { ackAt?: string }) => (e.ackAt ? e : { ...e, ackAt: at })))]);
       await audit(tx, { actorId: user.id, action: 'plan_ack', patientId: plan.patientId, targetType: 'treatment_plan', targetId: body.planId });
     }
     return this.plan(tx, body.planId);
@@ -169,7 +195,12 @@ export class CareService {
     const { rows: [existing] } = await tx.query(`SELECT ${SESSION} FROM treatment_session p WHERE p.device_id = $1 AND p.device_session_id = $2`, [body.deviceId, body.deviceSessionId]);
     if (existing) {
       if (existing.patientId !== patientId) throw outOfScope();
-      return existing;
+      // Lần ghi trước mất kết nối giữa phiên; nay máy đã báo kết thúc.
+      if (existing.status !== 'unknown' || body.status === 'unknown') return existing;
+      await tx.query('UPDATE treatment_session SET status = $2, ended_at = $3, duration_sec = $4, energy_wh = $5, end_state = $6, stop_cause = $7 WHERE id = $1',
+        [existing.id, body.status, body.endedAt, body.durationSec, body.energyWh, body.endState, body.stopCause]);
+      await audit(tx, { actorId: user.id, action: 'session_complete', patientId, targetType: 'treatment_session', targetId: existing.id });
+      return (await tx.query(`SELECT ${SESSION} FROM treatment_session p WHERE p.id = $1`, [existing.id])).rows[0];
     }
     // Đồng hồ điện thoại có thể lệch máy chủ: chấp nhận sai số 5 phút.
     const { rowCount } = await tx.query(
@@ -260,8 +291,10 @@ export class CareService {
     }
     const id = body.id ?? randomUUID();
     await tx.query(
-      `INSERT INTO device_link_log (id, patient_id, plan_id, device_id, account_id, transport, result, attempts, code) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-      [id, plan.patientId, body.planId, body.deviceId, user.id, body.transport, body.result, body.attempts, body.code],
+      // Giờ trên điện thoại được giữ để phiên nối đúng lần nạp; giờ sai lệch về tương lai thì lấy giờ máy chủ.
+      `INSERT INTO device_link_log (id, patient_id, plan_id, device_id, account_id, transport, result, attempts, code, at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, least(coalesce($10::timestamptz, now()), now() + interval '10 minutes'))`,
+      [id, plan.patientId, body.planId, body.deviceId, user.id, body.transport, body.result, body.attempts, body.code, body.at],
     );
     return read(id);
   }

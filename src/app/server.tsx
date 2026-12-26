@@ -57,12 +57,12 @@ export default function ServerScreen() {
     await serverClient.login(address, username, password);
     setPassword('');
     // Đăng nhập lại khi các màn chính đang mở hồ sơ máy chủ: đổi sang hồ sơ của tài khoản vừa đăng nhập.
-    if (server && serverClient.current()?.user.role === 'doctor') await openServer();
+    if (server && serverClient.current()?.user.role !== 'admin') await openServer();
     await list();
   });
   const open = () => run(async () => {
     await openServer();
-    router.replace('/doctor');
+    router.replace(serverClient.current()?.user.role === 'patient' ? '/patient' : '/doctor');
   });
   const logout = () => run(async () => {
     if (server) { leave(); router.replace('/'); return; }
@@ -107,7 +107,7 @@ export default function ServerScreen() {
           <Card style={{ gap: 8 }}>
             <InfoRow label="Tài khoản" value={session.user.name} />
             <InfoRow label="Máy chủ" value={session.url} stack />
-            {session.user.role === 'doctor' && !server && <Button label="Mở hồ sơ trên máy chủ" icon="folder-open-outline" disabled={busy} onPress={open} />}
+            {session.user.role !== 'admin' && !server && <Button label="Mở hồ sơ trên máy chủ" icon="folder-open-outline" disabled={busy} onPress={open} />}
             {session.user.role !== 'patient' && <Button label="Tải lại danh sách" variant="secondary" icon="refresh" disabled={busy} onPress={load} />}
           </Card>
           {session.user.role === 'patient' && <PatientCare url={session.url} username={session.user.username} busy={busy} run={run} />}
