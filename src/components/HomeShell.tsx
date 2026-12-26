@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { StorageNote } from '@/components/StorageNote';
@@ -10,7 +10,13 @@ import { HOME_TITLE } from '@/lib/variant';
 import { C, T, radius, space } from '@/theme';
 
 export function HomeBar({ right, subtitle }: { subtitle?: string; right?: ReactNode }) {
-  return <Header title={HOME_TITLE} subtitle={subtitle} right={right} rightInline><StorageNote /></Header>;
+  // Tên và nơi lưu hồ sơ chung một dòng; thiếu chỗ thì nơi lưu xuống dòng dưới.
+  return <Header title={HOME_TITLE} right={right} rightInline>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.m, paddingHorizontal: space.l, paddingBottom: space.s }}>
+      {subtitle ? <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>{subtitle}</Text> : null}
+      <StorageNote />
+    </View>
+  </Header>;
 }
 
 /** Cảnh báo cần xem ngay ở đầu Trang chủ. Màu đi cùng biểu tượng và câu chữ. */

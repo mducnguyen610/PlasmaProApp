@@ -9,9 +9,9 @@ import { C, space, T } from '@/theme';
 export function StorageNote() {
   const { server } = useStore();
   return (
-    <View testID="noi-luu-ho-so" accessible style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.l, paddingBottom: space.s }}>
+    <View testID="noi-luu-ho-so" accessible accessibilityLabel={server ? 'Hồ sơ lưu trên máy chủ' : 'Hồ sơ chỉ lưu trên điện thoại này'} style={{ maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
       <Ionicons name={server ? 'cloud-outline' : 'phone-portrait-outline'} size={16} color={C.textSoft} />
-      <Text style={{ flex: 1, color: C.textSoft, fontSize: T.small }}>{server ? 'Hồ sơ lưu trên máy chủ' : 'Hồ sơ chỉ lưu trên điện thoại này'}</Text>
+      <Text style={{ flexShrink: 1, color: C.textSoft, fontSize: T.small }}>{server ? 'Hồ sơ lưu trên máy chủ' : 'Chỉ lưu trên điện thoại này'}</Text>
     </View>
   );
 }

@@ -36,13 +36,14 @@ async function lapMoi({ p, go, rec }) {
   await seed(p, photo('pass')); await go(url);
   rec('LM-04', 'Ảnh đạt hôm nay: mở biểu mẫu, đề xuất đúng ảnh', /Hôm nay có 1 ảnh đạt/.test(await body(p)) && /22\/12\/2026 Đề xuất/.test(await body(p)), await body(p));
 
+  const thuGon = (await id(p, 'khung-gio-ghi-chu').getAttribute('aria-expanded')) === 'false';
   await next(p, 3); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   const errors = await body(p);
   rec('LM-05', 'Lưu khi còn trống: về bước 1, báo số lỗi của từng bước, chưa tạo phác đồ', /Bước 1\/4/.test(errors) && /Bước Trước khi kê còn 1 lỗi/.test(errors) && /Bước Thông số còn 2 lỗi/.test(errors) && /Bước Xem lại còn 1 lỗi/.test(errors) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), errors);
   await field(p, 'Ngày kết thúc').fill('20122026'); await next(p, 3); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   rec('LM-06', 'Ngày kết thúc trước ngày bắt đầu bị từ chối', /Ngày kết thúc phải sau ngày bắt đầu/.test(await body(p)), await body(p));
   await field(p, 'Ngày kết thúc').fill('10012027');
-  rec('LM-06c', 'Một lần mỗi buổi: không hỏi giãn cách; khung giờ thu gọn', !(await field(p, 'Giãn cách (phút)').count()) && (await id(p, 'khung-gio').getAttribute('aria-expanded')) === 'false', await body(p));
+  rec('LM-06c', 'Một lần mỗi buổi: không hỏi giãn cách; khung giờ thu gọn khi mới mở', !(await field(p, 'Giãn cách (phút)').count()) && thuGon, await body(p));
   await field(p, 'Số lần mỗi buổi').fill('2'); const gapShown = await field(p, 'Giãn cách (phút)').isVisible(); await field(p, 'Số lần mỗi buổi').fill('1');
   rec('LM-06d', 'Hai lần mỗi buổi: hiện ô giãn cách', gapShown, await body(p));
   await field(p, 'Số ngày giữa hai lần chụp ảnh, không bắt buộc').fill('7'); await next(p);
@@ -150,7 +151,7 @@ async function lich({ p, go, rec }) {
   rec('LI-03', 'Phiên đã xong hiện ngày hoặc giờ thực tế đầy đủ', !/(^|\s)\/\d{4}/.test(done), done);
   await doiVaiTro(p, go, 'bacsi', 'benhnhan'); await go('/patient/schedule');
   const mine = await id(p, 'phan-sap-toi').innerText();
-  rec('LI-04', 'Lịch bệnh nhân: phiên 23/12 đã hoãn, 25/12 đã hủy, không lộ lý do nội bộ', /Đã hoãn/.test(mine) && /Đã hủy/.test(mine) && !/Bệnh nhân bận|Nghỉ lễ/.test(mine), mine);
+  rec('LI-04', 'Lịch bệnh nhân: phiên 23/12 đã hoãn, 25/12 đã hủy, không lộ lý do nội bộ', /đã hoãn/i.test(mine) && /đã hủy/i.test(mine) && !/Bệnh nhân bận|Nghỉ lễ/.test(mine), mine);
 }
 
 chay({ web, only, out, groups: [['lap-moi', 'doctor', lapMoi], ['phien-ban', 'doctor', phienBan], ['tam-dung', 'doctor', tamDung], ['het-han', 'doctor', hetHan], ['lich', 'doctor', lich]] });
