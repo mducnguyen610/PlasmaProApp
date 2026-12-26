@@ -3,9 +3,11 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, type TextInputProps } from 'react-native';
 import { NoAccess } from '@/components/Guard';
+import { AdminAccounts } from '@/components/server/AdminAccounts';
+import { PatientLoginCode } from '@/components/server/PatientLoginCode';
 import { DoctorCare } from '@/components/server/DoctorCare';
 import { PatientCare } from '@/components/server/PatientCare';
-import { Button, Card, Chip, Disclosure, Empty, Field, Header, InfoRow, Muted, Notice, Screen, Segmented } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Empty, Field, Header, InfoRow, Muted, Notice, Screen, Segmented, TextLink } from '@/components/ui';
 import { useDraftLogoutWarning } from '@/components/server/ServerDrafts';
 import { confirmDanger } from '@/lib/dialog';
 import { parseBirthDate } from '@/lib/patientIdentity';
@@ -29,6 +31,10 @@ export default function ServerScreen() {
   const [address, setAddress] = useState(session?.url ?? process.env.EXPO_PUBLIC_API_URL ?? '');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  // Người mới được cấp tài khoản: nhập mã và tự đặt mật khẩu thay cho đăng nhập.
+  const [activating, setActivating] = useState(false);
+  const [code, setCode] = useState('');
+  const [repeat, setRepeat] = useState('');
   const [patients, setPatients] = useState<ServerPatient[] | null>(null);
   const [wounds, setWounds] = useState<Record<string, ServerWound[]>>({});
   const [form, setForm] = useState(emptyForm);
@@ -53,9 +59,14 @@ export default function ServerScreen() {
 
   if (!features.demoData || me?.role === 'admin') return <NoAccess />;
 
+  const ready = !!address.trim() && !!username.trim() && (activating ? /^\d{6}$/.test(code.trim()) && password.length >= 8 && password === repeat : !!password);
   const login = () => run(async () => {
-    await serverClient.login(address, username, password);
+    if (activating) await serverClient.activate(address, username, code, password);
+    else await serverClient.login(address, username, password);
     setPassword('');
+    setRepeat('');
+    setCode('');
+    setActivating(false);
     // Đăng nhập lại khi các màn chính đang mở hồ sơ máy chủ: đổi sang hồ sơ của tài khoản vừa đăng nhập.
     if (server && serverClient.current()?.user.role !== 'admin') await openServer();
     await list();
@@ -92,7 +103,7 @@ export default function ServerScreen() {
 
   return (
     <Screen header={<Header back title="Máy chủ (bản thử)" />}
-      footer={session ? undefined : <Button label={busy ? 'Đang đăng nhập' : 'Đăng nhập'} icon="log-in-outline" disabled={busy || !address.trim() || !username.trim() || !password} onPress={login} />}>
+      footer={session ? undefined : <Button label={busy ? 'Đang đăng nhập' : activating ? 'Đặt mật khẩu và đăng nhập' : 'Đăng nhập'} icon="log-in-outline" disabled={busy || !ready} onPress={login} />}>
       <Notice>Chỉ nhập dữ liệu mô phỏng. Hồ sơ ở đây nằm trên máy chủ, tách khỏi hồ sơ trên máy này.</Notice>
       {error ? <Notice tone="red">{error}</Notice> : null}
       {done ? <Notice tone="green" icon="checkmark-circle-outline">{done}</Notice> : null}
@@ -100,7 +111,10 @@ export default function ServerScreen() {
         <Card style={{ gap: 12 }}>
           <Field label="Địa chỉ máy chủ" value={address} onChangeText={setAddress} {...plainText('url')} placeholder="http://192.168.1.10:3000" />
           <Field label="Tên đăng nhập" value={username} onChangeText={setUsername} {...plainText('email')} />
-          <Field label="Mật khẩu" value={password} onChangeText={setPassword} secureTextEntry />
+          {activating && <Field label="Mã kích hoạt" hint="6 chữ số" value={code} onChangeText={setCode} inputMode="numeric" maxLength={6} />}
+          <Field label={activating ? 'Mật khẩu mới' : 'Mật khẩu'} hint={activating ? 'Ít nhất 8 ký tự' : undefined} value={password} onChangeText={setPassword} secureTextEntry />
+          {activating && <Field label="Nhập lại mật khẩu" value={repeat} onChangeText={setRepeat} secureTextEntry error={repeat && repeat !== password ? 'Chưa giống mật khẩu mới.' : null} />}
+          <TextLink label={activating ? 'Quay lại đăng nhập' : 'Tôi có mã kích hoạt'} onPress={() => { setActivating(!activating); setPassword(''); setRepeat(''); setCode(''); setError(''); }} />
         </Card>
       ) : (
         <>
@@ -121,6 +135,7 @@ export default function ServerScreen() {
               <Button label={phoneUsed ? 'Vẫn tạo hồ sơ' : 'Tạo hồ sơ'} icon="add" disabled={busy} onPress={create} />
             </Disclosure>
           </Card>}
+          {session.user.role === 'admin' && <AdminAccounts userId={session.user.id} username={session.user.username} busy={busy} run={run} plainText={plainText('email')} />}
           {patients && !patients.length ? <Empty text="Máy chủ chưa có hồ sơ." /> : null}
           {patients?.map((p) => (
             <Card key={p.id} style={{ gap: 8 }} testID={`ho-so-may-chu-${p.code}`}>
@@ -130,6 +145,7 @@ export default function ServerScreen() {
                 ? wounds[p.id].length ? wounds[p.id].map((w) => <InfoRow key={w.id} label={w.code} value={w.location} />) : <Muted>Chưa có vết thương.</Muted>
                 : <Button label="Xem vết thương" variant="ghost" disabled={busy}
                     onPress={() => run(async () => { const full = await serverClient.patient(p.id); setWounds((all) => ({ ...all, [p.id]: full.wounds })); })} />}
+              {session.user.role === 'doctor' && p.canEdit !== false && !p.archivedAt && <PatientLoginCode patientId={p.id} />}
               {session.user.role === 'doctor' && <DoctorCare patientId={p.id} canEdit={p.canEdit !== false && !p.archivedAt} busy={busy} run={run}
                 loadWounds={async () => (await serverClient.patient(p.id)).wounds} />}
             </Card>
