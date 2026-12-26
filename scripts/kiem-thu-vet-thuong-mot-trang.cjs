@@ -115,7 +115,7 @@ async function doctor(K, { page: p, go }, P, W, treat) {
     safe('BN', async () => {
       const s = await openRole(browser, a.base, 'patient', { seed: DATA('p-1', 'w-1') }), { page: p, go } = s; p.setDefaultTimeout(8000);
       await go('/wounds/w-1', 1300); const t = await body(p);
-      rec('BN-01', 'Bệnh nhân: lời dặn, buổi tiếp theo đứng trước ảnh', t.indexOf('Thay băng mỗi ngày') > 0 && t.indexOf('Thay băng mỗi ngày') < t.indexOf('Buổi tiếp theo') && t.indexOf('Buổi tiếp theo') < t.indexOf('Lần đầu'), t);
+      rec('BN-01', 'Bệnh nhân: lời dặn, buổi tiếp theo đứng trước ảnh', t.indexOf('Thay băng mỗi ngày') > 0 && t.indexOf('Thay băng mỗi ngày') < t.indexOf('Buổi điều trị tiếp theo') && t.indexOf('Buổi điều trị tiếp theo') < t.indexOf('Lần đầu'), t);
       rec('BN-02', 'Bệnh nhân: "Báo bất thường" luôn thấy, không có chữ của bác sĩ', await id(p, 'bao-bat-thuong').isVisible() && !/Chưa đánh giá|gán nhãn|Kết thúc theo dõi/.test(t), t);
       await go('/wounds/w-1?the=anh', 1000); rec('BN-03', 'Đường dẫn cũ ?the=anh mở tất cả ảnh', /Tất cả ảnh/.test(await body(p)) && /1\/3/.test(await body(p)), await body(p));
       await go('/wounds/w-1?the=nhan-xet', 1000); rec('BN-04', 'Đường dẫn cũ ?the=nhan-xet mở các nhận xét', /Nhận xét khác/.test(await body(p)), await body(p));

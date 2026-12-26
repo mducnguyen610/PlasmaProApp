@@ -275,7 +275,7 @@ async function check(browser, width) {
       await go('/' + route);
       await p.getByTestId('thanh-tieu-de').first().waitFor();
       if (['doctor/patients', 'doctor/images', 'doctor/evaluations'].includes(route)) await checkScrollFilters(p, route, shot);
-      if (route === 'doctor') await p.getByTestId('mo-benh-nhan').waitFor();
+      if (route === 'doctor') await p.getByTestId('menu-trang-chu').waitFor();
       if (route === 'doctor/patients') {
         await p.getByRole('tab', { name: 'Bệnh nhân', exact: true }).waitFor();
         const header = p.getByTestId('khung-tieu-de').last();
@@ -302,7 +302,7 @@ async function check(browser, width) {
       }
       for (const scale of [1,1.15,1.3]) {
         const overflow = await p.evaluate(k => {
-          const text = [...document.querySelectorAll('[dir="auto"],input,textarea')].filter(el => getComputedStyle(el).fontFamily.includes('GoogleSans'));
+          const text = [...document.querySelectorAll('[dir="auto"],input,textarea')].filter(el => getComputedStyle(el).fontFamily.includes('PlasmaProSans'));
           for (const el of text) {
             const cs = getComputedStyle(el);
             el.dataset.originalSize ||= cs.fontSize;

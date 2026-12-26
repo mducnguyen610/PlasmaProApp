@@ -42,6 +42,12 @@ export function labelStepDone(d: Pick<ImageLabel, 'imageType' | 'outline' | 'tra
 // Bước đang mở của từng ảnh, giữ khi màn chuyển sang chế độ đo diện tích rồi quay lại.
 const lastStep = new Map<string, number>();
 
+/** Gọi trước khi mở phần gán nhãn: vào bước còn thiếu; nhãn đã xác nhận thì sửa từ bước đầu. Chân màn đổi thì thẻ được gắn lại nên bước phải giữ ở lastStep. */
+export function startLabeling(im: WoundImage) {
+  const open = labelStepDone(toDraft(im.label)).findIndex((x) => !x);
+  lastStep.set(im.id, im.label?.confirmedAt ? 0 : open < 0 ? 4 : open);
+}
+
 /** Tên nút gán nhãn ở chân màn Chi tiết ảnh, theo trạng thái nhãn đã lưu. */
 export function labelActionText(im: WoundImage): string {
   const state = labelState(im);
@@ -74,12 +80,6 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const done = labelStepDone(draft);
   const firstOpen = done.findIndex((x) => !x);
   const [step, setStepState] = useState(() => Math.min(lastStep.get(im.id) ?? 4, firstOpen < 0 ? 4 : firstOpen));
-  // Mở từ nút ở chân màn: vào đúng bước còn thiếu; nhãn đã xác nhận thì sửa từ bước đầu.
-  const [wasEditing, setWasEditing] = useState(editing);
-  if (editing !== wasEditing) {
-    setWasEditing(editing);
-    if (editing) setStepState(im.label?.confirmedAt ? 0 : firstOpen < 0 ? 4 : firstOpen);
-  }
   const setStep = (n: number) => { lastStep.set(im.id, n); setStepState(n); onStepChange(); };
   // Bước được mở khi mọi bước trước đã xong.
   const reachable = (n: number) => done.slice(0, n).every(Boolean);

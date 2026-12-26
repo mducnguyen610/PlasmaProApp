@@ -45,7 +45,7 @@ async function run() {
     }, require('./du-lieu-ho-so-vet.cjs')('2026-12-10'));
     const btn = (name, parent = page) => parent.getByRole('button', { name, exact: true }).last();
     const tap = async name => {
-      await btn(name, card).click();
+      await (name === 'Sửa nhãn' ? btn(name) : btn(name, card)).click();
       await page.waitForTimeout(400);
     };
     const polygons = parent => parent.locator('svg polygon, svg path[fill-rule="evenodd"]');
@@ -97,7 +97,7 @@ async function run() {
     await card.getByRole('radio', { name: 'Ảnh ban đầu' }).click();
     await tap('Đóng phần gán nhãn');
     await btn('Bỏ thay đổi').click();
-    await btn('Sửa nhãn', card).waitFor();
+    await btn('Sửa nhãn').waitFor();
     assert.deepEqual(await read(), before);
     await tap('Sửa nhãn');
     await tap('Tiếp');
@@ -115,7 +115,7 @@ async function run() {
     await card.getByText('Kiểm thử lưu nháp', { exact: true }).waitFor();
     await tap('Xác nhận nhãn');
     await btn('Xác nhận nhãn').click();
-    await btn('Sửa nhãn', card).waitFor();
+    await btn('Sửa nhãn').waitFor();
     const after = await read();
     assert.ok(after.label.confirmedAt);
     assert.equal(after.label.note, 'Kiểm thử lưu nháp');

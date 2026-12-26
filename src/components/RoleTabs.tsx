@@ -23,7 +23,7 @@ type TabDef = { name: string; title: string; short?: string; icon: AppIconName; 
 function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabBarProps & { onHeight: (height: number) => void; tabs: TabDef[] }) {
   const insets = useSafeAreaInsets();
   const { width: winW, fontScale } = useWindowDimensions();
-  const labelSize = winW < 420 ? T.caption : T.body;
+  const labelSize = winW < 600 ? T.caption : T.body;
   // Máy hẹp hoặc phóng chữ: nhãn xuống hai dòng, giữ nguyên cỡ chữ.
   const twoLines = winW / Math.min(fontScale, 1.3) < 380;
   const tier = useLayoutTier();
@@ -57,7 +57,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
           if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
-        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, paddingHorizontal: space.xxs, flex: twoLines ? 1 : label.length / 8, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 }}>
+        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, flex: twoLines ? 1 : label.length / 8, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 }}>
         <View>
           {on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
           <View>

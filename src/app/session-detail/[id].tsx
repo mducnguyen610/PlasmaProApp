@@ -62,8 +62,8 @@ export default function SessionDetail() {
     return (
       <Screen header={<Header back help="sessionNote" title="Kết quả phiên điều trị" identity={{ patient: p, wound: w?.code, location: w ? woundShortName(w) : 'Chưa gắn vết thương' }} />}>
         <Card testID="chi-tiet-phien">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-            <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>{recordMoment(s.start, today)}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
+            <Text style={{ flexGrow: 1, fontWeight: '700', color: C.text }}>{recordMoment(s.start, today)}</Text>
             <Chip label={status} tone={tone} />
           </View>
           <Text style={{ color: C.textBody }}>{outcome}</Text>

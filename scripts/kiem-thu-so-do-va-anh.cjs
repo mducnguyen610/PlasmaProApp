@@ -42,7 +42,8 @@ async function run() {
     }, require('./du-lieu-ho-so-vet.cjs')('2026-12-10'));
 
     await go('/images/IMG9103');
-    await page.getByText('Sửa số đo', { exact: true }).first().click();
+    await page.getByTestId('menu-anh').last().click();
+    await page.getByText('Sửa số đo', { exact: true }).last().click();
     await page.locator('input').first().fill('7');
     await page.getByText('Lưu số mới', { exact: true }).click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')).images
@@ -68,6 +69,7 @@ async function run() {
     console.log('PASS ẩn nhãn khi ảnh lỗi và khôi phục khi thử lại');
 
     await go('/images/IMG9105');
+    await page.getByText('Đánh dấu trên ảnh', { exact: true }).first().click();
     await page.getByLabel('Phóng to ảnh có đánh dấu').first().click();
     await full.locator('svg').first().waitFor({ state: 'visible' });
     await full.locator('img').first().waitFor({ state: 'visible' });
