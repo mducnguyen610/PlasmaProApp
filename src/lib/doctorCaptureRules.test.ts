@@ -1,6 +1,6 @@
 // Quy tắc của buồng chụp bác sĩ, mã ca BC01 đến BC08 (thao tác và giao diện: scripts/kiem-thu-14-muc-buong-chup.cjs).
 import assert from 'node:assert/strict';
-import { areaMethodText, isStampMethod, STAMP_AREA_LABEL, withAreaStatus } from './areaLabel.ts';
+import { areaMethodText, isStampMethod, STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL, withAreaStatus } from './areaLabel.ts';
 import { ALL_LESSONS, lessonsFor, missingLessons, readLessons } from './capture/lessons.ts';
 import { shotWarnings, warningNotice, warningText } from './capture/shotWarnings.ts';
 import { doctorWoundName, hasWoundLocation, woundIdentity } from './woundIdentity.ts';
@@ -87,12 +87,14 @@ assert.deepEqual(readLessons(null, '[0,1]'), [0, 1], 'BC06-B');
 assert.deepEqual(readLessons(null, '{hỏng'), [], 'BC06-B dữ liệu hỏng');
 assert.deepEqual(readLessons(null, '[9,"x",2]'), [2], 'BC06-B bỏ giá trị lạ');
 
-// BC08: số đo theo tem luôn kèm trạng thái chưa kiểm chứng.
+// BC08: số đo theo tem luôn ghi là ước tính. Chỉ phương pháp có bác sĩ duyệt mới ghi đã duyệt viền.
 for (const method of ['Đo theo tem', 'Đã xác nhận theo tem', 'đo theo tem ']) {
   assert.ok(isStampMethod(method), 'BC08-A ' + method);
-  assert.equal(areaMethodText(method), STAMP_AREA_LABEL, 'BC08-A ' + method);
+  assert.equal(areaMethodText(method), STAMP_REVIEWED_LABEL, 'BC08-A ' + method);
 }
-assert.equal(withAreaStatus('0,7 cm²', 'Đo theo tem'), '0,7 cm² · ' + STAMP_AREA_LABEL, 'BC08-A');
+assert.equal(withAreaStatus('0,7 cm²', 'Đo theo tem'), '0,7 cm² · ' + STAMP_REVIEWED_LABEL, 'BC08-A');
+assert.equal(areaMethodText('Ước tính từ tem, chưa kiểm chứng'), STAMP_AREA_LABEL, 'BC08-A chưa duyệt thì không ghi đã duyệt');
+assert.ok([STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL].every(x => x.startsWith('Ước tính theo tem')), 'BC08-A luôn ghi là ước tính');
 assert.equal(areaMethodText('Thước giấy'), 'Thước giấy', 'BC08-C số đo độc lập giữ phương pháp');
 assert.equal(withAreaStatus('0,7 cm²', 'Thước giấy'), '0,7 cm²', 'BC08-C');
 assert.equal(areaMethodText(undefined), undefined, 'BC08-C thiếu phương pháp không suy ra đã kiểm chứng');

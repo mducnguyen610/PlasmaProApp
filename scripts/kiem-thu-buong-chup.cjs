@@ -30,6 +30,8 @@ async function khongChup(p, n, t) {
   return true;
 }
 const chupTay = async (p, n) => {
+  // Ảnh trước có cảnh báo thì phải chọn đi tiếp mới có nút chụp.
+  if (await p.getByTestId('tiep-tuc-canh-bao').count()) { await id(p, 'tiep-tuc-canh-bao').click(); await wait(p, 700); }
   if (await btn(p, 'Tạm dừng tự chụp').count()) await btn(p, 'Tạm dừng tự chụp').click();
   await wait(p, 450);
   await id(p, 'nut-chup-bo').click();

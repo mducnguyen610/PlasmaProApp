@@ -1,9 +1,8 @@
 import { methodOfArea } from '@/lib/visits';
-import { areaMethodText, isStampMethod, STAMP_AREA_LABEL } from '@/lib/areaLabel';
-import { patientTitle } from '@/lib/patientIdentity';
+import { areaMethodText, isStampMethod, stampLabel } from '@/lib/areaLabel';
+import { patientTitle, patientTraits } from '@/lib/patientIdentity';
 import { Image } from 'expo-image';
 import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
-import { features } from '@/lib/variant';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
 import { ExpandBadge, WoundPhotoPreview } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
@@ -93,7 +92,9 @@ export interface PendingAssessment {
   completeWound?: boolean;
   unmeasured?: boolean;
   persist: (criteria: CriteriaDraft) => Promise<string>;
-  /** Ảnh đo để hỏi chất lượng lúc lưu. */
+  /** Câu trả lời về ảnh đo đã có từ màn viền. Thiếu thì hỏi lúc lưu. */
+  answer?: PhotoAnswer;
+  /** Ảnh đo để hỏi chất lượng. */
   measured: { key: string; uri: string };
   finish: (quality: PhotoAnswer) => Promise<{ evaluationId: string }>;
   back: (step: 'outline' | 'tissue') => void;
@@ -440,11 +441,12 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     catch { /* Lỗi lưu nháp được hiển thị tại chân phiếu. */ }
     finally { lock.current = false; }
   };
-  const finish = async (quality?: PhotoAnswer) => {
+  const finish = async (asked?: PhotoAnswer) => {
+    const quality = asked ?? pending?.answer;
     if (pending && !pending.ready) return;
     if (lock.current) return;
     if (problems.length) { setShowErrors(true); setMissingSheet(true); return; }
-    // Hỏi chất lượng ảnh đo ngay lúc lưu, không để bác sĩ tự tìm công tắc.
+    // Nháp cũ và bộ ảnh từng phần chưa trả lời ở màn viền nên hỏi lúc lưu.
     if (pending && !quality) { setAskQuality(true); return; }
     lock.current = true; setBusy(true); setError('');
     try {
@@ -663,7 +665,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const note = missingMeasure(image, 'measure.area');
     if(pending && lv.value!==null) return <View testID="do-area" style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6}}>
       <Text style={{color:C.text,fontWeight:'700'}}>Diện tích {formatAreaDisplay(lv.value)}</Text>
-      <Text testID="nguon-do" style={{color:C.textSoft,fontSize:T.small}}>{image && isStampMethod(methodOfArea(image)) ? STAMP_AREA_LABEL : 'Đo độc lập'}</Text>
+      <Text testID="nguon-do" style={{color:C.textSoft,fontSize:T.small}}>{image && isStampMethod(methodOfArea(image)) ? stampLabel(methodOfArea(image)) : 'Đo độc lập'}</Text>
       {historyLine(c)}
     </View>;
     const detail = !['Chưa có ảnh đánh giá', 'Chưa có số đo', 'Chưa xác nhận diện tích', 'Ảnh không dùng để đo'].includes(lv.note);
@@ -684,7 +686,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       {lv.value !== null && lv.source ? <View testID="nguon-do" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name={isStampMethod(lv.note) ? 'information-circle-outline' : 'checkmark-circle'} size={18} color={isStampMethod(lv.note) ? C.amber : C.green} />
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ color: C.textBody, fontSize: T.small }}>{isStampMethod(lv.note) ? STAMP_AREA_LABEL : lv.source === 'measure_confirmed' ? 'Đã xác nhận' : SOURCE_LABEL[lv.source]}</Text>
+          <Text style={{ color: C.textBody, fontSize: T.small }}>{isStampMethod(lv.note) ? stampLabel(lv.note) : lv.source === 'measure_confirmed' ? 'Đã xác nhận' : SOURCE_LABEL[lv.source]}</Text>
           {lv.note && lv.note !== 'Đã xác nhận' && !isStampMethod(lv.note) ? <Text style={{ color: C.textBody, fontSize: T.small }}>{lv.note}</Text> : null}
         </View>
       </View> : detail ? <Text testID="ghi-chu-do" style={{ color: C.textBody, fontSize: T.small }}>{lv.note}</Text> : null}
@@ -1208,6 +1210,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     </View>
     <Text style={{color:C.primary,fontWeight:'600'}}>Sửa</Text>
   </Pressable>;
+  const owner = [patientTraits(p, today), patientTitle(p)].filter(Boolean).join(' · ');
   const warningPhotos = step===REVIEW ? pending?.warningPhotos : undefined;
   const primary = step === REVIEW
     ? problems.length
@@ -1227,11 +1230,11 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
 
   return (
     <Screen scrollRef={scrollRef} header={<View>
-      <Header onBack={pending ? () => setBackReq(n => n + 1) : undefined} help={cards ? undefined : topic} back title={page ? cards ? page.title : 'Phiếu đánh giá' : pending ? 'Kiểm chứng' : 'Xem lại phiếu'} rightInline context={cards ? <Text testID="so-buoc" accessibilityLabel={`${page ? `Bước ${step + 1}/${REVIEW}. ` : ''}Bệnh nhân ${patientTitle(p)}, vết thương ${identity.location}`}
-        style={{textAlign:'center',color:C.textSoft,fontSize:T.caption}}>{identity.location} · {patientTitle(p)}</Text> : undefined} right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+      <Header onBack={pending ? () => setBackReq(n => n + 1) : undefined} help={cards ? undefined : topic} back title={page ? cards ? page.title : 'Phiếu đánh giá' : pending ? 'Kiểm chứng' : 'Xem lại phiếu'} rightInline context={cards ? <Text testID="so-buoc" accessibilityLabel={`${page ? `Bước ${step + 1}/${REVIEW}. ` : ''}Bệnh nhân ${owner}, vết thương ${identity.location}`}
+        style={{textAlign:'center',color:C.textSoft,fontSize:T.caption}}>{identity.location} · {owner}</Text> : undefined} right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
           </Pressable>}>
-        {cards ? null : <WoundContextLine patient={patientTitle(p)} location={identity.location} />}
+        {cards ? null : <WoundContextLine patient={owner} location={identity.location} />}
       </Header>
       {cards ? page && <View testID="dau-buoc" style={{paddingHorizontal:space.l,backgroundColor:C.card}}>
         <StepBar slim current={step} marks={marks} onJump={i=>void goTo(i)} items={pages}/>
@@ -1304,7 +1307,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
         {!pending && <View testID="bo-nhap"><Button label={draftId ? 'Bỏ phiếu nháp' : 'Bỏ phiếu này'} icon="trash-outline" variant="danger" onPress={dropDraft} /></View>}
       </Sheet>
-      {pending && askQuality && <PhotoQualitySheet uri={pending.measured.uri} hint={!features.plan ? undefined : 'Cần ảnh đạt để lập phác đồ trong ngày.'}
+      {pending && askQuality && <PhotoQualitySheet uri={pending.measured.uri}
         close={() => setAskQuality(false)} retake={() => { setAskQuality(false); void retakePhoto(pending.measured.key); }}
         answer={(value) => { setAskQuality(false); void finish(value); }} />}
       {guide && <Guide color={C.primary} topic={topic} close={() => setGuide(false)} />}

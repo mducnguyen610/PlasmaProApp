@@ -7,6 +7,7 @@ import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
 import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView } from 'expo-camera';
+import { Image } from 'expo-image';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Svg, { Circle } from 'react-native-svg';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
@@ -84,11 +85,13 @@ export type CaptureCameraProps = Omit<CaptureOptions,'arViewInBuild'> & {
   /** Cỡ khung ngắm do màn chụp tính, xem stageLayout. */
   frame?:{ width: number; height: number };
   /** Cảnh báo của ảnh vừa chụp hoặc tin ngắn của bộ ảnh. Hiện trong ảnh, thay cho câu hướng dẫn. */
+  /** Ảnh vừa chụp cần bác sĩ quyết định. Che khung ngắm cho tới khi chọn chụp lại hoặc đi tiếp. */
+  still?:string;
   notice?:{ testID: string; text: string; warn: boolean; /** Giữ tự chụp chờ tới khi đọc xong. */ hold?: boolean } | null;
 };
 
 export function CaptureCamera(props: CaptureCameraProps) {
-  const {mode='standard',guideIndex,direction,compact=false,adding=false,onControls,notice}=props;
+  const {mode='standard',guideIndex,direction,compact=false,adding=false,onControls,notice,still}=props;
   const needTwo=mode==='sections', planes=mode==='planes';
   const controller=useCaptureCamera({...props,arViewInBuild});
   const {live,liveVisible,ready,busy,allowed,canTake,opening,needsPermission,permission,arAvailable,useAr,hasPose,view,
@@ -165,13 +168,13 @@ export function CaptureCamera(props: CaptureCameraProps) {
     : matched ? 'Giữ yên, kiểm tra vùng chung'
     : angleConfirmed ? 'Giữ yên' : aligned(guidance,hasPose) ? tip : prompt.action;
   // Một hướng duy nhất cho câu nhắc, cung chỉ hướng và nhãn trợ năng.
-  const move = waiting || !allowed ? null : manualCheck ? guidance.move : good || angleConfirmed ? null : prompt.move;
-  const angleDone = allowed && !waiting && !move && (angleConfirmed || matched || (useAr && guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar' && guidance.pose.direction === 'expected'));
+  const move = still || waiting || !allowed ? null : manualCheck ? guidance.move : good || angleConfirmed ? null : prompt.move;
+  const angleDone = !still && allowed && !waiting && !move && (angleConfirmed || matched || (useAr && guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar' && guidance.pose.direction === 'expected'));
   const target = move ?? (angleDone && !planes ? movement(needTwo, guideIndex ?? 0, reference.edge) : null);
   const stampBoxes = (guidance.stamps.overlay?.corners ?? []).map(q => pointsBox(q, view.width, view.height, space.s));
   const arc = target && view.width > 0 ? { ...arcSpot(view.width, view.height, target, stampBoxes), side: target, done: !move } : null;
   // Chỉ một thông báo mỗi lúc: lỗi khóa chụp, rồi cảnh báo của ảnh vừa chụp, rồi hướng dẫn cho ảnh sắp chụp.
-  const failure = error || (!allowed && ready ? blocked[0] ?? statusText : '');
+  const failure = still ? '' : error || (!allowed && ready ? blocked[0] ?? statusText : '');
   const message = failure ? { testID: 'huong-dan-chup', text: failure, tint: stage.red, icon: 'close-circle' as const }
     : notice && (!waiting || (notice.hold && !busy)) ? { testID: notice.testID, text: notice.text, tint: notice.warn ? stage.amber : stage.accent, icon: notice.warn ? 'alert-circle' as const : 'information-circle' as const }
     : { testID: 'huong-dan-chup', text: instruction ?? '', tint: signal, icon: waiting || !ready ? 'ellipsis-horizontal-circle' as const : !canTake ? 'close-circle' as const : green ? 'checkmark-circle' as const : 'alert-circle' as const };
@@ -241,13 +244,15 @@ export function CaptureCamera(props: CaptureCameraProps) {
       </View>}
       {compact && previous && ghost && liveVisible && view.width>0 &&
         <ReferenceBand uri={previous} side={view.width} reference={reference} overlap={guidance.overlap}/>}
-      {compact && liveVisible && ready && !holding && view.width>0 && guideIndex!==undefined &&
+      {compact && !still && liveVisible && ready && !holding && view.width>0 && guideIndex!==undefined &&
         <LiveGuide width={view.width} height={view.height} arc={arc}
           stability={guidance.stability} preview={guidance.stamps.overlay}/>}
-      {controller.canAim && !holding && view.width>0 && <AimLayer width={view.width} height={view.height} aim={controller.aim} onAim={aimAt} />}
-      {compact && liveVisible && !holding && <View pointerEvents="none" testID="tin-hieu-chup" accessible accessibilityRole="image" accessibilityLabel={!canTake?'Đỏ. Chưa thể chụp':green?'Xanh. Sẵn sàng chụp':'Cam. Kiểm tra trước khi chụp tay'}
+      {controller.canAim && !still && !holding && view.width>0 && <AimLayer width={view.width} height={view.height} aim={controller.aim} onAim={aimAt} />}
+      {compact && !still && liveVisible && !holding && <View pointerEvents="none" testID="tin-hieu-chup" accessible accessibilityRole="image" accessibilityLabel={!canTake?'Đỏ. Chưa thể chụp':green?'Xanh. Sẵn sàng chụp':'Cam. Kiểm tra trước khi chụp tay'}
         style={{position:'absolute',inset:0,borderWidth:3,borderColor:signal,borderRadius:radius.m}} />}
-      {compact && liveVisible && !!message.text && <View pointerEvents="none" testID="thong-bao-anh" style={{ position: 'absolute', left: space.m, right: space.m, [place]: space.m, alignItems: 'center' }}>
+      {still && <Image testID="anh-can-quyet-dinh" source={{ uri: still }} contentFit="contain" accessibilityLabel="Ảnh vừa chụp"
+        style={{ position: 'absolute', inset: 0, backgroundColor: stage.bg }} />}
+      {compact && (liveVisible || still) && !!message.text && <View pointerEvents="none" testID="thong-bao-anh" style={{ position: 'absolute', left: space.m, right: space.m, [place]: space.m, alignItems: 'center' }}>
         <View onLayout={({ nativeEvent: { layout } }) => setMessageSize(old => old.width === layout.width && old.height === layout.height ? old : { width: layout.width, height: layout.height })}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, maxWidth: '100%', paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.m, backgroundColor: stage.messageBg }}>
           <Ionicons name={message.icon} size={22} color={message.tint} />

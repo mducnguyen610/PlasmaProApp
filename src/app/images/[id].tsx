@@ -1,5 +1,5 @@
 import { AssessmentReport } from '@/components/assessment/AssessmentReport';
-import { STAMP_AREA_LABEL } from '@/lib/areaLabel';
+import { STAMP_REVIEWED_LABEL } from '@/lib/areaLabel';
 import { patientTitle } from '@/lib/patientIdentity';
 import { hasOverlay } from '@/components/OverlayPhoto';
 import { FlatRows } from '@/components/Lead';
@@ -279,7 +279,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const compare = <Button label="So sánh" variant="secondary" accessibilityLabel={`So sánh ảnh này với ảnh khác của ${woundName}`} onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, sau: im.id } })} />;
   // Số đo của ảnh, một dòng số và một dòng nguồn. Người nhập, ngày nhập nằm ở "Thông tin chụp và lịch sử sửa".
   const headline = partialPhoto ? (im.independentArea ? { value: formatAreaDisplay(im.independentArea.areaCm2), source: `Bác sĩ đo độc lập, ${im.independentArea.method}` } : null)
-    : stampShown && im.stampReview ? { value: formatAreaDisplay(im.stampReview.areaCm2), source: STAMP_AREA_LABEL }
+    : stampShown && im.stampReview ? { value: formatAreaDisplay(im.stampReview.areaCm2), source: STAMP_REVIEWED_LABEL }
     : im.areaCm2 !== null ? { value: formatAreaDisplay(im.areaCm2), source: im.measureMethod ? `Bác sĩ đo, ${im.measureMethod.charAt(0).toLocaleLowerCase('vi')}${im.measureMethod.slice(1)}` : 'Bác sĩ đo, chưa ghi phương pháp' } : null;
   return (
     <Screen scrollRef={scrollRef} header={<Header help="photo" back title={measuring ? 'Đo ảnh' : place} titleLabel={measuring ? undefined : `Chi tiết ảnh, ${place}`} rightInline
@@ -320,8 +320,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           {partialPhoto ? <Muted>Số đo toàn vết, không tính từ ảnh một phần này.</Muted> : null}
         </View> : im.capture?.framing?.mode !== 'planes' && <Text style={{ color: C.textBody }}>{partialPhoto ? photoMeasureText(im.frameFit) ?? 'Ảnh một phần, không dùng để đo diện tích toàn vết.' : im.status === 'excluded' ? 'Ảnh không sử dụng.' : 'Chưa có diện tích.'}</Text>}
         {im.capture?.framing?.mode === 'planes' && im.status !== 'excluded' && <>
-          {faces.areas.map((area, k) => <InfoRow key={k} label={`Diện tích mặt ${k + 1}`} value={area ? `${formatAreaDisplay(area.areaCm2)} · ${STAMP_AREA_LABEL}` : 'Không đo'} />)}
-          {faces.total !== null && <InfoRow label="Tổng hai mặt" value={`${formatAreaDisplay(faces.total)} · ${STAMP_AREA_LABEL}`} />}
+          {faces.areas.map((area, k) => <InfoRow key={k} label={`Diện tích mặt ${k + 1}`} value={area ? `${formatAreaDisplay(area.areaCm2)} · ${STAMP_REVIEWED_LABEL}` : 'Không đo'} />)}
+          {faces.total !== null && <InfoRow label="Tổng hai mặt" value={`${formatAreaDisplay(faces.total)} · ${STAMP_REVIEWED_LABEL}`} />}
         </>}
         {canEditImg && !partialPhoto && im.areaCm2 === null && im.status !== 'excluded' && <View style={{ paddingTop: 8 }}>
           <Button label="Nhập diện tích bác sĩ đã đo" icon="create-outline" variant="secondary" disabled={labelDirty} reason="Lưu nháp nhãn trước khi nhập số đo." onPress={() => startEdit('area')} />

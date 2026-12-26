@@ -9,8 +9,8 @@ import { Text } from '@/components/Text';
 import { Button, Card, Header, Muted, Screen, SectionTitle, TextLink, WoundPhoto } from '@/components/ui';
 import { coverImage } from '@/lib/woundImages';
 import { fmtDate } from '@/lib/format';
-import { patientTitle } from '@/lib/patientIdentity';
-import { useLookups, useStore } from '@/lib/store';
+import { patientTitle, patientTraits } from '@/lib/patientIdentity';
+import { todayIso, useLookups, useStore } from '@/lib/store';
 import { hasWoundLocation, startText, woundIdentity } from '@/lib/woundIdentity';
 import { woundShortName } from '@/lib/woundLocation';
 import { C, doctorOption, T, radius } from '@/theme';
@@ -54,7 +54,7 @@ export default function PickCaptureTarget() {
             ? <TextLink label="Quét mã khác" accessibilityLabel="Quét mã bệnh nhân khác" onPress={() => router.push('/patients/new?from=capture')} />
             : <TextLink label="Đổi bệnh nhân" onPress={() => router.navigate('/doctor/patients')} />}
         </View>
-        <Muted>{`${wounds.length} vết thương đang theo dõi`}</Muted>
+        <Muted>{[patientTraits(chosen, todayIso()), `${wounds.length} vết thương đang theo dõi`].filter(Boolean).join(' · ')}</Muted>
       </Card>
       <SectionTitle>2. Vết thương</SectionTitle>
       {(clash || missingLocation) && <Card>
