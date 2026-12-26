@@ -40,9 +40,12 @@ export function marksProblem(marks: unknown): string | null {
   if (marks == null) return null;
   if (!isObject(marks)) return 'Phần đánh dấu trên ảnh không hợp lệ.';
   if (marks.frameFit != null && !FITS.includes(marks.frameFit)) return 'Phạm vi vết trong khung không hợp lệ.';
-  for (const v of [marks.areaCm2, marks.verification?.referenceAreaCm2, marks.independentArea?.areaCm2, marks.stampEstimate?.areaCm2, marks.stampReview?.areaCm2, marks.dims?.lengthCm, marks.dims?.widthCm]) {
+  for (const v of [marks.areaCm2, marks.verification?.referenceAreaCm2, marks.independentArea?.areaCm2, marks.stampEstimate?.areaCm2, marks.stampReview?.areaCm2]) {
     const issue = areaProblem(v);
     if (issue) return issue;
+  }
+  for (const v of [marks.dims?.lengthCm, marks.dims?.widthCm]) {
+    if (v != null && !(typeof v === 'number' && v > 0 && v <= 100)) return 'Chiều dài, chiều rộng phải lớn hơn 0 và không quá 100 cm.';
   }
   return null;
 }

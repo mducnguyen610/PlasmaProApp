@@ -26,6 +26,8 @@ import { EvaluationsController } from './evaluations/controller.js';
 import { ImagesController } from './images/controller.js';
 import { ImagesService } from './images/service.js';
 import { ViewLogger } from './views.js';
+import { NotificationsController } from './notifications/controller.js';
+import { NotificationsService } from './notifications/service.js';
 import { WoundsController } from './wounds/controller.js';
 import { PatientsController } from './patients/controller.js';
 import { PatientsService } from './patients/service.js';
@@ -46,8 +48,8 @@ class HealthController {
     JwtModule.register({ secret: config.jwtSecret, signOptions: { expiresIn: config.accessTokenSeconds, algorithm: 'HS256' } }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: config.authPerMinute }]),
   ],
-  controllers: [HealthController, AuthController, PatientsController, AccountsController, WoundsController, ImagesController, EvaluationsController, CareController, DevicesController, SyncController, AuditController, ResearchController, DraftsController, ClinicalController],
-  providers: [Db, CareService, AuthService, PatientsService, ImagesService, DraftsService, { provide: APP_FILTER, useClass: DatabaseErrorFilter }, { provide: APP_GUARD, useClass: AuthGuard }, { provide: APP_INTERCEPTOR, useClass: ViewLogger }],
+  controllers: [HealthController, AuthController, PatientsController, AccountsController, WoundsController, ImagesController, EvaluationsController, CareController, DevicesController, SyncController, AuditController, ResearchController, DraftsController, ClinicalController, NotificationsController],
+  providers: [Db, CareService, AuthService, PatientsService, ImagesService, DraftsService, NotificationsService, { provide: APP_FILTER, useClass: DatabaseErrorFilter }, { provide: APP_GUARD, useClass: AuthGuard }, { provide: APP_INTERCEPTOR, useClass: ViewLogger }],
 })
 class AppModule {}
 

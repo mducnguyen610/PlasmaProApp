@@ -69,6 +69,11 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `POST /patients/:id/activation` | Bác sĩ phụ trách |
 | `POST /patients`, `PATCH /patients/:id` | Bác sĩ tạo; bác sĩ phụ trách sửa |
 | `GET /patients/mine` | Bác sĩ: hồ sơ mình phụ trách, kèm vết thương và lịch sử theo dõi. `?view=summary`: bản gọn cho danh sách và trang chủ |
+| `GET /images/:id/results` | Bác sĩ: lịch sử số đo, vùng mô, kết quả AI |
+| `POST /device-events` | Bệnh nhân đang giữ máy |
+| `GET /patients/:id/device-events` | Bác sĩ; bệnh nhân: của mình |
+| `GET /devices/:id/events` | Quản trị: chỉ mã hồ sơ |
+| `GET /notifications`, `POST /notifications/:id/read`, `PUT /notifications/push-token` | Bác sĩ, bệnh nhân: của mình |
 | `GET /patients/:id/record` | Bác sĩ: đầy đủ một hồ sơ |
 | `GET /patients/me` | Bệnh nhân: hồ sơ của mình để xem phác đồ, nạp máy và xem phiên |
 | `POST /patients/:id/demographics` | Bác sĩ phụ trách, hồ sơ theo mã |
@@ -164,9 +169,9 @@ erDiagram
   capture_set |o--o{ wound_image : "tối đa 5 ảnh"
   wound ||--o{ wound_image : ""
   wound_image ||--o{ image_label : "phiên bản nhãn"
-  wound_image ||--o{ ai_result : "chưa ghi"
-  wound_image ||--o{ tissue_label : "chưa ghi"
-  wound_image ||--o{ measurement : "chưa ghi"
+  wound_image ||--o{ ai_result : "kết quả AI"
+  wound_image ||--o{ tissue_label : "phiên bản vùng mô"
+  wound_image ||--o{ measurement : "mỗi lần đo một dòng"
   wound ||--o{ evaluation : ""
   capture_set |o--o| evaluation : "một phiếu hiệu lực"
   evaluation ||--o{ evaluation_revision : "bản cũ"
@@ -181,6 +186,8 @@ erDiagram
   device ||--o{ device_assignment : "giao, thu hồi"
   patient ||--o{ device_assignment : ""
   device ||--o{ device_link_log : "quét mã"
+  device ||--o{ device_event : "sự kiện máy"
+  patient ||--o{ device_event : ""
   treatment_plan |o--o{ treatment_session : ""
   device |o--o{ treatment_session : "máy ghi"
   treatment_session ||--o| session_note : "ghi chú"
@@ -202,19 +209,22 @@ erDiagram
   draft ||--o{ draft_file : "ảnh nháp"
   patient |o--o{ sync_change : "thay đổi để đồng bộ"
   account |o--o{ audit_log : "nhật ký"
+  account ||--o{ notification : "hàng đợi thông báo"
+  patient ||--o{ notification : ""
+  auth_session ||--o{ push_token : "điện thoại nhận tin"
   login_guard
   backup_run
 ```
 
-`login_guard` đếm số lần đăng nhập sai theo mã băm của tên đã gõ; `backup_run` ghi kết quả từng lần sao lưu. Hai bảng này không nối bảng nào. `schema_migration` ghi các tệp SQL đã chạy. Số đo, vùng mô và kết quả AI hiện nằm trong `wound_image.marks` và `wound_image.capture`; ba bảng `measurement`, `tissue_label`, `ai_result` chưa có API ghi. Câu hỏi trước khi kê nằm trong `treatment_plan.extra.checks`.
+`login_guard` đếm số lần đăng nhập sai theo mã băm của tên đã gõ; `backup_run` ghi kết quả từng lần sao lưu. Hai bảng này không nối bảng nào. `schema_migration` ghi các tệp SQL đã chạy. Ứng dụng đọc số đo, vùng mô và kết quả AI ở `wound_image.marks`, `wound_image.capture`; ba bảng `measurement`, `tissue_label`, `ai_result` giữ lịch sử (xem **Lịch sử số đo, sự kiện máy, thông báo**). Câu hỏi trước khi kê nằm trong `treatment_plan.extra.checks`.
 
 ## Cơ sở dữ liệu tự bảo đảm
 
 - Ảnh, bộ ảnh, lượt khám, phiếu và vết thương luôn cùng một bệnh nhân.
 - Bộ ảnh có đúng một ảnh đại diện thuộc chính bộ đó, và tối đa 5 ảnh. Bộ ảnh cùng các ảnh lưu trong một giao dịch.
 - Phiếu mới chỉ gắn ảnh đại diện của bộ ảnh đang dùng. Mỗi bộ ảnh có một phiếu, sửa phiếu thì bản cũ được giữ lại.
-- Kết quả AI, nhãn, số đo, câu hỏi lâm sàng, đồng ý nghiên cứu và nhật ký chỉ được thêm. Tệp ảnh gốc không thay được.
-- Server đăng nhập bằng vai trò `plasma_app`: không xóa được dòng nào, không đổi được bảng, chỉ sửa được các bảng được cấp `UPDATE` trong migration 007. Migration và sao lưu dùng tài khoản chủ `plasma`. Bảng mới muốn server sửa được thì migration phải cấp `UPDATE` (009 cấp cho `draft`, `draft_file`).
+- Kết quả AI, nhãn, số đo, câu hỏi lâm sàng, đồng ý nghiên cứu, sự kiện máy và nhật ký chỉ được thêm. Tệp ảnh gốc không thay được.
+- Server đăng nhập bằng vai trò `plasma_app`: không xóa được dòng nào, không đổi được bảng, chỉ sửa được các bảng được cấp `UPDATE` trong migration 007. Migration và sao lưu dùng tài khoản chủ `plasma`. Bảng mới muốn server sửa được thì migration phải cấp `UPDATE` (009 cấp cho `draft`, `draft_file`; 013 cho `notification`, `push_token`).
 - Hồ sơ, vết thương, lượt khám, ảnh, phiếu, phác đồ, báo cáo không xóa được, kể cả bằng tài khoản chủ khi chưa gỡ trigger.
 - Ảnh đã lưu không đổi được tệp, người bệnh, vết thương, nguồn, người tải và thời điểm.
 - Sửa ghi chú sau phiên thì bản trước nằm trong `session_note_revision`.
@@ -250,7 +260,27 @@ Quy tắc dùng chung với ứng dụng nằm ở [`src/lib/recordRules.ts`](..
 - Mẫu đánh giá của khoa.
 - Chuyển dữ liệu cũ từ điện thoại. Mã cũ như `IMG0001` có thể trùng giữa hai máy nên lưu ở `client_ref`, khóa chính là UUID.
 - Loại ảnh, yêu cầu chụp lại, sửa diện tích tay hoặc đường viền trên ảnh đã lưu, gia hạn và xóa phác đồ từ ứng dụng.
-- API riêng cho vùng mô, số đo, kết quả AI, xác nhận liền thương, xóa vết nhập sai, thay bộ ảnh chụp lại, loại ảnh.
+- Màn hình lịch sử số đo, sự kiện máy và danh sách thông báo; đăng ký nhận tin đẩy trên điện thoại (cần tài khoản Expo và Firebase).
+- API riêng cho xác nhận liền thương, xóa vết nhập sai, thay bộ ảnh chụp lại, loại ảnh.
+
+## Lịch sử số đo, sự kiện máy, thông báo
+
+Migration 013.
+
+- **Số đo, vùng mô, kết quả AI.** Mỗi lần lưu ảnh hoặc sửa `marks`, hàm `record_image_results` chép phần đã đổi vào ba bảng trong cùng giao dịch. Giá trị không đổi thì không thêm dòng. Số đo từ tem chỉ lấy khi bác sĩ đã chấp nhận. Ảnh bệnh nhân gửi chỉ lấy kết quả AI. Thay đổi `marks` ở nơi mới thì phải gọi hàm này.
+- Migration chép bản đang có của ảnh cũ, lấy thời điểm tải ảnh lên. Các lần sửa trước đó đã bị ghi đè nên không có lịch sử. Xóa số đo khỏi `marks` không tạo dòng mới.
+- **Sự kiện máy.** `device_event` nhận nối, ngắt, mất tín hiệu, máy báo lỗi, cảnh báo, thông số. Giao thức hiện chưa gửi cảnh báo và thông số nên ứng dụng chưa ghi hai loại này.
+- **Thông báo.** Bệnh nhân nhận khi có phác đồ mới hoặc thay đổi; bác sĩ phụ trách nhận khi có báo cáo mới hoặc máy báo lỗi. Bản phác đồ chờ chỉ báo khi tới ngày áp dụng, máy chủ kiểm mỗi phút.
+- Câu chữ không nêu tên hay nội dung lâm sàng vì có thể hiện trên màn hình khóa.
+- Gửi đẩy mặc định tắt. Đặt `PUSH_URL=https://exp.host/--/api/v2/push/send` trong `.env` để bật, thêm `PUSH_ACCESS_TOKEN` nếu tài khoản Expo yêu cầu. Gửi lỗi mạng, 429 hoặc 5xx thì thử lại, tối đa 5 lần. `sent` nghĩa là Expo đã nhận, chưa chắc điện thoại đã hiện.
+
+## Ngày hẹn tái khám
+
+Cột `wound.revisit_date` (migration 014), trả ra là `revisitDate` (`yyyy-mm-dd` hoặc `null`) ở mọi chỗ có `revisitAt`.
+
+- `PATCH /wounds/:id` nhận `revisitDate` kèm `revisit: true`. Không gửi ngày thì ngày hẹn cũ bị bỏ; `revisit: false` bỏ cả dấu và ngày.
+- Trả 400 khi ngày trước hôm nay (giờ Việt Nam), không có thật, hoặc gửi mà không đặt dấu.
+- Máy chủ chưa có migration 014 từ chối trường này, nên cập nhật máy chủ trước ứng dụng. Ứng dụng cũ vẫn đặt và bỏ dấu được.
 
 ## Đổi bảng
 
@@ -296,7 +326,8 @@ Bảng `draft`, `draft_file` (migration 009), API `/drafts`, ứng dụng dùng 
 - Lần nạp, phiên và báo cáo ghi vào hàng đợi trên điện thoại rồi mới gửi. Mất mạng thì gửi ở lần tải sau.
 - Phiên "chưa đủ dữ liệu" được bổ sung một lần khi máy báo kết thúc (migration 011).
 - Phiên từ máy giả lập mang `source = simulated`.
-- Ứng dụng không tự báo khi có phác đồ mới. Bệnh nhân thấy khi mở ứng dụng hoặc tải lại.
+- Máy chủ ghi thông báo khi có phác đồ mới hoặc thay đổi, nhưng ứng dụng chưa hiện. Bệnh nhân vẫn thấy phác đồ mới khi mở ứng dụng hoặc tải lại.
+- Nối máy, ngắt máy, mất tín hiệu và máy báo lỗi được gửi thành sự kiện máy, theo hàng đợi riêng: gửi lỗi không chặn phiên và báo cáo.
 - Gia hạn đổi ngày kết thúc và ghi vào `extensions`, bệnh nhân phải xác nhận lại. Xóa chỉ được khi chưa nạp xuống máy và chưa có phiên, dòng vẫn còn trong cơ sở dữ liệu với trạng thái `deleted`.
 
 ## Thử phác đồ và phiên trên ứng dụng
@@ -365,7 +396,7 @@ Danh sách và định dạng yêu cầu xem ở `/docs` khi chạy phát triể
 
 - Phác đồ: `POST /plans` tạo phiên bản mới. Sửa phác đồ đang mở phải gửi `planKey` và `baseVersion`; gốc đã cũ thì trả 409.
 - Phiên: không trùng theo (`deviceId`, `deviceSessionId`). Bệnh nhân phải đang giữ máy lúc phiên bắt đầu.
-- Đồng bộ: `POST /sync/push` nhận `changes: [{ changeId, type, data }]`, `type` là `plan.create`, `plan.ack`, `session.create`, `session.note`, `report.create`, `link.create`. Gửi lại giữ nguyên `changeId`. `GET /sync/pull?since=` trả thay đổi có `seq` lớn hơn, lần sau dùng `next`. Đổi bác sĩ phụ trách thì máy chủ phát lại dữ liệu của hồ sơ đó với `seq` mới.
+- Đồng bộ: `POST /sync/push` nhận `changes: [{ changeId, type, data }]`, `type` là `plan.create`, `plan.ack`, `session.create`, `session.note`, `report.create`, `link.create`, `event.create`. Gửi lại giữ nguyên `changeId`. `GET /sync/pull?since=` trả thay đổi có `seq` lớn hơn, lần sau dùng `next`. Đổi bác sĩ phụ trách thì máy chủ phát lại dữ liệu của hồ sơ đó với `seq` mới.
 - Yêu cầu bị từ chối vì ngoài quyền được ghi vào nhật ký, quản trị xem ở `GET /audit`.
 
 Chưa có: hoãn và hủy phiên dự kiến; điều kiện ảnh căn cứ khi lập phác đồ mới; đồng bộ ảnh và phiếu; `GET /doctor/overview`.

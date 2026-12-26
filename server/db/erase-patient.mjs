@@ -72,6 +72,7 @@ export async function erasePatient(url, { patientId, reason, dryRun = false, sto
          archived_at = coalesce(archived_at, now()), archived_by = coalesce(archived_by, doctor_id), archive_reason = 'Đã xóa dữ liệu theo yêu cầu' WHERE id = $1`, [patientId]);
     const { rows: accounts } = await client.query('SELECT id FROM account WHERE patient_id = $1', [patientId]);
     for (const { id } of accounts) {
+      await client.query('DELETE FROM push_token WHERE account_id = $1', [id]);
       await client.query('DELETE FROM auth_session WHERE account_id = $1', [id]);
       await client.query('DELETE FROM account_activation WHERE account_id = $1', [id]);
       await client.query("UPDATE account SET name = $2, username = 'da-xoa-' || id, email = NULL, password_hash = NULL, locked = true, token_version = token_version + 1 WHERE id = $1", [id, patient.code]);
