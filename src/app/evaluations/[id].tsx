@@ -1,5 +1,5 @@
 import { withAreaStatus } from '@/lib/areaLabel';
-import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
+import { WoundPhotoPreview } from '@/components/PhotoViewer';
 import { useState } from 'react';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { doctorSurveyState } from '@/lib/criteriaSurvey';
@@ -77,7 +77,7 @@ export default function EvaluationDetail() {
       </Card>
       {img ? <Card onPress={() => { close?.(); router.push({ pathname: '/images/[id]', params: { id: img.id } }); }} accessibilityLabel="Ảnh tham chiếu">
         <SectionTitle>Ảnh tham chiếu</SectionTitle>
-        {!a && <PhotoPreview source={photoSource(img)} title="Ảnh đánh giá" label="Phóng to ảnh đánh giá" />}
+        {!a && <WoundPhotoPreview image={img} title="Ảnh đánh giá" label="Phóng to ảnh đánh giá" />}
         {s ? <>
           <InfoRow label="Nguồn ảnh" value={s.captureProfile ? CAPTURE_PROFILE_LABEL[s.captureProfile] : 'Ảnh cũ'} />
           <InfoRow label="Nhận diện" value={s.detection ? (s.detection.found ? `Có vùng khoanh (${s.detection.detector})` : 'Không có kết quả') : 'Không có dữ liệu'} />

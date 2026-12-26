@@ -37,7 +37,7 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
           return (
             <Pressable key={im.id} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} accessibilityLabel={`Ảnh căn cứ ${im.id}${i === 0 ? ', đề xuất' : ''}`}
               onPress={() => onChange(im.id)} style={{ width: 120, gap: 4, borderRadius: radius.m, borderWidth: 2, borderColor: on ? C.primary : 'transparent', padding: 2 }}>
-              <WoundPhoto image={im} fit="contain" style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.m }} />
+              <WoundPhoto full image={im} fit="contain" style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.m }} />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={16} color={on ? C.primary : C.textSoft} />
                 <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600' }}>{photoName(im)}</Text>

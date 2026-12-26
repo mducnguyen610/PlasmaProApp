@@ -9,7 +9,7 @@ import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { fmtDate, WOUND_STATUS } from '@/lib/format';
-import { DEMO_ASSETS } from '@/lib/seed';
+import { usePhotoSource } from '@/lib/photoFiles';
 import { useLookups, useStore } from '@/lib/store';
 import type { Wound, WoundImage } from '@/lib/types';
 import { visitMoment } from '@/lib/activityGroups';
@@ -22,7 +22,8 @@ import { C, numeric, radius, groupCard, space, T } from '@/theme';
 
 function Thumbnail({ image }: { image?: WoundImage }) {
   const [failed, setFailed] = useState(false);
-  const source = image?.uri ? { uri: image.uri } : image?.demoAsset ? DEMO_ASSETS[image.demoAsset] : null;
+  const photo = usePhotoSource(image, true);
+  const source = image?.uri || image?.demoAsset ? photo : null;
   return (
     <View testID="anh-dai-dien-vet" style={{ width: 76, height: 76, borderRadius: radius.m, overflow: 'hidden',
       backgroundColor: C.photoPlaceholder, alignItems: 'center', justifyContent: 'center' }}>
@@ -55,7 +56,7 @@ export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: 
         onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: wound.id } })}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.m, borderRadius: radius.card,
           backgroundColor: pressed ? C.primarySoft : C.card })}>
-        <Thumbnail key={cover?.uri || cover?.id} image={cover} />
+        <Thumbnail key={`${cover?.id}${cover?.uri}${cover?.thumbUri}`} image={cover} />
         <View style={{ flex: 1, gap: space.s }}>
           {!doctor && latest && <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{date}</Text>}
           <Text style={{ color: C.text, fontWeight: doctor ? '700' : '500', fontSize: T.body }}>{name}</Text>

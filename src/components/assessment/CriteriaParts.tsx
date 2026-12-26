@@ -20,7 +20,7 @@ import { boxText, Button } from '@/components/ui';
 import { STATUS_LABEL, toggleOption, type CriterionValue, type DraftEntry, type Effective } from '@/lib/criteriaAssessment';
 import { activeOptions, CRITERIA_GROUPS, type CatalogCriterion } from '@/lib/criteriaCatalog';
 import { choiceColumns } from '@/lib/typography';
-import { DEMO_ASSETS } from '@/lib/seed';
+import { originalUri, sourceKey, usePhotoSource } from '@/lib/photoFiles';
 import { regionPath, TISSUE_COLOR } from '@/lib/tissueRegions';
 import type { WoundImage } from '@/lib/types';
 import { C, numeric, radius, size, space, T } from '@/theme';
@@ -67,10 +67,11 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
   const [boxW, setBoxW] = useState(0);
   const auto = usePhotoHeight();
   const [loaded, setLoaded] = useState<{ id: string; ratio: number }>();
-  const id = image.uri ?? image.id;
+  const source = usePhotoSource(image);
+  const id = sourceKey(source);
+  const original = originalUri(image);
   const ratio = loaded?.id === id ? loaded.ratio
     : image.capture?.width && image.capture?.height ? image.capture.width / image.capture.height : 4 / 3;
-  const source = image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
   const outline = showOutline && image.label?.outline && image.label.outline.length >= 3 ? image.label.outline : null;
   const regions = showRegions ? image.tissue?.regions ?? [] : [];
   const layer = (sw: number) => outline || regions.length ? <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
@@ -107,7 +108,7 @@ export function AssessPhoto({ image, showOutline = true, showRegions, testID = '
           {toggle}
         </View>
         <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ width: '100%', alignItems: 'center' }}>{photo}</View>
-        {image.uri && <ColorReview key={id} uri={image.uri} color={image.capture?.framing?.color} />}
+        {original && <ColorReview key={id} uri={original} color={image.capture?.framing?.color} />}
       </>}
     {zoom && <PhotoLightbox source={source} title={`${imageCode(image.id)}${caption ? ` · ${caption}` : ''}`}
       layer={layer(1)} ratio={ratio} onClose={() => setZoom(false)} closeLabel="Đóng ảnh phóng to" />}
