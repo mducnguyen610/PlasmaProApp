@@ -189,6 +189,8 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
       device: captureDevice(im),
       ...(im.capture?.framing ? {
         capture_mode: im.capture.framing.mode,
+        set_view: im.capture.framing.view ?? null,
+        face_area_cm2: im.capture.faceArea?.areaCm2 ?? null,
         stamp_count: im.capture.framing.stamps.length,
         stamp_size_mm: 15,
         stamp_corners: im.capture.framing.stamps,

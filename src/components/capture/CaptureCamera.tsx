@@ -88,7 +88,8 @@ export type CaptureCameraProps = Omit<CaptureOptions,'arViewInBuild'> & {
 };
 
 export function CaptureCamera(props: CaptureCameraProps) {
-  const {needTwo,guideIndex,direction,compact=false,adding=false,onControls,notice}=props;
+  const {mode='standard',guideIndex,direction,compact=false,adding=false,onControls,notice}=props;
+  const needTwo=mode==='sections', planes=mode==='planes';
   const controller=useCaptureCamera({...props,arViewInBuild});
   const {live,liveVisible,ready,busy,allowed,canTake,opening,needsPermission,permission,arAvailable,useAr,view,
     liveWound,gate,statusText,firstBlock,error,issueCode,blocked,guidance,reference}=controller;
@@ -106,14 +107,14 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const { auto, setAuto, suspendAuto } = props;
   const firedIndex = useRef<number | undefined>(undefined);
   const [confirmed, confirmAngle] = useState<number | undefined>(undefined);
-  const manualAngle = !needTwo && !!guideIndex && !useAr;
+  const manualAngle = !needTwo && !!guideIndex && (!useAr || planes);
   const angleConfirmed = manualAngle && auto && confirmed === guideIndex;
   const verifyAngle = auto && manualAngle && !angleConfirmed;
   // A pause or a different slot invalidates the prior operator confirmation.
   if (confirmed !== undefined && !angleConfirmed) confirmAngle(undefined);
   const hold = useRef(emptyHold());
   const autoAvailable = compact && guideIndex !== undefined && liveVisible && ready && !error &&
-    !issueCode && (!guideIndex || (needTwo ? ghost : !useAr || (guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar')));
+    !issueCode && (!guideIndex || (needTwo ? ghost : !useAr || planes || (guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar')));
   const good = canTake && steady && aligned(guidance, useAr) && !holding && !error && !issueCode;
   const green = good && (!manualAngle || angleConfirmed);
   const signal = !canTake ? stage.red : green ? stage.green : stage.amber;
@@ -166,7 +167,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   // Một hướng duy nhất cho câu nhắc, cung chỉ hướng và nhãn trợ năng.
   const move = waiting || !allowed ? null : manualCheck ? guidance.move : good || angleConfirmed ? null : prompt.move;
   const angleDone = allowed && !waiting && !move && (angleConfirmed || matched || (useAr && guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar' && guidance.pose.direction === 'expected'));
-  const target = move ?? (angleDone ? movement(needTwo ?? false, guideIndex ?? 0, reference.edge) : null);
+  const target = move ?? (angleDone && !planes ? movement(needTwo, guideIndex ?? 0, reference.edge) : null);
   const stampBoxes = (guidance.stamps.overlay?.corners ?? []).map(q => pointsBox(q, view.width, view.height, space.s));
   const arc = target && view.width > 0 ? { ...arcSpot(view.width, view.height, target, stampBoxes), side: target, done: !move } : null;
   // Chỉ một thông báo mỗi lúc: lỗi khóa chụp, rồi cảnh báo của ảnh vừa chụp, rồi hướng dẫn cho ảnh sắp chụp.

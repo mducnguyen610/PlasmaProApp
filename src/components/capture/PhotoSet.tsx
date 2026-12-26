@@ -7,7 +7,7 @@ import { ActivityIndicator, Platform, useWindowDimensions, type GestureResponder
 import { arrows } from './LiveGuide';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { ANGLES } from '@/lib/capture/protocol';
+import { shotName, type Mode } from '@/lib/capture/protocol';
 import { SET_MAX as MAX } from '@/lib/captureSet';
 import { numeric, primaryActionWeight, radius, space, T } from '@/theme';
 
@@ -22,21 +22,22 @@ function WarningMark({ index }: { index: number }) {
 }
 
 /** Dải 5 ô: dưới khung camera khi chụp, trên ảnh khi xem lại. warnings: cảnh báo của từng ảnh, theo đúng vị trí ô. activeKey: ảnh đang chụp lại (ô đó viền sáng thay cho ô trống kế tiếp). */
-export function ShotStrip({ shots, warnings, sections, instructionTitle, activeKey, checking, locked = false, selectedKey, onPress, cell = 48, arrow }: {
+export function ShotStrip({ shots, warnings, mode, instructionTitle, activeKey, checking, locked = false, selectedKey, onPress, cell = 48, arrow }: {
   /** Chiều cao ô trong màn chụp, tính ở stageLayout. */
   cell?: number;
   /** Hướng quét, hiện ở ô đang chụp khi chụp từng phần. */
   arrow?: keyof typeof arrows | null;
-  shots: ShotView[]; warnings?: string[]; sections?: boolean; instructionTitle?: string; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
+  shots: ShotView[]; warnings?: string[]; mode: Mode; instructionTitle?: string; activeKey: string | null; checking: boolean; locked?: boolean; selectedKey: string | null; onPress: (key: string) => void;
 }) {
   const K = useInk();
+  const sections = mode === 'sections';
   const { width, fontScale } = useWindowDimensions();
   // Tên góc đầy đủ luôn có ở tiêu đề và nhãn trợ năng. Dải ô chỉ hiện tên khi đủ chỗ, thiếu chỗ thì hiện số.
   const short = width / fontScale < 370, named = width / fontScale >= 430;
   const n = shots.length;
   const index = shots.findIndex((s) => s.key === selectedKey);
   const current = activeKey ? shots.findIndex(s=>s.key===activeKey) : index>=0 ? index : Math.min(n,MAX-1);
-  const name = (i: number) => sections ? `Phần ${i+1}/${MAX}` : `Ảnh ${i+1}/${MAX}, ${ANGLES[i]}`;
+  const name = (i: number) => sections ? `Phần ${i+1}/${MAX}` : `Ảnh ${i+1}/${MAX}, ${shotName(mode,i)}`;
   if (instructionTitle && !selectedKey) return <View testID="dai-anh" accessibilityLabel={`${sections?'Tiến trình chụp dự kiến, chưa xác nhận độ phủ':'Tiến trình chụp'}. ${name(current)}`}
     style={{flexDirection:'row',gap:space.s}}>
     {Array.from({length:MAX},(_,i)=>{
@@ -58,14 +59,14 @@ export function ShotStrip({ shots, warnings, sections, instructionTitle, activeK
   </View>;
   return <View testID="dai-anh" style={{ flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap' }}>
     <Text testID="dem-anh" accessibilityLiveRegion="polite" accessibilityLabel={`${sections?'Phần':'Ảnh'} ${current+1}/${MAX}. ${instructionTitle ?? ''}`}
-      style={[{color:K.text,fontWeight:'700',fontSize:T.small,width:'100%'},numeric]}>{sections ? 'Phần' : 'Ảnh'} {current+1}/{MAX}{!sections && ' · '+ANGLES[current]}{!short && ' · Đã chụp '+n}</Text>
+      style={[{color:K.text,fontWeight:'700',fontSize:T.small,width:'100%'},numeric]}>{sections ? 'Phần' : 'Ảnh'} {current+1}/{MAX}{!sections && ' · '+shotName(mode,current)}{!short && ' · Đã chụp '+n}</Text>
     <View style={{ flex:1, flexDirection: 'row', gap: 5 }}>
       {Array.from({ length: MAX }, (_, i) => {
         const s = shots[i];
         const active = activeKey ? s?.key === activeKey : index < 0 && i === n && n < MAX;
         const sel = !!s && s.key === selectedKey;
         const border = active || sel ? K.primary : K.border;
-        const label = sections ? `Phần ${i+1}` : ANGLES[i];
+        const label = shotName(mode,i);
         return <View key={s?.key ?? `trong-${i}`} style={{flex:1,gap:3}}>
           <Pressable testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
           accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}, ${label}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, ${label}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`} accessibilityHint={s && warnings?.[i] ? 'Cảnh báo: ' + warnings[i] : undefined}
@@ -77,7 +78,7 @@ export function ShotStrip({ shots, warnings, sections, instructionTitle, activeK
           {s && active && checking ? <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' }}><ActivityIndicator color={K.primary} /></View> : null}
           {!!s && !!warnings?.[i] && <WarningMark index={i} />}
         </Pressable>
-          {(!!s || named) && <Text style={{textAlign:'center',fontSize:T.caption,color:active||sel?K.primary:K.textSoft}}>{named && !sections ? ANGLES[i] : i+1}</Text>}
+          {(!!s || named) && <Text style={{textAlign:'center',fontSize:T.caption,color:active||sel?K.primary:K.textSoft}}>{named && !sections ? shotName(mode,i) : i+1}</Text>}
         </View>;
       })}
     </View>
@@ -94,11 +95,11 @@ function IconAction({ icon, label, onPress, testID, tone }: { icon: keyof typeof
   </Pressable>;
 }
 
-export function RepresentativeStrip({ shots, index, select, warnings, sections }: { warnings?: string[]; sections?: boolean; shots: ShotView[]; index: number; select: (key: string) => void }) {
+export function RepresentativeStrip({ shots, index, select, warnings, mode }: { warnings?: string[]; mode: Mode; shots: ShotView[]; index: number; select: (key: string) => void }) {
   const K = useInk();
   return <View testID="dai-dai-dien" style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
     {shots.map((shot, i) => <Pressable key={shot.key} testID={`chon-dai-dien-${i + 1}`} accessibilityRole="button"
-      accessibilityLabel={sections ? `Xem phần ${i + 1}` : `Xem ảnh ${i + 1}, ${ANGLES[i]}`} accessibilityHint={warnings?.[i]} accessibilityState={{ selected: index === i }} onPress={() => select(shot.key)}
+      accessibilityLabel={mode === 'sections' ? `Xem phần ${i + 1}` : `Xem ảnh ${i + 1}, ${shotName(mode, i)}`} accessibilityHint={warnings?.[i]} accessibilityState={{ selected: index === i }} onPress={() => select(shot.key)}
       style={{ flex: 1, maxWidth: 76, minHeight: 44, overflow: 'hidden', borderRadius: 10, borderWidth: 2, borderColor: i === index ? K.primary : K.border }}>
       <Image source={{ uri: shot.uri }} contentFit="cover" style={{ width: '100%', aspectRatio:1.2, minHeight:40 }} />
       {!!warnings && <View style={{flexDirection:'row', justifyContent:'center', alignItems:'center'}}>
@@ -194,10 +195,10 @@ export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted
   </View>;
 }
 
-export function ReviewActions({ onDelete, onRetake, onClose }: { onDelete: () => void; onRetake: () => void; onClose: () => void }) {
+export function ReviewActions({ onDelete, onRetake, onClose }: { onDelete?: () => void; onRetake: () => void; onClose: () => void }) {
   const K = useInk();
   return <View testID="review-actions" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-    <IconAction testID="xoa-anh-dang-xem" label="Xóa" icon="trash-outline" tone={K.red} onPress={onDelete} />
+    {onDelete && <IconAction testID="xoa-anh-dang-xem" label="Xóa" icon="trash-outline" tone={K.red} onPress={onDelete} />}
     <IconAction testID="chup-lai-anh-dang-xem" label="Chụp lại" icon="camera-reverse-outline" onPress={onRetake} />
     <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: K.primary }}>
       <Text style={{ color: K.bg, fontWeight: primaryActionWeight.doctor }}>Xong</Text>
