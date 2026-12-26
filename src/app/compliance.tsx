@@ -7,7 +7,7 @@ import { Text } from '@/components/Text';
 import { FlatRows } from '@/components/Lead';
 import { Disclosure, Header, ListCard, Notice, Screen, TextLink } from '@/components/ui';
 import { HARDWARE_STANDARDS, LEGAL_GROUPS, type LegalRef } from '@/lib/compliance';
-import { C, T } from '@/theme';
+import { C, T, space } from '@/theme';
 
 /**
  * C05 Căn cứ pháp lý. Stage 9A (bố cục riêng): mỗi nhóm văn bản là một danh sách; mỗi dòng cho thấy ngay số hiệu, tên và trạng thái đối chiếu, chạm để xem cơ quan, ngày, phần áp dụng và lối mở nguồn. Ghi chú sửa đổi (màu hổ phách) vẫn hiện
@@ -17,22 +17,22 @@ function LegalItem({ it }: { it: LegalRef }) {
   const [open, setOpen] = useState(false);
   const meta = `${it.issuer} · ban hành ${it.issued}${it.effective ? ` · hiệu lực ${it.effective}` : ''}`;
   return (
-    <View style={{ paddingVertical: 10, gap: 6 }}>
+    <View style={{ paddingVertical: space.s, gap: space.s }}>
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${it.id}, ${it.title}, ${it.verified ? 'đã đối chiếu nguồn' : 'chưa xác minh'}`}
-        style={{ flexDirection: 'row', gap: 10, minHeight: 44 }}>
-        <View style={{ flex: 1, gap: 3 }}>
+        style={{ flexDirection: 'row', gap: space.s, minHeight: 44 }}>
+        <View style={{ flex: 1, gap: space.xs }}>
           <Text style={{ fontWeight: '700', color: C.text }}>{it.id}</Text>
           <Text style={{ color: C.textBody, fontSize: T.small, lineHeight: 20 }}>{it.title}</Text>
-          {it.verified ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          {it.verified ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             <Ionicons name="checkmark-circle" size={15} color={C.green} />
             <Text style={{ fontSize: T.caption, color: C.green, fontWeight: '600' }}>Đã đối chiếu nguồn</Text>
           </View> : null}
         </View>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.textSoft} style={{ marginTop: 2 }} />
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.textSoft} style={{ marginTop: space.xxs }} />
       </Pressable>
       {it.note && it.verified ? <Text style={{ color: C.amber, fontSize: T.small, lineHeight: 20 }}>{it.note}</Text> : null}
       {open && (
-        <View style={{ gap: 8, paddingTop: 2 }}>
+        <View style={{ gap: space.s, paddingTop: space.xxs }}>
           {/* Phần còn phải đối chiếu của nhóm phát triển: chỉ hiện khi mở chi tiết văn bản. */}
           {!it.verified ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Chưa đối chiếu đủ với nguồn. ${it.note ?? ''}`}</Text> : null}
           <Text style={{ color: C.textSoft, fontSize: T.caption, lineHeight: 18 }}>{meta}</Text>
@@ -59,7 +59,7 @@ export default function Compliance() {
       </Disclosure>)}
       <Disclosure title="Tiêu chuẩn phần cứng" summary={`${HARDWARE_STANDARDS.length} tiêu chuẩn`}>
         {HARDWARE_STANDARDS.map((s) => <Text key={s} style={{ color: C.text }}>• {s}</Text>)}
-        <Text style={{ color: C.textSoft, fontSize: T.small, marginTop: 4 }}>Đây là tiêu chuẩn quốc tế IEC, không phải văn bản của Bộ Y tế.</Text>
+        <Text style={{ color: C.textSoft, fontSize: T.small, marginTop: space.xs }}>Đây là tiêu chuẩn quốc tế IEC, không phải văn bản của Bộ Y tế.</Text>
       </Disclosure>
       </FlatRows>
     </Screen>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { space } from '@/theme';
 
 import { ActivationCode } from '@/components/ActivationCode';
 import { Button, Notice } from '@/components/ui';
@@ -22,7 +23,7 @@ export function PatientLoginCode({ patientId }: { patientId: string }) {
   };
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: space.s }}>
       {error ? <Notice tone="red">{error}</Notice> : null}
       {activation ? <ActivationCode activation={activation} /> : null}
       <Button label="Cấp mã đăng nhập cho bệnh nhân" variant="secondary" icon="key-outline" loading={busy}

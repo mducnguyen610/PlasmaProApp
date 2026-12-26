@@ -6,7 +6,7 @@
 2. Chọn chụp toàn vết hay từng phần theo khả năng lấy trọn bờ trong một khung. Lần đầu dùng mỗi chế độ, bác sĩ học các bài mô phỏng còn thiếu của chế độ đó. Không ghi ảnh trong bài tập. Nhấn dấu hỏi để học trước hoặc học lại. Khi quay về, máy chờ bác sĩ chủ động tiếp tục.
 3. Khi bắt đầu bộ mới, máy tự chụp sau 3 giây đủ điều kiện liên tục. Viền khung và nút chụp cùng màu. Đỏ khóa chụp, cam cần kiểm tra trước khi chụp tay, xanh sẵn sàng. Nút giữa chụp tay và tạm dừng tự động. Chọn **Tạm dừng** hoặc **Tự chụp** để điều khiển.
 4. Nếu ảnh vừa chụp có cảnh báo, máy tạm dừng, nêu số ảnh và lý do. Chọn chụp lại ảnh đó hoặc tiếp tục. Cảnh báo vẫn còn ở phần kiểm tra trước khi lưu.
-5. Chạm ảnh thu nhỏ để xem hoặc thay ảnh. Quay lại khi chưa chụp để chọn cách khác. Khi có ảnh, chọn **Lưu nháp và thoát** hoặc **Bỏ bộ ảnh nháp**. Xác nhận trước khi bỏ. Khi mở lại nháp, kiểm tra hướng rồi tiếp tục chụp.
+5. Chạm ảnh thu nhỏ để xem hoặc thay ảnh. Quay lại khi chưa chụp để chọn cách khác. Khi có ảnh, chọn **Thoát lần khám** hoặc **Bỏ các ảnh đã chụp**. Xác nhận trước khi bỏ. Khi mở lại, kiểm tra hướng rồi tiếp tục chụp.
 
 ## Căn máy
 

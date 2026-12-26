@@ -4,7 +4,7 @@ import Svg, { Circle, Ellipse, G, Path, Polyline, Rect, Text as Label } from 're
 
 import { Text } from '@/components/Text';
 import type { Topic } from '@/lib/doctorHelp';
-import { inkFor, radius, T } from '@/theme';
+import { inkFor, radius, T, space } from '@/theme';
 
 export const captions = {
   fit: 'Kiểm tra bờ vết thương và vị trí tem trước khi tiếp tục.',
@@ -207,10 +207,10 @@ export function GestureGuide({ topic, dark }: { topic: Topic; dark?: boolean }) 
   const kind = items[index] ?? items[0];
   const K = inkFor(dark ? 'stage' : 'light');
   const action = (label: string, go: () => void) => <Pressable accessibilityRole="button" onPress={go}
-    style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 10 }}>
+    style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: space.s }}>
     <Text style={{ fontSize: T.body, color: K.primary, fontWeight: '600' }}>{label}</Text>
   </Pressable>;
-  return <View testID="huong-dan-dong-tac" style={{ backgroundColor: K.primarySoft, borderRadius: radius.m, padding: 12 }}>
+  return <View testID="huong-dan-dong-tac" style={{ backgroundColor: K.primarySoft, borderRadius: radius.m, padding: space.m }}>
     <Text style={{ fontSize: T.body, color: K.textSoft }}>Minh họa{items.length > 1 ? ` · ${index+1}/${items.length}` : ''}</Text>
     <Player key={kind + run} kind={kind} dark={!!dark} />
     <Text accessibilityLiveRegion="polite" style={{ fontSize: T.titleM, lineHeight: 26, color: K.text }}>{captions[kind]}</Text>

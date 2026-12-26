@@ -7,7 +7,7 @@ import { type IconName } from '@/components/ui';
 import { DEVICE_STATUS_LABEL, type DeviceStatusKey } from '@/lib/deviceStatusView';
 import { LINK_LABEL } from '@/lib/device/labels';
 import type { LinkState } from '@/lib/device/transport';
-import { C, radius, semantic, T, typeScale, type Semantic } from '@/theme';
+import { C, radius, semantic, T, typeScale, type Semantic, space } from '@/theme';
 
 /**
  * Stage 7: thanh trạng thái thiết bị cố định dưới tiêu đề T01 và T02 (không cuộn theo nội dung),
@@ -46,7 +46,7 @@ export function DeviceStatusBar({ status, deviceCode, linkState, simulated, sess
   return (
     <View testID="device-status-bar" accessible accessibilityRole="summary" accessibilityLiveRegion="polite"
       accessibilityLabel={`Trạng thái máy: ${label}. Máy ${deviceCode ?? 'chưa giao'}. Cáp USB: ${LINK_LABEL[linkState]}. Máy đang: ${sessionText}.${at ? ` Cập nhật lúc ${at}.` : ''}${simulated ? ' Máy giả lập.' : ''}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, paddingVertical: 8, paddingRight: 10, paddingLeft: 10, borderRadius: radius.m, backgroundColor: semantic[st.role].bg, borderLeftWidth: 4, borderLeftColor: semantic[st.role].bar }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, marginTop: space.s, paddingVertical: space.s, paddingRight: space.s, paddingLeft: space.s, borderRadius: radius.m, backgroundColor: semantic[st.role].bg, borderLeftWidth: 4, borderLeftColor: semantic[st.role].bar }}>
       <Ionicons name={st.icon} size={22} color={semantic[st.role].fg} />
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: typeScale.body.size, lineHeight: 22, fontWeight: '700', color: semantic[st.role].fg }}>
@@ -69,20 +69,20 @@ export function LinkDiagram({ linkState, deviceCode }: { linkState: LinkState; d
   const busy = linkState === 'connecting';
   const role: Semantic = on ? 'success' : busy ? 'info' : 'neutral';
   const tile = (icon: AppIconName, label: string) => (
-    <View style={{ alignItems: 'center', gap: 4, width: 84 }}>
+    <View style={{ alignItems: 'center', gap: space.xs, minWidth: 84 }}>
       <View style={{ width: 52, height: 52, borderRadius: radius.m + 2, backgroundColor: on ? C.navy : C.surfaceMuted, borderWidth: 1, borderColor: on ? C.navy : C.border, alignItems: 'center', justifyContent: 'center' }}>
         <AppIcon name={icon} size={24} color={on ? C.onPrimary : C.textSoft} />
       </View>
-      <Text numberOfLines={1} style={{ fontSize: T.caption, color: C.textBody, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ fontSize: T.caption, color: C.textBody, fontWeight: '600', textAlign: 'center' }}>{label}</Text>
     </View>
   );
   return (
     <View testID="so-do-ket-noi" accessible accessibilityLabel={`Điện thoại và máy ${deviceCode ?? 'chưa giao'}: ${LINK_LABEL[linkState]}`}
-      style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', paddingVertical: 4 }}>
+      style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', paddingVertical: space.xs }}>
       {tile('phone-portrait-outline', 'Điện thoại')}
-      <View style={{ flex: 1, maxWidth: 140, alignItems: 'center', paddingTop: 16, gap: 6 }}>
+      <View style={{ flex: 1, maxWidth: 140, alignItems: 'center', paddingTop: space.l, gap: space.s }}>
         <View style={{ alignSelf: 'stretch', height: 0, borderTopWidth: 3, borderStyle: on || busy ? 'solid' : 'dashed', borderColor: semantic[role].bar }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           <Ionicons name={on ? 'checkmark-circle' : busy ? 'sync-outline' : 'unlink-outline'} size={14} color={semantic[role].fg} />
           <Text style={{ fontSize: T.caption, fontWeight: '700', color: semantic[role].fg }}>{LINK_LABEL[linkState]}</Text>
         </View>

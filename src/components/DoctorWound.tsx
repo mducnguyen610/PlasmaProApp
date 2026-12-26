@@ -109,7 +109,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
 
   const details = () => (
     <Disclosure title="Chi tiết vết thương" icon="information-circle-outline" initiallyOpen>
-      <View testID="chi-tiet-vet" style={{ paddingBottom: 8 }}>
+      <View testID="chi-tiet-vet" style={{ paddingBottom: space.s }}>
         <InfoRow label="Trạng thái vết" value={WOUND_STATUS[w.status].label} />
         <InfoRow label="Vị trí" value={location} />
         <InfoRow label="Nguyên nhân" value={causeText(w.cause)} />
@@ -143,7 +143,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
       {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}
       {undo && w.status === 'closed' ? <UndoNotice text={`Đã kết thúc theo dõi ${location}.`} busy={undoBusy} onUndo={() => void undoEnd()} onClose={() => setUndo(false)} /> : null}
       {ended ? <View testID="da-ket-thuc-theo-doi"><Notice tone="gray" icon="archive-outline">{`Kết thúc theo dõi ${fmtDateTime(ended.at)} bởi ${account(ended.by)?.name ?? ended.by}. Lý do: ${ended.reason}${ended.note ? `. Ghi chú: ${ended.note}` : ''}.`}</Notice></View> : null}
-      {showChips ? <View testID="tong-quan-vet" style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+      {showChips ? <View testID="tong-quan-vet" style={{ flexDirection: 'row', gap: space.s, flexWrap: 'wrap' }}>
         {(features.plan || careChip) && <Chip label={care.label} tone={care.tone} icon="medkit-outline" />}
         {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
         {w.revisitAt && care.label !== CARE_STATUS.revisit.label && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}

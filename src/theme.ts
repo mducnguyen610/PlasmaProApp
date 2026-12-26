@@ -337,6 +337,8 @@ export const size = {
   /** Ký hiệu việc đánh giá ở góc ảnh. */
   evaluationMark: 18,
   touch: 44,
+  /** Cột ngày dd/mm/yyyy của dòng thời gian. */
+  timeColumn: 112,
   input: 48,
   /** 15/12/2026: nút cao 52 (nguyên tắc 52 đến 56 cho nút chính); vùng chạm tối thiểu vẫn 44. */
   button: 52,

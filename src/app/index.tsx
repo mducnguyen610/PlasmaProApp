@@ -12,7 +12,7 @@ import { availableDemo } from '@/lib/auth';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
 import { APP_NAME, features } from '@/lib/variant';
-import { C, T, radius } from '@/theme';
+import { C, T, radius, space } from '@/theme';
 
 const HOME = { doctor: '/doctor', patient: '/patient', admin: '/admin' } as const;
 const roles: { role: Role; label: string; icon: IconName }[] = [
@@ -34,7 +34,7 @@ function CollectorLogin() {
     finally { setBusy(false); }
   };
   if (account) return <Button label={`Tiếp tục với ${account.name}`} icon="medkit-outline" onPress={() => loginDemo('doctor')} />;
-  return <Card testID="khai-bac-si" style={{ gap: 14 }}>
+  return <Card testID="khai-bac-si" style={{ gap: space.m }}>
     <Field label="Họ tên bác sĩ" value={name} onChangeText={setName} error={error} maxLength={100} autoCapitalize="words" autoComplete="name"
       hint="Ứng dụng lưu tên bác sĩ để biết ai đã gán nhãn. Tệp xuất không chứa tên bác sĩ." />
     <Button label="Bắt đầu" loading={busy} onPress={() => void start()} />
@@ -48,24 +48,24 @@ export default function Login() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }}
-      contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20,
+      contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: space.l,
         paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }}>
       <StatusBar style="dark" />
-      <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', gap: 24 }}>
-        <View style={{ alignItems: 'center', gap: 10 }}>
+      <View style={{ width: '100%', maxWidth: 440, alignSelf: 'center', gap: space.xl }}>
+        <View style={{ alignItems: 'center', gap: space.s }}>
           <AppMark />
           <Text style={{ color: C.navy, fontWeight: '700', fontSize: T.display, textAlign: 'center' }}>{APP_NAME}</Text>
           <Muted style={{ textAlign: 'center' }}>{features.demoData ? 'Bản trình diễn chỉ dùng dữ liệu mô phỏng. Dữ liệu chỉ lưu trên điện thoại này.'
             : 'Chụp ảnh vết thương và gán nhãn cho nghiên cứu. Dữ liệu chỉ lưu trên điện thoại này.'}</Muted>
         </View>
-        {!features.roles ? <CollectorLogin /> : <View style={{ gap: 12 }}>
+        {!features.roles ? <CollectorLogin /> : <View style={{ gap: space.m }}>
           <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleL, color: C.text }}>Chọn vai trò</Text>
           {roles.map(({ role, label, icon }) => {
             const enabled = !!availableDemo(data.accounts, role);
             return (
               <Card key={role} testID={'demo-' + role} accessibilityLabel={enabled ? label : label + ', chưa dùng được'}
                 onPress={enabled ? () => loginDemo(role) : undefined}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 14 }}>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 72, padding: space.m }}>
                 <View style={{ width: 44, height: 44, borderRadius: radius.m, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name={icon} size={24} color={enabled ? C.primary : C.textSoft} />
                 </View>

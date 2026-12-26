@@ -24,7 +24,8 @@ function audit(scale) {
     if (r.width > box.width + 2 && cs.overflow === 'hidden' && cs.textOverflow !== 'ellipsis') bad.push('chữ bị cắt ngang: ' + name(e));
     if (parseFloat(cs.fontSize) < 13 * scale - 0.01 && !e.closest('svg')) bad.push(`chữ nhỏ ${cs.fontSize}: ` + name(e));
     // Từ bị ngắt giữa chừng (tiếng Việt chỉ được xuống dòng ở khoảng trắng).
-    for (const n of e.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(/[\p{L}\p{N}]+/gu)) {
+    // Địa chỉ web không có khoảng trắng nên được phép ngắt.
+    for (const n of e.childNodes) if (n.nodeType === 3 && !/https?:\/\//.test(n.textContent)) for (const m of n.textContent.matchAll(/[\p{L}\p{N}]+/gu)) {
       const w = document.createRange(); w.setStart(n, m.index); w.setEnd(n, m.index + m[0].length);
       const tops = new Set([...w.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top / 6)));
       if (tops.size > 1) bad.push(`ngắt giữa từ "${m[0]}": ` + name(e));

@@ -14,7 +14,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { Evaluation, WoundImage } from '@/lib/types';
-import { C, T, radius } from '@/theme';
+import { C, T, radius, space } from '@/theme';
 import { SOURCE } from '@/theme.status';
 import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
 import { stampArea } from '@/lib/stampArea';
@@ -60,7 +60,7 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
   if (mine.length === 0) return <Muted>{isDoctor ? 'Chưa có ảnh. Chụp ảnh rồi nhập diện tích.' : 'Chưa có ảnh vết thương. Bác sĩ sẽ chụp và đo ở lần khám.'}</Muted>;
   if (input.points.length === 0) {
     return (
-      <View style={{ gap: 8 }}>
+      <View style={{ gap: space.s }}>
         <Muted>{noPointsText(input.excluded, mine.length)}</Muted>
         {isDoctor && newestUnmeasured && <TextLink label={`Đo ${input.excluded.unmeasured} ảnh chưa đo`} onPress={() => router.push({ pathname: '/images/[id]', params: { id: newestUnmeasured.id } })} />}
       </View>
@@ -81,16 +81,16 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
   const exText = excludedText(input.excluded);
 
   return (
-    <View testID="tien-trien-dien-tich" style={{ gap: 12 }}>
+    <View testID="tien-trien-dien-tich" style={{ gap: space.m }}>
       {demo && <View style={{ flexDirection: 'row' }}><SimBadge /></View>}
       {options.length > 1 && <Segmented value={r} onChange={setRange} options={options.map((o) => ({ value: o, label: RANGE_LABEL[o] }))} />}
 
       {/* Tóm tắt (mục 6): số gần nhất của nhóm chính, dòng thay đổi bằng chữ và mũi tên, cùng màu nhấn cho tăng và giảm. */}
-      <View style={{ gap: 4 }}>
+      <View style={{ gap: space.xs }}>
         {/* Màn bác sĩ đã có số lớn ở khối Hiện trạng; ở đây chỉ ghi ngày và số của lần đo gần nhất trong nhóm chính. */}
         {isDoctor ? <Muted>{`Lần đo gần nhất ${shortAreaStatus(formatAreaDisplay(latest.areaCm2), latest.method)}, chụp ${fmtDate(latest.date)}`}</Muted> : <>
           <Text style={{ color: C.textSoft, fontWeight: '600' }}>Lần đo gần nhất</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s, flexWrap: 'wrap' }}>
             <Text style={{ fontSize: T.titleL, fontWeight: '700', color: C.navy }}>{formatAreaDisplay(latest.areaCm2)}</Text>
             <Muted>{[fmtDate(latest.date), isStampMethod(latest.method) ? 'Số ước tính' : ''].filter(Boolean).join(' · ')}</Muted>
           </View>
@@ -102,14 +102,14 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
 
       {/* QĐ-P2-1 = C: nhóm phương pháp khác không giấu im lặng. */}
       {hasOthers && (
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: space.xs }}>
           <Muted>{`Đang hiện ${split.main.length} lần đo ${isDoctor ? `bằng ${split.mainLabel}` : 'cùng cách đo'}. ${others ? 'Cách đo khác vẽ bằng dấu vuông hoặc tam giác, nối bằng nét đứt.' : `Đang ẩn ${split.others.length} lần đo bằng cách khác.`}`}</Muted>
           <Button variant="secondary" label={others ? 'Chỉ hiện cách đo chính' : 'Hiện cả cách đo khác'} onPress={toggleOthers} />
         </View>
       )}
 
       {drawn.length >= 2 ? (
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: space.s }}>
           <Text style={{ color: C.textSoft, fontSize: T.small }}>Diện tích (cm²)</Text>
           <AreaLineChart code={code} groups={groups} from={from} to={today} unmeasuredDates={input.unmeasuredDates} markers={isDoctor ? markers : []} selectedId={sel?.imageId ?? null} onSelect={setSelected} />
           <Muted>{[
@@ -127,11 +127,11 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
 
       {/* Vùng chi tiết dưới biểu đồ (mục 9), không dùng tooltip nổi. */}
       {sel && (
-        <View testID="chi-tiet-lan-do" style={{ gap: 6, padding: 12, borderRadius: radius.m, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
+        <View testID="chi-tiet-lan-do" style={{ gap: space.s, padding: space.m, borderRadius: radius.m, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{`Ngày đo ${fmtDate(sel.date)}${prevOf(sel) ? ` · cách lần trước ${dayDiff(prevOf(sel)!.date, sel.date)} ngày` : ''}`}</Text>
           <Text style={{ color: C.text, fontSize: T.cardTitle, fontWeight: '700' }}>{formatAreaDisplay(sel.areaCm2)}</Text>
           <Text style={{ color: C.text }}>{isDoctor ? `Phương pháp: ${methodLabel(sel.method)}` : isStampMethod(sel.method) ? 'Số ước tính từ ảnh, bác sĩ đã xác nhận.' : 'Số bác sĩ đo.'}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
             {!isStampMethod(sel.method) && <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />}
           </View>
           {isDoctor && <Muted>{sel.enteredBy ? `${isStampMethod(sel.method) ? 'Xác nhận' : 'Nhập'} bởi ${accountName(sel.enteredBy) ?? 'tài khoản không còn trong danh sách'}${sel.enteredAt ? ` lúc ${fmtDateTime(sel.enteredAt)}` : ''}` : 'Chưa ghi nhận người nhập.'}</Muted>}
@@ -151,7 +151,7 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
               accessibilityLabel={`${fmtDate(p.date)}, ${formatAreaDisplay(p.areaCm2)}, ${isDoctor ? methodLabel(p.method) : isStampMethod(p.method) ? 'Số ước tính' : 'Bác sĩ đo'}${hidden ? ', cùng ngày, không có trên biểu đồ, mở ảnh' : ''}`}
               accessibilityState={{ selected: p.imageId === sel?.imageId }}
               onPress={() => (hidden ? router.push({ pathname: '/images/[id]', params: { id: p.imageId } }) : setSelected(p.imageId))}
-              style={[{ minHeight: 44, paddingVertical: 8, gap: 2 }, i > 0 && { borderTopWidth: 1, borderTopColor: C.border }, p.imageId === sel?.imageId && { backgroundColor: C.primarySoft }]}>
+              style={[{ minHeight: 44, paddingVertical: space.s, gap: space.xxs }, i > 0 && { borderTopWidth: 1, borderTopColor: C.border }, p.imageId === sel?.imageId && { backgroundColor: C.primarySoft }]}>
               <Text style={{ color: C.text, fontWeight: '600' }}>{`${fmtDate(p.date)} · ${formatAreaDisplay(p.areaCm2)}`}</Text>
               <Text style={{ color: C.textSoft, fontSize: T.small }}>{[isDoctor ? methodLabel(p.method) : isStampMethod(p.method) ? 'Số ước tính' : 'Bác sĩ đo', hidden ? 'cùng ngày, không có trên biểu đồ' : prev ? `cách lần trước ${dayDiff(prev.date, p.date)} ngày` : 'lần đo đầu trong khoảng'].join(' · ')}</Text>
             </Pressable>

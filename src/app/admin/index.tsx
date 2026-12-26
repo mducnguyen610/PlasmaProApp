@@ -18,7 +18,7 @@ import { space } from '@/theme';
 const openFaults = () => router.navigate({ pathname: '/admin/devices', params: { loc: 'fault', request: String(Date.now()) } });
 
 /**
- * Trang chủ quản trị. Thứ tự: cảnh báo cần xử lý, việc đang chờ, số liệu và chức năng quản lý thành dòng phẳng, hoạt động gần đây.
+ * Màn Hôm nay của quản trị. Thứ tự: cảnh báo cần xử lý, việc đang chờ, số liệu và chức năng quản lý thành dòng phẳng, hoạt động gần đây.
  * Chỉ hiện mã hồ sơ và số đếm, không có dữ liệu lâm sàng.
  */
 export default function AdminHome() {
@@ -34,8 +34,8 @@ export default function AdminHome() {
     ...(t.reports.length ? [{ testID: 'canh-bao-su-co', icon: 'warning-outline' as const, title: `${t.reports.length} sự cố máy do bệnh nhân báo`, onPress: () => router.push('/notifications') }] : []),
   ];
   return (
-    <Screen rememberScroll="home" header={<HomeBar subtitle={me.name} right={
-      <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên Trang chủ" items={[
+    <Screen rememberScroll="home" header={<HomeBar title="Hôm nay" subtitle={me.name} right={
+      <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên màn Hôm nay" items={[
         { label: 'Hướng dẫn sử dụng', icon: 'help-circle-outline', onPress: () => router.push('/help'), testID: 'menu-huong-dan' },
         { label: 'Chẩn đoán kết nối', icon: 'pulse-outline', onPress: () => router.push('/device-diagnostics'), testID: 'menu-chan-doan' },
         { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/admin/account'), testID: 'menu-cai-dat' },

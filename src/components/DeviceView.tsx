@@ -121,7 +121,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
           const pct = Math.max(0, Math.min(1, c.remaining / c.item.everySessions));
           const color = c.due ? bar.red : pct < 0.5 ? bar.amber : bar.green;
           return (
-            <View key={c.item.id} style={{ gap: space.xs, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+            <View key={c.item.id} style={{ gap: space.xs, paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.border }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ flex: 1, fontWeight: '600', color: C.text }}>{c.item.label}</Text>
                 <Text style={{ color: c.due ? C.red : C.textSoft, fontWeight: c.due ? '700' : '400' }}>
@@ -189,17 +189,17 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
           const rest = !!plan && !isScheduled(plan, d);
           const kind = n > 0 ? `${n} lần` : rest ? 'Nghỉ theo lịch' : plan ? 'Bỏ lỡ' : 'Không sử dụng';
           return (
-            <View key={d} accessible accessibilityLabel={`${fmtDate(d)}: ${kind}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View key={d} accessible accessibilityLabel={`${fmtDate(d)}: ${kind}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
               <Text style={{ minWidth: 46, color: C.textSoft, fontSize: T.caption }}>{fmtDate(d).slice(0, 5)}</Text>
               <View style={{ flex: 1, height: 22, backgroundColor: C.surfaceMuted, borderRadius: radius.s, overflow: 'hidden', justifyContent: 'center' }}>
                 {n > 0 && <View style={{ width: `${(n / maxN) * 100}%`, height: '100%', backgroundColor: C.primary, borderRadius: radius.s }} />}
-                {n === 0 && <Ionicons name={rest ? 'moon-outline' : 'alert-circle'} size={16} color={rest ? C.textFaint : C.amber} style={{ marginLeft: 8 }} />}
+                {n === 0 && <Ionicons name={rest ? 'moon-outline' : 'alert-circle'} size={16} color={rest ? C.textFaint : C.amber} style={{ marginLeft: space.s }} />}
               </View>
               <Text style={{ minWidth: 28, textAlign: 'right', fontWeight: '700', color: C.text }}>{n > 0 ? `${n}×` : ''}</Text>
             </View>
           );
         })}
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: space.m, flexWrap: 'wrap' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}><View style={{ width: 14, height: 10, borderRadius: 3, backgroundColor: C.primary }} /><Text style={{ fontSize: T.caption, color: C.textSoft }}>Đã điều trị</Text></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}><Ionicons name="moon-outline" size={14} color={C.textFaint} /><Text style={{ fontSize: T.caption, color: C.textSoft }}>Nghỉ</Text></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}><Ionicons name="alert-circle" size={14} color={C.amber} /><Text style={{ fontSize: T.caption, color: C.textSoft }}>Bỏ lỡ</Text></View>
@@ -209,7 +209,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
         {doctorView && owner && <Muted>{`${patientTitle(owner)} · ${sessions.length} phiên · ${totalMin} phút`}</Muted>}
         {sessions.length === 0 && <Empty text="Chưa có phiên nào được ghi nhận." />}
         {sessions.slice(0, allSessions ? (doctorView ? sessions.length : 30) : 5).map((s) => (
-          <View key={s.sessionId} style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border, gap: space.xxs }}>
+          <View key={s.sessionId} style={{ paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.border, gap: space.xxs }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.s }}>
               <Text style={{ fontWeight: '600', color: C.text }}>{fmtDateTime(s.start)}</Text>
               <Text style={{ color: C.textSoft }}>{s.durationMin} phút</Text>

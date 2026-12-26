@@ -28,8 +28,8 @@ function ResultGroup({ group, rows, index, edit }: Group & { index: number; edit
   const action = edit?.(group.code);
   const shown = rows.filter(({ r }) => r.status !== 'empty');
   const hasSource = shown.some(({ r }) => r.source);
-  return <Card testID={'nhom-ket-qua-' + index} style={{ paddingVertical: 5 }}>
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+  return <Card testID={'nhom-ket-qua-' + index} style={{ paddingVertical: space.xs }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
       <View style={{ flex: 1 }}>
         <Disclosure open={expanded} onToggle={setExpanded} title={index + '. ' + group.title} summary={action?.warning} summaryTone={C.amber}>{null}</Disclosure>
       </View>
@@ -38,9 +38,9 @@ function ResultGroup({ group, rows, index, edit }: Group & { index: number; edit
         <Text style={{ color: C.primary, fontWeight: '700' }}>Sửa</Text>
       </Pressable>}
     </View>
-    {expanded && <View style={{ gap: 10 }}>
+    {expanded && <View style={{ gap: space.s }}>
       {shown.length === 0 && <Muted>Chưa có kết quả trong nhóm này.</Muted>}
-      {shown.map(({ r, c }) => <View key={r.criterionId} style={{ paddingTop: 6, borderTopWidth: 1, borderColor: C.divider }}>
+      {shown.map(({ r, c }) => <View key={r.criterionId} style={{ paddingTop: space.s, borderTopWidth: 1, borderColor: C.divider }}>
         <InfoRow label={r.name || c?.name || r.criterionId} value={resultText(r, c)} />
         {sources && r.source && <Muted>{SOURCE_LABEL[r.source]}</Muted>}
       </View>)}
@@ -92,14 +92,14 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
   if (!slices) metrics.push([['Mô hạt', tissue('granulation', 'bed-gran-pct')], ['Mô hoại tử', tissue('necrotic', 'bed-necrotic-pct')]]);
   return <>
     <Card testID="ket-qua-chinh" style={{ gap: 0 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingBottom: 6 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s, paddingBottom: space.s }}>
         <Text style={{ fontSize: T.titleM, fontWeight: '700', color: C.text }}>Kết quả chính</Text>
       </View>
       {metrics.map((pair, i) => {
         const photo = i === 0 ? preview : undefined;
         const vertical = stack && !photo;
         return <View key={i} style={{ flexDirection: vertical ? 'column' : 'row', borderTopWidth: i ? 1 : 0, borderColor: C.divider }}>
-          {pair.map(([label, text], j) => <View key={label} style={{ flex: vertical ? undefined : 1, paddingVertical: 10, gap: 4,
+          {pair.map(([label, text], j) => <View key={label} style={{ flex: vertical ? undefined : 1, paddingVertical: space.s, gap: space.xs,
             borderColor: C.divider, borderLeftWidth: j && !vertical ? 1 : 0, paddingLeft: j && !vertical ? 12 : 0 }}>
             <Muted>{label}</Muted>
             <Text style={[numeric, { fontSize: T.titleM, fontWeight: '700', color: C.text }]}>{text}</Text>
@@ -114,7 +114,7 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
         {unseen.map(x => <Text key={x} style={{ color: C.textBody, fontSize: T.small }}>{x}</Text>)}
       </View> : null}
     </Card>
-    <View testID="ket-qua-danh-muc" style={{ gap: 10 }}>
+    <View testID="ket-qua-danh-muc" style={{ gap: space.s }}>
       <SectionTitle>Chi tiết đánh giá</SectionTitle>
       {sections.map((g, i) => <ResultGroup key={g.group.code} {...g} index={i+1} edit={edit} />)}
     </View>

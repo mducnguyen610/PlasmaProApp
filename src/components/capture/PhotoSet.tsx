@@ -59,17 +59,17 @@ export function ShotStrip({ shots, views, warnings, mode, instructionTitle, acti
       </Pressable>;
     })}
   </View>;
-  return <View testID="dai-anh" style={{ flexDirection:'row',alignItems:'center',gap:6,flexWrap:'wrap' }}>
+  return <View testID="dai-anh" style={{ flexDirection:'row',alignItems:'center',gap:space.s,flexWrap:'wrap' }}>
     <Text testID="dem-anh" accessibilityLiveRegion="polite" accessibilityLabel={`${sections?'Phần':'Ảnh'} ${current+1}/${MAX}. ${instructionTitle ?? ''}`}
       style={[{color:K.text,fontWeight:'700',fontSize:T.small,width:'100%'},numeric]}>{sections ? 'Phần' : 'Ảnh'} {current+1}/{MAX}{!sections && ' · '+shotName(mode,views[current])}{!short && ' · Đã chụp '+n}</Text>
-    <View style={{ flex:1, flexDirection: 'row', gap: 5 }}>
+    <View style={{ flex:1, flexDirection: 'row', gap: space.xs }}>
       {Array.from({ length: MAX }, (_, i) => {
         const s = shots[i];
         const active = activeKey ? s?.key === activeKey : index < 0 && i === n && n < MAX;
         const sel = !!s && s.key === selectedKey;
         const border = active || sel ? K.primary : K.border;
         const label = shotName(mode,views[i]);
-        return <View key={s?.key ?? `trong-${i}`} style={{flex:1,gap:3}}>
+        return <View key={s?.key ?? `trong-${i}`} style={{flex:1,gap:space.xs}}>
           <Pressable testID={s ? `o-anh-${i + 1}` : `o-trong-${i + 1}`} disabled={!s || checking || locked}
           accessibilityState={{ selected: sel }} accessibilityRole={s ? 'button' : undefined} accessibilityLabel={s ? `Ảnh ${i + 1}, ${label}. Chạm để xem, chụp lại hoặc xóa` : `Ô ${i + 1}, ${label}, chưa chụp${active ? ', ô đang chờ chụp' : ''}`} accessibilityHint={s && warnings?.[i] ? 'Cảnh báo: ' + warnings[i] : undefined}
           onPress={() => s && onPress(s.key)}
@@ -91,7 +91,7 @@ export function ShotStrip({ shots, views, warnings, mode, instructionTitle, acti
 function IconAction({ icon, label, onPress, testID, tone }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; testID?: string; tone?: string }) {
   const K = useInk();
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}
-    style={({ pressed }) => ({ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: radius.s, backgroundColor: pressed ? K.surfaceMuted : 'transparent' })}>
+    style={({ pressed }) => ({ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: space.xxs, borderRadius: radius.s, backgroundColor: pressed ? K.surfaceMuted : 'transparent' })}>
     <Ionicons name={icon} size={20} color={tone ?? K.textBody} />
     <Text style={{ color: tone ?? K.textSoft, fontSize: T.caption, fontWeight: '600' }}>{label}</Text>
   </Pressable>;
@@ -99,7 +99,7 @@ function IconAction({ icon, label, onPress, testID, tone }: { icon: keyof typeof
 
 export function RepresentativeStrip({ shots, views, index, select, warnings, mode }: { views: number[]; warnings?: string[]; mode: Mode; shots: ShotView[]; index: number; select: (key: string) => void }) {
   const K = useInk();
-  return <View testID="dai-dai-dien" style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+  return <View testID="dai-dai-dien" style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
     {shots.map((shot, i) => <Pressable key={shot.key} testID={`chon-dai-dien-${i + 1}`} accessibilityRole="button"
       accessibilityLabel={mode === 'sections' ? `Xem phần ${i + 1}` : `Xem ảnh ${i + 1}, ${shotName(mode, views[i])}`} accessibilityHint={warnings?.[i]} accessibilityState={{ selected: index === i }} onPress={() => select(shot.key)}
       style={{ flex: 1, maxWidth: 76, minHeight: 44, overflow: 'hidden', borderRadius: radius.m, borderWidth: 2, borderColor: i === index ? K.primary : K.border }}>
@@ -188,10 +188,10 @@ export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted
     <View pointerEvents={selectionRef?'none':undefined} style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center',
       transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.scale }] }}>{children}</View>
     </View>
-    {controls && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+    {controls && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.m }}>
       {([1, 2, 4] as const).map(scale => <Pressable key={scale} accessibilityRole="button" accessibilityLabel={`Phóng ${scale} lần`} accessibilityState={{ selected: view.scale === scale }}
         onPress={() => setView({ scale, x: 0, y: 0 })} style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.card, overflow: 'hidden', backgroundColor: view.scale === scale ? K.primary : 'transparent', fontWeight: '700', color: view.scale === scale ? K.bg : K.text }}>{scale}×</Text>
+        <Text style={{ paddingHorizontal: space.m, paddingVertical: space.xs, borderRadius: radius.card, overflow: 'hidden', backgroundColor: view.scale === scale ? K.primary : 'transparent', fontWeight: '700', color: view.scale === scale ? K.bg : K.text }}>{scale}×</Text>
       </Pressable>)}
     </View>}
   </View>;
@@ -199,7 +199,7 @@ export function ZoomSurface({ children, testID, onSwipe, onTap, controls, fitted
 
 export function ReviewActions({ onDelete, onRetake, onClose }: { onDelete?: () => void; onRetake: () => void; onClose: () => void }) {
   const K = useInk();
-  return <View testID="review-actions" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+  return <View testID="review-actions" style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
     {onDelete && <IconAction testID="xoa-anh-dang-xem" label="Xóa" icon="trash-outline" tone={K.red} onPress={onDelete} />}
     <IconAction testID="chup-lai-anh-dang-xem" label="Chụp lại" icon="camera-reverse-outline" onPress={onRetake} />
     <Pressable accessibilityRole="button" onPress={onClose} style={{ flex: 1, minHeight: 48, borderRadius: radius.card, alignItems: 'center', justifyContent: 'center', backgroundColor: K.primary }}>

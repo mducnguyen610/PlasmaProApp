@@ -20,10 +20,10 @@ import { SEVERITY } from '@/lib/access';
 import { todayIso, useStore } from '@/lib/store';
 import { fmtDate, TREND } from '@/lib/format';
 import type { Evaluation } from '@/lib/types';
-import { C, numeric, T, radius } from '@/theme';
+import { C, numeric, T, radius, space } from '@/theme';
 
 export function FieldTitle({ children, error, testID }: { children: string; error?: string; testID?: string }) {
-  return <View style={{ gap: 2, marginTop: 6 }} testID={testID}>
+  return <View style={{ gap: space.xxs, marginTop: space.s }} testID={testID}>
     <Text style={{ color: C.text, fontWeight: '700' }}>{children}</Text>
     {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: T.small, fontWeight: '600' }}>{error}</Text> : null}
   </View>;
@@ -46,16 +46,16 @@ export function CausePicker({ value, onChange, error }: { value: CauseDraft; onC
     label={quick && ['diabetic_unspecified','pressure_mechanism_unknown'].includes(o.subtype ?? '') ? o.groupLabel+' · '+o.label : o.label}
     on={value.group===o.group && value.subtype===o.subtype}
     onPress={()=>{onChange({group:o.group,subtype:o.subtype});close();}}/>;
-  return <View style={{gap:8}} testID="chon-nguyen-nhan">
+  return <View style={{gap:space.s}} testID="chon-nguyen-nhan">
     <FieldTitle error={error}>Nguyên nhân</FieldTitle>
     <Pressable accessibilityRole="button" accessibilityLabel="Chọn nguyên nhân" onPress={()=>setOpen(true)}
-      style={{flexDirection:'row',alignItems:'center',minHeight:50,padding:12,borderWidth:1,borderColor:C.border,borderRadius: radius.m}}>
+      style={{flexDirection:'row',alignItems:'center',minHeight:50,padding:space.m,borderWidth:1,borderColor:C.border,borderRadius: radius.m}}>
       <Text style={{flex:1,color:group?C.text:C.textSoft}}>{group ? detail && detail.label!==group.label ? group.label+' · '+detail.label : group.label : 'Chọn nguyên nhân'}</Text>
       <Ionicons name="chevron-down" size={20} color={C.textSoft}/>
     </Pressable>
-    {!group && !!frequent.length && <View testID="nguyen-nhan-thuong-dung" style={{gap:6}}>
+    {!group && !!frequent.length && <View testID="nguyen-nhan-thuong-dung" style={{gap:space.s}}>
       <Muted>Nguyên nhân thường dùng</Muted>
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{frequent.map(o=>choice(o,true))}</View>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:space.s}}>{frequent.map(o=>choice(o,true))}</View>
     </View>}
     <Sheet visible={open} title="Chọn nguyên nhân" onClose={close}>
       <Field label="Tìm nguyên nhân" value={query} onChangeText={setQuery} autoCorrect={false}
@@ -63,9 +63,9 @@ export function CausePicker({ value, onChange, error }: { value: CauseDraft; onC
       {!matches.length && <Muted>Không tìm thấy nguyên nhân. Thử từ khác hoặc xóa từ khóa.</Muted>}
       {groups.map(g=>{
         const items=matches.filter(o=>o.group===g.code);
-        return items.length ? <View key={g.code} style={{gap:6,paddingVertical:6}}>
+        return items.length ? <View key={g.code} style={{gap:space.s,paddingVertical:space.s}}>
           {!!g.subtypes.length && <Text style={{fontWeight:'700',color:C.text}}>{g.label}</Text>}
-          <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{items.map(o=>choice(o))}</View>
+          <View style={{flexDirection:'row',flexWrap:'wrap',gap:space.s}}>{items.map(o=>choice(o))}</View>
         </View> : null;
       })}
     </Sheet>
@@ -76,7 +76,7 @@ export function CausePicker({ value, onChange, error }: { value: CauseDraft; onC
 export function OptionChip({ kind, on, label, onPress, style, hideIcon }: { kind: 'radio' | 'checkbox'; on: boolean; label: string; onPress: () => void; style?: object; hideIcon?: boolean }) {
   const icon = kind === 'radio' ? (on ? 'radio-button-on' : 'radio-button-off') : on ? 'checkbox' : 'square-outline';
   return <Pressable accessibilityRole={kind} accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={label} onPress={onPress}
-    style={[{ minHeight: 44, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: kind === 'radio' ? 22 : 10, borderWidth: 1, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primary : C.card }, style]}>
+    style={[{ minHeight: 44, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: kind === 'radio' ? 22 : 10, borderWidth: 1, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primary : C.card }, style]}>
     {hideIcon ? null : <Ionicons name={icon} size={18} color={on ? C.onPrimary : C.textSoft} />}
     <Text style={{ flexShrink: 1, color: on ? C.onPrimary : C.textBody, fontWeight: on ? '700' : '500' }}>{label}</Text>
   </Pressable>;
@@ -158,8 +158,8 @@ function ScoreBadge({ score, on }: { score: number; on?: boolean }) {
 export function PwatTotalCard({ value, testID = 'ket-qua-pwat' }: { value: AssessmentDraft; testID?: string }) {
   const { total, scored } = draftPwatTotal(value);
   return <View testID={testID} accessible accessibilityLabel={`Kết quả PWAT: ${total !== null ? `${total} trên ${PWAT_MAX}` : `chưa đủ dữ liệu, ${scored} trên 8 tiêu chí đã chấm`}`}
-    style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radius.card, backgroundColor: C.navy }}>
-    <View style={{ flex: 1, gap: 2 }}>
+    style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.l, borderRadius: radius.card, backgroundColor: C.navy }}>
+    <View style={{ flex: 1, gap: space.xxs }}>
       <Text style={{ color: C.onDarkSoft, fontSize: T.small, fontWeight: '700', letterSpacing: 0.6 }}>KẾT QUẢ PWAT</Text>
       <Text style={{ color: C.onDarkSoft, fontSize: T.caption }}>{total !== null ? 'Đủ 8/8 tiêu chí · revPWAT 2013' : `${scored}/8 tiêu chí đã chấm · không tính tổng`}</Text>
     </View>
@@ -178,7 +178,7 @@ export function PwatTotalCard({ value, testID = 'ket-qua-pwat' }: { value: Asses
 export function AssessmentReview({ value, onEdit, testID = 'xem-lai-danh-gia' }: { value: AssessmentDraft; onEdit?: (f: AssessmentField) => void; testID?: string }) {
   const today = todayIso();
   const saved = !onEdit;
-  return <View style={{ gap: 10 }} testID={testID}>
+  return <View style={{ gap: space.s }} testID={testID}>
     <PwatTotalCard value={value} />
     {ASSESSMENT_GROUPS.map((g) => <Card key={g.key} testID={`${testID}-nhom-${g.key}`}>
       <SectionHeader action={onEdit ? 'Sửa' : undefined} actionLabel={`Sửa ${g.reviewTitle.toLowerCase()}`} onAction={onEdit ? () => onEdit(g.fields[0]) : undefined}>{g.reviewTitle}</SectionHeader>
@@ -188,10 +188,10 @@ export function AssessmentReview({ value, onEdit, testID = 'xem-lai-danh-gia' }:
           const score = isPwatField(f) ? draftPwatScore(value, f) : undefined;
           const missing = saved ? 'Không có' : 'Chưa chọn';
           const label = isPwatField(f) ? pwatItem(f).vi : ASSESSMENT_FIELD_LABEL[f];
-          const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 44, paddingVertical: 8, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.border };
+          const rowStyle = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.s, minHeight: 44, paddingVertical: space.s, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: C.border };
           const inner = <>
             <Text style={{ width: '38%', color: C.textSoft, fontSize: T.small }}>{label}</Text>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space.s }}>
               <Text style={{ flexShrink: 1, color: v ? C.text : saved ? C.textSoft : C.red, fontWeight: v ? '600' : '700', textAlign: 'right' }}>{v ?? missing}</Text>
               {typeof score === 'number' ? <ScoreBadge score={score} /> : null}
             </View>
@@ -210,8 +210,8 @@ export function AssessmentReview({ value, onEdit, testID = 'xem-lai-danh-gia' }:
 /** Kết quả đã lưu: bản ghi revPWAT hiện bằng đúng thành phần của màn Xem lại (chỉ xem); bản ghi danh mục cũ hiện bảng nhãn cũ, ghi rõ là danh mục cũ. */
 export function SavedAssessment({ labels, testID = 'ket-qua-danh-gia' }: { labels: AssessmentLabels; testID?: string }) {
   if (isPwatLabels(labels)) return <AssessmentReview value={draftFromLabels(labels)} testID={testID} />;
-  return <View testID={testID} style={{ gap: 8 }}>
-    <View testID="danh-gia-thang-cu" style={{ flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, borderRadius: radius.m, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
+  return <View testID={testID} style={{ gap: space.s }}>
+    <View testID="danh-gia-thang-cu" style={{ flexDirection: 'row', gap: space.s, alignItems: 'center', padding: space.s, borderRadius: radius.m, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
       <Ionicons name="archive-outline" size={18} color={C.textSoft} />
       <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>Đánh giá theo danh mục cũ (trước revPWAT). Không có điểm PWAT. Dữ liệu được giữ nguyên.</Text>
     </View>
