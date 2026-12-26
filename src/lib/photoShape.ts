@@ -10,12 +10,6 @@ type ShapeImg = {
   capture?: { width?: number; height?: number; sourceDateKnown?: boolean; framing?: { mode?: string; view?: number } };
 };
 
-/** Tỉ lệ rộng/cao của ảnh gốc. Ảnh buồng chụp toàn vết là 3:4; ảnh không ghi kích thước thì dùng fallback. */
-export function photoRatio(im: ShapeImg, fallback = 3 / 4): number {
-  const w = im.capture?.width, h = im.capture?.height;
-  return w && h ? w / h : fallback;
-}
-
 /**
  * Tên góc chụp của ảnh trong bộ 5 ảnh toàn vết hoặc hai mặt. Bộ cũ không ghi góc thì lấy theo vị trí trong bộ. Chụp từng phần, ảnh thư viện,
  * ảnh ngoài bộ thì không có tên: không đoán.

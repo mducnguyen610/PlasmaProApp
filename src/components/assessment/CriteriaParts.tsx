@@ -46,7 +46,7 @@ export function StepBar({ current, marks, onJump, items = CRITERIA_GROUPS, slim 
           <Ionicons name="checkmark" size={11} color={C.onPrimary} />
         </View> : null}
         {!on && m === 'missing' ? <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: C.red, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: C.onPrimary, fontSize: 11, fontWeight: '700', lineHeight: 13 }}>!</Text>
+          <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700', lineHeight: 16 }}>!</Text>
         </View> : null}
       </Pressable>;
     })}

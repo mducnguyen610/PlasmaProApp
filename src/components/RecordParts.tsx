@@ -17,7 +17,7 @@ import { boxText, Bullets, Button, Field, Muted, Notice } from '@/components/ui'
 import { notify } from '@/lib/dialog';
 import { ACTION_LABEL, issue, type IssueAction, type IssueCode } from '@/lib/errorCatalog';
 import { fmtDate } from '@/lib/format';
-import { C, T } from '@/theme';
+import { C, T, radius } from '@/theme';
 
 export function IssueNotice({ code, onAction, actions, testID, tone = 'amber' }: {
   code: IssueCode; onAction?: Partial<Record<IssueAction, () => void>>; actions?: IssueAction[]; testID?: string; tone?: 'amber' | 'red' | 'gray' | 'blue';
@@ -49,7 +49,7 @@ export function IssueNotice({ code, onAction, actions, testID, tone = 'amber' }:
 
 export function UndoNotice({ text, onUndo, onClose, busy, testID = 'thong-bao-hoan-tac' }: { text: string; onUndo: () => void; onClose: () => void; busy?: boolean; testID?: string }) {
   return (
-    <View testID={testID} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, backgroundColor: C.navy }}>
+    <View testID={testID} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: radius.m, backgroundColor: C.navy }}>
       <Ionicons name="checkmark-circle" size={20} color={C.onPrimary} />
       <Text style={{ flex: 1, color: C.onPrimary, fontWeight: '600' }}>{text}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Hoàn tác" disabled={busy} onPress={onUndo} style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 8, justifyContent: 'center', opacity: busy ? 0.5 : 1 }}>
@@ -109,7 +109,7 @@ export function ReasonSheet({ visible, title, target, consequence, suggestions, 
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label={confirmLabel} loading={busy} onPress={() => void submit()} />
       </View>}>
-      <View testID="doi-tuong" style={{ padding: 12, borderRadius: 12, backgroundColor: C.surfaceMuted, gap: 2 }}>
+      <View testID="doi-tuong" style={{ padding: 12, borderRadius: radius.m, backgroundColor: C.surfaceMuted, gap: 2 }}>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>Kiểm tra đúng đối tượng</Text>
         <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{target}</Text>
       </View>

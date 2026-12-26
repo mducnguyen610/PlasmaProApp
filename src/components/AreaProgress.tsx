@@ -14,7 +14,7 @@ import { fmtDate, fmtDateTime } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { Evaluation, WoundImage } from '@/lib/types';
-import { C, T } from '@/theme';
+import { C, T, radius } from '@/theme';
 import { SOURCE } from '@/theme.status';
 import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
 import { stampArea } from '@/lib/stampArea';
@@ -115,7 +115,7 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
           <Muted>{[
             'Chạm vào biểu đồ để xem từng lần đo.',
             input.unmeasuredDates.some((d) => d >= from) ? 'Vòng tròn rỗng sát trục là ảnh chưa có số đo.' : '',
-            isDoctor && markers.some((m) => m.date >= from) ? 'Vạch đứt là ngày bắt đầu đợt điều trị.' : '',
+            isDoctor && markers.some((m) => m.date >= from) ? 'Vạch đứt là ngày bắt đầu phác đồ.' : '',
             isDoctor && others && groups.length > 1 ? groups.map((g) => `${g.shape === 'circle' ? 'Tròn' : g.shape === 'square' ? 'Vuông' : 'Tam giác'}: ${g.label}`).join('. ') + '.' : '',
           ].filter(Boolean).join(' ')}</Muted>
         </View>
@@ -127,7 +127,7 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
 
       {/* Vùng chi tiết dưới biểu đồ (mục 9), không dùng tooltip nổi. */}
       {sel && (
-        <View testID="chi-tiet-lan-do" style={{ gap: 6, padding: 12, borderRadius: 12, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
+        <View testID="chi-tiet-lan-do" style={{ gap: 6, padding: 12, borderRadius: radius.m, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{`Ngày đo ${fmtDate(sel.date)}${prevOf(sel) ? ` · cách lần trước ${dayDiff(prevOf(sel)!.date, sel.date)} ngày` : ''}`}</Text>
           <Text style={{ color: C.text, fontSize: T.cardTitle, fontWeight: '700' }}>{formatAreaDisplay(sel.areaCm2)}</Text>
           <Text style={{ color: C.text }}>{isDoctor ? `Phương pháp: ${methodLabel(sel.method)}` : isStampMethod(sel.method) ? 'Số ước tính từ ảnh, bác sĩ đã xác nhận.' : 'Số bác sĩ đo.'}</Text>

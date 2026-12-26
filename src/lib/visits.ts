@@ -204,11 +204,6 @@ export function openVisit<R extends VRec & { patientId: string }>(records: R[], 
   return records.filter((r) => r.patientId === patientId && day(vn(r.startedAt)) === today).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
 }
 
-/** 09/12/2026: các lần khám (có mã) của hồ sơ bắt đầu trong ngày, sớm trước. Dùng cho lựa chọn "Thêm vào lần khám đang có". */
-export function todayVisits<R extends VRec & { patientId: string }>(records: R[], patientId: string, today: string): R[] {
-  return records.filter((r) => r.patientId === patientId && day(vn(r.startedAt)) === today).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
-}
-
 export function methodOfArea(im: VImg): string | undefined {
   if (im.frameFit === 'beyond' && im.independentArea) return 'Đo độc lập · ' + im.independentArea.method;
   if (im.stampReview?.accepted && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2) return 'Đo theo tem';

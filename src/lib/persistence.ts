@@ -101,8 +101,6 @@ export function createPersistence<T>(kv: KeyValueStore, now: () => number = Date
   };
 }
 
-export type Persistence<T> = ReturnType<typeof createPersistence<T>>;
-
 /**
  * Web: tách nội dung ảnh chính thức khỏi JSON hồ sơ để bộ 3–5 ảnh không làm đầy localStorage.
  * Chạy bên trong hàng ghi của createPersistence. Lưu ảnh trước, đổi tham chiếu sau khi ghi thành công.

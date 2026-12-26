@@ -197,7 +197,7 @@ export default function SessionMonitor() {
   const askOpen = leaveAsk && running && !leaving;
 
   const leaveAskBox = askOpen && (
-        <View testID="leave-ask" accessibilityRole="alert" style={{ gap: 8, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: C.amber, backgroundColor: C.amberSoft }}>
+        <View testID="leave-ask" accessibilityRole="alert" style={{ gap: 8, padding: 12, borderRadius: radius.card, borderWidth: 1.5, borderColor: C.amber, backgroundColor: C.amberSoft }}>
           <Text style={{ fontWeight: '700', color: C.text }}>Rời màn hình theo dõi?</Text>
           <Text style={{ color: C.text }}>{linkLost
             ? 'Đã mất kết nối với máy nên không biết máy còn đang điều trị hay không. Phiên này được ghi là "Chưa đủ dữ liệu".'

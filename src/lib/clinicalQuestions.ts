@@ -88,7 +88,7 @@ const BY_CAUSE: Partial<Record<NonNullable<Wound['cause']>['group'], Question[]>
 };
 
 const PLAN: Question[] = [
-  { id: 'goal', label: 'Mục tiêu liệu trình', kind: 'single', options: [o('bacterial', 'Giảm vi khuẩn'), o('healing', 'Kích thích liền'), o('both', 'Cả hai')] },
+  { id: 'goal', label: 'Mục tiêu điều trị', kind: 'single', options: [o('bacterial', 'Giảm vi khuẩn'), o('healing', 'Kích thích liền'), o('both', 'Cả hai')] },
   { id: 'bed_prep', label: 'Nền vết trước khi chiếu', kind: 'single', options: [o('cleaned', 'Đã làm sạch'), o('debrided', 'Đã cắt lọc'), o('not_cleaned', 'Chưa làm sạch')] },
   { id: 'moisture', label: 'Độ ẩm bề mặt', kind: 'single', unsure: true, options: [o('dry', 'Khô'), o('moist', 'Ẩm'), o('wet', 'Ướt, đọng dịch')] },
   { id: 'limb_pulse', label: 'Mạch ở chi có vết', kind: 'single', unsure: true, options: [o('present', 'Bắt được'), o('weak', 'Yếu'), o('absent', 'Không có')] },

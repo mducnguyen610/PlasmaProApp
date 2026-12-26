@@ -77,11 +77,6 @@ export function sessionsOfPatient<T extends DeviceSession>(sessions: T[], patien
   return dedupeSessions(sessions.filter((s) => sessionOwner(s, ctx) === patientId)).sort((a, b) => b.start.localeCompare(a.start));
 }
 
-/** Phiên tính cho một vết: chỉ phiên ghi đúng vết đó. */
-export function sessionsOfWound<T extends Pick<DeviceSession, 'woundId'>>(sessions: T[], woundId: string): T[] {
-  return sessions.filter((s) => s.woundId === woundId);
-}
-
 /** Phiên thiếu liên kết vết (bản ghi cũ hoặc phiên ghi lúc không xác định được liệu trình máy đang giữ): còn tra được để đối soát. */
 export function unlinkedSessions<T extends Pick<DeviceSession, 'woundId'>>(sessions: T[]): T[] {
   return sessions.filter((s) => !s.woundId);
@@ -97,9 +92,9 @@ export function reconciledThrough(): string | null {
 
 export type LinkIssue = NonNullable<DeviceSession['linkIssue']>;
 export const LINK_ISSUE_TEXT: Record<LinkIssue, string> = {
-  no_load: 'Không có lần nạp liệu trình nào được ghi cho máy này trước phiên',
-  uncertain_load: 'Sau lần máy nhận liệu trình còn lần gửi chưa có xác nhận, chưa biết máy đang giữ liệu trình nào',
-  wound_mismatch: 'Liệu trình máy đang giữ thuộc vết khác với vết đang mở trên màn theo dõi',
+  no_load: 'Không có lần nạp phác đồ nào được ghi cho máy này trước phiên',
+  uncertain_load: 'Sau lần máy nhận phác đồ còn lần gửi chưa có xác nhận, chưa biết máy đang giữ phác đồ nào',
+  wound_mismatch: 'Phác đồ máy đang giữ thuộc vết khác với vết đang mở trên màn theo dõi',
   patient_mismatch: 'Lần nạp gần nhất máy đã nhận là của hồ sơ khác (máy chưa được nạp cho hồ sơ này)',
 };
 

@@ -218,7 +218,7 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
           </View>
           {src?.kind === 'image' && src.id === cur.id ? <View style={{ alignSelf: 'flex-end' }}><Chip label="Số đo đại diện của bộ ảnh" tone="blue" /></View> : null}
           {src && src.kind !== 'image' ? <TextLink label={src.kind === 'measurement' ? 'Xem số đo của bộ ảnh' : 'Xem số đo trên phiếu đánh giá'}
-            onPress={() => router.push(src.kind === 'measurement' ? { pathname: '/measurements/[id]', params: { id: src.id } } : { pathname: '/evaluations/[id]', params: { id: src.id } })} /> : null}
+            onPress={() => router.push(src.kind === 'measurement' ? { pathname: '/images/[id]', params: { id: src.id } } : { pathname: '/evaluations/[id]', params: { id: src.id } })} /> : null}
           <Button variant="secondary" label="Xem chi tiết ảnh" onPress={() => router.push({ pathname: '/images/[id]', params: { id: cur.id } })} />
           <Divider />
         </> : <Muted>Chỉ có phiếu đánh giá, chưa có ảnh của vết thương.</Muted>}

@@ -19,7 +19,7 @@ const ACTION: Record<TodayTask['step'], { label: string; icon: 'book-outline' | 
   closed: null,
 };
 
-/** Phiên hôm nay của bệnh nhân đang đăng nhập (Trang chủ và Thiết bị dùng chung một cách tính). */
+/** Buổi hôm nay của bệnh nhân đang đăng nhập (Trang chủ và Thiết bị dùng chung một cách tính). */
 export function usePatientToday(patientId?: string): TodayTask[] {
   const { data, me } = useStore();
   const { patient, sessionsOfPatient } = useLookups();
@@ -29,7 +29,7 @@ export function usePatientToday(patientId?: string): TodayTask[] {
 }
 
 /**
- * Phiên hôm nay. Mỗi vết một khối gồm vị trí, khung giờ, trạng thái và một nút cho bước tiếp theo.
+ * Buổi hôm nay. Mỗi vết một khối gồm vị trí, khung giờ, trạng thái và một nút cho bước tiếp theo.
  * Thứ tự theo mã vết, không phải thứ tự ưu tiên; ứng dụng không chọn vết thay bệnh nhân.
  */
 export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {

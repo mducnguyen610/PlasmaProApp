@@ -24,7 +24,7 @@ import { VERIFICATION_LABEL } from '@/lib/captureRecord';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { CATALOG_DISCLAIMER, causeText, SYMPTOM_SOURCES, evaluationBadge, labelOf, PROGRESS_LEVELS, SEVERITY_LEVELS } from '@/lib/clinicalCatalog';
 import { PWAT_NOTE } from '@/lib/pwat';
-import { fmtDate, fmtDateTime, TREND, imageCode } from '@/lib/format';
+import { fmtDate, fmtDateTime, TREND } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, T } from '@/theme';

@@ -5,7 +5,7 @@ import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import type { FrameFit } from '@/lib/photoMarks';
-import { T } from '@/theme';
+import { T, radius } from '@/theme';
 
 /** Hình minh họa nhỏ: khung ảnh (chữ nhật nét đứt) và vết thương. */
 function Illustration({ fit }: { fit: FrameFit }) {
@@ -28,7 +28,7 @@ export function FrameFitCards({ value, onChange, error }: { value: FrameFit | nu
         const on = value === f;
         const label = f === 'within' ? 'Nằm trọn trong ảnh' : 'Chỉ thấy một phần';
         return <Pressable key={f} testID={`khung-${f}`} accessibilityRole="radio" aria-checked={on} accessibilityLabel={label} onPress={() => onChange(f)}
-          style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: 12, borderWidth: 2, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : C.card }}>
+          style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: radius.m, borderWidth: 2, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : C.card }}>
           <Illustration fit={f} />
           {on ? <Ionicons name="checkmark-circle" style={{ position: 'absolute', top: 4, right: 4 }} size={20} color={C.primary} /> : null}
           <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600', textAlign: 'center' }}>{label}</Text>

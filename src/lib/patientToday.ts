@@ -1,6 +1,6 @@
 /**
  * 30/11/2026: "Việc hôm nay" của bệnh nhân (Trang chủ, Lịch điều trị). Hàm thuần, chạy được bằng node.
- * Mỗi phiên theo lịch hôm nay của mọi vết là một dòng riêng (định danh bằng mã phác đồ và ngày); hai vết đến lịch cùng ngày thì
+ * Mỗi buổi theo lịch hôm nay của mọi vết là một dòng riêng (định danh bằng mã phác đồ và ngày); hai vết đến lịch cùng ngày thì
  * có hai dòng để bệnh nhân tự chọn, ứng dụng không chọn thay.
  * Bước tiếp theo của mỗi dòng phân biệt: Đọc phác đồ (phiên bản hoặc gia hạn chưa xác nhận đã đọc), Nạp phác đồ (máy chưa nhận
  * đúng phiên bản), Máy đã nhận phác đồ (lần nạp đã ACK khớp hồ sơ, vết, phiên bản và còn đủ điều kiện bắt đầu), Đang thực hiện.

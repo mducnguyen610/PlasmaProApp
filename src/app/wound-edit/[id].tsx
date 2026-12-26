@@ -106,7 +106,7 @@ export default function WoundEdit() {
     const lines = [
       patch.location ? `Vị trí: đổi “${woundShortName(w)}” thành “${woundShortName({location: patch.location, locationCode: patch.locationCode})}”.` : '',
       patch.group !== undefined ? `Nhóm tổn thương: đổi “${w.group ?? 'chưa ghi'}” thành “${patch.group || 'chưa ghi'}”.` : '',
-      'Ảnh, số đo, đánh giá và buổi điều trị vẫn gắn với vết này.',
+      'Ảnh, số đo, đánh giá và phiên điều trị vẫn gắn với vết này.',
     ].filter(Boolean);
     confirm(`Lưu thay đổi cho ${doctorWoundName(w, data)}?`, lines.join('\n'), () => { void doSave(patch); }, 'Lưu thay đổi');
   };

@@ -92,21 +92,21 @@ export function PatientSchedule() {
 
     {/* Giữ cả hai phần khi đổi tab để không mất ngày đang chọn và ghi chú chưa lưu. */}
     <View testID="phan-sap-toi" style={{ display: part === 'next' ? 'flex' : 'none', gap: space.xl }}>
-      <Section testID="ngay-gan-nhat" title={nearest ? longDay(nearest.date, today) : 'Phiên theo lịch'}
-        right={nearest ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${nearest.items.length} phiên`}</Text> : undefined}>
+      <Section testID="ngay-gan-nhat" title={nearest ? longDay(nearest.date, today) : 'Buổi theo lịch'}
+        right={nearest ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${nearest.items.length} buổi`}</Text> : undefined}>
         {nearest ? <ScheduleItemList items={nearest.items} wounds={wounds} today={today} />
-          : <Card><Muted>Không có phiên theo lịch trong 7 ngày tới.</Muted></Card>}
+          : <Card><Muted>Không có buổi theo lịch trong 7 ngày tới.</Muted></Card>}
       </Section>
       {later.length > 0 && <Button variant="secondary" icon={showWeek ? 'chevron-up' : 'chevron-down'} label={showWeek ? 'Thu gọn lịch' : 'Xem các ngày tiếp theo'} onPress={() => setShowWeek(!showWeek)} />}
       {showWeek && later.map((d) => <Section key={d.date} title={longDay(d.date, today)}><ScheduleItemList items={d.items} wounds={wounds} today={today} /></Section>)}
 
-      {courses.length > 0 && <Section title="Đợt điều trị">
+      {courses.length > 0 && <Section title="Phác đồ">
         <ListCard>
           {courses.map(({ w, plan }) => {
             const pr = courseProgress(plan!, sessionsForWound(sessions, w.id), today, recon);
             return <LinkRow key={w.id} testID={`dot-dieu-tri-${w.code}`} icon="document-text-outline" tone="blue" title={woundDisplayName(w, data.wounds)}
-              sub={`Đã thực hiện ${pr.done}/${pr.total} phiên${plan!.status === 'active' ? '' : ` · ${PLAN_STATUS[plan!.status].label}`}`}
-              accessibilityLabel={`Phác đồ ${woundDisplayName(w, data.wounds)}, đã thực hiện ${pr.done} trên ${pr.total} phiên. Mở phác đồ`}
+              sub={`Đã thực hiện ${pr.done}/${pr.total} buổi${plan!.status === 'active' ? '' : ` · ${PLAN_STATUS[plan!.status].label}`}`}
+              accessibilityLabel={`Phác đồ ${woundDisplayName(w, data.wounds)}, đã thực hiện ${pr.done} trên ${pr.total} buổi. Mở phác đồ`}
               onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } })} />;
           })}
         </ListCard>

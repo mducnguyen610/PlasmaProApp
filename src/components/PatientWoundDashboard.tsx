@@ -36,12 +36,12 @@ type Part = 'anh' | 'nhan-xet';
 const AREA_NOTE = 'Diện tích nhỏ đi chưa có nghĩa là vết thương tốt hơn. Hãy hỏi bác sĩ để được giải thích.';
 
 /**
- * Hồ sơ một vết thương của bệnh nhân, chỉ đọc. 26/12/2026: một trang, xếp theo điều bệnh nhân cần: lời bác sĩ, phiên tiếp theo,
+ * Hồ sơ một vết thương của bệnh nhân, chỉ đọc. 26/12/2026: một trang, xếp theo điều bệnh nhân cần: lời bác sĩ, buổi tiếp theo,
  * ảnh lần đầu cạnh ảnh gần nhất, rồi lối vào ảnh, số đo và lịch sử. "Báo bất thường" cố định ở chân màn.
  * Chỉ dùng ảnh gốc, nhận xét bác sĩ đã chia sẻ và phiên gắn đúng vết. Không hiện đường viền hay nhãn chuyên môn trên ảnh.
  */
 export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patient; wound: Wound }) {
-  const { the, anh } = useLocalSearchParams<{ the?: string; anh?: string }>();
+  const { the, anh, nx } = useLocalSearchParams<{ the?: string; anh?: string; nx?: string }>();
   const { data } = useStore();
   const { imagesOf, account, sessionsOfPatient } = useLookups();
   const today = useActivityDay();
@@ -51,6 +51,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
   const evals = data.evaluations
     .filter((e) => e.woundId === w.id && e.visibleToPatient)
     .sort((a, b) => b.date.localeCompare(a.date) || data.evaluations.indexOf(b) - data.evaluations.indexOf(a));
+  const note = evals.find((e) => e.id === nx) ?? evals[0];
   const mine = sessionsOfPatient(p.id);
   const unlinked = unlinkedSessions(mine).length;
   const doctorName = (id: string) => account(id)?.name;
@@ -67,7 +68,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
       identity={{ patient: p, wound: w.code, location: view ? [title, location].filter(Boolean).join(' · ') : location }} />}
       footer={view ? undefined : <Button testID="bao-bat-thuong" label="Báo bất thường" icon="warning-outline" variant="secondary" onPress={report} />}>
       {!view && <>
-        {evals[0] ? <EvaluationCard evaluation={evals[0]} name={doctorName(evals[0].doctorId)} today={today} />
+        {evals[0] ? <EvaluationCard evaluation={evals[0]} name={doctorName(evals[0].doctorId)} today={today} onOpen={() => openEvaluation(evals[0])} />
           : <Card testID="nhan-xet-gan-nhat"><Muted>{NO_DOCTOR_EVALUATION}</Muted></Card>}
         <PatientPlanCard patient={p} wound={w} />
         <PairCard wound={w} photos={photos} evaluations={data.evaluations} today={today} onOpen={(id) => open('anh', id)} onMeasure={openMeasure} />
@@ -87,11 +88,11 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
       {view === 'anh' && <PhotoTab photos={photos} initial={anh} wound={w} today={today} onCompare={compare} />}
 
       {view === 'nhan-xet' && (evals.length === 0 ? <Empty icon="chatbox-ellipses-outline" text={NO_DOCTOR_EVALUATION} /> : <>
-        <EvaluationCard evaluation={evals[0]} name={doctorName(evals[0].doctorId)} today={today} />
-        {evals.length > 1 && <Section title="Các nhận xét trước" testID="ds-danh-gia">
+        <EvaluationCard evaluation={note} name={doctorName(note.doctorId)} today={today} photo={photos.find((i) => i.id === (note.imageId ?? note.criteria?.imageId))} onPhoto={(id) => open('anh', id)} />
+        {evals.length > 1 && <Section title="Nhận xét khác" testID="ds-danh-gia">
           <ListCard>
-            {evals.slice(1).map((e) => (
-              <Pressable key={e.id} accessibilityRole="button" onPress={() => openEvaluation(e)} accessibilityLabel={`Nhận xét ${recordDay(e.date, today)}. Mở chi tiết`}
+            {evals.filter((e) => e.id !== note.id).map((e) => (
+              <Pressable key={e.id} accessibilityRole="button" onPress={() => router.setParams({ nx: e.id })} accessibilityLabel={`Nhận xét ${recordDay(e.date, today)}. Mở chi tiết`}
                 style={({ pressed }) => ({ minHeight: 56, paddingVertical: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ flex: 1, gap: space.xxs }}>
                   <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{recordDay(e.date, today)}</Text>
@@ -107,7 +108,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
   );
 }
 
-const openEvaluation = (e: Evaluation) => router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: e.woundId, recordId: e.id, loai: 'danh-gia' } });
+const openEvaluation = (e: Evaluation) => router.push({ pathname: '/wounds/[id]', params: { id: e.woundId, the: 'nhan-xet', nx: e.id } });
 const photoDate = (im: WoundImage, today: string) => im.capture?.sourceDateKnown === false ? 'Ngày chụp chưa rõ' : recordDay(im.captureDate, today);
 
 function Entry({ label, value, onPress }: { label: string; value?: string; onPress: () => void }) {
@@ -172,17 +173,20 @@ function PhotoTab({ photos, initial, wound: w, today, onCompare }: { photos: Wou
   </>;
 }
 
-function EvaluationCard({ evaluation: e, name, today }: { evaluation: Evaluation; name?: string; today: string }) {
+/** `onOpen`: thẻ tóm tắt trên trang chính. Không có thì hiện đủ nội dung bác sĩ đã chia sẻ. */
+function EvaluationCard({ evaluation: e, name, today, photo, onOpen, onPhoto }: { evaluation: Evaluation; name?: string; today: string; photo?: WoundImage; onOpen?: () => void; onPhoto?: (id: string) => void }) {
   return <Card testID="nhan-xet-gan-nhat">
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
       <Text accessibilityRole="header" style={{ flexGrow: 1, color: C.text, fontWeight: '700' }}>Bác sĩ nhận xét</Text>
     </View>
     {e.instructions ? <Text style={{ color: C.text }}>{e.instructions}</Text> : null}
     {e.characteristics ? <Muted>{e.characteristics}</Muted> : null}
+    {!onOpen && e.symptoms ? <Muted>{`Triệu chứng: ${e.symptoms}`}</Muted> : null}
+    {!onOpen && e.areaCm2 !== null ? <InfoRow label="Diện tích" value={formatAreaDisplay(e.areaCm2)} /> : null}
     {e.nextReview ? <InfoRow label="Tái khám dự kiến" value={fmtDate(e.nextReview)} /> : null}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
       <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${name ?? 'Bác sĩ'} · ${recordDay(e.date, today)}`}</Text>
-      <TextLink label="Xem đầy đủ" onPress={() => openEvaluation(e)} />
+      {onOpen ? <TextLink label="Xem đầy đủ" onPress={onOpen} /> : photo && onPhoto ? <TextLink label="Xem ảnh" onPress={() => onPhoto(photo.id)} /> : null}
     </View>
   </Card>;
 }

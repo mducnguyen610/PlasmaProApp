@@ -91,7 +91,7 @@ export default function DoctorHome() {
             accessibilityLabel={[d.title, d.context, d.step, d.kind === 'capture_draft' ? activityLabel(activityStamp(d.at),today).full : null, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
             onPress={() => router.push(d.href as never)}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 44, height: 44, borderRadius: radius.m, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                 <AppIcon name={d.kind === 'capture_draft' ? 'camera-outline' : d.kind === 'evaluation_draft' ? 'assessment-list' : d.kind === 'label_draft' ? 'pricetag-outline' : 'time-outline'} size={24} color={C.primary} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>

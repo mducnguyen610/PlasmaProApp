@@ -23,8 +23,8 @@ export function buildDeviceLink(d: AppData, actor: Account | null | undefined, e
   // Giai đoạn B (AU-04): chỉ ghi lần nạp của phiên bản bệnh nhân đã xác nhận đọc. Điều kiện "đang áp dụng" kiểm trước khi gửi
   // (loadBlockerNow); ở đây ghi đúng sự việc máy đã trả lời, kể cả khi bác sĩ vừa ban hành phiên bản mới trong lúc chờ ACK.
   const plan = d.plans.find((x) => x.id === entry.planId);
-  if (!plan || plan.patientId !== entry.patientId || plan.version !== entry.planVersion) throw new Error('Phiên bản đợt điều trị không khớp hồ sơ.');
-  if (entry.woundId && plan.woundId !== entry.woundId) throw new Error('Phiên bản đợt điều trị không thuộc vết thương này.');
+  if (!plan || plan.patientId !== entry.patientId || plan.version !== entry.planVersion) throw new Error('Phiên bản phác đồ không khớp hồ sơ.');
+  if (entry.woundId && plan.woundId !== entry.woundId) throw new Error('Phiên bản phác đồ không thuộc vết thương này.');
   if (!plan.confirmed || !plan.patientAckAt) throw new Error('Phiên bản này chưa được bệnh nhân xác nhận đọc.');
   if (entry.deviceId && d.patients.find((x) => x.id === entry.patientId)?.deviceId !== entry.deviceId) throw new Error('Máy không phải máy được giao cho hồ sơ này.');
   return { ...entry, woundId: plan.woundId, protocolId: plan.protocolId, id, at, by: actor.id };

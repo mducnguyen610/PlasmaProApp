@@ -10,8 +10,7 @@ import { activityLabel, activityStamp, activityTime, byPeriod } from '@/lib/acti
 import { sessionResultLabel, syncText } from '@/lib/patientSessions';
 import { useStore } from '@/lib/store';
 import type { DeviceSession, Wound } from '@/lib/types';
-import { woundDisplayName } from '@/lib/woundLocation';
-import { woundShortName } from '@/lib/woundLocation';
+import { woundDisplayName, woundShortName } from '@/lib/woundLocation';
 import { C, numeric, space, T } from '@/theme';
 
 const PAGE = 20;

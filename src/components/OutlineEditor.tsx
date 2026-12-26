@@ -12,7 +12,7 @@ import { Text } from '@/components/Text';
 import { clamp01, traceOutline, type Point } from '@/lib/imageLabel';
 import { DEMO_ASSETS } from '@/lib/seed';
 import type { WoundImage } from '@/lib/types';
-import { C as LIGHT, T } from '@/theme';
+import { C as LIGHT, T, radius } from '@/theme';
 
 /** Ngón tay xê dịch trong khoảng này vẫn là chạm, không phải nét vẽ. */
 const TAP_SLOP = 8;
@@ -105,7 +105,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
     <View style={{ gap: 8 }}>
       <View style={{alignItems:"center"}}>
       <MarkingFrame focus={mode === 'free' ? focus : undefined} ratio={ratio} zoom={zoom} compact={!!onMode} locked={mode === 'free'}><View testID={region ? 'khung-vung-mo' : 'khung-vien'} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-        style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: k.bg }}>
+        style={{ width: '100%', aspectRatio: ratio, borderRadius: radius.m, overflow: 'hidden', backgroundColor: k.bg }}>
         <Image draggable={false} pointerEvents="none" source={source} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill"
           onLoad={(e) => { if (!image.capture?.width && e.source.width && e.source.height) setRatio(e.source.width / e.source.height); }} />
         <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
@@ -266,7 +266,7 @@ export function DragHandle({ index, point, size, handle, selected, onSelect, onM
       onResponderTerminate={() => { start.current = null; onDragEnd?.(); }}
       style={{ position: 'absolute', left: point[0] * size.w - handle / 2, top: point[1] * size.h - handle / 2, width: handle, height: handle, alignItems: 'center', justifyContent: 'center' }}>
       {selected ? <View style={{ position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: LIGHT.amber, backgroundColor: LIGHT.onPrimary + '33' }} /> : null}
-      <View style={{ width: selected ? 22 : 16, height: selected ? 22 : 16, borderRadius: 11, backgroundColor: selected ? LIGHT.amber : color, borderWidth: 2, borderColor: LIGHT.onPrimary }} />
+      <View style={{ width: selected ? 22 : 16, height: selected ? 22 : 16, borderRadius: radius.m, backgroundColor: selected ? LIGHT.amber : color, borderWidth: 2, borderColor: LIGHT.onPrimary }} />
     </View>
   );
 }
@@ -275,7 +275,7 @@ function SmallAction({ testID, label, onPress, disabled }: { testID?: string; la
   const C = useInk();
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={{ flexGrow: 1, alignItems: 'center', minHeight: 48, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 10, borderWidth: 1, borderColor: C.cardBorder, opacity: disabled ? 0.5 : 1 }}>
+      style={{ flexGrow: 1, alignItems: 'center', minHeight: 48, paddingHorizontal: 12, justifyContent: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: C.cardBorder, opacity: disabled ? 0.5 : 1 }}>
       <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{label}</Text>
     </Pressable>
   );
