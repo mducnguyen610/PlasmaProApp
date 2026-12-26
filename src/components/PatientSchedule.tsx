@@ -126,7 +126,7 @@ export function PatientSchedule() {
         <FlatRow testID="mo-lich-thang" icon="calendar-outline" title="Lịch tháng" expanded={showMonth} onPress={() => setShowMonth(!showMonth)} />
         <View testID="lich-thang" style={{ display: showMonth ? 'flex' : 'none', gap: space.m, paddingBottom: space.m }}>
           {courses.length > 1 && <Choices value={course?.w.id ?? ''} options={courses.map((c) => ({ value: c.w.id, label: woundDisplayName(c.w, data.wounds) }))} onChange={setPick} />}
-          {course ? <AdherenceCalendar key={course.w.id} sessions={sessionsForWound(sessions, course.w.id)} plan={course.plan} lastSyncDay={recon} reminders={reminders} canEdit />
+          {course ? <AdherenceCalendar key={course.w.id} sessions={sessionsForWound(sessions, course.w.id)} plan={course.plan} lastSyncDay={recon} reminders={reminders.filter((r) => r.woundId === course.w.id)} canEdit />
             : <Muted>Chọn một vết thương để xem lịch tháng.</Muted>}
         </View>
       </View>}

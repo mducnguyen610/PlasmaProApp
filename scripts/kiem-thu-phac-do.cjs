@@ -41,7 +41,11 @@ async function lapMoi({ p, go, rec }) {
   rec('LM-05', 'Lưu khi còn trống: về bước 1, báo số lỗi của từng bước, chưa tạo phác đồ', /Bước 1\/4/.test(errors) && /Bước Trước khi kê còn 1 lỗi/.test(errors) && /Bước Thông số còn 2 lỗi/.test(errors) && /Bước Xem lại còn 1 lỗi/.test(errors) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), errors);
   await field(p, 'Ngày kết thúc').fill('20122026'); await next(p, 3); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   rec('LM-06', 'Ngày kết thúc trước ngày bắt đầu bị từ chối', /Ngày kết thúc phải sau ngày bắt đầu/.test(await body(p)), await body(p));
-  await field(p, 'Ngày kết thúc').fill('10012027'); await next(p);
+  await field(p, 'Ngày kết thúc').fill('10012027');
+  rec('LM-06c', 'Một lần mỗi buổi: không hỏi giãn cách; khung giờ thu gọn', !(await field(p, 'Giãn cách (phút)').count()) && (await id(p, 'khung-gio').getAttribute('aria-expanded')) === 'false', await body(p));
+  await field(p, 'Số lần mỗi buổi').fill('2'); const gapShown = await field(p, 'Giãn cách (phút)').isVisible(); await field(p, 'Số lần mỗi buổi').fill('1');
+  rec('LM-06d', 'Hai lần mỗi buổi: hiện ô giãn cách', gapShown, await body(p));
+  await field(p, 'Số ngày giữa hai lần chụp ảnh, không bắt buộc').fill('7'); await next(p);
   rec('LM-06a', 'Đã thử lưu: sáu câu trước khi kê viền đỏ, ghi Chưa chọn', ((await body(p)).match(/Chưa chọn/g) ?? []).length === 6, await body(p));
   await truocKhiKe(p); await next(p);
   await vis(p.getByRole('radio', { name: '2', exact: true })).last().click();
@@ -58,7 +62,7 @@ async function lapMoi({ p, go, rec }) {
   rec('LM-08', 'Chưa đánh dấu xác nhận: không lưu được', /Bác sĩ cần xác nhận thông số và lịch/.test(await body(p)) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), await body(p));
   await tick(p).click(); await btn(p, 'Lưu phác đồ').dblclick(); await wait(p, 1200); // Lần bấm thứ hai có thể đóng luôn hộp báo thành công.
   const plans = (await store(p)).plans.filter((x) => x.woundId === 'w-3'), a = plans[0];
-  rec('LM-09', 'Bấm lưu hai lần liền: chỉ một phác đồ, đúng liều, ngày và ảnh căn cứ', plans.length === 1 && a.status === 'active' && a.version === 1 && a.doseLevel === 2 && a.treatmentMode === 'cold' && a.durationSec === 120 && a.endDate === '2027-01-10' && a.basisImageId === 'IMG-KT' && a.confirmed && !a.patientAckAt && a.checks.goal === 'both' && a.checks.caution.join() === 'none', JSON.stringify(plans));
+  rec('LM-09', 'Bấm lưu hai lần liền: chỉ một phác đồ, đúng liều, ngày và ảnh căn cứ', plans.length === 1 && a.status === 'active' && a.version === 1 && a.doseLevel === 2 && a.treatmentMode === 'cold' && a.durationSec === 120 && a.endDate === '2027-01-10' && a.basisImageId === 'IMG-KT' && a.reviewSchedule === 'Tái đánh giá mỗi 7 ngày' && a.confirmed && !a.patientAckAt && a.checks.goal === 'both' && a.checks.caution.join() === 'none', JSON.stringify(plans));
 }
 
 async function phienBan({ p, go, rec }) {
