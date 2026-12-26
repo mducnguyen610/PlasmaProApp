@@ -10,7 +10,7 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
       'Mở hồ sơ và kiểm tra lại trước khi chọn vết thương.'],
   },
   notifications: {
-    quick: ['Mở “Hôm nay” để xem “Việc cần làm”.', 'Chạm một dòng để mở đúng chỗ đang dở.', 'Dùng nút ở cuối màn để bắt đầu với một bệnh nhân.'],
+    quick: ['Mở “Hôm nay” để xem “Việc cần làm”.', 'Chạm một dòng để mở đúng chỗ đang dở.', 'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.'],
     steps: ['Danh sách gồm lần khám chưa hoàn tất, ảnh cần chụp lại, bộ ảnh thiếu phiếu và ảnh chưa đủ nhãn. Nhóm không có việc thì không hiện.', 'Kiểm tra vị trí vết và thời điểm trước khi làm.', 'Xong việc, quay lại danh sách để kiểm tra.'],
   },
   start: {
@@ -43,7 +43,7 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
     steps: [
       'Kiểm tra vị trí, bên cơ thể và mô tả vết trong hồ sơ đang mở.',
       'Trong danh sách lần khám, chạm một lần để xem bộ ảnh, số đo và phiếu.',
-      'Nút ở cuối màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã liền, kết thúc hoặc mở lại theo dõi.',
+      'Nút ở đầu màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã liền, kết thúc hoặc mở lại theo dõi.',
     ],
   },
 };

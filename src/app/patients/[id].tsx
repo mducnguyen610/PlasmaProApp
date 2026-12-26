@@ -181,7 +181,7 @@ export default function PatientDetail() {
   };
   const shownVisits = allVisits ? pVisits : pVisits.slice(0, VISITS_SHOWN);
   return (
-    <Screen rememberScroll={p.id} footer={canEdit ? <CaptureVisitButton patient={p} initiallyOpen={chup === '1'} /> : undefined}
+    <Screen rememberScroll={p.id} topAction={canEdit ? <CaptureVisitButton patient={p} initiallyOpen={chup === '1'} /> : undefined}
       header={<Header help="patient" back title={traits || record} subtitle={traits ? record : undefined} titleTestID="thong-tin-ca-nhan" subtitleTestID="ngay-tao-ho-so"
         rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title="Hồ sơ" items={menu} />} />}>
       {(reports.length > 0 || !!dev?.fault || !!attention) && <View testID="viec-can-xem" style={{ gap: space.s }}>

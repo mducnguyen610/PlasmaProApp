@@ -34,7 +34,7 @@ export default function AdminHome() {
     ...(t.reports.length ? [{ testID: 'canh-bao-su-co', icon: 'warning-outline' as const, title: `${t.reports.length} sự cố máy do bệnh nhân báo`, onPress: () => router.push('/notifications') }] : []),
   ];
   return (
-    <Screen rememberScroll="home" header={<HomeBar title="Hôm nay" subtitle={me.name} right={
+    <Screen rememberScroll="home" header={<HomeBar subtitle={me.name} right={
       <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên màn Hôm nay" items={[
         { label: 'Hướng dẫn sử dụng', icon: 'help-circle-outline', onPress: () => router.push('/help'), testID: 'menu-huong-dan' },
         { label: 'Chẩn đoán kết nối', icon: 'pulse-outline', onPress: () => router.push('/device-diagnostics'), testID: 'menu-chan-doan' },

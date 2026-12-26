@@ -10,7 +10,6 @@ import { Button, Empty, Screen, SectionTitle } from '@/components/ui';
 import { canScanPatient } from '@/lib/barcodeVault';
 import { doctorSurveyState, surveyReminder } from '@/lib/criteriaSurvey';
 import { doctorTodo } from '@/lib/doctorTodo';
-import { dayLong } from '@/lib/patientDate';
 import { useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
 import { space } from '@/theme';
@@ -18,7 +17,7 @@ import { space } from '@/theme';
 /** Số việc hiện ngay ở "Hôm nay". Nhiều hơn thì mở "Việc cần làm" để giữ màn này trong một màn hình. */
 const SHOWN = 4;
 
-/** "Hôm nay": việc phải làm trước, một danh sách việc, và nút quét cố định ở đáy vì đó là điểm bắt đầu của mỗi lần khám. */
+/** "Hôm nay": nút quét đứng đầu vì đó là điểm bắt đầu của mỗi lần khám, rồi việc phải làm trước và danh sách việc. */
 export default function DoctorHome() {
   const { data, me, server } = useStore();
   const today = useActivityDay();
@@ -28,10 +27,10 @@ export default function DoctorHome() {
   const ux = data.experienceResponses?.filter(x => x.accountId === me?.id).at(-1);
   const all = () => router.push('/notifications');
   return (
-    <Screen rememberScroll="home" footer={canScan
+    <Screen rememberScroll="home" topAction={canScan
       ? <Button testID="quet-ma-bn" label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push('/patients/new')} />
       : <Button testID="tim-benh-nhan" label="Chọn bệnh nhân" icon="people-outline" onPress={() => router.navigate('/doctor/patients')} />} header={
-      <HomeBar title="Hôm nay" subtitle={[dayLong(today, today).replace('Hôm nay, ', '').replace(/^./, c => c.toLocaleUpperCase('vi')), !features.demoData && me?.name].filter(Boolean).join(' · ')} right={
+      <HomeBar subtitle={me?.name} right={
         <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác ở Hôm nay"
           items={[
             { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },

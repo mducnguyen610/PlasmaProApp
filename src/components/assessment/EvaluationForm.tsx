@@ -51,7 +51,7 @@ import { REGION_TISSUES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
 import type { EvaluationDraftRecord, WoundImage } from '@/lib/types';
 import { imageSourceLine, imageWhen, woundImagesNewest } from '@/lib/woundImages';
 import { doctorWoundName } from '@/lib/woundIdentity';
-import { C, numeric, radius, size, space, T } from '@/theme';
+import { C, elevation, numeric, radius, size, space, T } from '@/theme';
 
 /**
  * 14/12/2026: "Đánh giá vết thương" theo danh mục tiêu chí dùng chung, từng bước: 6 màn (mỗi màn một nhóm) và màn Xem lại.
@@ -583,7 +583,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   };
   /** Một thẻ cho các tiêu chí của nhóm (không thẻ lồng), có thể mở đầu bằng ảnh thu gọn. */
   const listCard = (key: string, items: CatalogCriterion[], top?: ReactNode, notes?: Record<string, string | null>) => !items.length && !top ? null : <View key={key} onLayout={(e) => { cardY.current[key] = e.nativeEvent.layout.y; }}>
-    <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,shadowOpacity:0,elevation:0,borderWidth:1,borderColor:C.divider}}>
+    <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,...elevation[0],borderWidth:1,borderColor:C.divider}}>
       {top ? <View style={{ paddingTop: space.s, paddingBottom: space.xs }}>{top}</View> : null}
       {items.map((c, i) => <View key={c.id} {...track(key, c.id)} style={{ borderTopWidth: i || top ? 1 : 0, borderTopColor: C.divider }}>{field(c, notes?.[c.id])}</View>)}
     </Card>
@@ -934,7 +934,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const open = groups.some(group => openExtras[group]) || bad;
     const key = `bo-sung-${g}`;
     return <View key={key} testID={key} onLayout={(e) => { cardY.current[key] = e.nativeEvent.layout.y; }}>
-      <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,shadowOpacity:0,elevation:0,borderWidth:1,borderColor:C.divider}}>
+      <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,...elevation[0],borderWidth:1,borderColor:C.divider}}>
         <Disclosure icon="add-circle-outline" title="Đánh giá bổ sung" open={open}
           summary={`Tùy chọn · Đã nhập ${filled}/${ex.length}`}
           onToggle={(next) => {

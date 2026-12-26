@@ -108,7 +108,7 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
 Các quy tắc sau được chốt ở giao diện bác sĩ và áp dụng cho cả bệnh nhân, quản trị viên từ 22/12/2026. Buồng chụp và đánh dấu giữ nền tối, chữ nhắc thao tác 18 và kích thước vùng ảnh hiện có.
 
 - Hồ sơ, Đánh giá, Thiết bị và Thông báo dùng hàng phẳng phân cách bằng đường mảnh. Mỗi hàng mở đúng một mục. Mã chính bên trái, ngày bên phải. Vị trí và thời điểm chụp cùng dòng phụ khi đủ chỗ. Trạng thái có chữ, màu chỉ hỗ trợ. Không cắt mã khi tăng cỡ chữ.
-- Hôm nay, Hướng dẫn, Thông báo, Cài đặt, Khảo sát và biểu mẫu dùng thẻ trắng ngoài cùng bo 16 dp theo `doctorGroup`, bóng 10%, độ mờ 14 dp, lệch xuống 4 dp. Không đổ bóng cho hàng bên trong, thẻ lồng, thanh tiêu đề hoặc ô chọn. Hôm nay theo ba mức ở mục 1.10. Ẩn nhóm công việc khi trống.
+- Hôm nay, Hướng dẫn, Thông báo, Cài đặt, Khảo sát và biểu mẫu dùng thẻ trắng ngoài cùng bo 16 dp theo `doctorGroup`, bóng bậc 1 ở mục 3.4. Không đổ bóng cho hàng bên trong, thẻ lồng, thanh tiêu đề hoặc ô chọn. Hôm nay theo ba mức ở mục 1.10. Ẩn nhóm công việc khi trống.
 - Font Plasma Pro Sans (mục 3.1). Cỡ hiển thị do `displaySize` trong `theme.ts` tính, gồm hệ số vai trò và phần bù theo font. Màn hình chỉ chọn token `T`, không tự bù. Giữ khả năng phóng chữ của hệ điều hành.
 - Nút quay lại bên trái trở về cấp vừa mở. Nút × bên phải đóng lớp phủ. Vòng tròn 40 dp, vùng chạm 48 dp. Hướng dẫn ở cấp đầu chỉ có ×, các cấp sau giữ lịch sử, từ khóa và vị trí cuộn. Màn độc lập như Thông báo có nút quay lại.
 - Màn chi tiết truyền hồ sơ vào `Header.identity` để hiện thông tin theo vai trò. Với bác sĩ, dùng thời điểm tạo hồ sơ nếu có, kèm vị trí vết. Mã hồ sơ nội bộ không xuất hiện trong nội dung, nhãn trợ năng, tìm kiếm hoặc xác nhận. Không nhắc lại vị trí khi tiêu đề đã nêu. Biểu mẫu giữ tên chức năng, hiển thị số bước và tên bước. Đưa phiên bản, đợt khảo sát vào dòng phụ.
@@ -286,10 +286,12 @@ Thang 4 pt: `xxs` 2, `xs` 4, `s` 8, `m` 12, `l` 16, `xl` 24, `xxl` 32.
 
 | Bậc | Dùng cho |
 | --- | --- |
-| 0 | Thẻ phẳng: không bóng, viền 1 pt `cardBorder` |
-| 1 (`shadow`) | Thẻ `hero` (tối đa một thẻ đầu màn), `Segmented` |
-| 2 | Nút chính |
-| 3 | Thanh tiêu đề, thanh tab |
+| 0 | Thẻ lồng trong thẻ khác, thẻ phẳng: không bóng, viền 1 dp |
+| 1 (`shadow`) | Mọi thẻ trắng ngoài cùng, ở cả ba vai trò |
+| 2 | Menu nổi |
+| 3 | Bảng trượt và hộp thoại, bóng hắt lên trên |
+
+Bóng bậc 1 gồm hai lớp (27/12/2026): lớp sát mép 0/0/2 dp 16% vẽ rõ bốn cạnh trên nền trắng, lớp dưới 0/2/8 dp 8% tạo độ nổi. Độ lan tối đa 10 dp, ngắn hơn khoảng cách 16 dp giữa hai thẻ, nên bóng không chồng lên thẻ kế. Khối có nền màu (cam, xanh nhạt) không đổ bóng. Dùng `boxShadow`, không dùng `shadow*` hay `elevation` của Android, để hai hệ máy ra cùng một bóng. Android 8 trở xuống không vẽ bóng này.
 
 Không dùng bóng để phân biệt trạng thái. Nút bị khóa không có bóng.
 
@@ -607,11 +609,15 @@ Mục này thay các quy tắc cũ khi có khác biệt.
 **Theo việc**
 
 - Bác sĩ có ba tab: Hôm nay, Bệnh nhân, Máy (bản thu thập: Dữ liệu). Hình ảnh và Đánh giá mở từ menu ba chấm của Bệnh nhân.
-- "Hôm nay" có tối đa một khối "Làm trước", một danh sách việc (`doctorTodo.ts`) và một nút chính ở cuối màn: "Quét mã bệnh nhân". Bác sĩ không có biểu tượng chuông; `/notifications` là màn "Việc cần làm".
+- "Hôm nay" có tối đa một khối "Làm trước", một danh sách việc (`doctorTodo.ts`) và một nút chính ở đầu màn: "Quét mã bệnh nhân". Tiêu đề là tên ứng dụng, dòng dưới là tên người dùng, không ghi ngày. Bác sĩ không có biểu tượng chuông; `/notifications` là màn "Việc cần làm".
 - Hồ sơ bệnh nhân không chia tab: cảnh báo, vết thương, ba dòng tra cứu, lần khám trước, một nút "Chụp lần khám mới". Từ hai vết thì chọn vết ở bảng mở từ đáy.
 - Chụp, viền, vùng mô và phiếu là một chuỗi. Không mời "lưu nháp" trong chuỗi này. Ảnh và dấu tự lưu; thoát giữa chừng thì ghi "Chưa hoàn tất" và mở lại đúng bước dở.
 - Phiếu hiện ngay dưới ảnh trong lần khám.
 - Đổi thông số phác đồ chỉ mở ô của phần cần đổi. Bước "Trước khi kê", lý do và xác nhận giữ nguyên.
+- Vị trí nút chính (27/12/2026):
+  - Đầu màn (`Screen topAction`), ngay dưới tiêu đề và cố định: nút bắt đầu việc ở màn vào và màn tra cứu, gồm Hôm nay, hồ sơ bệnh nhân, Vết thương. Nội dung các màn này ngắn dài khác nhau, đặt ở đáy thì nút tách khỏi nội dung.
+  - Cuối màn (`Screen footer`): nút kết thúc bước, gồm tiếp tục, lưu, xác nhận, đánh dấu đã xử lý, nút chụp. Phải đọc hoặc điền xong mới bấm, và ngón cái với tới dễ hơn.
+  - Khối màu cảnh báo ("Làm trước") đứng ngay dưới nút đầu màn, trước mọi danh sách.
 - Màn để làm việc không phải cuộn để thấy nút chính. Màn để tra cứu được cuộn.
 - Bảng chọn mở từ đáy, có nút đóng. Câu hỏi xác nhận và cảnh báo nằm giữa màn.
 
