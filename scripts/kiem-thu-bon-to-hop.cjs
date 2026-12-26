@@ -33,7 +33,7 @@ async function toHop(env, sections) {
       window.__loiGhi = true;
       Storage.prototype.setItem = function (key, value) { if (key === k && window.__loiGhi) throw new DOMException('Hết dung lượng (giả lập)', 'QuotaExceededError'); return goc.call(this, key, value); };
     }, KEY);
-    const luu = async () => { await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 600); if (await btn(p, 'Đã xem, lưu phiếu').count()) await btn(p, 'Đã xem, lưu phiếu').click(); await wait(p, 1500); };
+    const luu = async () => { await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 600); if (await btn(p, 'Đã xem, lưu phiếu').count()) await btn(p, 'Đã xem, lưu phiếu').click(); await btn(p, 'Đạt').click(); await wait(p, 1500); };
     await luu();
     const loi = await body(p);
     await anhMan(p, ten + '-loi-luu');

@@ -2,6 +2,8 @@ import { methodOfArea } from '@/lib/visits';
 import { areaMethodText, isStampMethod, STAMP_AREA_LABEL } from '@/lib/areaLabel';
 import { patientTitle } from '@/lib/patientIdentity';
 import { Image } from 'expo-image';
+import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
+import { features } from '@/lib/variant';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
 import { ExpandBadge, WoundPhotoPreview } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
@@ -91,7 +93,9 @@ export interface PendingAssessment {
   completeWound?: boolean;
   unmeasured?: boolean;
   persist: (criteria: CriteriaDraft) => Promise<string>;
-  finish: () => Promise<{ evaluationId: string }>;
+  /** Ảnh đo để hỏi chất lượng lúc lưu. */
+  measured: { key: string; uri: string };
+  finish: (quality: PhotoAnswer) => Promise<{ evaluationId: string }>;
   back: (step: 'outline' | 'tissue') => void;
   pause: () => void;
 }
@@ -210,6 +214,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const [menu, setMenu] = useState(false);
   const [guide, setGuide] = useState(false);
   const [warningSheet,setWarningSheet]=useState(false);
+  const [askQuality, setAskQuality] = useState(false);
   const [missingSheet, setMissingSheet] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [changesOnly, setChangesOnly] = useState(false);
@@ -435,17 +440,19 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     catch { /* Lỗi lưu nháp được hiển thị tại chân phiếu. */ }
     finally { lock.current = false; }
   };
-  const finish = async () => {
+  const finish = async (quality?: PhotoAnswer) => {
     if (pending && !pending.ready) return;
     if (lock.current) return;
     if (problems.length) { setShowErrors(true); setMissingSheet(true); return; }
+    // Hỏi chất lượng ảnh đo ngay lúc lưu, không để bác sĩ tự tìm công tắc.
+    if (pending && !quality) { setAskQuality(true); return; }
     lock.current = true; setBusy(true); setError('');
     try {
       const id = await persist(cd);
-      const r = pending ? await pending.finish() : await finalizeCriteria(id);
+      const r = pending ? await pending.finish(quality!) : await finalizeCriteria(id);
       setDone(true); allowLeave();
       router.replace({ pathname: '/evaluations/[id]', params: { id: r.evaluationId, saved: '1' } });
-    } catch (e) { lock.current = false; notify('Chưa lưu được phiếu', e instanceof Error ? e.message : 'Nháp vẫn được giữ.', finish); }
+    } catch (e) { lock.current = false; notify('Chưa lưu được phiếu', e instanceof Error ? e.message : 'Nháp vẫn được giữ.', () => void finish(quality)); }
     finally { setBusy(false); }
   };
 
@@ -1297,6 +1304,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
         {!pending && <View testID="bo-nhap"><Button label={draftId ? 'Bỏ phiếu nháp' : 'Bỏ phiếu này'} icon="trash-outline" variant="danger" onPress={dropDraft} /></View>}
       </Sheet>
+      {pending && askQuality && <PhotoQualitySheet uri={pending.measured.uri} hint={!features.plan ? undefined : 'Cần ảnh đạt để lập phác đồ trong ngày.'}
+        close={() => setAskQuality(false)} retake={() => { setAskQuality(false); void retakePhoto(pending.measured.key); }}
+        answer={(value) => { setAskQuality(false); void finish(value); }} />}
       {guide && <Guide color={C.primary} topic={topic} close={() => setGuide(false)} />}
       <Sheet visible={warningSheet} title="Ảnh cần kiểm tra" onClose={()=>setWarningSheet(false)}>
         {warningPhotos?.map(({uri,message,select},i)=><Pressable key={i} accessibilityRole="button" testID={'xem-canh-bao-'+i}

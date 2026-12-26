@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FontScaleContext, Text } from '@/components/Text';
 import { boxText } from '@/components/ui';
+import { guideSeen } from '@/lib/capture/reviewState';
 import { captureGuidance } from '@/lib/store';
 import { captureUI, space, APP_SCALE, primaryActionWeight, radius, stage, T } from '@/theme';
 import { captions, Player, type Gesture, useMotion } from './GestureGuide';
@@ -162,7 +163,7 @@ export function Spotlight({ children, fallback, paused, menu, automatic }: {
       return () => clearTimeout(timer);
     }
     if (paused || !kind || !seenKey) return;
-    if (!requested && (!enabled || !automatic || seen.current.has(seenKey))) return;
+    if (!requested && (!enabled || !automatic || guideSeen(seen.current, seenKey))) return;
     const timer = setTimeout(() => {
       seen.current.add(seenKey);
       request(undefined);
@@ -170,7 +171,7 @@ export function Spotlight({ children, fallback, paused, menu, automatic }: {
     }, requested ? 350 : 180);
     return () => clearTimeout(timer);
   }, [kind, seenKey, focused, enabled, automatic, menu, paused, requested, visible]);
-  // Mỗi thao tác chỉ tự hiện một lần trên máy. Bật lại công tắc thì hiện lại từ đầu.
+  // Mỗi việc (khoanh viền, gán vùng mô…) chỉ tự hiện một lần trên máy. Bật lại công tắc thì hiện lại từ đầu.
   const close = () => {
     if (visible && visible !== 'tour') captureGuidance.writeSeen([...seen.current]).catch(() => undefined);
     show(undefined);
