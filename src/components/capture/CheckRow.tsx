@@ -1,3 +1,4 @@
+import { radius } from '@/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable } from 'react-native';
 
@@ -11,7 +12,7 @@ import { Text } from '@/components/Text';
 export function CheckRow({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
   const K = useInk();
   return <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={label} onPress={onPress}
-    style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: on ? 2 : 1, borderColor: on ? K.primary : K.border, backgroundColor: on ? K.primarySoft : K.card }}>
+    style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.m, borderWidth: on ? 2 : 1, borderColor: on ? K.primary : K.border, backgroundColor: on ? K.primarySoft : K.card }}>
     <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? K.primary : K.textSoft} />
     <Text style={{ flexShrink: 1, color: K.text, fontWeight: on ? '700' : '500' }}>{label}</Text>
   </Pressable>;

@@ -4,13 +4,10 @@ import type { ConfigError } from './protocol';
 import type { SendResult } from './sender';
 import type { SessionState } from './spec';
 import type { LinkState } from './transport';
-import type { ConfigMissing } from './index';
 
 export const LINK_LABEL: Record<LinkState, string> = { disconnected: 'Chưa kết nối', connecting: 'Đang kết nối', connected: 'Đã kết nối', error: 'Lỗi kết nối' };
 
 export const SESSION_LABEL: Record<SessionState, string> = { idle: 'Chờ', running: 'Đang điều trị', done: 'Đã xong', stopped: 'Đã dừng', error: 'Lỗi trên máy' };
-
-export const MISSING_LABEL: Record<ConfigMissing, string> = { duration: 'thời gian điều trị', energy: 'mức năng lượng', mode: 'chế độ điều trị' };
 
 export const CONFIG_ERROR_LABEL: Record<ConfigError, string> = {
   patient_id_empty: 'Hồ sơ chưa có mã.',
@@ -19,8 +16,8 @@ export const CONFIG_ERROR_LABEL: Record<ConfigError, string> = {
   time_invalid: 'Thời gian điều trị phải là số giây nguyên dương.',
   time_out_of_range: 'Thời gian điều trị nằm ngoài khoảng máy cho phép.',
   energy_invalid: 'Mức năng lượng phải là số nguyên.',
-  energy_not_allowed: 'Mức năng lượng của đợt không có trong danh sách của máy, bác sĩ cần lưu phiên bản mới.',
-  mode_not_allowed: 'Chế độ điều trị của đợt không có trên máy này, bác sĩ cần lưu phiên bản mới.',
+  energy_not_allowed: 'Mức năng lượng của phác đồ không có trong danh sách của máy, bác sĩ cần lưu phiên bản mới.',
+  mode_not_allowed: 'Chế độ điều trị của phác đồ không có trên máy này, bác sĩ cần lưu phiên bản mới.',
   mode_not_in_spec: 'Chế độ điều trị không có trong giao thức.',
   value_out_of_wire_range: 'Có giá trị vượt giới hạn của giao thức.',
   capabilities_unknown: 'Chưa biết năng lực của mẫu máy này.',
@@ -32,7 +29,7 @@ export const CONFIG_ERROR_LABEL: Record<ConfigError, string> = {
  */
 export const NAK_HINT: Record<string, { text: string; retry: boolean }> = {
   BAD_CHECKSUM: { text: 'Dữ liệu bị lỗi trên đường truyền. Kiểm tra cáp đã cắm chặt rồi bấm Gửi lại.', retry: true },
-  BAD_FIELDS: { text: 'Máy không nhận giá trị của đợt điều trị. Gửi lại sẽ vẫn lỗi, hãy báo bác sĩ.', retry: false },
+  BAD_FIELDS: { text: 'Máy không nhận giá trị của phác đồ. Gửi lại sẽ vẫn lỗi, hãy báo bác sĩ.', retry: false },
   BUSY: { text: 'Máy đang điều trị hoặc đang bận. Chờ máy xong rồi bấm Gửi lại.', retry: true },
 };
 

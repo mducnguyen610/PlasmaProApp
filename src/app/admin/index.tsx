@@ -14,14 +14,10 @@ import { eligibleImages } from '@/lib/imageLabel';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme';
 
-// Bốn chức năng có tab riêng và hai chức năng chỉ mở từ Trang chủ.
+// Chức năng chỉ mở từ Trang chủ. Tài khoản, Thiết bị, Dữ liệu và Lỗi đồng bộ đã có tab riêng.
 const TILES: HomeTile[] = [
-  { key: 'accounts', title: 'Tài khoản', icon: 'people-outline', href: '/admin/accounts' },
-  { key: 'devices', title: 'Thiết bị', icon: 'plasma-device', href: '/admin/devices' },
   { key: 'criteria', title: 'Tiêu chí đánh giá', icon: 'assessment-list', href: '/admin-criteria' },
   { key: 'survey', title: 'Khảo sát và góp ý', icon: 'chatbox-ellipses-outline', href: '/admin-survey' },
-  { key: 'dataset', title: 'Dữ liệu', icon: 'layers-outline', href: '/admin/dataset' },
-  { key: 'logs', title: 'Lỗi đồng bộ', icon: 'warning-outline', href: '/admin/logs' },
 ];
 
 /**

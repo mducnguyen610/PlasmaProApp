@@ -88,7 +88,7 @@ const BY_CAUSE: Partial<Record<NonNullable<Wound['cause']>['group'], Question[]>
 };
 
 const PLAN: Question[] = [
-  { id: 'goal', label: 'Mục tiêu liệu trình', kind: 'single', options: [o('bacterial', 'Giảm vi khuẩn'), o('healing', 'Kích thích liền'), o('both', 'Cả hai')] },
+  { id: 'goal', label: 'Mục tiêu điều trị', kind: 'single', options: [o('bacterial', 'Giảm vi khuẩn'), o('healing', 'Kích thích liền'), o('both', 'Cả hai')] },
   { id: 'bed_prep', label: 'Nền vết trước khi chiếu', kind: 'single', options: [o('cleaned', 'Đã làm sạch'), o('debrided', 'Đã cắt lọc'), o('not_cleaned', 'Chưa làm sạch')] },
   { id: 'moisture', label: 'Độ ẩm bề mặt', kind: 'single', unsure: true, options: [o('dry', 'Khô'), o('moist', 'Ẩm'), o('wet', 'Ướt, đọng dịch')] },
   { id: 'limb_pulse', label: 'Mạch ở chi có vết', kind: 'single', unsure: true, options: [o('present', 'Bắt được'), o('weak', 'Yếu'), o('absent', 'Không có')] },
@@ -191,9 +191,13 @@ export function cleanAnswers(list: readonly Question[], a: Answers): Answers {
   return Object.fromEntries(visibleQuestions(list, a).flatMap((q) => { const v = a[q.id]; return v === undefined || v === '' || (Array.isArray(v) && !v.length) ? [] : [[q.id, v]]; }));
 }
 
+/** Câu hỏi bệnh sử: không biết là "Không rõ". Câu phải khám mới trả lời được vẫn là "Không thể đánh giá". Mã lưu như nhau. */
+const HISTORY = new Set([...PATIENT.map((q) => q.id), 'recurrent', 'surgery_date']);
+export const unsureLabel = (q: Pick<Question, 'id'>) => (HISTORY.has(q.id) ? 'Không rõ' : 'Không thể đánh giá');
+
 export function answerText(q: Question, v: Answer | undefined): string {
   if (v === undefined) return 'Chưa ghi';
-  if (v === UNABLE) return 'Không thể đánh giá';
+  if (v === UNABLE) return unsureLabel(q);
   const label = (c: string) => q.options?.find((x) => x.code === c)?.label ?? c;
   if (Array.isArray(v)) return v.map((c, i) => (i ? label(c).charAt(0).toLowerCase() + label(c).slice(1) : label(c))).join(', ');
   if (q.kind === 'date') return String(v).split('-').reverse().join('/');

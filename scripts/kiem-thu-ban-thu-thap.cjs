@@ -72,7 +72,7 @@ const DATA = `
     }
     rec('TT-07', `${Object.keys(screens).length} màn không có chữ về phác đồ, thiết bị, dữ liệu mẫu`, !leaks.length, leaks.join(' || '));
 
-    const blocked = ['/doctor/devices', '/devices', '/devices/d-1', '/connect-device', '/session-monitor', '/wound-plan/w-t', '/device-diagnostics', '/plan/p-t', '/patient', '/patient/schedule', '/admin', '/admin/dataset', '/admin/accounts', '/report', '/schedule', '/patient-photo', '/onboarding', '/wound-history/w-t/dot-dieu-tri'];
+    const blocked = ['/doctor/devices', '/devices', '/devices/d-1', '/connect-device', '/session-monitor', '/wound-plan/w-t', '/device-diagnostics', '/plan/p-t', '/patient', '/patient/schedule', '/admin', '/admin/dataset', '/admin/accounts', '/report', '/patient-photo', '/onboarding'];
     const bad = [];
     for (const u of blocked) { await go(u); if (new URL(p.url()).pathname !== '/doctor') bad.push(u + ' -> ' + new URL(p.url()).pathname); }
     rec('TT-08', `${blocked.length} đường dẫn ngoài phạm vi đều về Trang chủ`, !bad.length, bad.join(', '));

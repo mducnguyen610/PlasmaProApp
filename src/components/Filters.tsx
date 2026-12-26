@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { Button, Card, Muted } from '@/components/ui';
-import { C, numeric, space, T } from '@/theme';
+import { C, numeric, space, T, radius } from '@/theme';
 
 /**
  * 02/12/2026 (tối ưu bộ lọc Hồ sơ và Hình ảnh): bộ lọc thu gọn dùng chung.
@@ -61,7 +61,7 @@ export function FilterButton({ count, onPress, testID = 'nut-loc' }: { count: nu
   const on = count > 0;
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={on ? `Lọc, ${count} tiêu chí đang áp dụng` : 'Lọc'}
-      style={({ pressed }) => ({ minHeight: 48, minWidth: 48, paddingHorizontal: 14, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+      style={({ pressed }) => ({ minHeight: 48, minWidth: 48, paddingHorizontal: 14, borderRadius: radius.m, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
         backgroundColor: on ? C.primary : pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: on ? C.primary : C.border })}>
       <Ionicons name="funnel-outline" size={18} color={on ? C.onPrimary : C.primary} />
       <Text style={[{ color: on ? C.onPrimary : C.primary, fontWeight: '700' }, numeric]}>{on ? `Lọc (${count})` : 'Lọc'}</Text>
@@ -114,17 +114,6 @@ export function FilterBar({ search, defs, values, onOpen, onClear, extra, chips 
       </View>
       <ActiveFilters defs={defs} values={values} onClear={onClear} extra={chips} />
     </View>
-  );
-}
-
-/** Nút Sắp xếp biểu tượng 48 × 48 cạnh nút Lọc; đang dùng thứ tự khác mặc định thì tô màu chính. */
-export function SortButton({ active, onPress, testID = 'nut-sap-xep' }: { active: boolean; onPress: () => void; testID?: string }) {
-  return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={active ? 'Sắp xếp, đang dùng thứ tự khác mặc định' : 'Sắp xếp'}
-      style={({ pressed }) => ({ minHeight: 48, minWidth: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: active ? C.primary : pressed ? C.primarySoft : C.card, borderWidth: 1, borderColor: active ? C.primary : C.border })}>
-      <Ionicons name="swap-vertical" size={20} color={active ? C.onPrimary : C.primary} />
-    </Pressable>
   );
 }
 
@@ -207,7 +196,7 @@ export function DataOverview({ title, items, scope, children, testID = 'tong-qua
   return (
     <>
       <Pressable testID={testID} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`${title}: ${items.map((i) => `${i.label} ${i.value}`).join(', ')}. Mở chi tiết`}
-        style={({ pressed }) => ({ backgroundColor: pressed ? C.primarySoft : C.card, borderRadius: 12, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, paddingVertical: 10, gap: 6 })}>
+        style={({ pressed }) => ({ backgroundColor: pressed ? C.primarySoft : C.card, borderRadius: radius.m, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, paddingVertical: 10, gap: 6 })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 28 }}>
           <Text style={{ flex: 1, color: C.navy, fontWeight: '700' }}>{title}</Text>
           <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
@@ -215,7 +204,7 @@ export function DataOverview({ title, items, scope, children, testID = 'tong-qua
         <View style={{ flexDirection: 'row' }}>
           {items.map((i) => (
             <View key={i.label} testID={i.testID} style={{ flex: 1, alignItems: 'center' }}>
-              <Text style={[{ color: C.text, fontSize: 20, lineHeight: 26, fontWeight: '700' }, numeric]}>{String(i.value)}</Text>
+              <Text style={[{ color: C.text, fontSize: T.titleL, lineHeight: 26, fontWeight: '700' }, numeric]}>{String(i.value)}</Text>
               <Text style={{ color: C.textSoft, fontSize: T.small, textAlign: 'center' }}>{i.label}</Text>
             </View>
           ))}

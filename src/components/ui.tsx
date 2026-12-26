@@ -5,7 +5,6 @@ import { HelpButton } from '@/components/HelpGuide';
 // tiêu đề trái ở màn chính, căn giữa ở màn chi tiết, khối phẳng viền mảnh, nút đặc không gradient.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState, type ComponentProps, type ReactNode } from 'react';
@@ -20,7 +19,7 @@ import { hasHelp, type HelpTopic } from '@/lib/help';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { useStore } from '@/lib/store';
 import type { Patient, Role, WoundImage } from '@/lib/types';
-import { navigation, bar, C, groupCard, cardShape, stage, type Ink, raised, footerEdge, G, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, type GradientName, T, type Tone, typeScale, space } from '@/theme';
+import { navigation, bar, C, groupCard, cardShape, stage, type Ink, raised, footerEdge, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, T, type Tone, typeScale, space } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -77,14 +76,15 @@ export function Header({
             {inline && right}
           </View>
         </View>
-        {identity && <View testID={subtitleTestID} style={s.identity}>
+        {/* Bệnh nhân chỉ xem hồ sơ của mình: dòng nhận diện là vị trí vết, không có mã hồ sơ và mã vết. */}
+        {identity && me?.role !== 'patient' && <View testID={subtitleTestID} style={s.identity}>
           <View style={s.identityItem}><Ionicons name="person-outline" color={C.primary} size={19} />
             <Text style={s.identityText} accessibilityLabel={me?.role === 'doctor' ? record : `Bệnh nhân ${record}`}>{record}</Text></View>
           {me?.role !== 'doctor' && identity.wound && <><View style={{ width: 1, height: 20, backgroundColor: C.border }} />
           <View style={s.identityItem}><Ionicons name="bandage-outline" color={C.primary} size={19} />
             <Text style={s.identityText} accessibilityLabel={`Vết thương ${identity.wound}`}>{identity.wound}</Text></View></>}
         </View>}
-        {subtitle || identity?.location ? <Text testID={identity ? undefined : subtitleTestID}
+        {subtitle || identity?.location ? <Text testID={identity && me?.role !== 'patient' ? undefined : subtitleTestID}
           style={{ paddingHorizontal: space.l, paddingBottom: space.s, fontSize: T.small, fontWeight: inApp && !back ? '600' : '400', color: inApp && !back ? C.text : dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
         {right && !inline ? <View style={{ flexDirection: 'row', paddingHorizontal: space.l, paddingBottom: space.s }}>{right}</View> : null}
         {children}
@@ -98,27 +98,6 @@ const ROLE_BADGE: Record<Role, { label: string; icon: IconName }> = {
   doctor: { label: 'Bác sĩ', icon: 'medkit' },
   admin: { label: 'Quản trị viên', icon: 'construct' },
 };
-
-/** Ô tròn vai trò ở đầu thanh tiêu đề. */
-export function RoleAvatar({ role }: { role: Role }) {
-  const b = ROLE_BADGE[role];
-  return (
-    <View accessible accessibilityLabel={`Vai trò: ${b.label}`} style={{ width: 44, height: 44, borderRadius: radius.m, backgroundColor: useHeaderTone() === 'dark' ? C.onNavyTint : C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={b.icon} size={21} color={useHeaderTone() === 'dark' ? C.onPrimary : C.primary} />
-    </View>
-  );
-}
-
-/** Nhãn vai trò: biểu tượng và chữ, nền xám nhạt chung cho cả ba vai trò (không dùng màu riêng theo vai trò). */
-export function RoleBadge({ role }: { role: Role }) {
-  const b = ROLE_BADGE[role];
-  return (
-    <View accessible accessibilityLabel={`Vai trò: ${b.label}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: C.neutralSoft }}>
-      <Ionicons name={b.icon} size={12} color={C.textSoft} />
-      <Text style={{ fontSize: T.caption, fontWeight: '600', color: C.textSoft }}>{b.label}</Text>
-    </View>
-  );
-}
 
 export function HeaderButton({ icon, label, onPress }: { icon: IconName; label?: string; onPress: () => void }) {
   const dark = useHeaderTone() === 'dark';
@@ -390,43 +369,6 @@ export function SectionHeader({ children, icon, meta, caption, action, actionLab
   return <View testID={testID} style={box}>{inner}</View>;
 }
 
-/** Thẻ màu kiểu "Meals today": gradient, góc trên phải 54, chữ trắng. */
-export function GradientCard({
-  colors, title, lines, value, unit, icon, onPress, width = 150,
-}: { colors: GradientName; title: string; lines: string[]; value?: string | number; unit?: string; icon: IconName; onPress?: () => void; width?: number }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={[title, ...lines, value !== undefined ? `${value}${unit ? ' ' + unit : ''}` : ''].filter(Boolean).join(', ')}
-      style={({ pressed }) => [{ width, paddingTop: 30, opacity: pressed ? 0.85 : 1 }]}>
-      <LinearGradient
-        colors={G[colors]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[cardShape(), { flexGrow: 1, padding: 14, paddingTop: 48, minHeight: 196, gap: 6, shadowColor: G[colors][1], shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 1, height: 4 }, elevation: 4 }]}>
-        <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.body, letterSpacing: 0.2 }}>{title}</Text>
-        <View style={{ flex: 1 }}>
-          {lines.map((l, i) => (
-            <Text key={i} style={{ color: C.onPrimary, fontSize: T.min, lineHeight: 17 }}>{l}</Text>
-          ))}
-        </View>
-        {value !== undefined && (
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3 }}>
-            <Text style={{ color: C.onPrimary, fontWeight: '500', fontSize: T.stat, letterSpacing: 0.2 }}>{value}</Text>
-            {unit ? <Text style={{ color: C.onPrimary, fontSize: T.min, marginBottom: 4 }}>{unit}</Text> : null}
-          </View>
-        )}
-      </LinearGradient>
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: 'absolute', top: 0, left: 8, width: 70, height: 70, borderRadius: 35, backgroundColor: 'rgba(250,250,250,0.25)' }} />
-      <View style={{ position: 'absolute', top: 6, left: 16, width: 54, height: 54, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={30} color={C.onPrimary} />
-      </View>
-    </Pressable>
-  );
-}
-
 /** Vòng tiến độ như MediterraneanDietView (viền xanh và cung gradient). */
 export function Ring({ value, max, label, sub, size = 108, color = C.accent }: { value: number; max: number; label: string; sub: string; size?: number; color?: string }) {
   const r = size / 2 - 6;
@@ -512,7 +454,7 @@ export function StatusChip({ status, label }: { status: { role: Semantic; icon: 
 }
 
 export function SimBadge() {
-  return <Chip label="Dữ liệu mô phỏng" tone="amber" icon="flask-outline" />;
+  return <Chip label="Dữ liệu mô phỏng" tone="gray" icon="flask-outline" />;
 }
 
 export function IconBadge({ icon, tone = 'blue', size = 40 }: { icon: AppIconName; tone?: Tone; size?: number }) {
@@ -747,7 +689,7 @@ export function Empty({ icon = 'file-tray-outline', text }: { icon?: AppIconName
   if (inApp && height < 480) return <Text style={{ color: C.textSoft, textAlign: 'center', fontSize: T.small }}>{text}</Text>;
   return (
     <View style={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16, gap: space.m }}>
-      <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: C.neutralSoft, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 48, height: 48, borderRadius: radius.card, backgroundColor: C.neutralSoft, alignItems: 'center', justifyContent: 'center' }}>
         <AppIcon name={icon} size={24} color={C.textSoft} />
       </View>
       <Text style={{ color: C.textSoft, textAlign: 'center', fontSize: T.small, lineHeight: 22, maxWidth: 320 }}>{text}</Text>
@@ -961,22 +903,6 @@ export function NumberTile({ value, label, tone = 'blue', icon, onPress }: { val
       </View>
       <Text style={{ fontSize: T.small, color: C.textBody, fontWeight: '500', lineHeight: 19 }}>{label}</Text>
     </Pressable>
-  );
-}
-
-/**
- * Ký hiệu nhận diện bệnh nhân bằng chữ cái đầu của hai tiếng cuối trong họ tên (tên gọi tiếng Việt nằm cuối), Stage 9A.
- * Chỉ để nhận diện bằng mắt; trình đọc màn hình đọc họ tên ở phần chữ bên cạnh nên ký hiệu được ẩn.
- */
-/** name rỗng (giao diện bác sĩ, Quản lý bệnh nhân theo mã, 05/12/2026): hiện biểu tượng người thay chữ cái đầu của họ tên. */
-export function PatientAvatar({ name, size: d = 40, muted }: { name: string; size?: number; muted?: boolean }) {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const initials = words.slice(-2).map((w) => w[0]?.toUpperCase() ?? '').join('');
-  return (
-    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: d, height: d, borderRadius: d / 2, backgroundColor: muted ? C.neutralSoft : C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-      {initials ? <Text style={{ color: muted ? C.textSoft : C.navy, fontWeight: '700', fontSize: Math.max(T.min, Math.round(d * 0.36)) }}>{initials}</Text>
-        : <Ionicons name="person-outline" size={Math.round(d * 0.5)} color={muted ? C.textSoft : C.navy} />}
-    </View>
   );
 }
 

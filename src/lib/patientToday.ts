@@ -1,6 +1,6 @@
 /**
  * 30/11/2026: "Việc hôm nay" của bệnh nhân (Trang chủ, Lịch điều trị). Hàm thuần, chạy được bằng node.
- * Mỗi phiên theo lịch hôm nay của mọi vết là một dòng riêng (định danh bằng mã phác đồ và ngày); hai vết đến lịch cùng ngày thì
+ * Mỗi buổi theo lịch hôm nay của mọi vết là một dòng riêng (định danh bằng mã phác đồ và ngày); hai vết đến lịch cùng ngày thì
  * có hai dòng để bệnh nhân tự chọn, ứng dụng không chọn thay.
  * Bước tiếp theo của mỗi dòng phân biệt: Đọc phác đồ (phiên bản hoặc gia hạn chưa xác nhận đã đọc), Nạp phác đồ (máy chưa nhận
  * đúng phiên bản), Máy đã nhận phác đồ (lần nạp đã ACK khớp hồ sơ, vết, phiên bản và còn đủ điều kiện bắt đầu), Đang thực hiện.
@@ -12,6 +12,8 @@ import { startBlocker, type StartCheckData } from './patientFlow.ts';
 import { needsPatientAck } from './planVersion.ts';
 // @ts-ignore TS5097
 import { scheduleItems, type ScheduleItem } from './sessionSchedule.ts';
+// @ts-ignore TS5097
+import { woundDisplayName } from './woundLocation.ts';
 import type { DeviceSession, LiveSession, SessionChange, Wound } from './types.ts';
 
 export type TodayStep = 'read' | 'load' | 'loaded' | 'running' | 'done' | 'closed';
@@ -51,7 +53,7 @@ export function todayTasks(
   return items.map((item) => {
     const w = wounds.find((x) => x.id === item.woundId);
     const plan = d.plans.find((p) => p.id === item.versionId);
-    const base = { item, location: w?.location ?? '' };
+    const base = { item, location: w ? woundDisplayName(w, d.wounds) : '' };
     if (item.status === 'running') return { ...base, step: 'running' as const, stepLabel: STEP_LABEL.running, reason: null };
     if (item.status === 'completed') return { ...base, step: 'done' as const, stepLabel: STEP_LABEL.done, reason: null };
     if (item.status !== 'due_today' && item.status !== 'upcoming') return { ...base, step: 'closed' as const, stepLabel: STEP_LABEL.closed, reason: null };

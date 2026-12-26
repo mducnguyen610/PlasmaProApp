@@ -33,9 +33,9 @@ export const HOME_TITLE = features.roles ? APP_NAME : 'Thu thập ảnh';
 /** Màn được mở ở bản thu thập, theo tên tuyến gốc của Expo Router. Màn mới không có trong danh sách thì chỉ thuộc bản đầy đủ. */
 const COLLECT_ROUTES = new Set([
   'index', '+not-found', 'doctor', 'patients/[id]', 'patients/new', 'patient-info',
-  'capture', 'guided-capture', 'new-capture', 'images/[id]', 'compare/[woundId]', 'measurements/[id]',
-  'wounds/[id]', 'wound-new/[patientId]', 'wound-edit/[id]', 'wound-cause/[id]', 'clinical-form', 'wound-assessments/[woundId]',
-  'wound-history/[woundId]/index', 'wound-history/[woundId]/ban-ghi/[recordId]', 'wound-history/[woundId]/anh/[imageId]', 'visits/[visitKey]',
+  'capture', 'guided-capture', 'images/[id]', 'compare/[woundId]',
+  'wounds/[id]', 'wound-new/[patientId]', 'wound-edit/[id]', 'wound-cause/[id]', 'clinical-form',
+  'wound-history/[woundId]/index', 'visits/[visitKey]',
   'evaluate/[woundId]', 'evaluations/[id]', 'new-evaluation/[woundId]',
   'notifications', 'help', 'terms', 'compliance', 'criteria-survey', 'experience-survey',
 ]);

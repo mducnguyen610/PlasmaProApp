@@ -109,7 +109,7 @@ function Accounts({ loc }: { loc?: string }) {
                 onPress={() => router.push({ pathname: '/admin-account/[id]', params: { id: a.id } })}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
                   <Text style={{ flexGrow: 1, flexShrink: 1, color: C.text, fontWeight: '700' }}>{name}</Text>
-                  <Chip label={st.label} tone={st.tone} />
+                  {accountStatus(a) !== 'active' && <Chip label={st.label} tone={st.tone} />}
                 </View>
                 <Muted>{[g.showRole && ROLE_LABEL[a.role], `@${a.username}`].filter(Boolean).join(' · ')}</Muted>
               </LookupRow>;

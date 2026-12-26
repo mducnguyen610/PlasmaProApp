@@ -84,37 +84,3 @@ export function Motion({ split, index, compact=false }: { split: boolean; index:
     </G>)}
   </Svg>;
 }
-
-// Nhìn từ trên xuống. Điện thoại ở phía cần dịch, tia ngắm luôn hướng về tâm.
-export function AngleCue({ index, height=90 }: { index: number; height?: number }) {
-  const [x,y] = [[36,24],[10,24],[62,24],[36,10],[36,38]][index] ?? [36,24];
-  return <Svg testID="hinh-goc-may" width="100%" height={height} viewBox={x===36?"0 0 72 48":"2 10 68 28"}>
-    <Ellipse cx={36} cy={24} rx={11} ry={7} fill={ink.red}/>
-    <Path d={`M${x} ${y} L36 24`} stroke={ink.guide} strokeWidth={3}/>
-    <Rect x={x-6} y={y-9} width={12} height={18} rx={3} stroke={ink.text} fill={ink.surfaceHi}/>
-    <Circle cx={x} cy={y-4} r={2} fill={ink.guide}/>
-  </Svg>;
-}
-
-// Sơ đồ hướng đi, không suy ra độ phủ thực tế từ số ảnh đã chụp.
-export function ScanCue({ edge, index, captured, arrow='forward', height=88 }: { edge:number; index:number; captured:number; arrow?:'forward'|'back'|null; height?:number }) {
-  const vertical = edge%2===1;
-  return <Svg testID="so-do-quet" width="100%" height={height} viewBox={vertical?'0 0 66 142':'0 0 142 66'}>
-    <G transform={'translate('+(vertical?'33 71':'71 33')+') rotate('+edge*90+') translate(-71 -33)'}>
-      {arrow && <Path testID={'mui-ten-quet-'+(arrow==='back'?'nguoc':'xuoi')} stroke={arrow==='back'?ink.amber:ink.marker} strokeWidth={3} fill="none"
-        d={arrow==='back'?'M131 12 H11 L19 5 M11 12 L19 19':'M11 12 H131 L123 5 M131 12 L123 19'}/>}
-      <Ellipse cx={71} cy={41} rx={65} ry={15} fill={ink.red} opacity={0.7}/>
-      {[0,1,2,3,4].map(i=>{
-        const current = i===index, done = i<captured && !current;
-        const x=4+i*25;
-        return <G key={i}>
-          <Rect x={x} y={24} width={34} height={34} rx={5} fill={done?ink.bg:'none'} fillOpacity={0.66}
-            stroke={current?ink.guide:done?ink.green:ink.textSoft} strokeWidth={current?3:1.5}
-            strokeDasharray={!done&&!current?[4,3]:undefined}/>
-          {done && <Path transform={'rotate('+(-edge*90)+' '+(x+17)+' 41)'} d={'M'+(x+10)+' 41 l5 5 9 -11'} stroke={ink.green} strokeWidth={3} fill="none"/>}
-        </G>;
-      })}
-      {index>0 && <Rect x={4+index*25} y={26} width={9} height={30} fill={ink.marker} opacity={0.8}/>}
-    </G>
-  </Svg>;
-}

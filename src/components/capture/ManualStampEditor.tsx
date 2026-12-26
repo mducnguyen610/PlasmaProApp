@@ -11,7 +11,7 @@ import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { clamp01, type Point } from '@/lib/photoMarks';
 import { quadProblem } from '@/lib/stampCalibration';
-import { C, numeric, stage, T } from '@/theme';
+import { C, numeric, stage, T, radius } from '@/theme';
 
 const CORNER_COLOR = '#FFB020';
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -63,7 +63,7 @@ export function ManualStampEditor({ uri, width, height, corners, onCorners, focu
           pressStart.current = null;
           if (start && w && Math.hypot(e.pageX - start[0], e.pageY - start[1]) <= 8) tap([clamp01(e.locationX / w), clamp01(e.locationY / h)]);
         }}
-        style={{ width: w, height: h, backgroundColor: onStage ? stage.bg : C.photoPlaceholder, borderRadius: 12, overflow: 'hidden' }}>
+        style={{ width: w, height: h, backgroundColor: onStage ? stage.bg : C.photoPlaceholder, borderRadius: radius.m, overflow: 'hidden' }}>
         <Image draggable={false} pointerEvents="none" source={{ uri }} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} contentFit="fill" accessibilityLabel="Ảnh gốc" />
         <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
           {corners.length === 4 ? <Polygon testID="vung-tem" points={pts(corners)} fill={(problem ? '#FF5A4F' : CORNER_COLOR) + '40'} stroke={stage.underlay} strokeWidth={0.012} strokeLinejoin="round" /> : null}
@@ -84,7 +84,7 @@ export function ManualStampEditor({ uri, width, height, corners, onCorners, focu
     {frame}
     <View testID="thanh-tem" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10 }}>
       <View testID="dem-goc-tem" accessible accessibilityLabel={`Đã chọn ${corners.length} trên 4 góc tem`}
-        style={{ minWidth: 52, height: 48, paddingHorizontal: 10, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? stage.surfaceHi : K.surfaceMuted }}>
+        style={{ minWidth: 52, height: 48, paddingHorizontal: 10, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? stage.surfaceHi : K.surfaceMuted }}>
         <Text style={[{ color: corners.length === 4 && !problem ? K.green : K.text, fontWeight: '700' }, numeric]}>{`${corners.length}/4`}</Text>
       </View>
       <ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} />
@@ -100,7 +100,7 @@ function IconAct({ label, icon, onPress, disabled, testID }: { label: string; ic
   const K = useInk();
   const onStage = useSurface() === 'stage';
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={2}
-    style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? (pressed ? stage.border : stage.surfaceHi) : pressed ? K.primarySoft : K.surfaceMuted, opacity: disabled ? 0.45 : 1 })}>
+    style={({ pressed }) => ({ width: 48, height: 48, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? (pressed ? stage.border : stage.surfaceHi) : pressed ? K.primarySoft : K.surfaceMuted, opacity: disabled ? 0.45 : 1 })}>
     <AppIcon name={icon} size={22} color={onStage ? stage.text : K.primary} />
   </Pressable>;
 }

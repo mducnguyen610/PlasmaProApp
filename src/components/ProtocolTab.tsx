@@ -13,7 +13,7 @@ import { Pressable, View } from 'react-native';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound } from '@/lib/course';
 import { sessionsOfPatient } from '@/lib/patientSessions';
 import { planDraftOf } from '@/lib/planCard';
@@ -25,13 +25,13 @@ import { protocolSlots, slotChangeBlocker, slotSummary, SLOT_STATUS, type Slot }
 import { useLookups, useStore } from '@/lib/store';
 import type { Device, DeviceEvent, DeviceSession, Patient, TreatmentPlan, Wound } from '@/lib/types';
 import { bar, C, numeric, radius, T } from '@/theme';
+import { PLAN } from '@/theme.status';
 
 export const fromVnDate = (s: string) => {
   const m = s.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
 };
 
-const PLAN_TONE: Record<TreatmentPlan['status'], 'green' | 'amber' | 'gray' | 'blue'> = { active: 'green', paused: 'amber', expired: 'amber', ended: 'gray', draft: 'gray', scheduled: 'blue' };
 
 /** Tóm tắt thông số và lịch của một phiên bản (một dòng mỗi ý). */
 export function planSummaryLines(v: TreatmentPlan): string[] {
@@ -148,7 +148,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1, gap: 4 }}>
               <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleM, color: C.text }}>{openView.title}</Text>
-              <View style={{ flexDirection: 'row' }}><Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_TONE[cur.status]} /></View>
+              <View style={{ flexDirection: 'row' }}><StatusChip status={PLAN[cur.status]} label={PLAN_STATUS[cur.status].label} /></View>
             </View>
             <MoreMenu title="Quản lý phác đồ" label="Quản lý phác đồ" testID="menu-phac-do" items={manage} />
           </View>
@@ -179,7 +179,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
 
       {openView && showSlots && (
         <Card testID="lich-dieu-tri">
-          <SectionTitle>Các buổi điều trị</SectionTitle>
+          <SectionTitle>Các buổi theo lịch</SectionTitle>
           <SlotList limit={3} slots={slots} plan={cur} canChange={canEdit && isLive && !expired} onChange={(slot, change) => setAsk({ kind: 'slot', view: openView, slot, change })} />
         </Card>
       )}
@@ -216,7 +216,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
         {(ask?.kind === 'end' || ask?.kind === 'endThenNew') && <Muted>{ask.kind === 'endThenNew'
           ? `Mỗi vết chỉ có một phác đồ đang hoạt động. ${ask.view.title} sẽ kết thúc, phác đồ mới được sao chép từ phác đồ này để chỉnh sửa.`
           : `${ask.view.title} sẽ chuyển xuống Lịch sử phác đồ, các phiên đã ghi giữ nguyên. Kết thúc phác đồ không tự dừng thiết bị.`}</Muted>}
-        {ask?.kind === 'slot' && <Muted>{ask.change === 'postpone' ? 'Chuyển phiên sang ngày khác. Bệnh nhân chỉ thấy kết quả.' : 'Bệnh nhân không cần thực hiện phiên này nữa. Phiên đã hủy vẫn hiện trong lịch.'}</Muted>}
+        {ask?.kind === 'slot' && <Muted>{ask.change === 'postpone' ? 'Chuyển buổi sang ngày khác. Bệnh nhân chỉ thấy kết quả.' : 'Bệnh nhân không cần thực hiện phiên này nữa. Phiên đã hủy vẫn hiện trong lịch.'}</Muted>}
         {(ask?.kind === 'extend' || (ask?.kind === 'slot' && ask.change === 'postpone')) && (
           <Field label={ask.kind === 'extend' ? 'Ngày kết thúc mới' : 'Ngày mới'} value={date} onChangeText={(v) => setDate(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" />
         )}
@@ -231,7 +231,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
 
 function askTitle(ask: Ask | null): string {
   if (!ask) return '';
-  if (ask.kind === 'slot') return `${ask.change === 'postpone' ? 'Hoãn' : 'Hủy'} phiên ${fmtDate(ask.slot.date)}?`;
+  if (ask.kind === 'slot') return `${ask.change === 'postpone' ? 'Hoãn' : 'Hủy'} buổi ${fmtDate(ask.slot.date)}?`;
   if (ask.kind === 'pause') return ask.view.current.status === 'active' ? 'Tạm dừng phác đồ?' : 'Tiếp tục phác đồ?';
   if (ask.kind === 'end' && ask.view.current.status === 'expired') return 'Kết thúc phác đồ?';
   return { extend: 'Gia hạn phác đồ', end: 'Kết thúc sớm phác đồ?', endThenNew: 'Kết thúc phác đồ hiện tại?' }[ask.kind];
@@ -239,7 +239,7 @@ function askTitle(ask: Ask | null): string {
 
 function askButton(ask: Ask | null): string {
   if (!ask) return '';
-  if (ask.kind === 'slot') return ask.change === 'postpone' ? 'Hoãn phiên' : 'Hủy phiên';
+  if (ask.kind === 'slot') return ask.change === 'postpone' ? 'Hoãn buổi' : 'Hủy buổi';
   if (ask.kind === 'pause') return ask.view.current.status === 'active' ? 'Tạm dừng' : 'Tiếp tục';
   if (ask.kind === 'end' && ask.view.current.status === 'expired') return 'Kết thúc phác đồ';
   return { extend: 'Gia hạn', end: 'Kết thúc sớm', endThenNew: 'Kết thúc và tạo mới' }[ask.kind];
@@ -255,7 +255,7 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
   const center = slots.findIndex((s) => s.date >= today);
   const start = Math.max(0, Math.min(slots.length - limit, (center < 0 ? slots.length : center) - Math.floor(limit / 2)));
   const shown = all ? slots : slots.slice(start, start + limit);
-  if (!slots.length) return <Muted>Chưa có phiên dự kiến.</Muted>;
+  if (!slots.length) return <Muted>Chưa có buổi dự kiến.</Muted>;
   return (
     <View style={{ gap: 2 }}>
       {shown.map((s) => {
@@ -276,14 +276,14 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
             </Pressable>
             {canChange && (s.status === 'upcoming' || s.status === 'due_today') && (
               <View style={{ flexDirection: 'row', gap: 16 }}>
-                <TextLink label="Hoãn" accessibilityLabel={`Hoãn phiên ${fmtDate(s.date)}`} onPress={() => onChange(s, 'postpone')} />
-                <TextLink label="Hủy" tone={C.red} accessibilityLabel={`Hủy phiên ${fmtDate(s.date)}`} onPress={() => onChange(s, 'cancel')} />
+                <TextLink label="Hoãn" accessibilityLabel={`Hoãn buổi ${fmtDate(s.date)}`} onPress={() => onChange(s, 'postpone')} />
+                <TextLink label="Hủy" tone={C.red} accessibilityLabel={`Hủy buổi ${fmtDate(s.date)}`} onPress={() => onChange(s, 'cancel')} />
               </View>
             )}
           </View>
         );
       })}
-      {slots.length > shown.length && <TextLink label={`Xem tất cả ${slots.length} phiên`} onPress={() => setAll(true)} />}
+      {slots.length > shown.length && <TextLink label={`Xem tất cả ${slots.length} buổi`} onPress={() => setAll(true)} />}
     </View>
   );
 }

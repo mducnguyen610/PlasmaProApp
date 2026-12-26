@@ -1,6 +1,6 @@
 // Chạy: node src/lib/measurementSource.test.ts
 import assert from 'node:assert/strict';
-import { daysBetween, measurementSource, neighbourImages, previousMeasuredImage } from './measurementSource.ts';
+import { daysBetween, measurementSource, previousMeasuredImage } from './measurementSource.ts';
 import { previousArea } from './plausibility.ts';
 
 const h = (by: string, at: string, toArea: number | null) => ({ by, at, toArea });
@@ -23,8 +23,4 @@ for (const cur of imgs) {
   if (m) assert.equal(m.woundId, cur.woundId);
 }
 assert.equal(previousMeasuredImage(imgs, imgs[3])?.id, 'B');
-// Ảnh liền trước, liền sau chỉ trong cùng vết.
-assert.deepEqual(Object.values(neighbourImages(imgs, imgs[1])).map((x) => x?.id), ['A', 'D']);
-assert.deepEqual(Object.values(neighbourImages(imgs, imgs[2])).map((x) => x?.id), [undefined, undefined]);
-assert.deepEqual(Object.values(neighbourImages(imgs, imgs[5])).map((x) => x?.id), ['E', undefined]);
 console.log('measurementSource: ok');

@@ -24,8 +24,8 @@ type IconName = keyof typeof Ionicons.glyphMap;
 export const KIND_META: Record<RecordKind, { label: string; icon: IconName; tone: Tone }> = {
   'danh-gia': { label: 'Đánh giá', icon: 'clipboard-outline', tone: 'violet' },
   anh: { label: 'Ảnh chụp', icon: 'image-outline', tone: 'teal' },
-  dot: { label: 'Đợt điều trị', icon: 'flash-outline', tone: 'violet' },
-  buoi: { label: 'Buổi điều trị', icon: 'time-outline', tone: 'teal' },
+  dot: { label: 'Phác đồ', icon: 'flash-outline', tone: 'violet' },
+  buoi: { label: 'Phiên điều trị', icon: 'time-outline', tone: 'teal' },
 };
 
 /** Nhãn trạng thái lưu theo loại bản ghi. Chỉ đặt tên cho trạng thái có sẵn trong dữ liệu, không thêm trạng thái mới. */
@@ -71,7 +71,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
     ? [image.capture?.capturedAt, image.capturedAt, image.captureDate].find(at =>
         recordTime(at) && localDay(activityTime(at)) === localDay(activityTime(image.captureDate)))
     : undefined;
-  const caption = grouped ? [imageCode(image.id), recordTime(time)].filter(Boolean).join(' · ') : `${imageCode(image.id)} · ${day}`;
+  const caption = grouped ? [angleName(image), recordTime(time)].filter(Boolean).join(' · ') || day : [day, angleName(image)].filter(Boolean).join(' · ');
   const when = [day, recordTime(time)].filter(Boolean).join(', ');
   const a11y = label ?? (role === 'button'
     ? `Xem ảnh ${imageCode(image.id)}, ${when}, ${area}`
