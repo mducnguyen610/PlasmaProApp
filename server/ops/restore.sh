@@ -3,6 +3,7 @@
 set -euo pipefail
 shopt -s inherit_errexit
 umask 077
+export PGOPTIONS="-c client_min_messages=warning"
 from="/backups/${BACKUP:?Đặt BACKUP là tên thư mục trong server/backups}"
 if [ -f "$from/plasma.dump.gpg" ]; then
   source "$(dirname "$0")/crypt.sh"

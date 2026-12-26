@@ -91,10 +91,21 @@ export function toClinical(records: (ServerChildren & { id: string; code: string
   const images = records.flatMap((r) => (r.images ?? []).map((i) => toImage(i, files, thumbs, r.code)));
   const evaluations = all('evaluations').map(toEvaluation);
   const plans = all('plans').map(toPlan);
+  // Dựng lại mỗi khi một lượt ảnh tải xong, nên tra theo mã, không dò cả danh sách cho từng dòng.
+  const inSet = new Map<string, WoundImage[]>();
+  for (const i of images) if (i.captureSetId) inSet.set(i.captureSetId, [...(inSet.get(i.captureSetId) ?? []), i]);
+  const rawImage = new Map(all('images').map((i) => [i.id, i]));
+  const ofSet = new Map(all('evaluations').filter((e) => e.captureSetId).reverse().map((e) => [e.captureSetId, e]));
+  const planOf = new Map(plans.map((p) => [p.id, p]));
+  const lastSync = new Map<string, string>();
+  for (const s of all('sessions')) {
+    const at = s.receivedAt ?? s.endedAt ?? s.startedAt;
+    if (at > (lastSync.get(s.deviceId) ?? '')) lastSync.set(s.deviceId, at);
+  }
   const captureSets: CaptureSet[] = all('captureSets').map((s) => {
-    const own = images.filter((i) => i.captureSetId === s.id).sort((a, b) => a.setSeq! - b.setSeq!);
-    const saved = (all('images').find((i) => i.id === s.representativeImageId)?.marks?.set ?? {}) as Partial<CaptureSet>;
-    const assessment = all('evaluations').find((e) => e.captureSetId === s.id);
+    const own = (inSet.get(s.id) ?? []).sort((a, b) => a.setSeq! - b.setSeq!);
+    const saved = (rawImage.get(s.representativeImageId)?.marks?.set ?? {}) as Partial<CaptureSet>;
+    const assessment = ofSet.get(s.id);
     return {
       ...saved, id: s.id, patientId: s.patientId, woundId: s.woundId, doctorId: s.doctorId, representativeImageId: s.representativeImageId,
       imageIds: own.map((i) => i.id), status: s.status, createdAt: s.createdAt, updatedAt: s.updatedAt,
@@ -106,7 +117,7 @@ export function toClinical(records: (ServerChildren & { id: string; code: string
   return {
     images, evaluations, plans, captureSets, holders,
     deviceLinks: all('deviceLinks').map((l) => {
-      const plan = plans.find((p) => p.id === l.planId);
+      const plan = planOf.get(l.planId);
       return compact({ id: l.id, deviceId: l.deviceId, patientId: l.patientId, planId: l.planId, planVersion: plan?.version, woundId: plan?.woundId, protocolId: plan?.protocolId,
         at: new Date(l.at).toISOString(), by: l.accountId, transport: l.transport, result: l.result, attempts: l.attempts, code: l.code }) as unknown as DeviceLinkLog;
     }),
@@ -122,11 +133,11 @@ export function toClinical(records: (ServerChildren & { id: string; code: string
       revisionId: `${r.evaluationId}@${r.revision}`, supersededAt: r.supersededAt, supersededBy: r.supersededBy,
     })),
     devices: devices.map((d): Device => ({
-      id: d.id, code: d.code, model: capabilitiesFor(d.model) ? d.model : SIM_MODEL, online: false, lastSync: all('sessions').filter((s) => s.deviceId === d.id).map((s) => s.receivedAt ?? s.endedAt ?? s.startedAt).sort().pop() ?? null, firmware: 'Chưa có', power: 'off', simulated: true,
+      id: d.id, code: d.code, model: capabilitiesFor(d.model) ? d.model : SIM_MODEL, online: false, lastSync: lastSync.get(d.id) ?? null, firmware: 'Chưa có', power: 'off', simulated: true,
       lifecycle: d.lifecycle, ...compact({ patientId: d.patientId, assignedAt: d.assignedAt }),
     })),
     sessions: all('sessions').map((s): DeviceSession => {
-      const plan = plans.find((p) => p.id === s.planId);
+      const plan = planOf.get(s.planId);
       return {
         sessionId: s.deviceSessionId, deviceId: s.deviceId, start: s.startedAt, durationMin: s.durationSec / 60, energyWh: s.energyWh, status: s.status,
         source: s.source, patientId: s.patientId, syncedAt: s.receivedAt,
@@ -370,7 +381,7 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
     async handleReport(reportId: string) {
       const report = data().reports.find((r) => r.id === reportId);
       if (!report) throw new Error('Không tìm thấy báo cáo.');
-      await workspace.send(({ request }) => request(`/reports/${reportId}`, 'PATCH'), undefined, report.patientId);
+      await workspace.send(({ request }) => request(`/reports/${reportId}`, 'PATCH', { handled: true }), undefined, report.patientId);
     },
   };
 }

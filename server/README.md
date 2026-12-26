@@ -68,7 +68,8 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `GET /patients/:id` | Bác sĩ: mọi hồ sơ. Bệnh nhân: của mình |
 | `POST /patients/:id/activation` | Bác sĩ phụ trách |
 | `POST /patients`, `PATCH /patients/:id` | Bác sĩ tạo; bác sĩ phụ trách sửa |
-| `GET /patients/mine` | Bác sĩ: hồ sơ mình phụ trách, kèm vết thương và lịch sử theo dõi |
+| `GET /patients/mine` | Bác sĩ: hồ sơ mình phụ trách, kèm vết thương và lịch sử theo dõi. `?view=summary`: bản gọn cho danh sách và trang chủ |
+| `GET /patients/:id/record` | Bác sĩ: đầy đủ một hồ sơ |
 | `GET /patients/me` | Bệnh nhân: hồ sơ của mình để xem phác đồ, nạp máy và xem phiên |
 | `POST /patients/:id/demographics` | Bác sĩ phụ trách, hồ sơ theo mã |
 | `POST /patients/:id/archive`, `/restore` | Bác sĩ phụ trách |
@@ -76,7 +77,7 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `POST /wounds/:id/causes`, `/end`, `/reopen` | Bác sĩ phụ trách |
 | `POST /wounds/:id/capture-sets` (5 ảnh) | Bác sĩ phụ trách |
 | `POST /wounds/:id/photos` | Bệnh nhân, cho vết của mình |
-| `GET /wounds/:id/images`, `/images/:id/file` | Bác sĩ; bệnh nhân chỉ ảnh đã duyệt |
+| `GET /wounds/:id/images`, `/images/:id/file` (`?size=thumb`: ảnh thu nhỏ) | Bác sĩ; bệnh nhân chỉ ảnh đã duyệt |
 | `PATCH /images/:id/share`, `/images/:id/marks` | Bác sĩ phụ trách |
 | `GET /wounds/:id/evaluations` | Bác sĩ; bệnh nhân chỉ phiếu đã công bố |
 | `POST /wounds/:id/evaluations`, `PATCH /evaluations/:id` | Bác sĩ phụ trách |
@@ -92,7 +93,7 @@ Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ v�
 
 ## Đưa lên máy chủ có tên miền
 
-Để bác sĩ kê phác đồ từ nơi khác. Mới dùng cho dữ liệu mô phỏng: chưa có mã hóa bản sao lưu, lịch sao lưu và đánh giá an toàn thông tin.
+Để bác sĩ kê phác đồ từ nơi khác. Mới dùng cho dữ liệu mô phỏng: chưa có xác thực hai lớp, mã hóa ổ đĩa và đánh giá an toàn thông tin.
 
 Cần một máy Linux có Docker, một tên miền trỏ tới máy đó, mở cổng 80 và 443. Trên máy đó, sau lệnh `make-env`, thêm vào `.env`:
 
@@ -103,17 +104,17 @@ TRUST_PROXY=1
 ```
 
 ```bash
-docker compose --profile https up -d api https
+docker compose --profile https --profile schedule up -d api https backup-daily
 ```
 
 - Ứng dụng nhập địa chỉ `https://<DOMAIN>` ở màn đăng nhập máy chủ.
-- `setup` vẫn nạp tài khoản mô phỏng với mật khẩu `DEMO_PASSWORD` ngẫu nhiên. Tạo tài khoản quản trị đầu tiên bằng lệnh dưới (mật khẩu từ 12 ký tự, đặt trong biến `NEW_PASSWORD` của cửa sổ lệnh), rồi làm theo mục “Cấp tài khoản”:
+- Với `NODE_ENV=production`, `setup` không nạp dữ liệu mô phỏng và khóa mọi tài khoản mô phỏng đã có. Tạo tài khoản quản trị đầu tiên bằng lệnh dưới (mật khẩu từ 12 ký tự, đặt trong biến `NEW_PASSWORD` của cửa sổ lệnh), rồi làm theo mục “Cấp tài khoản”:
 
 ```bash
 docker compose run -e NEW_PASSWORD setup node db/create-account.mjs admin qt.an "Quản trị An"
 ```
 
-- `NODE_ENV=production` tắt trang `/docs`. `TRUST_PROXY=1` chỉ đặt khi có đúng một proxy phía trước.
+- `NODE_ENV=production` cũng tắt trang `/docs`. Cơ sở dữ liệu, máy chủ và lịch sao lưu tự chạy lại khi lỗi hoặc khi máy khởi động lại. `TRUST_PROXY=1` chỉ đặt khi có đúng một proxy phía trước.
 
 ## Cấp tài khoản
 
@@ -126,6 +127,18 @@ Làm trong ứng dụng, màn **Đăng nhập máy chủ**. Người dùng mới
 - **Bác sĩ quên mật khẩu:** quản trị bấm **Đặt lại mật khẩu** ở thẻ tài khoản, đưa mã (hạn 1 ngày) cho bác sĩ. Mật khẩu cũ mất hiệu lực khi mã được dùng.
 - **Quản trị quên mật khẩu:** tạo tài khoản quản trị khác bằng `db/create-account.mjs`.
 - Quản trị cấp mã nên có thể tự dùng mã để vào tài khoản bác sĩ và xem hồ sơ lâm sàng. Nhật ký `GET /audit` ghi ai tạo (`account_create`) và ai cấp mã đặt lại (`password_reset_issue`); bác sĩ bị chiếm tài khoản sẽ thấy mật khẩu cũ không vào được. Chỉ giao quyền quản trị cho người được tin cậy.
+
+- **Tạm khóa:** sai mật khẩu 5 lần liền thì tài khoản tạm khóa 15 phút, sai tiếp thì thời gian khóa gấp đôi, tối đa 24 giờ. Quản trị bấm **Bỏ tạm khóa** để mở sớm. Người đang đăng nhập không bị ảnh hưởng.
+
+## Nhật ký
+
+Quản trị xem ở mục **Nhật ký** trong màn đăng nhập máy chủ, hoặc `GET /audit?group=login|view|change`.
+
+- **Đăng nhập:** thành công, sai mật khẩu, bị chặn do tạm khóa, kèm địa chỉ mạng.
+- **Xem hồ sơ:** ai mở hồ sơ hoặc ảnh nào. Chỉ có mã, không có nội dung lâm sàng.
+- **Thay đổi:** mọi lần ghi và yêu cầu bị từ chối vì ngoài quyền.
+
+Máy chủ không sửa, không xóa được nhật ký. Người giữ tài khoản chủ cơ sở dữ liệu thì vẫn làm được.
 
 ## Bảng
 
@@ -252,7 +265,9 @@ Mọi API nằm dưới `/api/v1`, ví dụ `POST /api/v1/auth/login`. Trang `/d
 Đăng nhập bằng tài khoản bác sĩ rồi bấm **Mở hồ sơ trên máy chủ**. Trang chủ, danh sách, chi tiết hồ sơ và vết thương khi đó đọc, ghi thẳng máy chủ (`src/lib/serverWorkspace.ts`).
 
 - Dữ liệu trên máy giữ nguyên, không trộn và không tự chuyển lên máy chủ. Hồ sơ máy chủ không ghi xuống máy: đóng ứng dụng thì đăng nhập lại.
-- Mất mạng thì xem được bản đã tải, không ghi được. Bấm lại cùng nội dung không tạo bản ghi thứ hai.
+- Mở ứng dụng chỉ tải danh sách gọn. Bấm vào hồ sơ nào thì tải đủ hồ sơ đó; ứng dụng giữ 8 hồ sơ mở gần nhất. Lưu xong chỉ tải lại hồ sơ vừa sửa.
+- Ảnh hiện bản thu nhỏ trước, mở ảnh mới tải ảnh gốc. Bản thu nhỏ tạo ở lần xem đầu, nằm trong `thumbs/` cạnh ảnh gốc, xóa đi thì tự tạo lại.
+- Mất mạng thì chỉ xem được hồ sơ đã mở trong lần dùng này, không ghi được. Bấm lại cùng nội dung không tạo bản ghi thứ hai.
 - Kết quả lưu và lỗi tải lại luôn hiện, kể cả khi ảnh đang tải nền hoặc nháp vừa sửa. Kết quả về sau khi đã đóng phiên bị bỏ; việc còn đợi của phiên đó không gửi nữa.
 - Ảnh, phiếu đánh giá, phác đồ và thiết bị cũng đọc, ghi trên máy chủ: chụp bộ 5 ảnh kèm phiếu, sửa phiếu, gán nhãn chất lượng ảnh, cho bệnh nhân xem ảnh, tạo phác đồ và phiên bản mới, tạm dừng, chạy tiếp, kết thúc, giao và thu hồi máy, ghi đã khử khuẩn. Bác sĩ nay ghi được trạng thái khử khuẩn và sẵn sàng của máy (trước đó chỉ quản trị).
 - Câu hỏi về người bệnh, vết thương, phiên và kết cục đọc, ghi bảng `clinical_form`. Mỗi lần lưu là một bản mới, bản cuối có hiệu lực. Máy khác đã lưu trước thì nhận mã 409.
@@ -298,7 +313,7 @@ Màn **Tài khoản > Máy chủ (bản thử)** của bản đầy đủ. Bác 
 - Đối soát nhãn cũ: xem số `label_unsynced`. Không tự chuyển. Bác sĩ mở ảnh, kiểm tra và bấm xác nhận lại thì mới có phiên bản đã xác nhận.
 - `POST /datasets` đóng băng mọi ảnh đang đủ điều kiện cùng phiên bản nhãn: nhãn mới nhất đã xác nhận, chất lượng Đạt, ảnh không bị loại, bệnh nhân còn đồng ý. Ảnh mô phỏng không có tệp nên không vào bộ.
 - Mỗi lần xuất xét lại đồng ý: người đã rút thì ảnh bị bỏ khỏi tệp mới. Tệp đã tải về trước đó không thu hồi được; bảng `dataset_export` ghi ảnh nào đã ra ngoài.
-- Tệp ZIP cùng cấu trúc với gói xuất từ ứng dụng: `images/`, `labels.csv`, `labels.json`, `patients.csv`, `wounds.csv`, `plans.csv`, `sessions.csv`, các bảng mã `*-codes.json`, `README.txt`, `SHA256SUMS.txt` và từ điển `datapackage.json`. Nghĩa từng cột: [docs/tu-dien-du-lieu.md](../docs/tu-dien-du-lieu.md).
+- Tệp ZIP cùng cấu trúc với gói xuất từ ứng dụng: `images/`, `labels.csv`, `labels.json`, `patients.csv`, `wounds.csv`, `plans.csv`, `sessions.csv`, `reports.csv` (báo cáo triệu chứng, không có lời kể tự do), các bảng mã `*-codes.json`, `README.txt`, `SHA256SUMS.txt` và từ điển `datapackage.json`. Nghĩa từng cột: [docs/tu-dien-du-lieu.md](../docs/tu-dien-du-lieu.md).
 - Nhãn lấy đúng phiên bản đã đóng băng. Số đo, vùng mô, phiếu, câu hỏi lâm sàng, phác đồ và phiên lấy tại lúc xuất, nên hai lần xuất cùng một bộ có thể khác nhau ở phần này.
 - Gói dùng mã người bệnh riêng của bộ và số thứ tự ảnh. Không có họ tên, mã hồ sơ, mã trong cơ sở dữ liệu, ngày thật hay ghi chú tự do. Ảnh đã gỡ siêu dữ liệu, nhưng khuôn mặt hoặc chữ nằm trong ảnh thì không tự che.
 - Bên nhận kiểm gói: `sha256sum -c SHA256SUMS.txt`, rồi `frictionless validate datapackage.json` (cài bằng `pip install "frictionless[json]"`).
@@ -306,19 +321,43 @@ Màn **Tài khoản > Máy chủ (bản thử)** của bản đầy đủ. Bác 
 ## Sao lưu và khôi phục
 
 ```bash
-docker compose --profile backup run --rm backup     # tạo thư mục backups/<ngày-giờ>
+docker compose --profile backup run --rm backup        # sao lưu ngay, tạo thư mục backups/<ngày-giờ>
+docker compose --profile schedule up -d backup-daily   # tự sao lưu hằng ngày
+```
+
+- **Khóa:** bản sao lưu mã hóa bằng `BACKUP_KEY` trong `.env`. Chép khóa ra nơi khác ngoài máy chủ: mất khóa thì không mở được bản nào. Máy đã có `.env` từ trước thì chạy lại `make-env` để thêm khóa.
+- **Tự kiểm:** mỗi lần sao lưu đều thử khôi phục vào cơ sở dữ liệu tạm rồi so mã SHA-256 của từng ảnh. Không đạt thì bản đó bị bỏ và màn quản trị hiện cảnh báo. Quá hạn chưa có bản mới cũng cảnh báo. Chưa gửi tin nhắn hay email.
+- **Đặt trong `.env` khi cần:** `BACKUP_AT` (giờ chạy, mặc định 02:00), `BACKUP_KEEP_DAYS` (số ngày giữ, mặc định 14), `BACKUP_DIR` (thư mục lưu, ví dụ ổ cứng ngoài hoặc ổ mạng đã gắn).
+- **Bản thứ hai:** phải chép thư mục sao lưu sang máy khác. Bản nằm cùng ổ với dữ liệu sẽ mất cùng ổ đó.
+
+Khôi phục thay toàn bộ dữ liệu đang có, nên sao lưu bản hiện tại trước:
+
+```bash
 docker compose stop api
-BACKUP=<ngày-giờ> docker compose --profile backup run --rm restore
+BACKUP=<ngày-giờ> docker compose run --rm restore
+docker compose run --rm setup
+docker compose --profile erase run --rm erase --replay
 docker compose start api
 ```
 
 Trên PowerShell, đặt `$env:BACKUP = "<ngày-giờ>"` trước rồi chạy lệnh `restore`.
 
-- Bản sao lưu cũ hơn mã đang chạy: chạy `docker compose run --rm setup` sau `restore`, trước `start api`, để tạo lại bảng và quyền còn thiếu.
-
-- Khôi phục thay toàn bộ cơ sở dữ liệu đang có. Sao lưu bản hiện tại trước.
-- Bản sao lưu chưa mã hóa và chứa đủ hồ sơ, ảnh. Cất ở máy khác, nơi chỉ người phụ trách mở được. Lịch chạy tự động làm ở bước triển khai.
+- Sai khóa hoặc tệp hỏng thì lệnh dừng trước khi đụng tới dữ liệu. Bản cũ chưa mã hóa vẫn khôi phục được.
+- `setup` tạo lại bảng và quyền còn thiếu khi bản sao lưu cũ hơn mã đang chạy. `erase --replay` xóa lại các hồ sơ đã xóa theo yêu cầu sau lúc sao lưu.
 - Đồng ý bị rút sau lúc sao lưu sẽ mất khi khôi phục. Ghi lại các lần rút đó trước khi xuất dữ liệu.
+
+## Xóa dữ liệu theo yêu cầu của bệnh nhân
+
+Chỉ chạy trên máy chủ, không có trong ứng dụng, không hoàn tác được. Người chịu trách nhiệm pháp lý phải duyệt trước: hồ sơ bệnh án có thời hạn lưu giữ riêng.
+
+```bash
+docker compose --profile erase run --rm erase BN001                                          # xem sẽ xóa gì
+docker compose --profile erase run --rm erase BN001 --reason "Đơn số 12" --confirm BN001     # xóa
+```
+
+- Xóa ảnh, vết thương, phiếu, phác đồ, phiên, báo cáo, nháp và tài khoản đăng nhập. Giữ một dòng chỉ còn mã hồ sơ, để nhật ký còn chỗ trỏ tới.
+- Lần xóa được ghi vào nhật ký và `da-xoa.jsonl` trong thư mục sao lưu. Chép tệp này cùng các bản sao lưu.
+- Các bản sao lưu cũ vẫn còn dữ liệu đó tới khi hết `BACKUP_KEEP_DAYS`. Bộ dữ liệu đã tải về trước đó không thu hồi được.
 
 ## Phác đồ, phiên, báo cáo, đồng bộ
 
