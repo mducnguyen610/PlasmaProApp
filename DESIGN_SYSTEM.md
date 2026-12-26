@@ -84,6 +84,9 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
 
 - Cố định nút chụp giữa màn hình và lớp ảnh mờ theo hướng đi. Chỉ hiện hướng dẫn bước hiện tại và thao tác liên quan. Dấu hỏi mở lại bài tập. Không đặt menu tùy chỉnh trong camera.
 - Ghép màu viền khung và nút với biểu tượng và lời nhắc. Đỏ khóa chụp, cam cho phép kiểm tra và chụp tay, xanh sẵn sàng. Tự chụp chỉ sau 3 giây liên tục đủ điều kiện. Giữ cổng kiểm tra ở thời điểm chụp và kiểm tra lại ảnh gốc.
+- Vừa khung và Vết lớn chụp theo thứ tự: từ trái, từ phải, chính diện, từ trên, từ dưới (`SHOT_ORDER` trong `src/lib/capture/protocol.ts`). Hai ảnh đầu để làm quen và để máy kiểm lóa, độ sáng, độ nét, khoảng cách, tem. Ảnh chính diện ở vị trí 3 mặc định là ảnh đại diện để đo và gán nhãn; bác sĩ vẫn đổi được. Hai mặt và Từng phần giữ thứ tự riêng. Góc của từng ảnh lưu ở `framing.view`; bộ cũ không có trường này thì góc là vị trí trong bộ, chính diện trước.
+- Trước ảnh chính diện, nêu tối đa một việc cần chỉnh rút từ ảnh vừa chụp, hiện 6 giây, tự chụp chờ trong lúc đó. Ảnh trước đạt thì không hiện gì.
+- Ảnh chính diện: tem trong khung xem cho thấy máy nghiêng quá 20° thì chỉ khóa tự chụp, vẫn chụp tay được. Ảnh đã lưu nghiêng quá 15° thì cảnh báo và cho chụp lại. Ngưỡng khung xem rộng hơn vì tem trên khung xem nhỏ, đọc góc kém chính xác.
 - Tự chụp mặc định khi bắt đầu bộ mới. Chụp tay, mở trợ giúp, mở lại nháp hay ứng dụng chuyển nền đều cần chủ động tiếp tục. Với camera thường, phải xác nhận góc bổ sung trước khi tự chụp.
 
 ### Vị trí nút thao tác

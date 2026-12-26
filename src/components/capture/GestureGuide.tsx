@@ -27,7 +27,7 @@ export const captions = {
   pinch: 'Trong trình xem ảnh, tách hai ngón để phóng to. Chụm lại để thu nhỏ.',
   swipe: 'Ở mức 1×, vuốt ngang để chuyển ảnh trong bộ.',
   set: 'Chạm ảnh thu nhỏ để xem. Khi đo toàn vết, chọn ảnh chính diện rõ bờ và tem.',
-  capture: 'Chụp chính diện trước rồi đổi góc. Khi chụp từng phần, giữ vùng chung và lấy rõ ít nhất 2 tem mỗi ảnh.',
+  capture: 'Chụp từ trái, từ phải rồi chính diện. Ảnh chính diện dùng để đo. Khi chụp từng phần, giữ vùng chung và lấy rõ ít nhất 2 tem mỗi ảnh.',
   scan: 'Đưa toàn bộ mã vạch vào khung rồi giữ máy ổn định.',
   verify: 'Đối chiếu diện tích. Chọn “Đo lại” khi cần chỉnh tem hoặc đường viền.',
   menu: 'Chạm nút ba chấm để xem thêm thao tác.',

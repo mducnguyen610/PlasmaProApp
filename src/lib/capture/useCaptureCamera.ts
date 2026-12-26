@@ -368,7 +368,7 @@ export function useCaptureCamera({
         setLive(false);
         setReady(false);
       }
-      // Keep only the reference to shot 1 in this mounted camera. The next step
+      // Keep only the reference to the frontal shot in this mounted camera. The next step
       // activates it only if the caller accepts the shot and advances the index.
       if (compact && isWhole(mode) && guideIndex === 0) {
         const ar = photo.ar;
@@ -468,6 +468,8 @@ export function useCaptureCamera({
     permission: permission?.status ?? null,
     arAvailable,
     useAr,
+    /** Có ảnh chính diện chụp bằng AR để so hướng. Chưa có thì bác sĩ tự xác nhận góc, như camera thường. */
+    hasPose: useAr && !!primary?.anchor,
     view,
     liveWound,
     aim: tracker.aim,

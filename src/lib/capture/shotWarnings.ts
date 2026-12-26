@@ -1,8 +1,8 @@
 import type { CaptureShot } from '../types';
 // @ts-ignore TS5097: Node test imports.
-import { similarPreview } from './quality.ts';
+import { PREVIEW_PROFILE, similarPreview } from './quality.ts';
 // @ts-ignore TS5097: Node test imports.
-import { checkOverlap, FACE_SHOTS, isWhole, MAX_MEASURE_TILT, sameView, splitPlanes, stampsAround, stampTilt, type Mode } from './protocol.ts';
+import { checkOverlap, FACE_SHOTS, frontIndex, isWhole, MAX_FRONT_TILT, MAX_MEASURE_TILT, MIN_VIEW_TILT, nearEdge, sameView, splitPlanes, stampsAround, stampTilt, type Mode } from './protocol.ts';
 
 /**
  * Cảnh báo của từng ảnh trong bộ, tính lại từ chính các ảnh đang có nên luôn đúng số ảnh sau khi chụp lại hoặc xóa.
@@ -22,10 +22,11 @@ export interface ShotWarning {
 const flagged = (state: string) => state === 'warn' || state === 'fail';
 
 /** Ảnh dùng để đo: ảnh chính diện của toàn vết, hoặc ảnh chụp thẳng của từng mặt. */
-const measures = (mode: Mode, i: number) => isWhole(mode) ? i === 0 : mode === 'planes' && FACE_SHOTS.some(x => x === i);
+const measures = (mode: Mode, i: number, front: number) => isWhole(mode) ? i === front : mode === 'planes' && FACE_SHOTS.some(x => x === i);
 
 export function shotWarnings(shots: Pick<CaptureShot, 'previewGrid' | 'capture'>[], mode: Mode): ShotWarning[][] {
   const sections = mode === 'sections';
+  const front = isWhole(mode) ? frontIndex(shots.map(s => s.capture)) : -1;
   const unit = sections ? 'phần' : 'ảnh';
   return shots.map((shot, i) => {
     const { quality: q, framing, width, height, wound } = shot.capture;
@@ -35,14 +36,18 @@ export function shotWarnings(shots: Pick<CaptureShot, 'previewGrid' | 'capture'>
     if (same >= 0) out.push({ kind: 'duplicate', against: same, text: `Gần trùng ${unit} ${same + 1}`, notice: `gần trùng ${unit} ${same + 1}` });
     else {
       // Ảnh nghiêng của mỗi mặt đối chiếu với ảnh chụp thẳng của chính mặt đó.
-      const base = isWhole(mode) ? (i ? 0 : -1) : mode === 'planes' && i > 2 ? i - 2 : -1;
+      const base = isWhole(mode) ? (i === front ? -1 : front) : mode === 'planes' && i > 2 ? i - 2 : -1;
       if (base >= 0 && sameView(shots[base].capture.framing, framing, width / height))
         out.push({ kind: 'same_view', against: base, text: `Góc gần giống ảnh ${base + 1}`, notice: `có góc gần giống ảnh ${base + 1}` });
+      // Chưa có ảnh chính diện để đối chiếu thì đọc độ nghiêng của chính tem trong ảnh.
+      else if (isWhole(mode) && front < 0 && framing?.stamps.length && Math.max(...framing.stamps.map(s => stampTilt(s, width, height))) < MIN_VIEW_TILT)
+        out.push({ kind: 'same_view', text: 'Góc gần như chính diện', notice: 'có góc gần như chính diện' });
     }
-    if (framing?.stamps.length && measures(mode, i)) {
+    // Chọn nhầm loại vết hoặc dán tem lệch một phía đọc được ở mọi góc, nên báo ngay từ ảnh đầu, không chờ ảnh chính diện.
+    if (framing?.stamps.length && (measures(mode, i, front) || (isWhole(mode) && front < 0))) {
       if (isWhole(mode) && splitPlanes(framing, width, height))
         out.push({ kind: 'planes', text: 'Các tem không cùng mặt phẳng. Vết nằm trên hai mặt thì chụp theo “Hai mặt”', notice: 'có tem không cùng mặt phẳng' });
-      else if (Math.min(...framing.stamps.map(s => stampTilt(s, width, height))) > MAX_MEASURE_TILT)
+      else if (measures(mode, i, front) && Math.min(...framing.stamps.map(s => stampTilt(s, width, height))) > (isWhole(mode) ? MAX_FRONT_TILT : MAX_MEASURE_TILT))
         out.push({ kind: 'tilt', text: 'Máy nghiêng nhiều so với tem', notice: 'chưa chụp thẳng vào mặt vết' });
       if (mode === 'large' && wound && !stampsAround(framing.stamps, [wound.box.x + wound.box.width / 2, wound.box.y + wound.box.height / 2], width, height))
         out.push({ kind: 'stamp_side', text: 'Các tem nằm cùng một phía của vết', notice: 'có các tem nằm cùng một phía' });
@@ -57,6 +62,15 @@ export function shotWarnings(shots: Pick<CaptureShot, 'previewGrid' | 'capture'>
       out.push({ kind: 'other', text: q.warnings[0], notice: 'cần kiểm tra: ' + q.warnings[0] });
     return out;
   });
+}
+
+/** Một việc cần chỉnh trước ảnh chính diện, đọc từ ảnh vừa chụp. null khi ảnh đó đạt. */
+export function frontAdvice({ quality: q, wound }: Pick<CaptureShot['capture'], 'quality' | 'wound'>): string | null {
+  if (wound && nearEdge(wound.box)) return 'Lùi máy một chút, ảnh trước cắt sát bờ vết';
+  // Chói cũng ghi vào lighting, phân biệt với thiếu sáng bằng tỷ lệ điểm cháy sáng.
+  if (flagged(q.reflection) || (flagged(q.lighting) && (q.metrics?.clippedFraction ?? 0) > PREVIEW_PROFILE.clippedFraction)) return 'Đổi hướng đèn, ảnh trước bị lóa';
+  if (flagged(q.lighting)) return 'Thêm ánh sáng, ảnh trước bị tối';
+  return null;
 }
 
 export const warningText = (list: ShotWarning[]) => list.map((w) => w.text).join(' · ');
