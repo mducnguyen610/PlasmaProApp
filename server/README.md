@@ -274,6 +274,14 @@ Migration 013.
 - Câu chữ không nêu tên hay nội dung lâm sàng vì có thể hiện trên màn hình khóa.
 - Gửi đẩy mặc định tắt. Đặt `PUSH_URL=https://exp.host/--/api/v2/push/send` trong `.env` để bật, thêm `PUSH_ACCESS_TOKEN` nếu tài khoản Expo yêu cầu. Gửi lỗi mạng, 429 hoặc 5xx thì thử lại, tối đa 5 lần. `sent` nghĩa là Expo đã nhận, chưa chắc điện thoại đã hiện.
 
+## Ngày hẹn tái khám
+
+Cột `wound.revisit_date` (migration 014), trả ra là `revisitDate` (`yyyy-mm-dd` hoặc `null`) ở mọi chỗ có `revisitAt`.
+
+- `PATCH /wounds/:id` nhận `revisitDate` kèm `revisit: true`. Không gửi ngày thì ngày hẹn cũ bị bỏ; `revisit: false` bỏ cả dấu và ngày.
+- Trả 400 khi ngày trước hôm nay (giờ Việt Nam), không có thật, hoặc gửi mà không đặt dấu.
+- Máy chủ chưa có migration 014 từ chối trường này, nên cập nhật máy chủ trước ứng dụng. Ứng dụng cũ vẫn đặt và bỏ dấu được.
+
 ## Đổi bảng
 
 Thêm tệp SQL mới vào `db/migrations/` theo số thứ tự kế tiếp. Không sửa tệp đã chạy: lệnh migrate so mã băm và dừng nếu tệp cũ bị đổi.
