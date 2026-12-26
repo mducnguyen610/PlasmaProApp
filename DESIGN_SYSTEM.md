@@ -434,7 +434,6 @@ Thẻ thiết bị luôn hiện hai kênh tách biệt khi cả hai có nghĩa �
 | Đối tượng | Trạng thái → vai trò |
 | --- | --- |
 | Phiên chiếu (`SESSION`) | Chờ → neutral; Đang chiếu → info; Đã xong → success; Đã dừng giữa chừng → warning; Lỗi trên máy → danger |
-| Ngày trong lịch (`ADHERENCE_DAY`) | Đủ → success; Thiếu, bỏ lỡ, thừa → warning; Chưa đồng bộ, nghỉ, có lịch → neutral; Hôm nay → info |
 | Đợt điều trị (`PLAN`) | Nháp → neutral; Đang áp dụng → info; Tạm dừng → warning; Kết thúc → neutral |
 | Vết thương (`WOUND`) | Đang điều trị, chờ xác nhận liền → info; Tạm dừng → warning; Đã liền, đang theo dõi → success; Kết thúc → neutral |
 | Mức độ (`SEVERITY_ROLE`) | Nhẹ → neutral; Trung bình → warning; Nặng → danger |
@@ -462,7 +461,7 @@ Chuyển theo đợt ưu tiên của báo cáo đánh giá. Mỗi đợt một P
 | 2 | N07, B04, B13, Q01, Q03, `DeviceView` | `CLOUD_LINK`, `USB_LINK`, `semantic`; ô số liệu `neutral` | V02, V07, V24 |
 | 3 | `ui.tsx`: `Button`, `Field`, `Header`, `SectionTitle`, `NumberTile`, `StatGrid` | `interaction.disabled`, `interaction.inputBorder`, `typeScale` | V20, V21, V23, V13, V14 |
 | 4 | B06, B01, B02 | `StepRow`, `space`, `SEVERITY_ROLE` | V08, V09, V10, V11, V12 |
-| 5 | N03, N08, N01 | `ADHERENCE_DAY`, `typeScale.small` | V17, V18, V19 |
+| 5 | N03, N08, N01 | `typeScale.small` | V17, V18, V19 |
 | 6 | B11, B12, B08, Q02 | `SOURCE`, `AI_CONFIDENCE`, `LABEL` | V06, V25, V30, V31 |
 
 Các bảng tông hiện có sẽ được thay khi chuyển màn: `SEVERITY` (`src/lib/access.ts`, Nhẹ đang green), `WOUND_STATUS`, `PLAN_STATUS` (Đang áp dụng green, Kết thúc red), `LABEL_STATUS`, `TREND` (`src/lib/format.ts`). Nhãn chữ trong các bảng đó giữ nguyên; chỉ phần `tone` chuyển sang đọc từ `theme.status.ts`.
@@ -577,6 +576,29 @@ Mỗi màu có một nghĩa ở cả ba vai trò:
 - Không tô cam hoặc đỏ cho việc bình thường như lịch khám, phiên bản phác đồ hay hồ sơ lưu trên điện thoại.
 - Nền navy còn giữ ở thanh bên màn rộng và bảng đếm giờ khi máy đang chạy (`session-monitor`), vì hai chỗ này không phải thông báo.
 - Không có tông tím. Chuỗi thứ hai trong biểu đồ phân biệt bằng nét và nhãn.
+
+### 1.12 Lịch và thanh tab của bệnh nhân (26/12/2026)
+
+- Lịch (`CareCalendar`) mở ra ở tuần này. "Cả tháng" mở rộng thành lưới tháng ngay tại chỗ, không sang màn khác. Lịch nằm thẳng trên nền, không có thẻ. Mũi tên lật tuần hoặc tháng, "Về hôm nay" chỉ hiện khi đã lật đi.
+- Mỗi ngày chỉ có dấu khi có việc: dấu tích là đã làm, chấm là có buổi điều trị, dấu hỏi là chưa đủ dữ liệu, dấu nhân là đã hoãn hoặc hủy, tờ lịch là tái khám. Ngày nghỉ để trống. Chú giải chỉ nêu dấu đang có.
+- Hôm nay có nền `C.todaySoft`, ngày đang chọn có viền `C.primary`. Khối mức 1 dưới lịch là việc của ngày đang chọn, nên màn vẫn chỉ có một khối.
+- "Tiếp theo" liệt kê ba ngày có việc gần nhất, lấy từ toàn bộ lịch. Không cắt theo số ngày, vì cắt làm danh sách bỏ sót buổi.
+- Khối nền xanh "việc hôm nay" kèm nút làm chỉ có ở Trang chủ. Ở tab Lịch, hôm nay là một ngày như mọi ngày: thẻ trắng, tên việc, vị trí; chạm thẻ để sang Trang chủ.
+- Trang chủ không lặp lại dải tuần. Trang chủ trả lời "hôm nay làm gì", tab Lịch trả lời "ngày nào làm gì".
+- Thanh tab xếp theo thứ tự dùng trong ngày: Trang chủ, Lịch, Máy, Hồ sơ. Bốn tab chia đều bề ngang. Tên đầy đủ vẫn dành cho trình đọc màn hình.
+
+### 1.13 Giảm cuộn (26/12/2026)
+
+Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong màn hình đầu ở cỡ 390 x 844. Cuộn chỉ để tra cứu.
+
+- Bóng chỉ dành cho khối mức 1 và mức 2. Danh sách, mục mở rộng, thông tin máy, cài đặt và thông báo nằm thẳng trên nền, dùng `FlatRows` hoặc `ListCard flat`.
+- Một giá trị ngắn đặt ở bên phải của hàng (`FlatRow value`), không xuống dòng phụ.
+- Cả thẻ dẫn tới một nơi thì chạm cả thẻ, kèm mũi tên. Không thêm một dòng liên kết riêng.
+- Không nêu nhóm bằng 0, không ghi điều tiêu đề đã nói, không giữ thẻ chỉ để báo "chưa có".
+- Đã có dữ liệu thì hiện tóm tắt kèm nút sửa, không mở sẵn biểu mẫu.
+- Biểu mẫu dài: phần đã điền thu thành một dòng tóm tắt đủ giá trị. Phần thiếu hoặc sai luôn tự mở.
+- "Báo bất thường" ở Trang chủ bệnh nhân đứng ngay sau lời dặn, trước danh sách vết thương, và luôn nằm trên thanh tab, không phải cuộn.
+- Kiểm bằng `scripts/kiem-thu-do-cuon.cjs`.
 
 ### Hướng dẫn động tác của bác sĩ
 

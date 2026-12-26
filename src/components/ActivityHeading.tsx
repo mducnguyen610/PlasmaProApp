@@ -35,12 +35,8 @@ export function ActivityHeading({ label, count, first }: { label: Period | 'Hôm
 const card = { backgroundColor: C.card, borderRadius: radius.card, ...shadow } as const;
 
 export function ActivityCard({ children }: { children: ReactNode }) {
-  return <View testID="the-thoi-gian" style={card}>
-    <View style={{ borderRadius: radius.card, paddingHorizontal: space.m, overflow: 'hidden' }}>
-      {/* Chỉ giữ đường phân cách giữa hai hàng. */}
-      <View style={{ marginBottom: -1 }}>{children}</View>
-    </View>
-  </View>;
+  // Danh sách là nội dung chính của màn nên nằm thẳng trên nền, dành cả bề ngang cho chữ. Chỉ giữ đường phân cách giữa hai hàng.
+  return <View testID="the-thoi-gian" style={{ overflow: 'hidden' }}><View style={{ marginBottom: -1 }}>{children}</View></View>;
 }
 
 // FlatList chỉ dựng các hàng ảnh gần khung nhìn. Cắt bóng ở mép nối hai hàng

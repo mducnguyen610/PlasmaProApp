@@ -15,7 +15,7 @@ import { exportTextFile } from '@/lib/export';
 import { experienceCsv } from '@/lib/experienceSurvey';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
-import { bar, C, numeric, radius, space, T } from '@/theme';
+import { bar, C, numeric, space, T } from '@/theme';
 
 /**
  * 16/12/2026 (biên bản 15/12/2026, mục VIII): "Khảo sát tiêu chí" cho quản trị viên.
@@ -77,7 +77,7 @@ export default function AdminSurvey() {
           <Chip label={c.status === 'open' ? 'Đang mở' : 'Đã đóng'} tone={c.status === 'open' ? 'green' : 'gray'} />
         </View>
         <Text style={[{ color: C.textBody }, numeric]}>{`Tạo ${fmtDate(c.createdAt.slice(0, 10))}${c.closedAt ? ` · đóng ${fmtDate(c.closedAt.slice(0, 10))}` : ''}`}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View>
           <Stat testID={`dot-${c.id}-du-dk`} label="Tài khoản đủ điều kiện" value={String(s.denominator)} />
           <Stat testID={`dot-${c.id}-da-gui`} label="Tài khoản đã gửi" value={String(s.numerator)} />
           <Stat testID={`dot-${c.id}-ty-le`} label="Tỷ lệ phản hồi" value={rateText(s)} />
@@ -111,7 +111,7 @@ export default function AdminSurvey() {
       </Card>;
     })}
     {campaigns.length === 0 ? <Card><Muted>Chưa có đợt khảo sát.</Muted></Card> : null}
-    <Card testID="tao-dot" style={{ paddingVertical: 4 }}>
+    <View testID="tao-dot">
       <Disclosure icon="add-circle-outline" title="Tạo đợt khảo sát" open={creating} onToggle={setCreating}>
         <View style={{ gap: 10, paddingBottom: 12 }}>
           <Field label="Tên đợt" value={name} onChangeText={setName} placeholder="Ví dụ: Khảo sát V1.0 đợt 2" />
@@ -122,7 +122,7 @@ export default function AdminSurvey() {
           <Muted>Mỗi bộ tiêu chí chỉ được mở một đợt khảo sát tại một thời điểm. Khi đợt đang mở, mọi chỉnh sửa được lưu vào bản chuẩn bị.</Muted>
         </View>
       </Disclosure>
-    </Card>
+    </View>
   </>;
 
   // ---- Kết quả ----
@@ -210,26 +210,26 @@ export default function AdminSurvey() {
 
   const ux = (data.experienceResponses ?? []).filter(x => x.submittedAt);
   return <Screen header={<Header back help="survey" title="Khảo sát và góp ý" />}>
-    <Notice icon="phone-portrait-outline" tone="gray">Chỉ thống kê dữ liệu trên điện thoại này, chưa đại diện cho toàn bộ bác sĩ.</Notice>
-    <Section title="Trải nghiệm ứng dụng"><Card>
-      <Text style={{ color: C.text }}>{ux.length ? `${ux.length} lượt góp ý` : 'Chưa có góp ý nào.'}</Text>
-      {!!ux.length && <Muted>Một người có thể gửi nhiều lần. Mỗi lượt gửi được tính riêng.</Muted>}
-      {!!ux.length && <Button variant="secondary" label="Xuất CSV trải nghiệm" onPress={() => void run(
-        () => exportTextFile('trai-nghiem-' + Date.now() + '.csv', experienceCsv(ux)), 'Đã xuất phản hồi trải nghiệm.')} />}
-    </Card></Section>
     <SectionTitle>Khảo sát bộ tiêu chí</SectionTitle>
     <Segmented value={view} onChange={setView} options={[{ value: 'campaigns', label: 'Đợt' }, { value: 'results', label: 'Kết quả' }, { value: 'usage', label: 'Sử dụng' }]} />
     {view !== 'campaigns' ? filters : null}
     {view === 'campaigns' ? campaignsView : view === 'results' ? resultsView : usageView}
+    <Section title="Trải nghiệm ứng dụng">
+      <Text style={{ color: C.text }}>{ux.length ? `${ux.length} lượt góp ý` : 'Chưa có góp ý nào.'}</Text>
+      {!!ux.length && <Muted>Một người có thể gửi nhiều lần. Mỗi lượt gửi được tính riêng.</Muted>}
+      {!!ux.length && <Button variant="secondary" label="Xuất CSV trải nghiệm" onPress={() => void run(
+        () => exportTextFile('trai-nghiem-' + Date.now() + '.csv', experienceCsv(ux)), 'Đã xuất phản hồi trải nghiệm.')} />}
+    </Section>
+    <Muted>Chỉ thống kê dữ liệu trên điện thoại này, chưa đại diện cho toàn bộ bác sĩ.</Muted>
   </Screen>;
 }
 
 const LIKERT_COLORS = [bar.red, bar.amber, C.textFaint, C.brandMint, C.primary];
 
 function Stat({ label, value, testID }: { label: string; value: string; testID?: string }) {
-  return <View testID={testID} style={{ flexGrow: 1, flexBasis: '45%', padding: 10, borderRadius: radius.m, backgroundColor: C.surfaceMuted, gap: 2 }}>
-    <Text style={{ color: C.textBody, fontSize: T.small }}>{label}</Text>
-    <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{value}</Text>
+  return <View testID={testID} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: space.xs }}>
+    <Text style={{ flexShrink: 1, color: C.textBody, fontSize: T.small }}>{label}</Text>
+    <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{value}</Text>
   </View>;
 }
 

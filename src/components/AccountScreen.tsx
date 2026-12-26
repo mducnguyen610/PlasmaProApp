@@ -7,6 +7,7 @@ import { Pressable, View } from 'react-native';
 import { DialogActions } from '@/components/DialogHost';
 import { useDraftLogoutWarning } from '@/components/server/ServerDrafts';
 import { Sheet } from '@/components/Sheet';
+import { FlatRows } from '@/components/Lead';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Notice, Screen, SwitchRow, type IconName } from '@/components/ui';
 import { adminTasks } from '@/lib/adminTasks';
@@ -52,31 +53,31 @@ export function AccountScreen() {
     try { await setResearchConsent(v); } catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
   };
   const admin = me.role === 'admin' ? adminTasks(data) : null;
+  // Bản trình diễn không hiện tên bác sĩ.
+  const named = !doctor || !features.demoData;
   const alerts = admin ? admin.faults.length + admin.reports.length : 0;
   const mine = doctor ? 'việc cần xử lý' : me.role === 'admin' ? 'việc đang chờ' : 'việc cần làm';
   return (
     <Screen rememberScroll="settings" header={<Header back title="Cài đặt" help={doctor ? undefined : 'storage'} />}>
       <Card style={{ gap: 8 }}>
-        {(!doctor || !features.demoData) && <InfoRow label="Tài khoản" value={me.name} />}
-        <InfoRow label="Vai trò" value={ROLE_LABEL[me.role]} />
-        {own && <InfoRow label="Mã hồ sơ" value={own.code} />}
-        {!doctor && <InfoRow label="Tên đăng nhập" value={`@${me.username}`} />}
+        <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>{named ? me.name : ROLE_LABEL[me.role]}</Text>
+        {(named || !doctor) && <Text style={{ color: C.textBody, fontSize: T.small }}>{[named && ROLE_LABEL[me.role], own?.code, !doctor && `@${me.username}`].filter(Boolean).join(' · ')}</Text>}
         {me.role === 'admin' && !server && <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />}
         <Muted>{server ? `Hồ sơ lưu trên máy chủ ${server.url}, không lưu trên điện thoại này.` : 'Dữ liệu chỉ lưu trên điện thoại này, không gửi đi nơi khác.'}</Muted>
       </Card>
-      <Card style={{ paddingVertical: space.xs, gap: 0 }}>
-        <Row last={doctor} icon="notifications-outline" title="Thông báo" value={[total ? `${total} ${mine}` : '', alerts ? `${alerts} cảnh báo để theo dõi` : ''].filter(Boolean).join(', ') || `Không có ${mine}`} onPress={() => router.push('/notifications')} />
-        {!doctor && <Row last={me.role === 'admin'} icon="help-circle-outline" title="Hướng dẫn sử dụng" onPress={() => router.push('/help')} />}
+      <FlatRows>
+        <Row last icon="notifications-outline" title="Thông báo" value={[total ? `${total} ${mine}` : '', alerts ? `${alerts} cảnh báo để theo dõi` : ''].filter(Boolean).join(', ') || `Không có ${mine}`} onPress={() => router.push('/notifications')} />
+        {!doctor && <Row last icon="help-circle-outline" title="Hướng dẫn sử dụng" onPress={() => router.push('/help')} />}
         {me.role === 'patient' && <Row last icon="play-circle-outline" title="Xem lại hướng dẫn lần đầu" onPress={() => router.push({ pathname: '/onboarding', params: { review: '1' } })} />}
-      </Card>
-      {own && <Card testID="dong-y-nghien-cuu">
+      </FlatRows>
+      {own && <View testID="dong-y-nghien-cuu">
         <SwitchRow label="Dùng ảnh cho nghiên cứu" detail={consent ? 'Đang cho phép' : 'Không cho phép'} value={consent} onChange={setConsent} />
         <Disclosure title="Ảnh được dùng như thế nào?">
           <Muted>Chỉ dùng ảnh bác sĩ đã kiểm tra và đã bỏ thông tin nhận dạng.</Muted>
           <Muted>Khi bạn tắt lựa chọn này, ứng dụng ngừng dùng ảnh mới. Tệp đã tải trước đó không thu hồi được.</Muted>
         </Disclosure>
-      </Card>}
-      <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="cai-dat-thong-tin">
+      </View>}
+      <View testID="cai-dat-thong-tin">
         <Disclosure icon="information-circle-outline" title="Thông tin ứng dụng" summary={`${APP_NAME} ${Constants.expoConfig?.version ?? ''}`}>
           <InfoRow label="Ngôn ngữ" value="Tiếng Việt" />
           <InfoRow label="Giao diện" value={doctor ? 'Sáng, trừ buồng chụp' : 'Sáng'} />
@@ -85,16 +86,16 @@ export function AccountScreen() {
           <Row icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last={!serverRow} />
           {serverRow && <Row last icon="cloud-outline" title="Máy chủ (bản thử)" value={server ? 'Phác đồ, máy, báo cáo' : 'Hồ sơ trên máy chủ, tách khỏi điện thoại này'} onPress={() => router.push('/server')} />}
         </Disclosure>
-      </Card>
+      </View>
       {/* Khôi phục xóa dữ liệu của mọi vai trò trên máy: chỉ quản trị viên thấy, nằm trong mục thu gọn, tách khỏi nút Đăng xuất. */}
-      {me.role === 'admin' && <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="du-lieu-trinh-dien">
+      {me.role === 'admin' && <View testID="du-lieu-trinh-dien">
         <Disclosure icon="server-outline" title="Dữ liệu trình diễn" summary="Khôi phục dữ liệu mô phỏng ban đầu">
           <Muted>Xóa mọi thay đổi của cả ba vai trò trên điện thoại này. Không thể hoàn tác.</Muted>
           <Button label="Khôi phục dữ liệu mô phỏng" variant="danger" icon="refresh"
             onPress={() => confirmDanger('Khôi phục dữ liệu mô phỏng?', 'Mọi thay đổi của bác sĩ, bệnh nhân và quản trị viên trên điện thoại này sẽ bị xóa. Thao tác này không thể hoàn tác.', resetDemo, 'Khôi phục')} />
           <View style={{ height: space.s }} />
         </Disclosure>
-      </Card>}
+      </View>}
       <Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => setAskLogout(true)} />
       {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
       <View style={{ height: 12 }} />

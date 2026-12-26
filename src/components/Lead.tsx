@@ -67,13 +67,16 @@ export function FlatRow({ icon, title, sub, subLines, value, tone, onPress, expa
     <Pressable testID={testID} disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined}
       accessibilityState={expanded === undefined ? undefined : { expanded }} aria-expanded={expanded}
       accessibilityLabel={accessibilityLabel ?? [title, value, sub].filter(Boolean).join(', ')}
-      style={({ pressed }) => ({ minHeight: 56, paddingVertical: space.m, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 48, paddingVertical: space.s, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
       {icon ? <AppIcon name={icon} size={22} color={tone === 'amber' ? C.amber : C.textSoft} /> : null}
       <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-        <Text style={{ color: ink, fontWeight: '600' }}>{title}</Text>
+        {/* Chữ phóng to hoặc màn hẹp thì giá trị xuống dòng dưới, không ép tên hàng ngắt giữa từ. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.m }}>
+          <Text style={{ maxWidth: '100%', color: ink, fontWeight: '600' }}>{title}</Text>
+          {value ? <Text style={[{ maxWidth: '100%', marginLeft: 'auto', color: C.textBody, fontSize: T.small }, numeric]}>{value}</Text> : null}
+        </View>
         {sub ? <Text numberOfLines={subLines} style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{sub}</Text> : null}
       </View>
-      {value ? <Text style={[{ color: C.textBody, fontSize: T.small, flexShrink: 0 }, numeric]}>{value}</Text> : null}
       {onPress ? <Ionicons name={expanded === undefined ? 'chevron-forward' : expanded ? 'chevron-up' : 'chevron-down'} size={18} color={C.textSoft} /> : null}
     </Pressable>
   );

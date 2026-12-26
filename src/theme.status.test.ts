@@ -29,7 +29,7 @@ assert.deepEqual(Object.values(space), [...Object.values(space)].sort((a, b) => 
 
 // Mọi biểu tượng có trong bộ Ionicons đang cài.
 const glyphs = JSON.parse(readFileSync(new URL('../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json', import.meta.url), 'utf8'));
-const tables = { USB_LINK: S.USB_LINK, CLOUD_LINK: S.CLOUD_LINK, SEND_RESULT: S.SEND_RESULT, SESSION: S.SESSION, ADHERENCE_DAY: S.ADHERENCE_DAY, PLAN: S.PLAN, WOUND: S.WOUND, SEVERITY_ROLE: S.SEVERITY_ROLE, TREND_ROLE: S.TREND_ROLE, SOURCE: S.SOURCE, AI_CONFIDENCE: S.AI_CONFIDENCE, LABEL: S.LABEL };
+const tables = { USB_LINK: S.USB_LINK, CLOUD_LINK: S.CLOUD_LINK, SEND_RESULT: S.SEND_RESULT, SESSION: S.SESSION, PLAN: S.PLAN, WOUND: S.WOUND, SEVERITY_ROLE: S.SEVERITY_ROLE, TREND_ROLE: S.TREND_ROLE, SOURCE: S.SOURCE, AI_CONFIDENCE: S.AI_CONFIDENCE, LABEL: S.LABEL };
 for (const [name, table] of Object.entries(tables)) {
   for (const [k, v] of Object.entries(table as Record<string, S.StatusStyle>)) {
     assert.ok(v.role in semantic, `${name}.${k}: vai trò ${v.role}`);

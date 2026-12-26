@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ActivityCard, ActivityHeading } from '@/components/ActivityHeading';
-import { noteText, SessionNoteForm } from '@/components/AdherenceCalendar';
+import { noteText, SessionNoteForm } from '@/components/SessionNoteForm';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Muted, TextLink } from '@/components/ui';
 import { activityLabel, activityStamp, activityTime, byPeriod } from '@/lib/activityGroups';
@@ -15,12 +15,17 @@ import { C, numeric, space, T } from '@/theme';
 
 const PAGE = 20;
 
+/** Lối lưu ảnh sau điều trị của đúng phiên đó. */
+export function SessionPhotoButton({ session }: { session: DeviceSession }) {
+  return <Button label="Chụp ảnh sau điều trị" variant="secondary" icon="camera-outline"
+    onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: session.sessionId } })} />;
+}
+
 /** Biểu mẫu ghi cảm giác của một phiên và lối lưu ảnh sau điều trị của đúng phiên đó. */
 export function SessionNotePanel({ session, onDone }: { session: DeviceSession; onDone: () => void }) {
   return <View testID="ghi-cam-giac" style={{ gap: space.m }}>
     <SessionNoteForm sessionId={session.sessionId} onDone={onDone} />
-    <Button label="Chụp ảnh sau điều trị" variant="secondary" icon="camera-outline"
-      onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: session.sessionId } })} />
+    <SessionPhotoButton session={session} />
   </View>;
 }
 
