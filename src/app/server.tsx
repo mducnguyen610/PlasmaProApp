@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Platform, type TextInputProps } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { AdminAccounts } from '@/components/server/AdminAccounts';
+import { ChangePassword } from '@/components/server/ChangePassword';
 import { PatientLoginCode } from '@/components/server/PatientLoginCode';
 import { DoctorCare } from '@/components/server/DoctorCare';
 import { PatientCare } from '@/components/server/PatientCare';
@@ -115,6 +116,7 @@ export default function ServerScreen() {
           <Field label={activating ? 'Mật khẩu mới' : 'Mật khẩu'} hint={activating ? 'Ít nhất 8 ký tự' : undefined} value={password} onChangeText={setPassword} secureTextEntry />
           {activating && <Field label="Nhập lại mật khẩu" value={repeat} onChangeText={setRepeat} secureTextEntry error={repeat && repeat !== password ? 'Chưa giống mật khẩu mới.' : null} />}
           <TextLink label={activating ? 'Quay lại đăng nhập' : 'Tôi có mã kích hoạt'} onPress={() => { setActivating(!activating); setPassword(''); setRepeat(''); setCode(''); setError(''); }} />
+          {!activating && <Muted>Quên mật khẩu: bác sĩ xin mã từ quản trị, bệnh nhân xin mã từ bác sĩ phụ trách, rồi chọn “Tôi có mã kích hoạt”.</Muted>}
         </Card>
       ) : (
         <>
@@ -124,6 +126,7 @@ export default function ServerScreen() {
             {session.user.role !== 'admin' && !server && <Button label="Mở hồ sơ trên máy chủ" icon="folder-open-outline" disabled={busy} onPress={open} />}
             {session.user.role !== 'patient' && <Button label="Tải lại danh sách" variant="secondary" icon="refresh" disabled={busy} onPress={load} />}
           </Card>
+          <ChangePassword key={session.user.id} busy={busy} run={run} />
           {session.user.role === 'patient' && <PatientCare url={session.url} username={session.user.username} busy={busy} run={run} />}
           {session.user.role === 'doctor' && <Card style={{ gap: 12 }}>
             <Disclosure title="Thêm hồ sơ thử" icon="person-add-outline">

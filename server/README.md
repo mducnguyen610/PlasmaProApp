@@ -86,7 +86,7 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `GET`, `POST /images/:id/annotations` | Bác sĩ xem; bác sĩ phụ trách gán nhãn |
 | `GET`, `POST /datasets`, `GET /datasets/eligibility`, `GET /datasets/:id/export` | Bác sĩ được cấp quyền dữ liệu nghiên cứu |
 | `GET /accounts`, `PATCH /accounts/:id`, `PATCH /patients/:id/doctor` | Quản trị |
-| `POST /accounts` (tạo bác sĩ), `/accounts/:id/activation` (cấp lại mã khi chưa kích hoạt) | Quản trị |
+| `POST /accounts` (tạo bác sĩ), `/accounts/:id/activation` (cấp mã kích hoạt hoặc đặt lại mật khẩu bác sĩ) | Quản trị |
 
 Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ và lịch sử nhưng không sửa (`src/app/patients/[id].tsx`), quản trị không mở được hồ sơ lâm sàng (`src/lib/adminView.ts`).
 
@@ -122,8 +122,10 @@ Làm trong ứng dụng, màn **Đăng nhập máy chủ**. Người dùng mới
 - **Bác sĩ:** quản trị đăng nhập, mở **Thêm tài khoản bác sĩ**, đưa tên đăng nhập và mã cho bác sĩ. Chưa kích hoạt thì cấp lại mã được.
 - **Bệnh nhân:** bác sĩ phụ trách bấm **Cấp mã đăng nhập cho bệnh nhân** ở hồ sơ. Cấp lại cũng là cách đặt lại mật khẩu.
 - **Quản trị:** chỉ tạo được bằng `db/create-account.mjs` trên máy chủ.
-- Bác sĩ đã kích hoạt mà quên mật khẩu: chưa có cách đặt lại.
-- Quản trị tạo tài khoản bác sĩ nên có thể tự kích hoạt tài khoản đó và xem hồ sơ lâm sàng. Nhật ký `GET /audit` ghi ai tạo (`account_create`). Chỉ giao quyền quản trị cho người được tin cậy.
+- **Đổi mật khẩu:** đăng nhập máy chủ, mở **Đổi mật khẩu**. Các máy khác bị đăng xuất.
+- **Bác sĩ quên mật khẩu:** quản trị bấm **Đặt lại mật khẩu** ở thẻ tài khoản, đưa mã (hạn 1 ngày) cho bác sĩ. Mật khẩu cũ mất hiệu lực khi mã được dùng.
+- **Quản trị quên mật khẩu:** tạo tài khoản quản trị khác bằng `db/create-account.mjs`.
+- Quản trị cấp mã nên có thể tự dùng mã để vào tài khoản bác sĩ và xem hồ sơ lâm sàng. Nhật ký `GET /audit` ghi ai tạo (`account_create`) và ai cấp mã đặt lại (`password_reset_issue`); bác sĩ bị chiếm tài khoản sẽ thấy mật khẩu cũ không vào được. Chỉ giao quyền quản trị cho người được tin cậy.
 
 ## Bảng
 

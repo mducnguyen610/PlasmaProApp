@@ -127,18 +127,19 @@ export class AuthService {
   }
 
   /**
-   * Cấp lại mã cho bác sĩ chưa kích hoạt. Tài khoản đã có mật khẩu thì không cấp:
-   * nếu cấp được, quản trị đặt lại mật khẩu rồi đăng nhập như bác sĩ đó để mở hồ sơ lâm sàng.
+   * Quản trị cấp mã cho bác sĩ: chưa kích hoạt thì để đặt mật khẩu lần đầu, đã kích hoạt thì để đặt lại khi quên (hạn ngắn hơn).
+   * Mật khẩu cũ vẫn dùng được tới khi mã được dùng. Lúc đó mọi phiên cũ bị đăng xuất, nên chủ tài khoản biết nếu người khác dùng mã.
    */
-  async reissueDoctorCode(admin: User, accountId: string) {
+  async issueDoctorCode(admin: User, accountId: string) {
     const { code, codeHash } = await newCode();
     return this.db.transaction(async (tx) => {
-      const { rows: [account] } = await tx.query('SELECT id, username, role, password_hash FROM account WHERE id = $1 FOR UPDATE', [accountId]);
+      const { rows: [account] } = await tx.query('SELECT id, username, role, locked, password_hash FROM account WHERE id = $1 FOR UPDATE', [accountId]);
       if (!account) throw new NotFoundException('Không tìm thấy tài khoản.');
       if (account.role !== 'doctor') throw new BadRequestException('Chỉ cấp mã cho tài khoản bác sĩ. Mã của bệnh nhân do bác sĩ phụ trách cấp.');
-      if (account.password_hash) throw new ConflictException('Tài khoản đã kích hoạt.');
-      const expiresAt = await saveCode(tx, account.id, admin.id, codeHash);
-      await audit(tx, { actorId: admin.id, action: 'activation_issue', targetType: 'account', targetId: account.id });
+      if (account.locked) throw new ConflictException('Tài khoản đang bị khóa. Mở khóa trước khi cấp mã.');
+      const reset = !!account.password_hash;
+      const expiresAt = await saveCode(tx, account.id, admin.id, codeHash, reset ? config.resetDays : config.activationDays);
+      await audit(tx, { actorId: admin.id, action: reset ? 'password_reset_issue' : 'activation_issue', targetType: 'account', targetId: account.id });
       return { username: account.username as string, code, expiresAt };
     });
   }
@@ -169,12 +170,12 @@ async function newCode() {
 }
 
 /** Lưu mã mới, mã cũ chưa dùng hết hiệu lực. Trả hạn dùng. */
-async function saveCode(tx: Queryable, accountId: string, issuerId: string, codeHash: string): Promise<Date> {
+async function saveCode(tx: Queryable, accountId: string, issuerId: string, codeHash: string, days = config.activationDays): Promise<Date> {
   await tx.query('UPDATE account_activation SET expires_at = now() WHERE account_id = $1 AND used_at IS NULL AND expires_at > now()', [accountId]);
   const { rows: [row] } = await tx.query(
     `INSERT INTO account_activation (account_id, code_hash, issued_by, expires_at)
      VALUES ($1, $2, $3, now() + make_interval(days => $4)) RETURNING expires_at`,
-    [accountId, codeHash, issuerId, config.activationDays],
+    [accountId, codeHash, issuerId, days],
   );
   return row.expires_at;
 }
