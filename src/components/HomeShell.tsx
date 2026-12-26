@@ -4,13 +4,14 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
+import { StorageNote } from '@/components/StorageNote';
 import { Text } from '@/components/Text';
 import { Header } from '@/components/ui';
 import { HOME_TITLE } from '@/lib/variant';
 import { C, T, groupCard, radius, space } from '@/theme';
 
 export function HomeBar({ right, subtitle }: { subtitle?: string; right?: ReactNode }) {
-  return <Header title={HOME_TITLE} subtitle={subtitle} right={right} rightInline />;
+  return <Header title={HOME_TITLE} subtitle={subtitle} right={right} rightInline><StorageNote /></Header>;
 }
 
 /** Cảnh báo cần xem ngay ở đầu Trang chủ. Màu đi cùng biểu tượng và câu chữ. */

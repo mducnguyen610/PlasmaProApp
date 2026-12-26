@@ -464,7 +464,7 @@ export const lessons = {
     purpose: 'Gắn phiếu với đúng bộ ảnh và vết thương.',
     steps: [
       'Kiểm tra chất lượng ảnh và xem cảnh báo. Với 5 phần, đối chiếu từng cặp liền kề rồi xác nhận độ phủ hoặc ghi lý do chưa phủ hết.',
-      'Bật “Ảnh đo đạt chất lượng” nếu ảnh đo rõ. Ảnh đạt mới dùng được để lập phác đồ trong ngày.',
+      'Khi lưu, trả lời “Ảnh đo có đạt chất lượng không?”. Ảnh đạt mới dùng được để lập phác đồ trong ngày. Nếu chọn “Chưa đạt”, chọn lý do hoặc chụp lại ảnh đo.',
       'Chạm ảnh có cảnh báo để xem hoặc chụp lại. Thay ảnh đo cần đo và gán nhãn lại. Phiếu giữ thông tin vết và các mục nhập tay.',
       'Kiểm tra từng mục. Chọn “Sửa” nếu cần thay đổi nội dung.',
       'Nếu còn mục bắt buộc chưa điền, chọn “Bổ sung”.',

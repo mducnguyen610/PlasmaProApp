@@ -14,7 +14,7 @@ import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
 import { needsPatientAck } from '@/lib/planVersion';
 import { LinkDiagram } from '@/components/DeviceStatus';
 import { Button, Card, Choices, Header, Muted, Notice, Screen, StepRow, TextLink, type IconName } from '@/components/ui';
-import { fmtDuration } from '@/lib/course';
+import { fmtDuration, localDay } from '@/lib/course';
 import { fmtClock, fmtDate } from '@/lib/format';
 import { planToConfig, PROTOCOL } from '@/lib/device';
 import type { SendResult } from '@/lib/device/sender';
@@ -187,7 +187,7 @@ export default function ConnectDevice() {
         <Choices<string> value={chosen} onChange={setChosen} options={courses.map((c) => ({ value: c.wound.id, label: woundShortName(c.wound) }))} />
       )}
       {viewedOther && plan && (
-        <Notice tone="amber" icon="document-text-outline">{`Bác sĩ đã đổi phác đồ. Máy sẽ nhận phiên bản ${plan.version}.`}</Notice>
+        <Notice tone="amber" icon="document-text-outline">{'Bác sĩ đã đổi phác đồ. Máy sẽ nhận phác đồ mới.'}</Notice>
       )}
       {!selected ? (
         params.woundId
@@ -217,7 +217,7 @@ export default function ConnectDevice() {
           </Card>
           <Card testID="phien-chuan-bi">
             {plan && <DoseGrid plan={plan} />}
-            <Muted style={{ textAlign: 'center' }}>{[params.date ? `Buổi ngày ${fmtDate(params.date)}` : null, plan ? `Phác đồ phiên bản ${plan.version}` : null].filter(Boolean).join(' · ')}</Muted>
+            <Muted style={{ textAlign: 'center' }}>{[params.date ? `Buổi ngày ${fmtDate(params.date)}` : null, plan ? `Phác đồ cập nhật ${fmtDate(localDay(plan.editedAt))}` : null].filter(Boolean).join(' · ')}</Muted>
             {errors.map((e) => <Notice key={e} tone="red">{PATIENT_CONFIG_ERROR[e]}</Notice>)}
           </Card>
         </>

@@ -259,7 +259,6 @@ export default function SessionMonitor() {
         <View style={{ gap: space.l }} onLayout={(e) => setLiveRestH(Math.round(e.nativeEvent.layout.height))}>
           <LiveStatus tone={live.tone} status={live.status} hint={hint} />
           <LiveParams items={[
-            { label: 'Chế độ', value: plan?.treatmentMode ? modeLabel(plan.treatmentMode) : '–' },
             { label: 'Mức', value: plan?.doseLevel != null ? String(plan.doseLevel) : '–' },
             { label: 'Thời lượng', value: plan?.durationSec != null ? fmtDuration(plan.durationSec) : '–' },
           ]} />
@@ -313,7 +312,7 @@ export default function SessionMonitor() {
         {startGate.reason && <Notice tone={semantic.info.tone} icon="information-circle-outline">{startGate.reason}</Notice>}
         {startGate.show && (
           <View testID={canStart ? 'bat-dau-gia-lap' : 'ly-do-chua-bat-dau'} style={{ gap: 6 }}>
-            <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" disabled={!canStart} reason={canStart ? undefined : startWhy ?? 'Bạn chưa xác nhận đã đọc phiên bản đang áp dụng.'} onPress={canStart ? requestStart : () => {}} />
+            <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" disabled={!canStart} reason={canStart ? undefined : startWhy ?? 'Bạn chưa xác nhận đã đọc phác đồ đang áp dụng.'} onPress={canStart ? requestStart : () => {}} />
             {canStart && <Muted style={{ textAlign: 'center' }}>Nút này chỉ có khi dùng máy giả lập.</Muted>}
           </View>
         )}
@@ -389,12 +388,13 @@ export default function SessionMonitor() {
         )}
         </View>
         <View style={{ padding: 16, gap: 10 }}>
-        <InfoRow label="Nhận lần cuối" value={link.lastStatusAt ? fmtDateTime(link.lastStatusAt) : '–'} />
+        {!isPatient && <InfoRow label="Nhận lần cuối" value={link.lastStatusAt ? fmtDateTime(link.lastStatusAt) : '–'} />}
         {/* P0 DV-06: tách điều máy báo với việc ứng dụng đã ghi phiên hay chưa; máy xong không có nghĩa là đã ghi. */}
         {st && (st.state === 'done' || st.state === 'stopped' || st.state === 'error') && (
           <>
-            <InfoRow label="Máy báo" value={SESSION_LABEL[st.state]} />
-            <InfoRow label="Nhật ký ứng dụng" value={!saved ? 'Chưa ghi phiên này' : saved.kind === 'fail' ? 'Chưa ghi được' : saved.kind === 'done' ? 'Đã ghi (đủ thời gian)' : 'Đã ghi (gián đoạn)'} />
+            {/* Bệnh nhân đã thấy trạng thái ở khung trên, chỉ cần biết phiên đã được lưu hay chưa. */}
+            {!isPatient && <InfoRow label="Máy báo" value={SESSION_LABEL[st.state]} />}
+            <InfoRow label={isPatient ? 'Lưu phiên vào hồ sơ' : 'Nhật ký ứng dụng'} value={!saved ? 'Chưa ghi phiên này' : saved.kind === 'fail' ? 'Chưa ghi được' : saved.kind === 'done' ? 'Đã ghi (đủ thời gian)' : 'Đã ghi (gián đoạn)'} />
           </>
         )}
         {!st && <Muted>Bắt đầu phiên trên máy. Giữ màn hình này mở đến khi xong để phiên được ghi lại.</Muted>}
@@ -403,7 +403,7 @@ export default function SessionMonitor() {
         {startGate.reason && <Notice tone={semantic.info.tone} icon="information-circle-outline">{startGate.reason}</Notice>}
         {startGate.show && (startWhy || ackMissing) && (
           <View testID="ly-do-chua-bat-dau" style={{ gap: 6 }}>
-            <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" disabled reason={startWhy ?? 'Bạn chưa xác nhận đã đọc phiên bản đang áp dụng.'} onPress={() => {}} />
+            <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" disabled reason={startWhy ?? 'Bạn chưa xác nhận đã đọc phác đồ đang áp dụng.'} onPress={() => {}} />
           </View>
         )}
         {canStart && (
@@ -440,8 +440,8 @@ export default function SessionMonitor() {
             <>
               <InfoRow label="Thời gian mỗi lần điều trị" value={plan.durationSec != null ? fmtDuration(plan.durationSec) : '–'} />
               <InfoRow label="Mức năng lượng" value={plan.doseLevel != null ? `Mức ${plan.doseLevel}` : '–'} />
-              <InfoRow label="Chế độ điều trị" value={plan.treatmentMode ? modeLabel(plan.treatmentMode) : '–'} />
-              <Muted>{`Theo phác đồ phiên bản ${plan.version}. Đây không phải số máy gửi về.`}</Muted>
+              {!isPatient && <InfoRow label="Chế độ điều trị" value={plan.treatmentMode ? modeLabel(plan.treatmentMode) : '–'} />}
+              <Muted>{`Theo phác đồ ${isPatient ? 'bác sĩ đã kê' : `phiên bản ${plan.version}`}. Đây không phải số máy gửi về.`}</Muted>
             </>
           ) : (
             <Muted>Chưa chọn vết thương nên chưa có phác đồ. Hãy mở phiên từ Lịch điều trị.</Muted>
