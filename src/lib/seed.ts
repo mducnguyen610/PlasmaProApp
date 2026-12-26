@@ -131,7 +131,7 @@ export function createSeed(): AppData {
         id: 'pl-1', patientId: 'p-1', woundId: 'w-1', version: 2, status: 'active', sessionsPerDay: 1, minIntervalMin: null, targetEnergyWh: null,
         ...plan1, doseLevel: 4, treatmentMode: 'cold', durationSec: 180, secondsPerCm2: 20, areaAtStart: 12.5, reviewAtDay: 28,
         reviewSchedule: 'Tái đánh giá mỗi 7 ngày',
-        notes: 'Mức năng lượng, thời gian và lịch là giá trị mô phỏng theo dạng liệu trình trên slide 34 và 39, không phải chỉ định điều trị.',
+        notes: 'Mức năng lượng, thời gian và lịch là giá trị mô phỏng, không phải chỉ định điều trị.',
         editedBy: DOCTOR, editedAt: at(D(-16), '09:00'), reason: 'Vết thương cải thiện: chuyển sang 3 buổi mỗi tuần', confirmed: true,
         // Giai đoạn B: dữ liệu mẫu coi như bệnh nhân đã đọc phiên bản này ngay sau khi bác sĩ áp dụng.
         protocolId: 'pr-demo-1', patientAckAt: at(D(-16), '19:00'),
