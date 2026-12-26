@@ -67,7 +67,7 @@ Khi mở màn hình, người dùng cần nhận ra ngay đối tượng đang x
 - **Phân biệt các vùng bấm.** Dùng động từ cụ thể và nhãn trợ năng cho nút biểu tượng. Giữ vị trí nút ổn định khi trạng thái thay đổi. Kiểm tra cả vùng nhận chạm mở rộng để tránh bấm nhầm. Tách hành động xóa khỏi nút chính và yêu cầu xác nhận theo mục 4.
 - **Hạn chế cuộn khi thao tác.** Ưu tiên giữ nội dung đang xử lý và nút chính trong tầm nhìn. Chia biểu mẫu dài theo nhóm công việc, giữ dữ liệu khi quay lại. Cho phép cuộn khi màn hình nhỏ, chữ lớn hoặc bàn phím mở. Không thu nhỏ chữ hay vùng chạm để ép nội dung vừa màn hình.
 
-Khi biểu mẫu dài, chia trang theo nhiệm vụ. Khảo sát bộ tiêu chí hiển thị tối đa ba câu mỗi trang ở các phần B, C và D. Lưu vị trí cùng bản nháp và mở đúng trang khi sửa câu còn thiếu. Danh mục quản trị mở theo từng nhóm. Lịch bệnh nhân luôn hiện đủ phiên của ngày gần nhất, cho mở thêm các ngày tiếp theo và lịch tháng. Giữ nguyên vị trí ưu tiên của cảnh báo, ghi chú của bác sĩ và lời mời khảo sát.
+Khi biểu mẫu dài, chia trang theo nhiệm vụ. Khảo sát bộ tiêu chí hiển thị tối đa ba câu mỗi trang ở các phần B, C và D. Lưu vị trí cùng bản nháp và mở đúng trang khi sửa câu còn thiếu. Danh mục quản trị mở theo từng nhóm. Lịch bệnh nhân theo mục 1.12. Giữ nguyên vị trí ưu tiên của cảnh báo, ghi chú của bác sĩ và lời mời khảo sát.
 
 ### 1.2 Áp dụng cho quy trình ghi nhận vết thương
 
@@ -75,7 +75,7 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 
 | Nhiệm vụ | Nội dung ưu tiên | Cách bố trí |
 | --- | --- | --- |
-| Chụp ảnh | Hồ sơ đang mở, vị trí vết và khung ngắm | Gộp thông tin nhận diện vào thanh trên. Đặt dải 5 ô dưới thanh này, phía trên khung ngắm. Hiện hướng dẫn ngay trong khung, tránh che vết thương và tem. |
+| Chụp ảnh | Hồ sơ đang mở, vị trí vết và khung ngắm | Gộp thông tin nhận diện vào thanh trên. Đặt dải 5 ảnh dưới khung ngắm, trên nút chụp. Hiện hướng dẫn ngay trong khung, tránh che vết thương và tem. |
 | Chọn ảnh đại diện | Ảnh đang xem và dải ảnh cùng bộ | Đánh dấu rõ ảnh được chọn bằng viền và dấu chọn. Cho phép xem lại trước khi đo. |
 | Kiểm tra ảnh | Phạm vi và tem | Tự nhận diện tem trên cả 5 ảnh. Chỉ mở công cụ chọn vùng khi chưa nhận diện đủ. |
 | Chỉnh tem, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
@@ -544,7 +544,7 @@ Nhãn trên ô (`label`), ô cao ≥ 48, nền trắng, bo `radius.m`. Viền th
 
 Ứng dụng không có danh sách thả xuống và không cần thêm.
 
-### Card (`Card`, `ListCard`, `GradientCard`, `Notice`, `Disclosure`)
+### Thẻ và hàng (`LeadBlock`, `Card`, `FlatRow`, `ListCard`, `Notice`, `Disclosure`)
 
 | Loại | Hình thức | Dùng cho |
 | --- | --- | --- |
@@ -566,7 +566,7 @@ React Native không có bảng; ứng dụng dùng ba dạng:
 - Ô số liệu: `NumberTile`, `Stat`.
 - Danh sách nhiều thuộc tính: `ListCard` mỗi dòng một bản ghi, tối đa hai `Chip` mỗi dòng.
 
-Không dựng bảng nhiều cột trên điện thoại; báo cáo PDF (`src/lib/report.ts`) mới dùng bảng thật.
+Không dựng bảng nhiều cột trên điện thoại.
 
 ### Dialog (`confirm`, `notify` trong `src/lib/dialog.ts`)
 
@@ -679,7 +679,7 @@ Rà từng dòng trên ảnh chụp của từng màn và từng trạng thái �
 
 ## 8. Kiểm tra
 
-Khi thay đổi giao diện, đối chiếu bản trước và sau ở 320 × 568 và 390 × 844. Thử thêm cỡ chữ lớn và bàn phím mở nếu có ô nhập. Kiểm tra các trạng thái liên quan gồm chưa có dữ liệu, đang xử lý, đủ điều kiện, bị chặn và lỗi. Xác nhận nút chính dễ tìm, vùng bấm tách biệt, thanh cố định không che nội dung và người dùng biết cách khắc phục khi bị chặn.
+Rà bằng mắt theo mục 7, rồi chạy kịch bản dưới đây theo phần đã sửa. Khi thay đổi giao diện, đối chiếu bản trước và sau ở 320 × 568 và 390 × 844. Thử thêm cỡ chữ lớn và bàn phím mở nếu có ô nhập. Kiểm tra các trạng thái liên quan gồm chưa có dữ liệu, đang xử lý, đủ điều kiện, bị chặn và lỗi. Xác nhận nút chính dễ tìm, vùng bấm tách biệt, thanh cố định không che nội dung và người dùng biết cách khắc phục khi bị chặn.
 
 Khi sửa văn bản, kiểm tra chiều rộng 320, 360, 390 và 430 dp ở cỡ chữ 100%, 115% và 130%. Đối chiếu nhãn dài nhất, thông tin hồ sơ, số đo, hướng dẫn, lỗi và trạng thái trống. Kiểm tra cả khi thay đổi cỡ chữ trong lúc sử dụng.
 
