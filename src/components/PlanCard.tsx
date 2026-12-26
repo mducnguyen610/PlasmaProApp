@@ -8,8 +8,9 @@ import { View } from 'react-native';
 import { woundSessions } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
 import { Card, Chip } from '@/components/ui';
-import { dayDiff, fmtDuration, localDay } from '@/lib/course';
+import { fmtDuration, localDay } from '@/lib/course';
 import { modeLabel } from '@/lib/device/capabilities';
+import { dayLong } from '@/lib/patientDate';
 import { fmtDate, PLAN_STATUS } from '@/lib/format';
 import { planCardAction, planCardState, type PlanCardState } from '@/lib/planCard';
 import { protocolsOfWound } from '@/lib/planLifecycle';
@@ -49,24 +50,30 @@ export function usePlanCard(p: Patient, w: Wound) {
  * 26/12/2026: thẻ phác đồ ở hồ sơ vết của bệnh nhân: buổi tiếp theo đứng đầu, rồi số phiên đã làm. Chạm mở phác đồ.
  * Bệnh nhân chỉ thấy phiên bản bác sĩ đã xác nhận (planCardState).
  */
-export function PatientPlanCard({ patient: p, wound: w }: { patient: Patient; wound: Wound }) {
+/** `review`: ngày tái khám dự kiến, đặt cùng thẻ với buổi tiếp theo vì cùng trả lời "khi nào". */
+export function PatientPlanCard({ patient: p, wound: w, review }: { patient: Patient; wound: Wound; review?: string | null }) {
   const { data } = useStore();
   const { state } = usePlanCard(p, w);
   const today = localDay();
+  const upcoming = review && review >= today ? review : null;
+  const reviewRow = upcoming ? <View style={{ gap: space.xxs, borderTopWidth: 1, borderTopColor: C.divider, paddingTop: space.m, marginTop: space.xs }}>
+    <Text style={{ color: C.textBody, fontSize: T.small }}>Tái khám dự kiến</Text>
+    <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{dayLong(upcoming, today)}</Text>
+  </View> : null;
   if (state.kind !== 'active') return <Card testID={`the-phac-do-${w.code}`} style={{ gap: space.xxs }}>
     <Text style={{ color: C.text, fontWeight: '700' }}>Chưa có phác đồ</Text>
     <Text style={{ color: C.textBody, fontSize: T.small }}>{state.kind === 'none' && state.endedTitle ? 'Phác đồ trước đã kết thúc.' : 'Bác sĩ chưa lập phác đồ cho vết thương này.'}</Text>
+    {reviewRow}
   </Card>;
   const sum = slotSummary(openSlots(data, p, w));
   const stopped = state.status !== 'active';
-  const days = state.next ? dayDiff(today, state.next.date) : null;
-  const when = days === null ? 'Đã hết lịch' : days === 0 ? 'Hôm nay' : days === 1 ? 'Ngày mai' : fmtDate(state.next!.date);
-  const title = stopped ? PLAN_STATUS[state.status].label : [when, state.next?.time && `lúc ${state.next.time}`, state.next && state.version.durationSec != null && fmtDuration(state.version.durationSec)].filter(Boolean).join(' · ');
-  const label = stopped ? 'Phác đồ' : 'Buổi tiếp theo';
+  const when = state.next ? dayLong(state.next.date, today) : 'Đã hết lịch';
+  const title = stopped ? PLAN_STATUS[state.status].label : [when, state.next?.time && `lúc ${state.next.time}`].filter(Boolean).join(', ');
+  const label = stopped ? 'Phác đồ' : 'Buổi điều trị tiếp theo';
   const done = sum.planned ? `Đã làm ${sum.completed}/${sum.planned} buổi` : null;
   const warn = state.ackNeeded ? 'Cần đọc và xác nhận phác đồ' : stopped ? 'Hãy hỏi bác sĩ trước khi điều trị tiếp' : null;
   const pct = sum.planned ? Math.round(sum.completed / sum.planned * 100) : 0;
-  return <Card testID={`the-phac-do-${w.code}`} style={{ gap: space.s }} accessibilityLabel={[label, title, done, warn, 'Mở phác đồ'].filter(Boolean).join(', ')}
+  return <Card testID={`the-phac-do-${w.code}`} style={{ gap: space.s }} accessibilityLabel={[label, title, done, warn, upcoming && `Tái khám dự kiến ${dayLong(upcoming, today)}`, 'Mở phác đồ'].filter(Boolean).join(', ')}
     onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } })}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
@@ -78,6 +85,7 @@ export function PatientPlanCard({ patient: p, wound: w }: { patient: Patient; wo
       <Ionicons name="chevron-forward" size={size.icon.m} color={C.textSoft} />
     </View>
     {sum.planned ? <ProgressBar pct={pct} tone={stopped ? 'amber' : 'green'} /> : null}
+    {reviewRow}
   </Card>;
 }
 

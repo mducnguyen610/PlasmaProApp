@@ -469,8 +469,8 @@ export function IconBadge({ icon, tone = 'blue', size = 40 }: { icon: AppIconNam
 export function Button({
   label, testID, accessibilityLabel, onPress, icon, variant: variantProp = 'primary', disabled, loading, style, reason, armAfterMs,
 }: {
-  /** dangerSolid: hành động dừng hoặc nguy hiểm cần thấy ngay (Dừng chiếu ở T02), nền đỏ đặc, cao size.buttonDanger. */
-  label: string; testID?: string; accessibilityLabel?: string; onPress: () => void; icon?: AppIconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost';
+  /** light: nút trên khối navy (LeadBlock). dangerSolid: hành động dừng hoặc nguy hiểm cần thấy ngay (Dừng chiếu ở T02), nền đỏ đặc, cao size.buttonDanger. */
+  label: string; testID?: string; accessibilityLabel?: string; onPress: () => void; icon?: AppIconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost' | 'light';
   disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>;
   /** Lý do nút đang khóa, hiện ngay dưới nút (V20). Chỉ hiện khi disabled. */
   reason?: string;
@@ -497,7 +497,7 @@ export function Button({
   // 14/12/2026: buồng chụp nền tối: nút chính giữ nền C.primary; nút phụ nền trong suốt viền mảnh chữ trắng (ít nổi hơn nút chính).
   const onStage = useSurface() === 'stage';
   const K = useInk();
-  const fg = neutral && !off ? K.text : off ? (onStage ? stage.textSoft : interaction.disabled.fg) : { primary: C.onPrimary, secondary: K.primary, outline: onStage ? stage.text : C.primary, danger: K.red, dangerSolid: C.onPrimary, ghost: K.primary }[variant];
+  const fg = neutral && !off ? K.text : off ? (onStage ? stage.textSoft : interaction.disabled.fg) : { primary: C.onPrimary, secondary: K.primary, outline: onStage ? stage.text : C.primary, danger: K.red, dangerSolid: C.onPrimary, ghost: K.primary, light: C.action }[variant];
   const inner = (
     <>
       {loading ? <ActivityIndicator color={fg} /> : icon ? <AppIcon name={icon} size={18} color={fg} /> : null}
@@ -521,7 +521,7 @@ export function Button({
         </View>
       ) : (
         // Nút chính là nền đặc màu action (navy); trong buồng chụp nền tối là primary, không gradient và không bóng màu; nút phụ nền trắng viền xám xanh.
-        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, onStage && variant === 'ghost' && { paddingHorizontal: 8 }, { backgroundColor: variant === 'primary' ? (onStage ? C.primary : C.action) : variant === 'outline' ? (onStage ? 'transparent' : C.card) : variant === 'danger' ? K.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, neutral && { backgroundColor: onStage ? stage.surfaceHi : C.neutralSoft }, !neutral && variant === 'outline' && { borderWidth: onStage ? 1 : 1.5, borderColor: onStage ? stage.border : C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && !inBox && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, onStage && variant === 'ghost' && { paddingHorizontal: 8 }, { backgroundColor: variant === 'primary' ? (onStage ? C.primary : C.action) : variant === 'outline' ? (onStage ? 'transparent' : C.card) : variant === 'danger' ? K.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : variant === 'light' ? C.onPrimary : 'transparent' }, neutral && { backgroundColor: onStage ? stage.surfaceHi : C.neutralSoft }, !neutral && variant === 'outline' && { borderWidth: onStage ? 1 : 1.5, borderColor: onStage ? stage.border : C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && !inBox && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       )}
