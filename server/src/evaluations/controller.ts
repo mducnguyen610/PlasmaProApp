@@ -137,7 +137,9 @@ export class EvaluationsController {
   }
 
   @Roles('doctor') @Get('evaluations/:id/revisions')
-  revisions(@Param('id', ParseUUIDPipe) id: string) {
+  async revisions(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    const [evaluation] = await this.db.query('SELECT patient_id FROM evaluation WHERE id = $1', [id]);
+    if (evaluation) assertCanRead(user, evaluation.patient_id);
     return this.db.query('SELECT revision, superseded_at AS "supersededAt", superseded_by AS "supersededBy", data FROM evaluation_revision WHERE evaluation_id = $1 ORDER BY revision', [id]);
   }
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 // @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { ServerError } from './serverApi.ts';
 // @ts-ignore TS5097: chạy trực tiếp bằng Node
-import { createServerWorkspace, serverRouteReady, toAppData, type ServerRecord, type ServerWoundRecord } from './serverWorkspace.ts';
+import { createServerWorkspace, routeRecord, serverRouteReady, toAppData, type ServerRecord, type ServerWoundRecord } from './serverWorkspace.ts';
 import type { AppData } from './types.ts';
 
 const wound = (extra: Partial<ServerWoundRecord> = {}): ServerWoundRecord => ({
@@ -51,7 +51,7 @@ assert.equal(await ws.createPatient(50, 'Nam'), 'id2');
 assert.deepEqual(calls.at(-1)!.body, { identityMode: 'code_only', age: 50, demographicSex: 'male', id: 'id2' });
 
 // Ghi kèm phiên bản đang xem. Bị từ chối vì cũ thì tải lại rồi lần sau dùng phiên bản mới.
-answer = (path) => { if (path === '/patients/mine') return [record({ wounds: [wound({ version: 5 })] })]; throw new ServerError('Đã được người khác sửa.', 409); };
+answer = (path) => { if (path === '/patients/p1/record') return record({ wounds: [wound({ version: 5 })] }); throw new ServerError('Đã được người khác sửa.', 409); };
 await assert.rejects(ws.updateWound('w1', { location: 'Mới' }), /người khác sửa/);
 answer = (_p, _m, body) => wound({ version: body.version + 1, location: body.location });
 await ws.updateWound('w1', { location: 'Mới' });
@@ -62,15 +62,15 @@ assert.deepEqual(calls.at(-1)!.body, { version: 6, cause: { group: 'a', subtype:
 // Tải lại lỗi: giữ bản đang xem và báo lỗi.
 answer = () => { throw new ServerError('mất mạng'); };
 await ws.refresh();
-assert.deepEqual([ws.state()!.records.length, ws.state()!.error], [1, 'mất mạng']);
+assert.deepEqual([ws.state()!.records.length, ws.state()!.error], [3, 'mất mạng']);
 
 // Đăng xuất trong lúc đang tải: kết quả về sau không mở lại hồ sơ.
-let release = (_: unknown) => {};
-answer = () => new Promise((resolve) => { release = resolve; });
+const waiting: ((rows: unknown) => void)[] = [];
+answer = () => new Promise((resolve) => { waiting.push(resolve); });
 const late = ws.refresh();
 await new Promise((r) => setTimeout(r));
 ws.close();
-release([record()]);
+waiting.forEach((resolve) => resolve([record()]));
 await late;
 assert.equal(ws.state(), null);
 
@@ -86,4 +86,15 @@ assert.equal(serverRouteReady('connect-device', 'patient') && serverRouteReady('
 assert.equal(serverRouteReady('connect-device'), false);
 ws.close();
 assert.equal(serverRouteReady('patients/[id]') && serverRouteReady('guided-capture') && !serverRouteReady('device-diagnostics'), true);
+
+// Màn nào cần hồ sơ nào: mọi loại mã trong đường dẫn. Màn không gắn hồ sơ thì không tải gì.
+const rows = [record({ images: [{ id: 'i1' }], evaluations: [{ id: 'e1' }], plans: [{ id: 'k1', planKey: 'pk1' }], sessions: [{ id: 's1', deviceSessionId: 'ds1' }], visits: [{ id: 'v1' }] }), record({ id: 'p2', wounds: [wound({ id: 'w2', patientId: 'p2' })] })];
+const where = (params?: object) => routeRecord({ records: rows, devices: [{ id: 'd2', patientId: 'p2' }, { id: 'd0', patientId: null }] as never, drafts: { captureDrafts: [{ id: 'n2', patientId: null, woundId: 'w2' }] as never } }, params)?.id;
+assert.deepEqual(['p1', 'w1', 'i1', 'e1', 'k1', 'pk1', 's1', 'ds1', 'v1'].map((id) => where({ id })), Array(9).fill('p1'));
+assert.deepEqual([where({ id: 'd2' }), where({ lk: 'n2' }), where({ woundId: 'w2', anh: 'x' })], ['p2', 'p2', 'p2']);
+assert.deepEqual([where({ id: 'd0' }), where({ tab: '' }), where(undefined), where({ screen: 'x', params: {} })], [undefined, undefined, undefined, undefined]);
+
+// Báo cáo của bệnh nhân lên trang chủ bác sĩ và gói xuất.
+const reports = toAppData({ user, records: [record({ reports: [{ id: 'r1', patientId: 'p1', kind: 'symptom', content: 'Đau', painLevel: 6, woundId: 'w1', deviceId: null, createdAt: '2026-12-02T20:00:00Z', handledAt: null, handledBy: null }] })] }, { images: [] } as unknown as AppData).reports;
+assert.deepEqual(reports, [{ id: 'r1', patientId: 'p1', date: '2026-12-03T03:00:00+07:00', kind: 'symptom', content: 'Đau', painLevel: 6, woundId: 'w1', handled: false }]);
 console.log('serverWorkspace.test: đạt');

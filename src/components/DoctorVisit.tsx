@@ -26,6 +26,7 @@ import { localDay } from '@/lib/course';
 import { confirmDanger, notify, success } from '@/lib/dialog';
 import { scaleName } from '@/lib/evaluationView';
 import { formatAreaDisplay } from '@/lib/naming';
+import { originalUri } from '@/lib/photoFiles';
 import { patientTitle } from '@/lib/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
@@ -92,7 +93,7 @@ export function DoctorVisit({ patient: p, wound: w, visit, initial, canEdit, eva
       {im ? <View>
         <PhotoGallery context="wound" coverId={cover?.id} images={list} selected={im} select={select} representative={rep?.id}
           title={patientTitle(p) + ' · ' + doctorWoundName(w, data)} withLabels initialOverlay />
-        {im.uri ? <ColorReview key={im.id} uri={im.uri} color={im.capture?.framing?.color} /> : null}
+        {originalUri(im) ? <ColorReview key={im.id} uri={originalUri(im)!} color={im.capture?.framing?.color} /> : null}
       </View> : <Muted>Lần khám này chỉ có phiếu, chưa có ảnh.</Muted>}
       <Card testID="dien-tich-anh" style={{ gap: space.xs }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.l, rowGap: space.xs }}>

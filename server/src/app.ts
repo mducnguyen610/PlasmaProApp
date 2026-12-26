@@ -1,8 +1,9 @@
 import 'reflect-metadata';
 import { Controller, Get, Module, ValidationPipe } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD, NestFactory } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, NestFactory } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import compression from 'compression';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuditController } from './accounts/audit.js';
@@ -24,6 +25,7 @@ import { DatabaseErrorFilter } from './errors.js';
 import { EvaluationsController } from './evaluations/controller.js';
 import { ImagesController } from './images/controller.js';
 import { ImagesService } from './images/service.js';
+import { ViewLogger } from './views.js';
 import { WoundsController } from './wounds/controller.js';
 import { PatientsController } from './patients/controller.js';
 import { PatientsService } from './patients/service.js';
@@ -45,12 +47,14 @@ class HealthController {
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: config.authPerMinute }]),
   ],
   controllers: [HealthController, AuthController, PatientsController, AccountsController, WoundsController, ImagesController, EvaluationsController, CareController, DevicesController, SyncController, AuditController, ResearchController, DraftsController, ClinicalController],
-  providers: [Db, CareService, AuthService, PatientsService, ImagesService, DraftsService, { provide: APP_FILTER, useClass: DatabaseErrorFilter }, { provide: APP_GUARD, useClass: AuthGuard }],
+  providers: [Db, CareService, AuthService, PatientsService, ImagesService, DraftsService, { provide: APP_FILTER, useClass: DatabaseErrorFilter }, { provide: APP_GUARD, useClass: AuthGuard }, { provide: APP_INTERCEPTOR, useClass: ViewLogger }],
 })
 class AppModule {}
 
 export async function createApp() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'] });
+  // Hồ sơ là JSON lặp nhiều tên trường, nén còn khoảng một phần mười. Ảnh đã nén sẵn nên bỏ qua.
+  app.use(compression());
   // Nháp bộ ảnh mang thông số chụp và phiếu của 5 ảnh, vượt mức 100 KB mặc định.
   app.useBodyParser('json', { limit: '1mb' });
   // Sau proxy HTTPS, lấy địa chỉ thật của người gọi để giới hạn đăng nhập không gộp mọi người làm một.

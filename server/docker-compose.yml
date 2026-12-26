@@ -3,6 +3,8 @@ name: plasmapro
 services:
   db:
     image: postgres:18
+    # Máy khởi động lại thì tự chạy lại, trừ khi đã chủ động dừng.
+    restart: unless-stopped
     environment:
       POSTGRES_USER: plasma
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Tạo server/.env theo README.md}
@@ -15,7 +17,7 @@ services:
       interval: 2s
       retries: 30
 
-  # Tạo bảng, nạp dữ liệu mô phỏng rồi thoát.
+  # Tạo bảng rồi thoát. Máy phát triển: nạp dữ liệu mô phỏng. NODE_ENV=production: không nạp, khóa tài khoản mô phỏng còn sót.
   setup:
     image: node:24-alpine
     working_dir: /server
@@ -24,13 +26,16 @@ services:
       DATABASE_URL: postgres://plasma:${POSTGRES_PASSWORD}@db:5432/plasma
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Chạy lại db/make-env.mjs theo README.md}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?Tạo server/.env theo README.md}
-    command: sh -c "npm ci --no-audit --no-fund && npm run db:migrate && npm run db:seed"
+      NODE_ENV: ${NODE_ENV:-}
+    # --include=dev: NODE_ENV=production làm npm bỏ trình biên dịch mà api cần.
+    command: sh -c "npm ci --include=dev --no-audit --no-fund && npm run db:migrate && npm run db:seed"
     depends_on:
       db: { condition: service_healthy }
 
   # Server API. Chờ setup chạy xong rồi biên dịch và khởi động.
   api:
     image: node:24-alpine
+    restart: unless-stopped
     working_dir: /server
     # ../src: quy tắc kiểm dữ liệu và hàm xuất dùng chung với ứng dụng (src/shared.ts).
     volumes: ['.:/server', '../src:/src:ro', 'deps:/server/node_modules', 'photos:/data/photos']
@@ -81,8 +86,8 @@ services:
     command: tunnel --no-autoupdate --url http://api:3000
     depends_on: [api]
 
-  # Sao lưu cơ sở dữ liệu trước rồi tới ảnh: ảnh chỉ thêm, nên mọi dòng trong bản sao lưu đều có tệp.
-  backup:
+  # Sao lưu ngay một lần: mã hóa, thử khôi phục, đối chiếu ảnh (ops/backup.sh).
+  backup: &backup
     profiles: [backup]
     image: postgres:18
     environment: &backup-env
@@ -90,41 +95,44 @@ services:
       PGUSER: plasma
       PGDATABASE: plasma
       PGPASSWORD: ${POSTGRES_PASSWORD}
-    volumes: ['./backups:/backups', 'photos:/data/photos']
-    command:
-      - bash
-      - -ec
-      - |
-        name=$$(date +%Y%m%d-%H%M%S)
-        mkdir "/backups/$$name.tmp"
-        pg_dump -Fc -f "/backups/$$name.tmp/plasma.dump"
-        tar -C /data/photos -cf "/backups/$$name.tmp/photos.tar" .
-        mv "/backups/$$name.tmp" "/backups/$$name"
-        echo "Đã sao lưu: $$name"
+      BACKUP_KEY: ${BACKUP_KEY:-}
+      BACKUP_AT: ${BACKUP_AT:-02:00}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: Asia/Ho_Chi_Minh
+    # BACKUP_DIR: thư mục khác trên máy chủ, ví dụ ổ cứng ngoài hoặc ổ mạng đã gắn.
+    volumes: ['${BACKUP_DIR:-./backups}:/backups', 'photos:/data/photos:ro', './ops:/ops:ro']
+    command: bash /ops/backup.sh
     depends_on:
       db: { condition: service_healthy }
 
+  # Sao lưu hằng ngày lúc BACKUP_AT, giữ BACKUP_KEEP_DAYS ngày. Kết quả hiện ở màn quản trị.
+  backup-daily:
+    <<: *backup
+    profiles: [schedule]
+    restart: unless-stopped
+    init: true
+    command: bash /ops/backup.sh schedule
+
   # Thay toàn bộ dữ liệu đang có bằng một bản sao lưu. Dừng api trước khi chạy.
   restore:
-    profiles: [backup]
-    image: postgres:18
+    <<: *backup
     environment:
       <<: *backup-env
       BACKUP: ${BACKUP:-}
-    volumes: ['./backups:/backups:ro', 'photos:/data/photos']
-    command:
-      - bash
-      - -ec
-      - |
-        from="/backups/$${BACKUP:?Đặt BACKUP là tên thư mục trong server/backups}"
-        tar -tf "$$from/photos.tar" > /dev/null
-        pg_restore -f /tmp/restore.sql "$$from/plasma.dump"
-        # Vai trò của server không nằm trong bản sao lưu, phải có trước khi cấp lại quyền.
-        psql -qc "DO \$$\$$ BEGIN CREATE ROLE plasma_app NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END \$$\$$"
-        # Xóa cả schema để bảng mới hơn bản sao lưu không chặn việc khôi phục. Cả hai bước nằm trong một giao dịch.
-        psql -q -v ON_ERROR_STOP=1 --single-transaction -c 'DROP SCHEMA public CASCADE' -c 'CREATE SCHEMA public' -c 'GRANT USAGE ON SCHEMA public TO PUBLIC' -f /tmp/restore.sql > /dev/null
-        tar -C /data/photos -xf "$$from/photos.tar"
-        echo "Đã khôi phục: $$BACKUP"
+    volumes: ['${BACKUP_DIR:-./backups}:/backups:ro', 'photos:/data/photos', './ops:/ops:ro']
+    command: bash /ops/restore.sh
+
+  # Xóa dữ liệu một bệnh nhân theo yêu cầu, không hoàn tác được: docker compose --profile erase run --rm erase <mã hồ sơ>
+  erase:
+    profiles: [erase]
+    image: node:24-alpine
+    working_dir: /server
+    volumes: ['.:/server:ro', 'deps:/server/node_modules', 'photos:/data/photos', '${BACKUP_DIR:-./backups}:/backups']
+    environment:
+      DATABASE_URL: postgres://plasma:${POSTGRES_PASSWORD}@db:5432/plasma
+      STORAGE_DIR: /data/photos
+      BACKUPS_DIR: /backups
+    entrypoint: ['node', 'db/erase-patient.mjs']
     depends_on:
       db: { condition: service_healthy }
 
