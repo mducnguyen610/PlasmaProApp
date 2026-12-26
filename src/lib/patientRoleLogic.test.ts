@@ -255,7 +255,7 @@ const base30 = (x: object = {}) => ({ plans: [A1, B1, QA1], wounds: woundsPQ, pa
   assert.equal(startBlocker(base30({ plans: today, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at(TODAY, '09:00') }), null, 'T16: máy giữ B1 vẫn bắt đầu được hôm nay');
   const later = settlePlans([A1, B1, B2], '2026-11-29');
   assert.equal(later.find((p) => p.id === 'B2')!.status, 'active', 'T16: B2 có hiệu lực đúng ngày');
-  assert.match(startBlocker(base30({ plans: later, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at('2026-11-29', '09:00') }) ?? '', /Máy đang giữ phiên bản 1/, 'T16: cấu hình cũ trên máy bị chặn khi bắt đầu');
+  assert.match(startBlocker(base30({ plans: later, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at('2026-11-29', '09:00') }) ?? '', /Máy đang giữ phác đồ cũ/, 'T16: cấu hình cũ trên máy bị chặn khi bắt đầu');
 }
 
 // T17. Gia hạn chưa xác nhận đọc: chặn phiên sau ngày kết thúc cũ, không chặn trước đó.
