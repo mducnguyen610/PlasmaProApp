@@ -77,7 +77,7 @@ assert.deepEqual(exp.statusLog, [{ at: expiryAt('2026-11-30'), by: 'system', act
 assert.equal(expirePlans([exp], '2026-12-05')[0], exp, 'không ghi lại nhật ký lần hai');
 assert.equal(settlePlans([P({ status: 'paused' })], '2026-12-05')[0].status, 'paused', 'Tạm dừng giữ Tạm dừng');
 assert.equal(settlePlans([P({ status: 'ended' })], '2026-12-05')[0].status, 'ended');
-assert.equal(runBlocker(exp, [], '2026-12-01'), 'Phác đồ đã hết hạn. Liên hệ bác sĩ để gia hạn.', 'P5: bệnh nhân không chạy được phiên');
+assert.equal(runBlocker(exp, [], '2026-12-01'), 'Phác đồ đã hết hạn. Hãy gọi bác sĩ để được gia hạn.', 'P5: bệnh nhân không chạy được phiên');
 assert.equal(isOpenStatus('expired'), true);
 const ev = protocolsOfWound([exp], 'p-1', 'w-1')[0];
 assert.equal(ev.open, true, 'phác đồ hết hạn vẫn là phác đồ hiện tại của vết');

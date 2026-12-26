@@ -84,8 +84,8 @@ async function run() {
         return !!e.placeholder && ctx.measureText(e.placeholder).width <= e.clientWidth;
       });
       // Ghi lại rồi chạy tiếp, để một lỗi bố cục không che các phần kiểm tra sau.
-      if (!fits) problems.push('Chữ gợi ý ô tìm thiết bị bị cắt ở ' + width + ' px khi tăng chữ 1,3 lần');
-      console.log('Đạt chọn ảnh, ngày giờ, thanh nút và tìm thiết bị', width);
+      if (!fits) problems.push('Chữ gợi ý ô tìm máy bị cắt ở ' + width + ' px khi tăng chữ 1,3 lần');
+      console.log('Đạt chọn ảnh, ngày giờ, thanh nút và tìm máy', width);
     }
 
     for (const [width, height] of [[320,568],[390,844]]) {

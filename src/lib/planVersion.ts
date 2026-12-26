@@ -133,13 +133,13 @@ export function planDeleteBlocker(
   if (!versions.length) return 'Không tìm thấy phác đồ.';
   const ids = new Set(versions.map((p) => p.id));
   const linked = sessions.filter((s) => s.protocolId === protocolId || (s.planId && ids.has(s.planId))).length;
-  if (linked) return `Phác đồ đã có ${linked} phiên điều trị. Chỉ kết thúc được, không xóa.`;
-  if (links.some((l) => ids.has(l.planId))) return 'Phác đồ đã được nạp xuống máy. Chỉ kết thúc được, không xóa.';
+  if (linked) return `Phác đồ đã có ${linked} phiên điều trị nên không xóa được. Có thể kết thúc phác đồ.`;
+  if (links.some((l) => ids.has(l.planId))) return 'Phác đồ đã nạp vào máy nên không xóa được. Có thể kết thúc phác đồ.';
   const woundId = versions[0].woundId;
   const from = versions.reduce((m, p) => (p.startDate < m ? p.startDate : m), versions[0].startDate);
   const to = versions.reduce((m, p) => (p.endDate > m ? p.endDate : m), versions[0].endDate);
   const legacy = sessions.filter((s) => !s.planId && s.woundId === woundId && s.start.slice(0, 10) >= from && s.start.slice(0, 10) <= to).length;
-  if (legacy) return `Có ${legacy} phiên cũ của vết này trong thời gian phác đồ (chưa ghi phiên bản). Chỉ kết thúc được, không xóa.`;
+  if (legacy) return `Có ${legacy} phiên cũ của vết này trong thời gian phác đồ nên không xóa được. Có thể kết thúc phác đồ.`;
   return null;
 }
 
@@ -163,11 +163,11 @@ export function loadBlocker(
   const wound = d.wounds.find((w) => w.id === input.woundId);
   if (!wound || wound.patientId !== input.patientId) return 'Vết thương không thuộc hồ sơ của bạn.';
   const plan = d.plans.find((p) => p.id === input.planId);
-  if (!plan || plan.patientId !== input.patientId || plan.woundId !== input.woundId) return 'Phiên bản phác đồ không thuộc vết thương này.';
+  if (!plan || plan.patientId !== input.patientId || plan.woundId !== input.woundId) return 'Phác đồ này không thuộc vết thương đang chọn.';
   const current = activeVersionOf(d.plans, input.patientId, input.woundId);
   if (!current) return 'Vết thương này không còn phác đồ đang áp dụng.';
-  if (current.id !== plan.id) return `Bác sĩ đã áp dụng phiên bản ${current.version}. Hãy đọc và xác nhận phiên bản ${current.version} trước khi nạp.`;
-  if (!canLoadPlan(plan)) return `Bạn chưa xác nhận đã đọc phiên bản ${plan.version}.`;
+  if (current.id !== plan.id) return `Bác sĩ đã đổi phác đồ. Hãy đọc và xác nhận phác đồ mới trước khi nạp.`;
+  if (!canLoadPlan(plan)) return `Bạn chưa xác nhận đã đọc phác đồ này.`;
   // 30/11/2026 (FR7, M32): gia hạn chưa xác nhận đọc thì chặn sau ngày kết thúc cũ; phiên bác sĩ đã hủy, hoãn hôm nay thì chặn.
   const today = input.today ?? localDay();
   const ext = pendingExtension(plan);

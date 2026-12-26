@@ -126,7 +126,7 @@ async function checkServerList(p, shot) {
   assert.match(await row.innerText(), /Cập nhật.*22\/12/);
   assert.doesNotMatch(await row.innerText(), /Chưa có lần khám|VT01|TEST0/);
   assert.deepEqual((await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), ['Tất cả', 'Tái khám', 'Có báo cáo']);
-  for (const name of ['Hình ảnh', 'Đánh giá', 'Thiết bị']) await tab(name).waitFor();
+  for (const name of ['Hình ảnh', 'Đánh giá', 'Máy']) await tab(name).waitFor();
   await p.waitForTimeout(400);
   await shot('may-chu');
   const more = p.getByTestId('mo-rong-vet-server-0').last();
@@ -155,7 +155,7 @@ async function checkServerList(p, shot) {
   await p.waitForTimeout(300);
   await shot('may-chu-bo-loc');
   await sheet.getByTestId('loc-plan').click();
-  await sheet.getByRole('radio', { name: /^Có phác đồ hoạt động/ }).click();
+  await sheet.getByRole('radio', { name: /^Đang có phác đồ/ }).click();
   await sheet.getByRole('button', { name: 'Áp dụng' }).click();
   await sheet.waitFor({ state: 'hidden' });
   await p.getByText('Không có hồ sơ phù hợp với bộ lọc.').last().waitFor();
@@ -169,7 +169,7 @@ async function checkServerList(p, shot) {
     await sheet.waitFor({ state: 'hidden' });
     assert.equal(await p.getByRole('button', { name: /^Quét mã bệnh nhân/ }).count(), 0);
   }
-  await tab('Thiết bị').click();
+  await tab('Máy').click();
   await p.waitForURL('**/doctor/devices');
   await tab('Bệnh nhân').click();
   await add.waitFor();

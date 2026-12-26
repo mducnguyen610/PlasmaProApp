@@ -65,31 +65,31 @@ export default function PatientHome() {
   const noteWound = note && wounds.find((w) => w.id === note.woundId);
 
   const emptyText = treatingAll.length
-    ? 'Không có buổi theo lịch trong 30 ngày tới.'
+    ? 'Không có buổi điều trị nào trong 30 ngày tới.'
     : followUp ? `Vết thương ở ${woundInline(followUp.w)} đã liền. Không cần điều trị plasma nữa.`
-    : awaiting ? `Đã dừng điều trị vết ở ${woundInline(awaiting.w)}, chờ bác sĩ xác nhận liền ở lần khám sau.`
+    : awaiting ? `Vết thương ở ${woundInline(awaiting.w)} đang tạm dừng điều trị. Bác sĩ sẽ kiểm tra vết đã liền ở lần khám sau.`
     : hasExpiredPlan(data.plans, p.id) ? EXPIRED_TEXT
-    : wounds.length ? 'Bác sĩ chưa xác nhận phác đồ.' : 'Hồ sơ đang chờ bác sĩ tiếp nhận.';
+    : wounds.length ? 'Bác sĩ chưa lập phác đồ cho bạn.' : 'Hồ sơ của bạn đang chờ bác sĩ tiếp nhận.';
 
   const busyToday = sessions.length > 0 || due.length > 0;
   const only = treatingAll.length === 1 ? treatingAll[0] : undefined;
   const progress = only?.plan ? courseProgress(only.plan, sessionsForWound(sessionsOfPatient(p.id), only.w.id), today, reconciledThrough()) : undefined;
   const lastSeen = (woundId: string) => {
     const last = woundVisits(woundId, imagesOf(woundId), data.evaluations.filter((e) => e.visibleToPatient), []).at(-1);
-    return last ? `Khám gần nhất ${dayPast(last.date, today)}` : 'Chưa có ảnh hoặc nhận xét';
+    return last ? `Khám gần nhất ${dayPast(last.date, today)}` : 'Chưa có lần khám nào được ghi';
   };
-  const staleLink = (tone: string) => stale && <TextLink tone={tone} label="Chưa nhận dữ liệu hôm nay" onPress={() => inform('Chưa nhận dữ liệu hôm nay',
-    `${dev?.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối lúc ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy.'}\nPhiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.`)} />;
+  const staleLink = (tone: string) => stale && <TextLink tone={tone} label="Hôm nay chưa nhận dữ liệu từ máy" onPress={() => inform('Hôm nay chưa nhận dữ liệu từ máy',
+    `${dev?.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối lúc ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy.'}\nNếu đã điều trị mà không cắm cáp, hãy báo bác sĩ vì ứng dụng không ghi lại được lần đó.`)} />;
 
   const reopen = async () => {
     if (!followUp) return;
     try {
-      await addReport({ patientId: p.id, kind: 'symptom', woundId: followUp.w.id, content: `Vết thương ${followUp.w.code} (${followUp.w.location}) có dấu hiệu mở lại.` });
+      await addReport({ patientId: p.id, kind: 'symptom', woundId: followUp.w.id, content: `Vết thương ở ${woundInline(followUp.w)} có dấu hiệu mở lại.` });
     } catch (e) {
       notify('Chưa lưu được', `${e instanceof Error ? e.message : String(e)}\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
       return;
     }
-    success('Đã lưu báo cáo', `${server ? 'Báo cáo được gửi lên máy chủ (mất mạng thì gửi sau).' : 'Báo cáo chỉ lưu trên điện thoại này.'} Hãy gọi cho bác sĩ để hẹn khám.\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
+    success('Đã lưu báo cáo', `${server ? 'Báo cáo sẽ được gửi cho bác sĩ khi có mạng.' : 'Báo cáo mới lưu trên điện thoại này, bác sĩ chưa nhận được.'} Hãy gọi bác sĩ để hẹn khám.\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
   };
 
   return (
@@ -99,13 +99,13 @@ export default function PatientHome() {
         { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/patient/account'), testID: 'menu-cai-dat' },
       ]} />} />}>
       {(todo.fault || (!dev && treatingAll.length > 0)) && <View style={{ gap: space.s }} testID="canh-bao">
-        {todo.fault && <HomeAlert tone="red" testID="canh-bao-may" text={`Máy ${todo.fault.code} đang báo lỗi. Mở Thiết bị để xem cách xử lý.`} onPress={() => router.navigate('/patient/device')} />}
-        {!dev && treatingAll.length > 0 && <HomeAlert icon="plasma-device" text="Bạn chưa được giao máy điều trị. Hãy liên hệ bác sĩ phụ trách." />}
+        {todo.fault && <HomeAlert tone="red" testID="canh-bao-may" text={`Máy ${todo.fault.code} đang báo lỗi. Chạm để xem cách xử lý.`} onPress={() => router.navigate('/patient/device')} />}
+        {!dev && treatingAll.length > 0 && <HomeAlert icon="plasma-device" text="Bạn chưa được giao máy điều trị. Hãy gọi bác sĩ phụ trách." />}
       </View>}
 
-      {busyToday ? <TodayLead tasks={sessions} due={due} today={today}>{staleLink(C.onActionSoft)}</TodayLead>
+      {busyToday ? <TodayLead tasks={sessions} due={due} today={today}>{staleLink(C.primary)}</TodayLead>
         : nextDay ? <LeadBlock testID="viec-hom-nay" tone="next" eyebrow="Buổi điều trị tiếp theo" title={dayLong(nextDay.date, today)} lines={[nextWounds, nextDetail]} />
-        : <LeadBlock testID="viec-hom-nay" tone="next" long title={emptyText} lines={[followUp && (nextCheck ? `Lần kiểm tra tiếp theo: ${dayLong(nextCheck.date, today)}.` : 'Đã qua các mốc kiểm tra.')]}>
+        : <LeadBlock testID="viec-hom-nay" tone="next" icon={followUp ? "checkmark-circle-outline" : undefined} eyebrow={followUp ? "Theo dõi sau khi liền" : "Lịch điều trị"} long title={emptyText} lines={[followUp && (nextCheck ? `Lần kiểm tra tiếp theo: ${dayLong(nextCheck.date, today)}.` : 'Bạn đã qua hết các lần kiểm tra theo lịch.')]}>
           {followUp && <Button label="Báo vết thương mở lại" icon="alert-circle-outline" variant="secondary" onPress={() => void reopen()} />}
         </LeadBlock>}
       {treatingAll.length > 0 && <WeekCard days={weekDays(weekItems, today)} today={today}
@@ -126,7 +126,7 @@ export default function PatientHome() {
         {todo.retakes.length > 0 && <ListCard>
           {todo.retakes.map((im) => {
             const w = wounds.find((x) => x.id === im.woundId);
-            return <LinkRow key={im.id} icon="camera-outline" tone="amber" title={`Hẹn bác sĩ chụp lại ảnh${w ? ` · ${woundShortName(w)}` : ''}`} sub={im.retakeRequested}
+            return <LinkRow key={im.id} icon="camera-outline" tone="amber" title={`Tái khám để chụp lại ảnh${w ? ` · ${woundShortName(w)}` : ''}`} sub={im.retakeRequested}
               onPress={() => (w ? router.push({ pathname: '/wounds/[id]', params: { id: w.id } }) : router.navigate('/patient/history'))} />;
           })}
         </ListCard>}

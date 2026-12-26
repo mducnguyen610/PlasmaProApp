@@ -14,15 +14,15 @@ const scrollFilters = 'Cuộn xuống để thu gọn bộ lọc. Chạm biểu 
 // Trợ giúp nhanh chỉ hiển thị quick. Bài đầy đủ có quy trình và kết quả riêng.
 export const lessons = {
   deviceLog: {
-    title: 'Thiết bị và nhật ký',
+    title: 'Máy và nhật ký',
     quick: [
       'Kiểm tra mã máy, số sê-ri và bệnh nhân đang giữ máy trong “Tổng quan”.',
       'Chọn “Nhật ký” để xem các phiên sử dụng và lịch sử máy.',
       'Kiểm tra thời điểm đồng bộ trước khi đối chiếu số phiên.',
     ],
-    purpose: 'Phân biệt thông tin về thiết bị với dữ liệu sử dụng của bệnh nhân đang giữ máy.',
+    purpose: 'Phân biệt thông tin về máy với dữ liệu sử dụng của bệnh nhân đang giữ máy.',
     steps: [
-      'Trong “Tổng quan”, kiểm tra trạng thái thiết bị, các báo cáo sự cố và lần đồng bộ gần nhất.',
+      'Trong “Tổng quan”, kiểm tra trạng thái máy, các báo cáo sự cố và lần đồng bộ gần nhất.',
       'Trong “Nhật ký”, xem số lần điều trị trong 7 ngày gần nhất. Đối chiếu thời gian, thời lượng và trạng thái của từng phiên.',
       'Mở “Xem thêm” nếu có nhiều phiên. Xem “Lịch sử máy” để tra cứu các sự kiện giao máy, thu hồi và xử lý lỗi.',
     ],
@@ -30,33 +30,33 @@ export const lessons = {
     note: 'Ngày chưa đồng bộ không đồng nghĩa với ngày không sử dụng. Khi máy chưa được giao, danh sách phiên của bệnh nhân trước không hiển thị.',
   },
   devices: {
-    title: 'Tìm và kiểm tra thiết bị',
+    title: 'Tìm và kiểm tra máy',
     quick: [
       'Nhập mã máy hoặc số sê-ri. Có thể chạm biểu tượng mã vạch để quét mã máy.',
       'Chạm nút ba chấm và chọn “Máy báo lỗi” để xem các máy đang báo lỗi.',
       'Chạm vào máy cần xem để mở thông tin và nhật ký.',
     ],
-    purpose: 'Tìm đúng thiết bị và xem trạng thái đang ghi nhận trong ứng dụng.',
+    purpose: 'Tìm đúng máy và xem trạng thái đang ghi nhận trong ứng dụng.',
     steps: [
       'Nhập mã máy hoặc số sê-ri vào ô “Tìm máy”. Khi quét, đưa một mã máy hoặc số sê-ri vào khung.',
       'Chạm biểu tượng bộ lọc để chọn trạng thái máy. Để xem nhanh các máy có lỗi, chạm nút ba chấm rồi chọn “Máy báo lỗi”.',
-      'Chọn thiết bị, đối chiếu mã máy và số sê-ri trước khi xem nhật ký hoặc báo cáo sự cố.',
-      'Quay lại danh sách, chạm nút ba chấm và chọn “Tất cả thiết bị” để xóa từ khóa và bộ lọc.',
+      'Chọn máy, đối chiếu mã máy và số sê-ri trước khi xem nhật ký hoặc báo cáo sự cố.',
+      'Quay lại danh sách, chạm nút ba chấm và chọn “Tất cả máy” để xóa từ khóa và bộ lọc.',
     ],
-    result: 'Màn hình “Thiết bị và nhật ký” hiển thị thông tin của máy đã chọn.',
+    result: 'Màn hình “Máy và nhật ký” hiển thị thông tin của máy đã chọn.',
     note: 'Nếu không quét được, chọn “Nhập mã thủ công”. Nếu tìm thấy nhiều máy, đối chiếu số sê-ri.',
   },
   notifications: {
     title: 'Xử lý thông báo',
     quick: ['Kiểm tra máy báo lỗi và báo cáo bất thường.', 'Chạm tên nhóm để mở các việc còn lại.', 'Chạm từng dòng để xem chi tiết.'],
     purpose: 'Tìm đúng công việc cần xử lý từ biểu tượng chuông trên Trang chủ.',
-    steps: ['Đối chiếu thiết bị hoặc hồ sơ bệnh nhân và thời điểm trước khi mở.', 'Mở nhóm ảnh cần chụp lại, ảnh chưa đủ nhãn hoặc phác đồ chờ xác nhận nếu có.', 'Sau khi xử lý, quay lại danh sách để kiểm tra.'],
+    steps: ['Đối chiếu máy hoặc hồ sơ bệnh nhân và thời điểm trước khi mở.', 'Mở nhóm ảnh cần chụp lại, ảnh chưa đủ nhãn hoặc phác đồ chờ xác nhận nếu có.', 'Sau khi xử lý, quay lại danh sách để kiểm tra.'],
     result: 'Các nhóm có việc cần xử lý hiển thị số mục tương ứng.',
     note: 'Mở thông báo chưa có nghĩa là đã xử lý xong công việc.',
   },
   start: {
     title: 'Bắt đầu sử dụng',
-    quick: ['Chọn vai trò “Bác sĩ” trên thiết bị thử nghiệm.', 'Quét mã thử nghiệm hoặc tìm hồ sơ ở mục “Bệnh nhân”.', 'Kiểm tra đúng bệnh nhân và vị trí vết thương trước khi chụp.'],
+    quick: ['Chọn vai trò “Bác sĩ” trên điện thoại thử nghiệm.', 'Quét mã thử nghiệm hoặc tìm hồ sơ ở mục “Bệnh nhân”.', 'Kiểm tra đúng bệnh nhân và vị trí vết thương trước khi chụp.'],
     purpose: 'Ghi nhận một vết thương từ lúc chọn hồ sơ đến lúc lưu phiếu.',
     steps: [
       'Trên bản trình diễn, chỉ dùng hồ sơ, mã và ảnh thử nghiệm. Không nhập thông tin nhận diện bệnh nhân thật.',
@@ -66,7 +66,7 @@ export const lessons = {
       'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để tiếp tục bản nháp, mở mục “Đang thực hiện” trên Trang chủ.',
     ],
     result: 'Có thể tìm lại bộ ảnh trong “Hình ảnh” và phiếu trong “Đánh giá”.',
-    note: 'Bản trình diễn chỉ lưu dữ liệu trên thiết bị này. Việc chọn vai trò không xác thực danh tính người dùng.',
+    note: 'Bản trình diễn chỉ lưu dữ liệu trên điện thoại này. Việc chọn vai trò không xác thực danh tính người dùng.',
   },
   visit: {
     title: 'Bộ ảnh theo thời gian',
@@ -78,7 +78,7 @@ export const lessons = {
       'Mở lịch sử và chọn thời điểm cần xem để đối chiếu ảnh, số đo và phiếu.',
     ],
     result: 'Mỗi bộ được xếp theo giờ chụp sớm nhất trong 5 ảnh đã lưu.',
-    note: 'Ảnh bìa dùng để hiển thị. Ảnh nguồn đánh giá gắn với số đo và nhãn. Khi đổi ảnh nguồn, kiểm tra lại số đo và phiếu. Thời điểm chụp được giữ nguyên.',
+    note: 'Ảnh bìa dùng để hiển thị. Ảnh đại diện gắn với số đo và nhãn. Khi đổi ảnh đại diện, kiểm tra lại số đo và phiếu. Thời điểm chụp được giữ nguyên.',
   },
   draft: {
     title: 'Lưu nháp và tiếp tục bộ ảnh',
@@ -92,7 +92,7 @@ export const lessons = {
       'Nếu muốn đặt lại các dấu, đọc hộp xác nhận “Làm lại từ đầu”. Với bộ ảnh đang chụp, thao tác này giữ ảnh và bỏ phần đánh dấu đang làm.',
     ],
     result: 'Khi mở lại, kiểm tra bước đang làm và phần đã lưu. Bản nháp vẫn cần được hoàn tất.',
-    note: '“Bỏ bộ ảnh nháp” hoặc “Hủy lần ghi nhận” có thể xóa nháp. “Hủy chỉnh nhãn” bỏ phần chỉnh chưa lưu. Chỉ xác nhận khi chắc chắn không cần giữ.',
+    note: '“Bỏ bộ ảnh nháp” hoặc “Hủy lần chụp” có thể xóa nháp. “Hủy chỉnh nhãn” bỏ phần chỉnh chưa lưu. Chỉ xác nhận khi chắc chắn không cần giữ.',
   },
   photo: {
     title: 'Chi tiết ảnh và đổi ảnh đại diện',
@@ -100,7 +100,7 @@ export const lessons = {
     purpose: 'Xác định ảnh dùng để đo và hiểu những dữ liệu cần làm lại khi đổi ảnh.',
     steps: [
       'Mở bộ ảnh trong “Hình ảnh”. Chạm vào từng ảnh để xem chi tiết. Kiểm tra nhãn ảnh đại diện và nguồn số đo.',
-      'Trong “Chi tiết ảnh”, chọn “Có nhãn” để xem đường viền và vùng mô đã lưu. Chọn “Ảnh gốc” để đối chiếu. Chạm ảnh để phóng to.',
+      'Trong “Chi tiết ảnh”, chạm “Xem đánh dấu” để xem đường viền và vùng mô đã lưu. Chạm “Xem ảnh gốc” để đối chiếu. Chạm ảnh để phóng to.',
       'Xem trạng thái trong thẻ “Nhãn ảnh”. Nếu cần sửa, chọn “Sửa nhãn” rồi xác nhận lại sau khi kiểm tra.',
       'Khi đang chụp, chạm ảnh thu nhỏ rồi chọn “Chụp lại” hoặc “Xóa” nếu cần. Kiểm tra đúng ảnh trước khi xác nhận. Nếu thay ảnh đại diện, cần chọn lại và đánh dấu lại.',
       'Trong buồng chụp, quay lại bước chọn ảnh đại diện, chọn ảnh khác rồi chạm “Dùng ảnh này”.',
@@ -139,7 +139,7 @@ export const lessons = {
     quick: ['Trên Trang chủ, mở “Khác” rồi chọn “Khảo sát trải nghiệm”.', 'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.', 'Trả lời từng phần rồi chọn “Gửi khảo sát”.'],
     purpose: 'Ghi nhận mức độ dễ sử dụng và góp ý sau khi dùng ứng dụng.',
     steps: ['Chọn “Bắt đầu khảo sát” hoặc “Khảo sát lại” cho người mới. Nếu đang làm dở, chỉ mở đúng bản nháp của bạn.', 'Đọc từng nhận định và chọn mức phù hợp. Chọn “Tiếp tục” để sang phần sau.', 'Kiểm tra câu trả lời ở phần cuối rồi chọn “Gửi khảo sát”.'],
-    result: 'Mỗi lượt gửi được lưu riêng trên thiết bị.',
+    result: 'Mỗi lượt gửi được lưu riêng trên điện thoại.',
     note: 'Khi dùng chung tài khoản, không tiếp tục bản nháp của người khác. Không nhập thông tin nhận diện bệnh nhân vào góp ý.',
   },
   criteria: {
@@ -147,19 +147,19 @@ export const lessons = {
     quick: ['Trên Trang chủ, mở “Khác” rồi chọn “Khảo sát bộ tiêu chí”.', 'Kiểm tra đợt khảo sát và điều kiện tham gia.', 'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.'],
     purpose: 'Góp ý về bộ tiêu chí sau khi đã sử dụng để đánh giá vết thương.',
     steps: ['Kiểm tra phiên bản và số phiếu cần hoàn thành. Nếu đợt chưa mở, đã đóng hoặc chưa đủ điều kiện, đọc thông báo trên màn hình.', 'Chọn “Bắt đầu khảo sát”, “Bắt đầu lượt mới” hoặc “Khảo sát lại” cho lượt riêng. Chỉ chọn “Tiếp tục khảo sát” nếu đúng bản nháp của bạn.', 'Hoàn thành từng phần. Nếu tạm dừng, chờ thông báo đã lưu nháp. Khi xem lại, bổ sung các mục còn thiếu rồi chọn “Gửi khảo sát”.'],
-    result: 'Ứng dụng lưu từng lượt riêng trên thiết bị, kể cả khi nhiều bác sĩ dùng chung tài khoản.',
+    result: 'Ứng dụng lưu từng lượt riêng trên điện thoại, kể cả khi nhiều bác sĩ dùng chung tài khoản.',
     note: 'Góp ý trong khảo sát không làm thay đổi phiếu đánh giá đã lưu.',
   },
   storage: {
     title: 'Lưu trữ và bảo vệ dữ liệu',
     quick: ['Dùng dữ liệu thử nghiệm trên bản trình diễn.', 'Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Khi dùng máy chủ, hoàn tất bản nháp trước khi đăng xuất hoặc đóng ứng dụng.'],
     purpose: 'Biết dữ liệu được lưu ở đâu và tránh mất dữ liệu khi đổi máy.',
-    steps: ['Ở chế độ lưu trên máy, dữ liệu vẫn được giữ lại sau khi đăng xuất.', 'Với hồ sơ trên máy chủ, bộ ảnh nháp, phiếu đánh giá nháp và phác đồ nháp sẽ mất khi đăng xuất hoặc đóng ứng dụng.', 'Nếu báo lỗi lưu, giữ nguyên màn hình, kiểm tra dung lượng trống và thử lưu lại. Bản nháp chưa phải là hồ sơ hoàn tất.', 'Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu, liên hệ người phụ trách để kiểm tra việc sao lưu. Không tự gửi ảnh hoặc mã qua kênh cá nhân.'],
-    result: 'Dữ liệu lưu trên máy tách riêng với hồ sơ lưu trên máy chủ.',
-    note: 'Dữ liệu trên thiết bị không tự sao lưu lên máy chủ. Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất bản duy nhất.',
+    steps: ['Ở chế độ lưu trên điện thoại, dữ liệu vẫn được giữ lại sau khi đăng xuất.', 'Với hồ sơ trên máy chủ, bộ ảnh nháp, phiếu đánh giá nháp và phác đồ nháp sẽ mất khi đăng xuất hoặc đóng ứng dụng.', 'Nếu báo lỗi lưu, giữ nguyên màn hình, kiểm tra dung lượng trống và thử lưu lại. Bản nháp chưa phải là hồ sơ hoàn tất.', 'Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu, liên hệ người phụ trách để kiểm tra việc sao lưu. Không tự gửi ảnh hoặc mã qua kênh cá nhân.'],
+    result: 'Dữ liệu lưu trên điện thoại tách riêng với hồ sơ lưu trên máy chủ.',
+    note: 'Dữ liệu trên điện thoại không tự sao lưu lên máy chủ. Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất bản duy nhất.',
   },
   visitDetail: {
-    title: 'Chi tiết ghi nhận',
+    title: 'Chi tiết lần khám',
     quick: ['Đối chiếu hồ sơ bệnh nhân và thời điểm chụp.', 'Chọn ảnh để xem đúng vết thương.', 'Kiểm tra trạng thái phiếu trước khi mở lại hoặc điền tiếp.'],
     purpose: 'Tìm lại ảnh và phiếu của vết thương theo thời điểm chụp.',
     steps: ['Đối chiếu hồ sơ bệnh nhân, vị trí và bên cơ thể.', 'Chạm ảnh cần xem. Kiểm tra ảnh đại diện và các góc khác.', 'Chạm “Phiếu đánh giá” để đọc phiếu đã lưu. Nếu còn việc chưa xong, dùng nút ở cuối màn.'],
@@ -169,14 +169,14 @@ export const lessons = {
   records: {
     title: 'Danh sách bệnh nhân',
     quick: [
-      'Với hồ sơ trên máy, chọn “Quét mã bệnh nhân” nếu điện thoại hỗ trợ.',
+      'Với hồ sơ trên điện thoại, chọn “Quét mã bệnh nhân” nếu điện thoại hỗ trợ.',
       'Với hồ sơ trên máy chủ, chọn “Lọc và sắp xếp” cạnh “Thêm hồ sơ”.',
       'Mở hồ sơ và kiểm tra lại trước khi chọn vết thương.',
     ],
     purpose: 'Tìm đúng hồ sơ trong danh sách bệnh nhân phụ trách hoặc bằng cách quét mã vạch.',
     steps: [
       'Trên điện thoại, đưa trọn mã vạch vào khung. Ứng dụng tự tìm hồ sơ đã liên kết.',
-      'Với hồ sơ trên máy, chọn “Có báo cáo”, “Còn việc” hoặc “Tái khám” để lọc công việc khi có các mục này.',
+      'Với hồ sơ trên điện thoại, chọn “Có báo cáo”, “Còn việc” hoặc “Tái khám” để lọc công việc khi có các mục này.',
       scrollFilters,
       'Nếu đã có hồ sơ nhưng chưa liên kết, mở đúng hồ sơ đó trước khi gắn mã vạch.',
       'Thẻ hiện hai vị trí vừa cập nhật. Ảnh thu nhỏ chỉ thuộc vị trí in đậm.',
@@ -199,10 +199,10 @@ export const lessons = {
       'Cho phép dùng camera. Quét một mã mẫu, sau đó chọn “Tạo hồ sơ” hoặc “Mở hồ sơ”.',
       'Với hồ sơ mới, chọn giới tính và nhập tuổi tại ngày ghi nhận. Chọn “Tiếp tục”.',
       'Để gắn mã vào hồ sơ có sẵn, mở mục “Mã thử nghiệm” trong hồ sơ và chọn “Liên kết mã thử nghiệm”.',
-      'Trong Hình ảnh và Đánh giá, chỉ quét mã đã liên kết trên máy. Với hồ sơ trên máy chủ, dùng bộ lọc thay cho quét mã.',
+      'Trong Hình ảnh và Đánh giá, chỉ quét mã đã liên kết trên điện thoại. Với hồ sơ trên máy chủ, dùng bộ lọc thay cho quét mã.',
     ],
-    result: 'Quét lại cùng mã trên máy này để tìm hồ sơ đã liên kết.',
-    note: 'Chỉ dùng mã giả. Ảnh được lưu trên máy một lần. Để xem hoặc thay ảnh, mở “Mã thử nghiệm” trong hồ sơ và quét lại đúng mã khi thay.',
+    result: 'Quét lại cùng mã trên điện thoại này để tìm hồ sơ đã liên kết.',
+    note: 'Chỉ dùng mã giả. Ảnh được lưu trên điện thoại một lần. Để xem hoặc thay ảnh, mở “Mã thử nghiệm” trong hồ sơ và quét lại đúng mã khi thay.',
   } : {
     title: 'Quét mã bệnh nhân',
     quick: [
@@ -230,7 +230,7 @@ export const lessons = {
     purpose: 'Tra cứu bệnh nhân đã được đưa ra khỏi danh sách đang theo dõi và sử dụng lại hồ sơ khi bệnh nhân quay lại.',
     steps: [
       'Mở “Hồ sơ đã lưu trữ” từ danh sách bệnh nhân. Trên điện thoại hỗ trợ quét, chọn “Quét mã bệnh nhân” để mở đúng hồ sơ đã lưu trữ.',
-      'Kiểm tra đúng bệnh nhân, vị trí vết thương và lịch sử các lần ghi nhận. Nếu chỉ cần xem dữ liệu cũ, có thể dừng tại đây.',
+      'Kiểm tra đúng bệnh nhân, vị trí vết thương và lịch sử các lần khám. Nếu chỉ cần xem dữ liệu cũ, có thể dừng tại đây.',
       'Để tiếp tục theo dõi, chọn thao tác khôi phục và kiểm tra lại hồ sơ trong danh sách đang theo dõi.',
     ],
     result: 'Sau khi khôi phục, có thể mở lại hồ sơ từ danh sách bệnh nhân.',
@@ -239,7 +239,7 @@ export const lessons = {
   patient: {
     title: 'Hồ sơ bệnh nhân',
     quick: [
-      'Kiểm tra hồ sơ vừa mở và lần ghi nhận gần nhất.',
+      'Kiểm tra hồ sơ vừa mở và lần khám gần nhất.',
       'Tìm vết thương theo vị trí và mô tả phân biệt.',
       'Mở vết thương đã có để theo dõi tiếp. Chỉ thêm vết thương khi ghi nhận tổn thương mới.',
     ],
@@ -250,7 +250,7 @@ export const lessons = {
       'Mở vết thương đã ghi nhận để tiếp tục theo dõi. Với tổn thương mới, chọn “Thêm vết thương”.',
     ],
     result: 'Ảnh, phiếu đánh giá và phác đồ được lưu riêng cho từng vết thương.',
-    note: 'Vết thương thay đổi kích thước qua các lần ghi nhận vẫn được theo dõi trong cùng hồ sơ vết thương.',
+    note: 'Vết thương thay đổi kích thước qua các lần khám vẫn được theo dõi trong cùng hồ sơ vết thương.',
   },
   wound: {
     title: 'Quản lý vết thương',
@@ -264,7 +264,7 @@ export const lessons = {
       'Đối chiếu hồ sơ bệnh nhân, vị trí và mô tả ở đầu màn hình.',
       'Xem ảnh lần đầu cạnh ảnh gần nhất. Chạm “So sánh hai lần khám” để chọn hai lần khác.',
       'Trong danh sách lần khám, chạm một lần để xem bộ ảnh, số đo và phiếu. Chạm thẻ phác đồ để mở màn “Phác đồ”.',
-      'Nút ở cuối màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã lành, kết thúc hoặc mở lại theo dõi.',
+      'Nút ở cuối màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã liền, kết thúc hoặc mở lại theo dõi.',
     ],
     result: 'Mọi nội dung trên màn thuộc vết thương đang mở.',
     note: 'Muốn xem vết thương khác, quay về hồ sơ bệnh nhân và chọn lại theo vị trí và mô tả.',
@@ -532,7 +532,7 @@ export const lessons = {
     title: 'So sánh ảnh theo thời điểm chụp',
     quick: ['Mở đúng vết thương rồi chọn “So sánh hai lần khám”.', 'Chọn góc chụp ở dải ảnh nhỏ. Đổi lần khám ở danh sách bên dưới.', 'Kiểm tra ngày và vị trí vết thương của từng ảnh.'],
     purpose: 'Đối chiếu các ảnh trong cùng bộ ảnh hoặc ở hai thời điểm khác nhau.',
-    steps: ['Trong vết thương, chọn “So sánh hai lần khám”. Kiểm tra vị trí và bên cơ thể.', 'Chạm một góc chụp để đổi cả hai ảnh. Chọn “Đổi lần trước” hoặc “Đổi lần sau” rồi chạm lần khám cần xem.', 'Để đối chiếu các góc của cùng một lần, mở lần khám rồi vuốt dải ảnh. Kiểm tra giờ chụp, ảnh nguồn và phương pháp đo.'],
+    steps: ['Trong vết thương, chọn “So sánh hai lần khám”. Kiểm tra vị trí và bên cơ thể.', 'Chạm một góc chụp để đổi cả hai ảnh. Chọn “Đổi lần trước” hoặc “Đổi lần sau” rồi chạm lần khám cần xem.', 'Để đối chiếu các góc của cùng một lần, mở lần khám rồi vuốt dải ảnh. Kiểm tra giờ chụp, ảnh đại diện và phương pháp đo.'],
     result: 'Có thể xem hai ảnh của cùng vết thương khi có đủ dữ liệu.',
     note: 'Hai ảnh có thể khác góc chụp và tỷ lệ. Không suy ra diện tích chỉ từ kích thước hiển thị.',
   },
@@ -543,7 +543,7 @@ export const lessons = {
       'Đọc trạng thái phiếu và đối chiếu số đo với lần trước nếu có.',
       'Mở bản nháp để tiếp tục hoặc kiểm tra lại phiếu khi có yêu cầu xác nhận.',
     ],
-    purpose: 'Theo dõi diễn biến của một vết thương qua các lần ghi nhận và nhận biết phiếu nào còn cần xử lý.',
+    purpose: 'Theo dõi diễn biến của một vết thương qua các lần khám và nhận biết phiếu nào còn cần xử lý.',
     steps: [
       'Trong vết thương, mở menu ba chấm rồi chọn “Xem toàn bộ lịch sử”. Kiểm tra ngày của bộ ảnh đang xem.',
       'Đọc số đo và mốc so sánh. Phân biệt thay đổi so với lần đo trước và thay đổi so với lần đo đầu.',
@@ -590,7 +590,7 @@ export const lessons = {
     quick: [
       'Ghi mức đau theo thang 0–10 và chọn ai cho biết mức đau.',
       'Ghi nhận các dấu hiệu nghi nhiễm trùng đã quan sát.',
-      'So sánh với lần ghi nhận trước. Nếu chưa thể so sánh, chọn “Chưa đủ dữ liệu”.',
+      'So sánh với lần khám trước. Nếu chưa thể so sánh, chọn “Chưa đủ dữ liệu”.',
     ],
     purpose: 'Ghi lại triệu chứng khi đánh giá và nhận định của bác sĩ về diễn biến so với lần trước.',
     steps: [
@@ -639,7 +639,7 @@ export const lessons = {
     quick: [
       'Đọc thông báo tại bước đang làm.',
       'Cần đủ 5 ảnh chụp trực tiếp. Khi chụp từng phần, kiểm tra ít nhất 2 tem mỗi ảnh và xác nhận độ phủ cả bộ.',
-      'Nếu lưu thất bại, giữ màn hình đang mở và thử lại sau khi xử lý nguyên nhân.',
+      'Nếu chưa lưu được, giữ màn hình đang mở và thử lại sau khi xử lý nguyên nhân.',
     ],
     purpose: 'Tìm cách xử lý theo thông báo đang hiển thị để có thể tiếp tục công việc mà không bỏ sót dữ liệu chưa lưu.',
     steps: [
@@ -662,7 +662,7 @@ export const groups = [
   ['Theo dõi diễn biến', 'trending-up-outline', ['history', 'comparison']],
   ['Album ảnh', 'images-outline', ['album', 'photo']],
   ['Thông báo', 'notifications-outline', ['notifications']],
-  ['Thiết bị', 'plasma-device', ['devices', 'deviceLog']],
+  ['Máy', 'plasma-device', ['devices', 'deviceLog']],
   ['Phác đồ', 'document-text-outline', ['plan']],
   ['Khảo sát và góp ý', 'chatbox-ellipses-outline', ['experience', 'criteria']],
   ['Lưu trữ và bảo vệ dữ liệu', 'lock-closed-outline', ['storage']],

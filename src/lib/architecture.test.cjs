@@ -39,7 +39,7 @@ for (const f of files) {
     if (spec === '@react-native-async-storage/async-storage' && r !== 'lib/store.tsx' && r !== 'lib/persistence.ts') violations.push(`${r}: dùng AsyncStorage ngoài tầng lưu trữ`);
     if (ui(r) && r !== DIAG && DEVICE_INTERNAL.test(t)) violations.push(`${r}: giao diện gọi tầng giao thức hoặc đường truyền (${t})`);
     if (r.startsWith('lib/') && (t.startsWith('app/') || t.startsWith('components/'))) violations.push(`${r}: tầng nghiệp vụ phụ thuộc giao diện (${t})`);
-    if (r.startsWith('lib/device/') && t === 'lib/store') violations.push(`${r}: tầng thiết bị phụ thuộc store`);
+    if (r.startsWith('lib/device/') && t === 'lib/store') violations.push(`${r}: tầng máy phụ thuộc store`);
     if (r === 'lib/persistence.ts' && t.startsWith('lib/')) violations.push(`${r}: tầng hạ tầng phụ thuộc nghiệp vụ (${t})`);
     // usb-android.ts là bộ chuyển đổi thiết bị (Device Adapter), được dùng Platform của React Native; lõi usb-android-core thì không.
     if (/^lib\/device\/(protocol|codec|codec-text|codec-binary|checksum|sender|transport|simulated|usb-android-core)$/.test(r.replace(/\.ts$/, '')) && /^react(-native)?$/.test(spec)) violations.push(`${r}: tầng giao thức phụ thuộc React`);

@@ -190,7 +190,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
       <Muted>Kiểm tra đường viền gợi ý hoặc tự khoanh theo bờ vết thương.</Muted>
       {outline.length >= 3 || editingOutline ? (
         <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly={!editable || !editingOutline} onChange={moveOutline} />
-      ) : <Muted>{aiHull?.length ? 'Chưa chốt vùng vết.' : 'Ảnh không có viền AI.'}</Muted>}
+      ) : <Muted>{aiHull?.length ? 'Chưa xác nhận vùng vết.' : 'Ảnh không có viền AI.'}</Muted>}
       {editable && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {outline.length >= 3 && !editingOutline && <Button label="Chỉnh viền" variant="secondary" icon="create-outline" onPress={openOutline} />}
@@ -288,7 +288,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
           {!!im.label?.confirmedAt && !dirty && <Muted>{`${by(im.label.confirmedBy)} xác nhận lúc ${fmtDateTime(im.label.confirmedAt)}`}</Muted>}
         </> : <Muted>Ảnh này chưa có thông tin gán nhãn.</Muted>}
       </View>}
-      {!patient.researchConsent && editable && step === 4 && <Muted>Bệnh nhân chưa đồng ý dùng dữ liệu. Nhãn chỉ lưu trong hồ sơ, ảnh không vào tập huấn luyện.</Muted>}
+      {!patient.researchConsent && editable && step === 4 && <Muted>Bệnh nhân chưa đồng ý dùng dữ liệu. Nhãn chỉ lưu trong hồ sơ, ảnh không dùng cho nghiên cứu.</Muted>}
       {editable && <View style={{ gap: space.s }}>
         {im.label?.confirmedAt && <Muted>Sau khi sửa, cần xác nhận lại nhãn.</Muted>}
         {step < 4 ? <Button label="Tiếp" icon="arrow-forward" disabled={!done[step] || working} onPress={() => setStep(step + 1)} />

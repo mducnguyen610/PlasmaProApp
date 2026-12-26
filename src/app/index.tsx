@@ -36,7 +36,7 @@ function CollectorLogin() {
   if (account) return <Button label={`Tiếp tục với ${account.name}`} icon="medkit-outline" onPress={() => loginDemo('doctor')} />;
   return <Card testID="khai-bac-si" style={{ gap: 14 }}>
     <Field label="Họ tên bác sĩ" value={name} onChangeText={setName} error={error} maxLength={100} autoCapitalize="words" autoComplete="name"
-      hint="Máy này lưu tên bác sĩ để ghi lại ai đã gán nhãn. Tệp xuất không chứa tên bác sĩ." />
+      hint="Ứng dụng lưu tên bác sĩ để biết ai đã gán nhãn. Tệp xuất không chứa tên bác sĩ." />
     <Button label="Bắt đầu" loading={busy} onPress={() => void start()} />
   </Card>;
 }
@@ -55,15 +55,15 @@ export default function Login() {
         <View style={{ alignItems: 'center', gap: 10 }}>
           <AppMark />
           <Text style={{ color: C.navy, fontWeight: '700', fontSize: T.display, textAlign: 'center' }}>{APP_NAME}</Text>
-          <Muted style={{ textAlign: 'center' }}>{features.demoData ? 'Bản trình diễn chỉ dùng dữ liệu mô phỏng. Dữ liệu chỉ lưu trên thiết bị này.'
-            : 'Chụp ảnh vết thương và gán nhãn cho nghiên cứu. Dữ liệu chỉ lưu trên thiết bị này.'}</Muted>
+          <Muted style={{ textAlign: 'center' }}>{features.demoData ? 'Bản trình diễn chỉ dùng dữ liệu mô phỏng. Dữ liệu chỉ lưu trên điện thoại này.'
+            : 'Chụp ảnh vết thương và gán nhãn cho nghiên cứu. Dữ liệu chỉ lưu trên điện thoại này.'}</Muted>
         </View>
         {!features.roles ? <CollectorLogin /> : <View style={{ gap: 12 }}>
           <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleL, color: C.text }}>Chọn vai trò</Text>
           {roles.map(({ role, label, icon }) => {
             const enabled = !!availableDemo(data.accounts, role);
             return (
-              <Card key={role} testID={'demo-' + role} accessibilityLabel={enabled ? label : label + ', không khả dụng'}
+              <Card key={role} testID={'demo-' + role} accessibilityLabel={enabled ? label : label + ', chưa dùng được'}
                 onPress={enabled ? () => loginDemo(role) : undefined}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, padding: 14 }}>
                 <View style={{ width: 44, height: 44, borderRadius: radius.m, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -71,7 +71,7 @@ export default function Login() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '600' }}>{label}</Text>
-                  {!enabled && <Muted>Tài khoản trình diễn không khả dụng.</Muted>}
+                  {!enabled && <Muted>Không mở được tài khoản trình diễn.</Muted>}
                 </View>
                 {enabled && <Ionicons name="chevron-forward" size={20} color={C.textSoft} />}
               </Card>

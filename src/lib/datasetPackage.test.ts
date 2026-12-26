@@ -104,4 +104,4 @@ const info = JSON.parse(await read.file(INFO_FILE)!.async('string'));
 assert.equal(info.schema_version, PACKAGE_SCHEMA_VERSION);
 assert.deepEqual(info.app, { version: '1.0.0', variant: 'thu-thap' });
 assert.equal(info.excluded.no_consent_image_count, 2);
-console.log('datasetPackage.test: đạt (cách đo, thiết bị, ảnh bị loại, mã người gán, mã kiểm tra)');
+console.log('datasetPackage.test: đạt (cách đo, máy, ảnh bị loại, mã người gán, mã kiểm tra)');

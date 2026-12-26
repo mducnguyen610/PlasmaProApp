@@ -71,7 +71,7 @@ const ELAPSED = 42;
     await p.goto(BASE + '/connect-device'); await run(p, 1500);
     await footer(p).getByText('Kết nối', { exact: true }).click(); await run(p, 1500);
     await footer(p).getByText('Nạp phác đồ vào máy', { exact: true }).click(); await run(p, 2500);
-    await footer(p).getByText('Theo dõi phiên điều trị', { exact: true }).click(); await run(p, 1500);
+    await footer(p).getByText('Theo dõi điều trị', { exact: true }).click(); await run(p, 1500);
     await p.getByText('Bắt đầu điều trị', { exact: true }).click(); await run(p, 50);
     const c0 = await clock(p);
     for (let i = 0; i < ELAPSED; i++) await run(p, 1000);
@@ -157,7 +157,7 @@ const ELAPSED = 42;
     for (let i = 0; i < 8; i++) await run(p, 1000);
     await shot(p, '05-chua-nhan-xac-nhan-dung');
     const st = await liveStatus(p);
-    rec('DT-10', 'Quá 5 giây chưa có xác nhận: "Chưa nhận xác nhận dừng", giữ cảnh báo cũ, nút vẫn khóa, đồng hồ không tự kết luận', st.startsWith('Chưa nhận xác nhận dừng') && (await p.getByText(/^Chưa nhận xác nhận dừng từ máy sau \d+ giây/).count()) > 0 && (await stopBtn(p).getAttribute('aria-disabled')) === 'true', st);
+    rec('DT-10', 'Quá 5 giây chưa có xác nhận: "Máy chưa báo đã dừng", giữ cảnh báo cũ, nút vẫn khóa, đồng hồ không tự kết luận', st.startsWith('Máy chưa báo đã dừng') && (await p.getByText(/^Máy chưa báo đã dừng từ máy sau \d+ giây/).count()) > 0 && (await stopBtn(p).getAttribute('aria-disabled')) === 'true', st);
     await p.context().close();
   }
 

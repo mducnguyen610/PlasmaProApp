@@ -213,7 +213,7 @@ export function SavedAssessment({ labels, testID = 'ket-qua-danh-gia' }: { label
   return <View testID={testID} style={{ gap: 8 }}>
     <View testID="danh-gia-thang-cu" style={{ flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, borderRadius: radius.m, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
       <Ionicons name="archive-outline" size={18} color={C.textSoft} />
-      <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>Đánh giá theo danh mục cũ (trước revPWAT). Không có điểm PWAT; dữ liệu giữ nguyên, không chuyển đổi.</Text>
+      <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>Đánh giá theo danh mục cũ (trước revPWAT). Không có điểm PWAT. Dữ liệu được giữ nguyên.</Text>
     </View>
     <LabelTable labels={labels} />
   </View>;

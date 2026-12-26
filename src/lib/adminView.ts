@@ -6,7 +6,7 @@ import type { Account, AppData, Role, SyncError } from './types';
 /** Ngày theo giờ Việt Nam (UTC+7), cùng mốc với localDay trong course.ts; viết lại ở đây để tệp chạy được bằng node khi kiểm thử. */
 const vnDay = (iso: string) => new Date(new Date(iso).getTime() + 420 * 60000).toISOString().slice(0, 10);
 
-export const ROLE_LABEL: Record<Role, string> = { doctor: 'Bác sĩ', patient: 'Bệnh nhân', admin: 'Quản trị' };
+export const ROLE_LABEL: Record<Role, string> = { doctor: 'Bác sĩ', patient: 'Bệnh nhân', admin: 'Quản trị viên' };
 
 export type AccountStatus = 'pending' | 'locked' | 'active';
 export const ACCOUNT_STATUS: Record<AccountStatus, { label: string; tone: 'amber' | 'red' | 'green' }> = {
@@ -55,16 +55,16 @@ export function groupErrorsByDay(list: SyncError[], status: 'open' | 'resolved' 
 export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   doctor: [
     'Xem và quản lý hồ sơ bệnh nhân mình phụ trách: vết thương, ảnh, số đo, đánh giá, phác đồ.',
-    'Giao và thu hồi thiết bị cho bệnh nhân mình phụ trách.',
+    'Giao và thu hồi máy cho bệnh nhân mình phụ trách.',
     'Xuất dữ liệu nghiên cứu khi được quản trị viên cấp quyền.',
   ],
   patient: [
     'Xem hồ sơ và phác đồ của chính mình.',
-    'Nạp phác đồ vào thiết bị được giao, báo bất thường, chọn đồng ý nghiên cứu.',
+    'Nạp phác đồ vào máy được giao, báo bất thường, chọn cho phép dùng ảnh nghiên cứu.',
   ],
   admin: [
     'Duyệt và khóa tài khoản, cấp quyền xuất dữ liệu, đổi bác sĩ phụ trách.',
-    'Đăng ký thiết bị, xem lỗi đồng bộ, chẩn đoán kết nối.',
+    'Đăng ký máy, xem lỗi đồng bộ, chẩn đoán kết nối.',
     'Chỉ thấy mã hồ sơ, không mở được hồ sơ lâm sàng.',
   ],
 };

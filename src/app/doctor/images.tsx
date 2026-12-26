@@ -237,8 +237,8 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
       onClear={() => clearPatient(true)}
       scanLabel="Quét mã bệnh nhân để tìm ảnh" onScan={() => router.push({ pathname: '/patients/new', params: { from: 'album' } })}
       filterLabel={filterLabel} filtered={countActive > 0} onFilter={() => setSheet(true)} />
-    {single && f.wound !== 'all' && wf === 'all' ? <Muted>Vết đã lọc không còn trong hồ sơ. Đang hiển thị mọi vết của bệnh nhân này.</Muted>
-      : single && f.visit !== 'all' && !current ? <Muted>Lần khám đã lọc không còn khả dụng. Đang hiển thị mọi lần khám của vết này.</Muted> : null}
+    {single && f.wound !== 'all' && wf === 'all' ? <Muted>Vết thương đang lọc không còn trong hồ sơ. Đang hiện mọi vết của bệnh nhân này.</Muted>
+      : single && f.visit !== 'all' && !current ? <Muted>Lần khám đang lọc không còn. Đang hiện mọi lần khám của vết này.</Muted> : null}
     {individual && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.m }}>
       <Text accessibilityRole="header" style={{ color: C.navy, fontWeight: '700', fontSize: T.titleM }}>Từng ảnh</Text>
       <TextLink label="Theo bộ ảnh" onPress={showSets} />
@@ -251,7 +251,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
           {stat('Có diện tích tham chiếu', counts.withReference, 'so-tham-chieu')}
           {stat('Có đánh giá lâm sàng', counts.withEvaluation, 'so-danh-gia')}
         </View>
-        <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>Điều kiện xuất ảnh (chạm để lọc)</Text>
+        <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>Điều kiện xuất ảnh. Chạm để lọc</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-trang-thai">
           {STATUS_KEYS.map((k) => stat(DATA_STATUS_LABEL[k], byStatus[k], `so-${k}`, k, k === 'eligible' ? 'green' : k === 'excluded' ? undefined : 'amber', close))}
         </View>
@@ -294,7 +294,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
           ListHeaderComponent={head}
           ListEmptyComponent={filtered
             ? <NoFilterResults text="Không có ảnh phù hợp với bộ lọc." onClear={() => clearPatient(false)} />
-            : <Card><Empty icon="images-outline" text="Chưa có ảnh để hiển thị." /></Card>}
+            : <Card><Empty icon="images-outline" text="Chưa có ảnh nào." /></Card>}
           keyboardShouldPersistTaps="handled"
           initialNumToRender={8}
           windowSize={7}

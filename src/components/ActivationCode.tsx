@@ -16,7 +16,7 @@ export function ActivationCode({ activation }: { activation: Activation }) {
       <Text selectable style={{ fontSize: T.display, fontWeight: '700', letterSpacing: 6, color: C.primary }}>{activation.code}</Text>
       <Muted>
         Đưa hai thông tin này cho người dùng. Họ mở “Đăng nhập máy chủ”, chọn “Tôi có mã kích hoạt”, nhập mã và tự đặt mật khẩu.
-        Mã dùng một lần, hết hạn lúc {fmtDateTime(activation.expiresAt)} và không hiện lại; nếu mất thì cấp mã mới.
+        Mã dùng một lần, hết hạn lúc {fmtDateTime(activation.expiresAt)} và không hiện lại. Nếu mất mã, hãy cấp mã mới.
       </Muted>
     </View>
   );

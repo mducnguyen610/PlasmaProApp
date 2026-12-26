@@ -153,7 +153,7 @@ export function createDraftSync({ request, file, files, newId, get, set, retryMs
     if (!shot) return [];
     if (shot.uri === NO_IMAGE) throw new Error(`Ảnh ${i + 1} của nháp chưa có trên máy chủ. Mở lại nháp để chụp lại ảnh này.`);
     let blob: Blob;
-    try { blob = await files.read(shot.uri); } catch { throw new Error(`Không đọc được ảnh ${i + 1} của nháp trên máy này. Chụp lại ảnh.`); }
+    try { blob = await files.read(shot.uri); } catch { throw new Error(`Không đọc được ảnh ${i + 1} của nháp trên điện thoại này. Chụp lại ảnh.`); }
     const form = new FormData();
     form.append('file', blob, `${key}.${shot.ext}`);
     const { missing = [] } = await request(`${path(e)}/files/${encodeURIComponent(key)}`, 'POST', form);
@@ -226,7 +226,7 @@ export function createDraftSync({ request, file, files, newId, get, set, retryMs
     putRecord(row.kind, record);
     const absent = shotsOf(record).flatMap((s, i) => (row.files.includes(s.key) ? [] : [i + 1]));
     const e = entries.get(key)!;
-    if (absent.length) mark(e, 'failed', { savedAt: row.savedAt, error: `Máy chủ chưa có ảnh ${absent.join(', ')} của nháp. Chụp lại ảnh này nếu máy đã chụp không gửi được nữa.` });
+    if (absent.length) mark(e, 'failed', { savedAt: row.savedAt, error: `Máy chủ chưa có ảnh ${absent.join(', ')} của nháp. Hãy chụp lại ảnh này nếu điện thoại đã chụp không gửi được nữa.` });
     else mark(e, 'synced', { savedAt: row.savedAt });
   }
 
@@ -260,7 +260,7 @@ export function createDraftSync({ request, file, files, newId, get, set, retryMs
             if (!twin && !dropped.has(keyOf(row.kind, row.id))) adopt(row);
           } else if (e.touched <= from && !e.running && !e.known.includes(row.revision)) {
             // Màn đang mở có thể còn giữ bản cũ: không thay ngầm, để bác sĩ chọn.
-            mark(e, 'conflict', { error: 'Nháp đã được sửa trên máy khác. Chọn bản muốn giữ.' });
+            mark(e, 'conflict', { error: 'Nháp đã được sửa trên điện thoại khác. Chọn bản muốn giữ.' });
           }
         }
         for (const [key, e] of mine) {
@@ -345,14 +345,14 @@ export function createDraftSync({ request, file, files, newId, get, set, retryMs
     async restore(id: string, now: string) {
       const e = { kind: 'capture', id } as const;
       const stored = recordOf(e) as CaptureSetDraft | undefined;
-      if (!stored) throw new Error('Nháp không còn khả dụng.');
+      if (!stored) throw new Error('Không còn bản nháp này.');
       const got = new Map(await Promise.all(stored.shots.map(async (s) => {
         if (s.uri !== NO_IMAGE) return [s.key, s.uri] as const;
         const url = file ? await file(`${path(e)}/files/${encodeURIComponent(s.key)}`) : null;
         return [s.key, url && await files.put(`${id}-${s.key}.${s.ext}`, url)] as const;
       })));
       const latest = recordOf(e) as CaptureSetDraft | undefined;
-      if (!latest || stopped) throw new Error('Nháp không còn khả dụng.');
+      if (!latest || stopped) throw new Error('Không còn bản nháp này.');
       const filled = { ...latest, shots: latest.shots.map((s) => ({ ...s, uri: s.uri === NO_IMAGE ? got.get(s.key) ?? NO_IMAGE : s.uri })) };
       putRecord('capture', filled);
       const { draft, missing } = await restoreDraft({

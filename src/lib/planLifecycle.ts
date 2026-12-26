@@ -18,7 +18,7 @@ import type { PlanExtension, SessionChange, TreatmentPlan } from './types.ts';
 /** Trạng thái còn thuộc phác đồ hiện tại của vết (chưa kết thúc): bác sĩ còn gia hạn hoặc kết thúc được. */
 export const isOpenStatus = (s: TreatmentPlan['status']) => s === 'active' || s === 'paused' || s === 'expired';
 
-export const EXPIRED_TEXT = 'Phác đồ đã hết hạn. Liên hệ bác sĩ để gia hạn.';
+export const EXPIRED_TEXT = 'Phác đồ đã hết hạn. Hãy gọi bác sĩ để được gia hạn.';
 /** Bệnh nhân có phác đồ đã xác nhận nhưng hết hạn: báo đúng lý do, không báo là bác sĩ chưa xác nhận. */
 export const hasExpiredPlan = (plans: TreatmentPlan[], patientId: string) => plans.some((x) => x.patientId === patientId && x.confirmed && x.status === 'expired');
 

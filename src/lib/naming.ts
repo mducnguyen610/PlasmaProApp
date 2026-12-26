@@ -67,7 +67,7 @@ export function checkFullFilename(
   }
   const extPart = `.${expected.ext}`;
   if (!n.toLowerCase().endsWith(extPart.toLowerCase())) {
-    return { ok: false, error: `Phải giữ đuôi tệp "${extPart}"; không đổi định dạng ảnh khi chỉ sửa tên.` };
+    return { ok: false, error: `Phải giữ đuôi tệp "${extPart}". Không đổi định dạng ảnh.` };
   }
   const middle = n.slice(prefix.length, n.length - extPart.length);
   if (!middle.startsWith('area_')) return { ok: false, error: 'Thiếu phần "area_<diện tích>".' };

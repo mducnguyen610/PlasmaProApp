@@ -210,7 +210,7 @@ export default function AdminSurvey() {
 
   const ux = (data.experienceResponses ?? []).filter(x => x.submittedAt);
   return <Screen header={<Header back help="survey" title="Khảo sát và góp ý" />}>
-    <Notice icon="phone-portrait-outline" tone="gray">Chỉ thống kê dữ liệu trên máy này. Không dùng để kết luận chung.</Notice>
+    <Notice icon="phone-portrait-outline" tone="gray">Chỉ thống kê dữ liệu trên điện thoại này, chưa đại diện cho toàn bộ bác sĩ.</Notice>
     <Section title="Trải nghiệm ứng dụng"><Card>
       <Text style={{ color: C.text }}>{ux.length ? `${ux.length} lượt góp ý` : 'Chưa có góp ý nào.'}</Text>
       {!!ux.length && <Muted>Một người có thể gửi nhiều lần. Mỗi lượt gửi được tính riêng.</Muted>}

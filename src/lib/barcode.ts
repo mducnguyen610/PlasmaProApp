@@ -26,7 +26,7 @@ export function barcodePlan(d: Index, actor: string, site: string, digest: strin
   if (!doctor || doctor.role !== 'doctor' || doctor.locked || doctor.pendingApproval)
     throw new BarcodeError('Cần quyền bác sĩ.');
   const links = d.barcodeLinks ?? [];
-  if (links.some(b => b.site !== site)) throw new BarcodeError('Cơ sở hiện tại không khớp với kho mã trên máy.');
+  if (links.some(b => b.site !== site)) throw new BarcodeError('Mã trên điện thoại này thuộc cơ sở khác.');
   if (!/^[A-Za-z0-9_-]{43}$/.test(digest)) throw new BarcodeError('Mã không hợp lệ.');
   const hits = links.filter(b => b.digest === digest);
   if (hits.length > 1) throw new BarcodeError('Mã trùng hồ sơ. Cần kiểm tra dữ liệu.');

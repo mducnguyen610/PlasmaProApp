@@ -109,7 +109,7 @@ async function doctor(browser, base) {
   await cardDates(current, '21/11/2026', '01:09');
   await id(p, 'nut-loc').click();
   await id(p, 'loc-sort').click();
-  await p.getByText('Mới ghi nhận nhất', {exact:true}).click();
+  await p.getByText('Mới khám nhất', {exact:true}).click();
   await button(p, 'Áp dụng').click();
   await current.getByText(/Khám \d|Chưa có lần khám/).waitFor();
   await cardDates(current, '21/11/2026', '01:09');
@@ -141,7 +141,7 @@ async function patient(browser, base) {
   const { page:p, go, ctx } = await open(browser, base, 'patient', narrow);
   await go('/patient');
   const reminder = id(p, 'viec-hom-nay'), sessions = id(p, 'buoi-tiep-theo');
-  assert.match(await text(reminder), /Hôm nay, thứ ba 22\/12.*Hẹn bác sĩ chụp ảnh.*Cẳng chân trái.*dự kiến/i);
+  assert.match(await text(reminder), /Hôm nay, thứ ba 22\/12.*Tái khám để chụp ảnh.*Cẳng chân trái.*Gọi bác sĩ để hẹn giờ khám/i);
   assert.doesNotMatch(await text(reminder), /VT01/);
   assert.match(await text(sessions), /Ngày mai, thứ tư 23\/12/);
   assert.ok(await bottom(reminder) <= (await sessions.boundingBox()).y);

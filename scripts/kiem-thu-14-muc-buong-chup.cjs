@@ -620,7 +620,7 @@ const CA = {
     await vao(s, 'kt-l2', PHAN_MODE); await wait(p, 700); await chup(p, 1); await s.canh(PHAN[1]); await btn(p, 'Tiếp tục tự chụp').click(); await wait(p, 900);
     ok(!await mot(p, 'xac-nhan-goc'), 'Từng phần có bước xác nhận góc');
     ok(await hoi(p, async () => await soAnh(p) === 2, 12000), 'Từng phần không tự chụp khi đã khớp');
-    s.do('AR không có trên web, phần chuyển AR sang camera thường chưa kiểm trên thiết bị thật');
+    s.do('AR không có trên web, phần chuyển AR sang camera thường chưa kiểm trên máy thật');
   }],
   // ---------- BC10 ----------
   'BC10-A': ['Từng phần: báo thiếu tem ngay trong ảnh, 1 tem không tự chụp', { width: 360, height: 740, cam: { ...CAM_PHAN, tem2: null, khoa: true } }, async (s, ok) => {
@@ -692,7 +692,7 @@ const CA = {
     if (await btn(p, 'Tiếp tục đo').count()) await btn(p, 'Tiếp tục đo').click(); await wait(p, 1800);
     const t = await body(p); ok(/chưa có viền.*[Cc]hạm.*khoanh thủ công/.test(t), 'chưa có viền: ' + t.slice(0, 300)); await s.anh('chua-co-vien');
     n = await nhap(p, 'kt-l2'); ok(n.shots.every((x) => !x.capture.wound) && !n.annotation?.outline, 'lưu viền không có thật');
-    s.do('web dùng bộ dò màu và viền từ điểm chạm. V5 thật chỉ chạy trên máy, chưa kiểm trên thiết bị thật');
+    s.do('web dùng bộ dò màu và viền từ điểm chạm. V5 thật chỉ chạy trên máy, chưa kiểm trên máy thật');
   }],
   // ---------- BC12 ----------
   'BC12-A': ['Ô đã có ảnh tối thiểu 44×44 px ở bước 2, 3 và đủ 5, ba cỡ màn, chữ lớn', { width: 320, height: 568 }, async (s, ok) => {

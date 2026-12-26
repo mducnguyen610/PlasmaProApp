@@ -1,18 +1,18 @@
 /**
  * 08/12/2026: trạng thái gửi ảnh bệnh nhân chụp tại nhà. Ảnh luôn được lưu trên máy trước rồi mới gửi.
  * "Đã gửi" chỉ hiện khi nơi nhận xác nhận thành công (SendResult.ok). Dự án chưa có máy chủ (backend chỉ ở mức đề xuất), nên
- * đường gửi mặc định trả 'not_configured': ảnh ở trạng thái "Đã lưu trên máy" và ghi rõ là chưa gửi đi.
+ * đường gửi mặc định trả 'not_configured': ảnh ở trạng thái "Đã lưu trên điện thoại" và ghi rõ là chưa gửi đi.
  * Kiểm thử web: localStorage 'plasmapro.test.sendMode' = 'offline' | 'server' | 'ok' để giả mất mạng, máy chủ lỗi, gửi thành công.
  */
 import type { WoundImage } from './types';
 
 export type SendState = NonNullable<WoundImage['send']>['state'];
-export const SEND_STATE_LABEL: Record<SendState, string> = { saved_local: 'Đã lưu trên máy', sending: 'Đang gửi', failed: 'Gửi thất bại', sent: 'Đã gửi' };
+export const SEND_STATE_LABEL: Record<SendState, string> = { saved_local: 'Đã lưu trên điện thoại', sending: 'Đang gửi', failed: 'Chưa gửi được', sent: 'Đã gửi' };
 export const SEND_STATE_DETAIL: Record<SendState, string> = {
-  saved_local: 'Ảnh chỉ lưu trên thiết bị này. Liên hệ trực tiếp nếu cần bác sĩ xem ảnh.',
+  saved_local: 'Ảnh mới lưu trên điện thoại này. Muốn bác sĩ xem, hãy mang theo khi tái khám hoặc gọi trực tiếp.',
   sending: 'Hãy giữ ứng dụng mở.',
-  failed: 'Ảnh vẫn còn trên máy. Bên nhận chưa xác nhận. Hãy thử gửi lại.',
-  sent: 'Bên nhận xác nhận ảnh đã đến nơi.',
+  failed: 'Ảnh vẫn còn trên điện thoại. Hãy thử gửi lại.',
+  sent: 'Máy chủ đã nhận được ảnh.',
 };
 export type SendResult = { ok: true; receivedAt: string } | { ok: false; reason: 'offline' | 'server' | 'not_configured' };
 

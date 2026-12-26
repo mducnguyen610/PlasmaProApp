@@ -46,7 +46,7 @@ export default function WoundCauseEdit() {
     <Screen header={<Header back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Nguyên nhân vết thương" />}
       footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
-      {w.group && !w.cause ? <Notice icon="information-circle-outline">{`Hồ sơ đang ghi nhóm “${w.group}”. Chọn nguyên nhân tương ứng để lưu theo danh mục.`}</Notice> : null}
+      {w.group && !w.cause ? <Notice tone="blue" icon="information-circle-outline">{`Hồ sơ đang ghi nhóm “${w.group}”. Chọn nguyên nhân tương ứng để lưu theo danh mục.`}</Notice> : null}
       <Card><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>
       <Card><Onset onset={onset} legacy={legacy} unknown={unknown} setOnset={(v,u)=>{setOnset(v);setUnknown(u);setError('');}} />
         {w.onsetHistory?.map(h => <InfoRow key={h.at} label={fmtDateTime(h.at)} value={onsetText(h.before) + ' → ' + onsetText(h.after)} />)}

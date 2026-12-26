@@ -93,7 +93,7 @@ export function VisitAreaChart({ visits, patientId, selectedKey }: { visits: Vis
   if (!visits.length) return <Text testID="bieu-do-dien-tich-trong" style={{color:C.textSoft}}>Chưa có dữ liệu nào.</Text>;
   return <View testID="bieu-do-dien-tich" style={{gap:space.s}}>
     <Segmented<'visits'|'time'> value={mode} onChange={setMode} options={[
-      {value:'visits',label:'Theo lần ghi nhận'}, {value:'time',label:'Theo thời gian'},
+      {value:'visits',label:'Theo lần khám'}, {value:'time',label:'Theo thời gian'},
     ]}/>
     <View style={{flexDirection:'row'}}>
       <Svg width={axisWidth} height={height}>
@@ -138,26 +138,26 @@ export function VisitAreaChart({ visits, patientId, selectedKey }: { visits: Vis
           {groups.map(g=>{
             const {v,x}=g[0];
             if(g.length!==1) return <Pressable key={v.key} accessibilityRole="button"
-              accessibilityLabel={'Chọn một trong '+g.length+' lần ghi nhận'} onPress={()=>setGroupKey(v.key)}
+              accessibilityLabel={'Chọn một trong '+g.length+' lần khám'} onPress={()=>setGroupKey(v.key)}
               style={{position:'absolute',left:x-cell/2,width:cell,height,top:0}}/>;
             return <Pressable key={v.key} testID={`${v.areaCm2!=null?'diem-dien-tich':'moc-chua-do'}-${v.code??v.key}`}
               accessibilityRole="button" accessibilityState={{selected:v.key===selectedKey}}
-              accessibilityLabel={visitLabel(v,today)+', '+(v.areaCm2==null?'Chưa đo':formatAreaDisplay(v.areaCm2))+', '+(areaMethodText(v.areaMethod)??'')+'. Mở nguồn ghi nhận'}
+              accessibilityLabel={visitLabel(v,today)+', '+(v.areaCm2==null?'Chưa đo':formatAreaDisplay(v.areaCm2))+', '+(areaMethodText(v.areaMethod)??'')+'. Mở lần khám'}
               style={{position:'absolute',left:x-cell/2,width:cell,height,top:0}} onPress={()=>openVisitSource(v,patientId)}/>;
           })}
         </View>}
       </ScrollView>
     </View>
-    {viewport>0 && w>viewport+1 && <Muted>Vuốt ngang để xem các lần ghi nhận khác.</Muted>}
-    {daysOnly && <Muted>Chỉ có ngày ghi nhận. Khoảng cách tính theo ngày.</Muted>}
+    {viewport>0 && w>viewport+1 && <Muted>Vuốt ngang để xem các lần khám khác.</Muted>}
+    {daysOnly && <Muted>Chỉ có ngày khám. Khoảng cách tính theo ngày.</Muted>}
     {groups.some(g=>g.length>1) && <View testID="moc-gan-nhau">
       <Muted>Các lần gần nhau trên biểu đồ</Muted>
       {groups.filter(g=>g.length>1).flatMap(g=>g.map(rowDetail))}
     </View>}
-    {group && <Sheet visible title="Chọn lần ghi nhận" onClose={()=>setGroupKey(undefined)}>
+    {group && <Sheet visible title="Chọn lần khám" onClose={()=>setGroupKey(undefined)}>
       {group.map(rowDetail)}
     </Sheet>}
-    {!!omitted.length && <Disclosure title={'Chưa có giờ ghi nhận ('+omitted.length+')'} initiallyOpen={omitted.some(p=>p.v.key===selectedKey)}>
+    {!!omitted.length && <Disclosure title={'Chưa có giờ khám ('+omitted.length+')'} initiallyOpen={omitted.some(p=>p.v.key===selectedKey)}>
       <Muted>Các lần này chỉ có ngày nên được liệt kê riêng.</Muted>
       {omitted.map(p=>detail(p.v))}
     </Disclosure>}

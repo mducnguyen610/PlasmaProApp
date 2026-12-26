@@ -23,7 +23,7 @@ export function useClosure(woundId: string) {
       try { await recordClosure(woundId, step); } catch (e) { notify('Chưa ghi được', e instanceof Error ? e.message : String(e)); }
     }, ok);
   /** Lần 1 của quy trình hai lần khám, mở từ menu ba chấm của màn vết thương. */
-  const markHealed = () => run('check1', 'Đánh dấu đã lành?', `Ghi nhận lần 1 rằng biểu mô đã khép. Vết chuyển sang “Chờ xác nhận liền”.${features.plan ? '\nĐợt điều trị tạm dừng và thiết bị không phát trong thời gian chờ.' : ''}\nXác nhận lần 2 sau ít nhất ${CLOSURE_CONFIRM_DAYS} ngày thì vết mới được ghi là đã liền. Dữ liệu cũ giữ nguyên.`, 'Ghi nhận lần 1');
+  const markHealed = () => run('check1', 'Đánh dấu đã liền?', `Đây là lần xác nhận thứ nhất: biểu mô đã khép kín. Vết thương chuyển sang “Chờ xác nhận liền”.${features.plan ? '\nPhác đồ tạm dừng và máy không chạy trong thời gian chờ.' : ''}\nSau ít nhất ${CLOSURE_CONFIRM_DAYS} ngày, hãy xác nhận lần 2 để ghi là đã liền.`, 'Ghi nhận lần 1');
   return { run, markHealed };
 }
 
@@ -42,9 +42,9 @@ export function ClosureActions({ wound: w, onEndTracking, onReopen }: { wound: W
         onPress={() => plan ? router.push({ pathname: '/wound-plan/[woundId]', params: { woundId: w.id } }) : run('resume', 'Tiếp tục theo dõi?', 'Vết trở về trạng thái đang theo dõi.', 'Tiếp tục')} />
     </>}
     {w.status === 'awaiting_closure' && <>
-      <Muted>{`Đã ghi nhận lành lần 1 ngày ${fmtDate(w.closureCheck1)}. Xác nhận lần 2 được từ ${fmtDate(from)}.`}</Muted>
+      <Muted>{`Đã xác nhận liền lần 1 ngày ${fmtDate(w.closureCheck1)}. Xác nhận lần 2 được từ ${fmtDate(from)}.`}</Muted>
       <Button label="Xác nhận đã liền (lần 2)" variant="secondary" disabled={today < from}
-        onPress={() => run('confirm', 'Xác nhận đã liền?', plan ? 'Phác đồ kết thúc với lý do đã liền thương. Vết chuyển sang theo dõi sau điều trị.\nQuản trị kỹ thuật sẽ thu hồi thiết bị.' : 'Vết được ghi là đã liền và chuyển sang theo dõi thêm.', 'Xác nhận')} />
+        onPress={() => run('confirm', 'Xác nhận đã liền?', plan ? 'Phác đồ kết thúc với lý do đã liền thương. Vết chuyển sang theo dõi sau điều trị.\nHãy thu hồi máy trong hồ sơ bệnh nhân.' : 'Vết được ghi là đã liền và chuyển sang theo dõi thêm.', 'Xác nhận')} />
       <Button label="Chưa liền, theo dõi tiếp" variant="ghost"
         onPress={() => run('not_healed', 'Theo dõi tiếp?', plan ? 'Vết thương chưa liền. Phác đồ sẽ được áp dụng lại.' : 'Vết thương chưa liền. Vết trở về trạng thái đang theo dõi.', 'Tiếp tục')} />
     </>}

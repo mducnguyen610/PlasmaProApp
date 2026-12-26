@@ -5,7 +5,7 @@ import { CheckRow } from '@/components/Consent';
 import { Card, Muted, Section } from '@/components/ui';
 
 // Nội dung có sẵn của bản trình diễn, cần bác sĩ trong nhóm duyệt. Không tự thêm bước mới ở đây.
-const BEFORE = ['Rửa tay, thay băng và làm sạch vết thương theo dặn', 'Không lau khô hẳn vết thương', 'Lắp đầu phát riêng của mình'];
+const BEFORE = ['Rửa tay, thay băng và làm sạch vết thương theo dặn', 'Không lau khô hẳn vết thương', 'Lắp đầu phát riêng của bạn'];
 
 /** Việc chuẩn bị trước khi điều trị, đặt ở bước đọc phác đồ. Chỉ để bệnh nhân tự đối chiếu, không khóa nút nào. */
 export function BeforeChecklist() {
@@ -14,7 +14,7 @@ export function BeforeChecklist() {
     <Section testID="truoc-khi-dieu-tri" title="Trước khi điều trị">
       <Card>
         <View>{BEFORE.map((t) => <CheckRow key={t} label={t} checked={!!checked[t]} onChange={(on) => setChecked({ ...checked, [t]: on })} />)}</View>
-        <Muted>Nội dung tham khảo. Hãy làm theo hướng dẫn của bác sĩ.</Muted>
+        <Muted>Đây là nội dung tham khảo. Hãy làm theo hướng dẫn của bác sĩ.</Muted>
       </Card>
     </Section>
   );

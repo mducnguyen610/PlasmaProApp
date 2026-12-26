@@ -104,7 +104,7 @@ t('kết thúc một vết rồi hoàn tác', () => {
 
 t('lưu trữ và khôi phục hồ sơ có hai vết khác trạng thái', () => {
   let d = applyEndWound(base(), { woundId: 'w-a', reason: 'Đã liền, hết thời gian theo dõi' }, { actor: doctor, now: NOW, id: 'tk-1' });
-  assert.throws(() => applyArchive(d, { patientId: 'p-1', reason: 'Kết thúc điều trị', effectiveDate: TODAY, confirmed: false }, { actor: doctor, now: NOW, today: TODAY, id: 'tk-3' }), /xác nhận/);
+  assert.throws(() => applyArchive(d, { patientId: 'p-1', reason: 'Kết thúc điều trị', effectiveDate: TODAY, confirmed: false }, { actor: doctor, now: NOW, today: TODAY, id: 'tk-3' }), /đồng ý lưu trữ/);
   assert.throws(() => applyArchive(d, { patientId: 'p-1', reason: 'Kết thúc điều trị', effectiveDate: '2026-12-09', confirmed: true }, { actor: doctor, now: NOW, today: TODAY, id: 'tk-3' }), /Ngày hiệu lực/);
   d = applyArchive(d, { patientId: 'p-1', reason: 'Kết thúc điều trị', effectiveDate: TODAY, confirmed: true }, { actor: doctor, now: NOW, today: TODAY, id: 'tk-3' });
   assert.ok(d.patients[0].archivedAt);
