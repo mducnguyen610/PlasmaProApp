@@ -1,11 +1,11 @@
-import { STAMP_AREA_LABEL } from '@/lib/areaLabel';
-import { patientTitle } from '@/lib/patientIdentity';
+import { STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL } from '@/lib/areaLabel';
+import { patientTitle, patientTraits } from '@/lib/patientIdentity';
 import { FaceMeasure } from '@/components/capture/FaceMeasure';
 import { CaptureTraining, DirectionPicker } from '@/components/capture/CaptureTraining';
 import type { Edge } from '@/lib/capture/ghostFrame';
 import { ServerDraftNotice } from '@/components/server/ServerDrafts';
 import { Sheet } from '@/components/Sheet';
-import { CoverageReview, type Coverage } from '@/components/capture/CoverageReview';
+import { CoverageReview, WarningShown, type Coverage } from '@/components/capture/CoverageReview';
 import { PreparePhoto, FramingReview, StampRetry, StampLabels } from '@/components/capture/FramingReview';
 import { frontIndex, shotViews, suggestedPhoto, alternativePhoto, quickFrame, areaDifference, shotInstruction, isWhole, shotName, requiredStamps, MODE_NAME, facesPending, protocolProblem, diameter, otherAreas } from '@/lib/capture/protocol';
 
@@ -23,6 +23,7 @@ import { AccessibilityInfo, AppState, BackHandler, Platform, Image as RNImage, M
 
 import { CaptureCamera, type CapturedPhoto, type SetControls } from '@/components/capture/CaptureCamera';
 import { CheckRow } from '@/components/capture/CheckRow';
+import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
 import { FrameFitCards } from '@/components/capture/FrameFitCards';
 import { RepresentativeStrip, ReviewActions, ShotPreview, ShotStrip } from '@/components/capture/PhotoSet';
 import { PhotoWithOutline } from '@/components/capture/PhotoWithOutline';
@@ -105,6 +106,8 @@ type FitMarks = Pick<EditSeed, 'target' | 'targetVersion' | 'targetSkipped' | 'h
   'outline' | 'outlineFor' | 'verify' | 'areaText' | 'method' | 'indep' | 'regions' | 'tissueDone'>;
 type FitDrafts = Partial<Record<'within' | 'beyond', FitMarks>>;
 interface EditSeed {
+  /** Bác sĩ trả lời ảnh đo đạt hay chưa. Gắn với ảnh đo nên mất khi thay ảnh. */
+  photoAnswer?: PhotoAnswer;
   unavailableReason?: string;
   noMeasure?: boolean;
   approved?: boolean;
@@ -403,6 +406,8 @@ export default function CaptureFlow() {
   const [browseKey, setBrowseKey] = useState<string | null>(null);
   // Ảnh của bộ đang dùng làm ảnh làm việc (photo) cho các bước đo, gán nhãn.
   const [measuredKey, setMeasuredKey] = useState<string | null>(null);
+  const [photoAnswer, setPhotoAnswer] = useState<PhotoAnswer | undefined>(undefined);
+  const [askPhoto, setAskPhoto] = useState(false);
   const [draftSave, setDraftSave] = useState<'idle' | 'saving' | 'saved' | 'error'>(shotSet ? 'saved' : 'idle');
   useEffect(() => { let alive = true; void readDevice().then((r) => { if (alive) setDevice(r); }); return () => { alive = false; }; }, []);
   // 16/12/2026 (review PR 101, P1-03): mở lại nháp đã lưu (sau khi đóng ứng dụng, tải lại trang): lấy ảnh từ nơi lưu bền, kiểm tra từng tệp.
@@ -443,13 +448,13 @@ export default function CaptureFlow() {
   const tempUris = useRef<string[]>([]);
 
   // Luồng gán nhãn ảnh đã có: chỉ hỏi khi có thay đổi so với lúc mở.
-  const snapshot = JSON.stringify({ unavailableReason, noMeasure, approved, ab, revisedFrame, tissueDone, frameFit, partialKept, partialMarking, target, head, headDecision, outline: outline?.points ?? null, verify, areaText, method, indep, regions, stampCorners, stampSize, stampDecision, stampReason });
+  const snapshot = JSON.stringify({ photoAnswer, unavailableReason, noMeasure, approved, ab, revisedFrame, tissueDone, frameFit, partialKept, partialMarking, target, head, headDecision, outline: outline?.points ?? null, verify, areaText, method, indep, regions, stampCorners, stampSize, stampDecision, stampReason });
   const [openedAs] = useState(snapshot);
   const editDirty = editing && (snapshot !== openedAs || manualOpen || drawingOpen || (name === 'tissue' && tissuePhase === 'edit'));
   const allowLeave = useDiscardGuard(editing ? editDirty && !saved : photo !== null && !saved && !assessment);
   // Luồng gán nhãn ảnh đã có: mỗi lần đổi bước, giữ phần đang gán làm nháp (mở lại tiếp tục được sau gián đoạn).
   const draftState = (step: StepName = name) => JSON.stringify({
-    unavailableReason, noMeasure, step, targetVersion, candidateIndex, fitDrafts, returnTo, approved, ab, revisedFrame,
+    photoAnswer, unavailableReason, noMeasure, step, targetVersion, candidateIndex, fitDrafts, returnTo, approved, ab, revisedFrame,
     drawing: drawing ? { before: drawing.before } : undefined, manual: manual ?? undefined,
     reason, working: tissueCtl.current?.draft(), frameFit, partialKept, partialMarking, targetSkipped, target, head, headDecision, outline, outlineFor, verify, areaText, method, indep, regions, tissueDone, stampCorners, stampSize, stampDecision, stampReason, stampDetector } satisfies EditSeed);
   const shots = shotSet?.shots ?? [];
@@ -640,11 +645,14 @@ export default function CaptureFlow() {
   const visitText = editIm ? imageSourceLine(editIm, data.visits ?? []) : '';
   // 15/12/2026: khối nhận diện ngắn ở đầu buồng chụp: "Gót chân trái" / "BN003".
   const placeName = [identified.name, identified.mark && (flow === 'A' ? 'Vết thương mới' : identified.mark)].filter(Boolean).join(' · ');
-  const record = flow === 'B' ? patientTitle(p) : chosenPatient ? patientTitle(chosenPatient) : 'Hồ sơ mới';
+  const owner = flow === 'B' ? p : chosenPatient;
+  const traits = patientTraits(owner, today);
+  const record = flow === 'B' || owner ? [traits, patientTitle(owner)].filter(Boolean).join(' · ') : 'Hồ sơ mới';
   const paramCause = flow === 'A' && ng && !causeProblem({ group: ng, subtype: ngc ?? null, confirmation: xn }) ? { group: ng as CauseGroupCode, subtype: (ngc ?? null) as CauseSubtypeCode | null, confirmation: xn as CauseConfirmationCode } : undefined;
   const idLine = `${record}${flow === 'A' ? ' (vết thương mới)' : ''}`;
 
   const resetMarks = () => {
+    setPhotoAnswer(undefined); setAskPhoto(false);
     setNoMeasure(false); resetReview(); reviseFrame(undefined); setFitDrafts({});
     setFrameFit(null); setPartialKept(false); setPartialMarking(false); setTargetSkipped(false); setIndep(null); setManual(null); setTarget(null); setTargetVersion(0); setHead(null); setHeadDecision(null);
     setOutline(null); setOutlineFor(null); setDrawing(null); setVerify('');
@@ -655,7 +663,12 @@ export default function CaptureFlow() {
     setStampEdit(null); setScan(null); setStampDetector(undefined); setStampCorners([]); setStampSize(FIXED_SIZE); setStampDecision(null); setStampReason(null); setNoStampOpen(false);
   };
   // ---- 16/12/2026: bộ ảnh ----
-  const position = retakeKey ? shots.findIndex(s=>s.key===retakeKey) : shots.length;
+  // Cảnh báo tính lại từ các ảnh đang có, dùng chung cho dải ô, buồng chụp và phần kiểm tra trước khi lưu.
+  const warned = shotWarnings(shots, mode ?? 'standard');
+  const noticeIndex = shots.findIndex(s => s.key === noticeKey && s.key !== retakeKey);
+  const notice = noticeIndex >= 0 && !checking ? warningNotice(warned[noticeIndex], noticeIndex, mode ?? 'standard') : '';
+  // Khi ảnh vừa chụp có cảnh báo, cả màn giữ ở ảnh đó cho tới khi bác sĩ chọn chụp lại hoặc đi tiếp.
+  const position = notice ? noticeIndex : retakeKey ? shots.findIndex(s=>s.key===retakeKey) : shots.length;
   // Góc chụp gắn với từng ảnh, không theo vị trí: ảnh chính diện nằm ở vị trí 3.
   const views = shotViews(mode ?? 'standard', shots.map(s => s.capture.framing));
   const viewIndex = views[Math.max(0, Math.min(position, SET_MAX - 1))];
@@ -817,10 +830,6 @@ export default function CaptureFlow() {
     if (key === retakeKey) setRetakeKey(null);
     setShotMsg({ text: next.representativeKey === null && shotRef.current?.representativeKey === null && key === shotSet?.representativeKey ? 'Đã xóa ảnh đại diện. Chọn lại ảnh đại diện.' : `Đã xóa. Bộ ảnh còn ${next.shots.length} ảnh.`, tone: 'done' });
   }, 'Xóa ảnh', 'Giữ ảnh');
-  // Cảnh báo tính lại từ các ảnh đang có, dùng chung cho dải ô, buồng chụp và phần kiểm tra trước khi lưu.
-  const warned = shotWarnings(shots, mode ?? 'standard');
-  const noticeIndex = shots.findIndex(s => s.key === noticeKey && s.key !== retakeKey);
-  const notice = noticeIndex >= 0 && !checking ? warningNotice(warned[noticeIndex], noticeIndex, mode ?? 'standard') : '';
   const unit = stitched ? 'phần' : 'ảnh';
   const compactCapture = setMode && name === 'capture';
   const previewIndex = shots.findIndex((s) => s.key === pickedShot);
@@ -1028,6 +1037,11 @@ export default function CaptureFlow() {
     return returnTo;
   };
   const goNext = (from: StepName = name) => {
+    // Hỏi ảnh đo ngay sau khi duyệt viền, để ảnh chưa đạt được chụp lại trước khi gán vùng mô và điền phiếu.
+    if (!editing && !sections && from === 'verify' && setMode && !photoAnswer) { setAskPhoto(true); return; }
+    advance(from);
+  };
+  const advance = (from: StepName) => {
     const nxt = editDestination(from) ?? local[local.indexOf(from) + 1];
     if (!nxt) return;
     if (!editing && nxt === 'tissue' && !needsTissueReview) {
@@ -1075,7 +1089,7 @@ export default function CaptureFlow() {
       setFrameFit(st.frameFit); setPartialKept(st.partialKept); setPartialMarking(st.partialMarking); setTargetSkipped(st.targetSkipped);
       setCandidateIndex(st.candidateIndex ?? 0);
       setTarget(editing ? st.target : null); setTargetVersion(st.targetVersion ?? 0); setHead(st.head); setHeadDecision(st.headDecision); setOutline(st.outline); setOutlineFor(st.outlineFor);
-      approve(!!st.approved); setAB(st.ab); reviseFrame(st.revisedFrame);
+      setPhotoAnswer(st.photoAnswer); approve(!!st.approved); setAB(st.ab); reviseFrame(st.revisedFrame);
       setVerify(st.verify);
       setUnavailableReason(st.unavailableReason ?? '');
       setNoMeasure(st.noMeasure ?? (sections && !!shotSet?.annotation?.criteria?.entries['size-area'] && shotSet.annotation.criteria.entries['size-area'].status === 'unable'));
@@ -1293,6 +1307,7 @@ export default function CaptureFlow() {
     return <EvaluationForm pending={{
       photoWarnings: unseen,
       measured: { key: measured.key, uri: measured.uri },
+      answer: photoAnswer,
       warningPhotos: shots.flatMap((shot,i)=>warnings[i]?[{
         uri:shot.uri, message:`${stitched?'Phần':'Ảnh'} ${i+1} · ${warnings[i]}`, select:()=>{ markSeen(i); setReviewPhoto(shot.key); setReviewSequence(n=>n+1); },
       }]:[]),
@@ -1313,8 +1328,9 @@ export default function CaptureFlow() {
           </Text>
           {!!flagged.length && <Button variant="secondary" label={'Kiểm tra '+flagged.length+' ảnh'} icon="images-outline" onPress={showWarnings}/>}
         </View>
-        {sections ? <CoverageReview mode={mode!} choiceRef={coverageChoice} measureCoverage={measureCoverage} key={reviewSequence} initial={reviewPhoto?selectedIndex:flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
+        {sections ? <CoverageReview mode={mode!} choiceRef={coverageChoice} measureCoverage={measureCoverage} shown={markSeen} key={reviewSequence} initial={reviewPhoto?selectedIndex:flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
           <RepresentativeStrip views={views} mode={mode ?? 'standard'} shots={shots} index={selectedIndex} select={setReviewPhoto} warnings={warnings} />
+          {!!warnings[selectedIndex] && <WarningShown key={selectedShot.key} onShown={()=>markSeen(selectedIndex)} />}
           {!!warnings[selectedIndex] && <Text accessibilityLiveRegion="polite" style={{color:inkFor('light').amber}}>Ảnh {selectedIndex+1} · {warnings[selectedIndex]}</Text>}
           <View style={{height:Math.min(224,screenHeight*0.27)}}>
             <ShotPreview key={selectedShot.key} photo={selectedShot} title={seqText(selectedShot.key)}
@@ -1324,6 +1340,12 @@ export default function CaptureFlow() {
             <Muted>{selectedShot.capture.referenceOnly ? 'Chỉ tham khảo' : selectedShot.key===measuredKey ? 'Ảnh dùng để đo' : 'Góc bổ sung'}</Muted>
             <TextLink label="Chụp lại ảnh này" onPress={()=>retake(selectedShot.key)} />
           </View>
+          {selectedShot.key===measuredKey && photoAnswer && <View testID="danh-gia-anh-do" style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:space.s}}>
+            <Text style={{flexShrink:1,color:inkFor('light')[photoAnswer.quality==='pass'?'text':'amber']}}>{photoAnswer.quality==='pass' ? 'Ảnh đo đạt chất lượng' : `Ảnh đo chưa đạt · ${photoAnswer.reason}`}</Text>
+            <TextLink label="Đổi" accessibilityLabel="Đổi đánh giá ảnh đo" onPress={()=>setAskPhoto(true)} />
+          </View>}
+          {askPhoto && <PhotoQualitySheet uri={selectedShot.uri} close={() => setAskPhoto(false)}
+            retake={() => { setAskPhoto(false); retake(selectedShot.key); }} answer={value => { setPhotoAnswer(value); setAskPhoto(false); }} />}
           <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',columnGap:space.m}}>
             {selectedShot.key===(coverKey ?? measuredKey) ? <Muted>Ảnh bìa hiện tại</Muted> : <TextLink label="Đặt làm ảnh bìa" onPress={()=>setCoverKey(selectedShot.key)} />}
           </View>
@@ -1566,11 +1588,11 @@ export default function CaptureFlow() {
           </View> : null}
           {!restoring && (!setMode || shots.length < SET_MAX || retakeKey) ? <CaptureCamera key={cameraKey} auto={auto} setAuto={setAuto}
             scanEdge={stitched?edge:undefined} frame={layout.frame} notice={cameraNotice}
-            suspendAuto={!!advice || draftMenu || !!pickedShot || !!resumeDraft || checking || busy || draftSave === 'saving' || draftSave === 'error'}
+            suspendAuto={!!notice || !!advice || draftMenu || !!pickedShot || !!resumeDraft || checking || busy || draftSave === 'saving' || draftSave === 'error'}
             mode={mode} compact={setMode} adding={shots.length > 0 && !retakeKey} onControls={setMode ? setCameraActions : undefined} onCaptured={onCaptured} onCapabilities={setCapabilities} prefer={setMode && (shots.length || retakeKey || cameraKey > 0) ? retakeFrom ?? 'camera' : retakeFrom}
             primaryPhoto={!sections && (retakeKey ? retakeKey===measuredKey || (!planes && viewIndex===0) : viewIndex===0)}
             previous={stitched && position>0 ? shots[position-1]?.uri : undefined}
-            guideIndex={setMode && guidance ? viewIndex : undefined} instruction={guidance?.detail} /> : null}
+            guideIndex={setMode && guidance ? viewIndex : undefined} instruction={guidance?.detail} still={notice ? shots[noticeIndex].uri : undefined} /> : null}
         </>;
       case 'set':
         return null;
@@ -1762,7 +1784,7 @@ export default function CaptureFlow() {
               {!remeasure && !showUnable && !unavailableReason && <SectionTitle>Viền đã đúng chưa?</SectionTitle>}
               <View testID="doi-chieu-tem" accessibilityLiveRegion="polite" style={{gap:space.xs}}>
                 <Text style={[{color:K.text,fontSize:T.stat,fontWeight:'700'},numeric]}>{estText}</Text>
-                <Text testID="uoc-tinh-tem" style={{color:K.amber,fontWeight:'600'}}>{STAMP_AREA_LABEL}</Text>
+                <Text testID="uoc-tinh-tem" style={{color:K.amber,fontWeight:'600'}}>{approved ? STAMP_REVIEWED_LABEL : STAMP_AREA_LABEL}</Text>
               </View>
             </> : <SectionTitle>Chưa có đường viền để tính diện tích</SectionTitle>}
             {suggested && tapped === 'searching' && <Muted>Đang tìm viền…</Muted>}
@@ -2035,7 +2057,7 @@ export default function CaptureFlow() {
             <Ionicons name="close-circle-outline" size={captureUI.icon} color={K.primary}/>
             <Text style={captureUI.label}>Hủy</Text>
           </Pressable> : stitched && !auto && !cameraActions?.needsPermission && <SlotButton testID="doi-huong" label={'Đổi hướng'} icon="compass-outline" disabled={pending} onPress={() => onceTap('left', () => setChooseDirection(true))} />}
-          shutter={draftSave === 'saving' ? <Muted>Đang lưu…</Muted> : !cameraActions?.needsPermission && cameraActions?.shutter}
+          shutter={notice ? null : draftSave === 'saving' ? <Muted>Đang lưu…</Muted> : !cameraActions?.needsPermission && cameraActions?.shutter}
           timer={notice ? <SlotButton testID="tiep-tuc-canh-bao" label={`Tiếp tục ${unit} ${shots.length + 1}`} icon="arrow-forward-circle-outline" disabled={pending} onPress={() => onceTap('right', continueAfterNotice)} />
             : cameraActions?.autoAvailable && <Pressable testID="tu-chup" accessibilityRole="button"
               accessibilityLabel={auto?'Tạm dừng tự chụp':'Tiếp tục tự chụp'}
@@ -2128,7 +2150,7 @@ export default function CaptureFlow() {
   const context = `${placeName}. ${idLine}. ${visitText}`;
   const identity = <Header back onBack={previousStep} disabled={pending} title={shooting ? shootingTitle : title} titleTestID="ten-buoc"
     titleLabel={shooting && guidance ? `${shootingTitle}. ${stitched ? 'Phần' : 'Ảnh'} ${position + 1}/${SET_MAX}` : undefined}
-    context={shooting ? <Text testID="ngu-canh-chup" accessibilityLabel={context} style={{ textAlign: 'center', color: K.textSoft, fontSize: T.min }}>{record} · {placeName}</Text> : undefined}
+    context={shooting ? <Text testID="ngu-canh-chup" accessibilityLabel={context} style={{ textAlign: 'center', color: K.textSoft, fontSize: T.min }}>{traits || record} · {placeName}</Text> : undefined}
     backTestID={preview ? 'dong-xem-anh' : 'lui-buoc-chup'} backLabel={preview ? 'Quay lại bộ ảnh' : 'Quay lại'}
     help={shooting || preparing ? undefined : stampEdit || noStampOpen ? 'calib' : resumeDraft ? 'draft' : candidate ? 'fit' : name === 'fit' && currentFrame ? 'calib' : manualNow ? 'verify' : editing && name === 'review' ? 'edit' : name}
     rightInline right={shooting || preparing ? <Pressable testID="hoc-lai" accessibilityRole="button"
@@ -2231,7 +2253,7 @@ export default function CaptureFlow() {
     </Modal>
   </Header>;
   return <FontScaleContext.Provider value={FONT_SCALE}><CompactTextContext.Provider value={screenWidth / fontScale < 340}><SurfaceContext.Provider value={dark ? 'stage' : 'light'}>
-    <Spotlight menu={draftMenu} paused={name==='capture' || auto || preparing || !!candidate || (name === 'fit' && !!currentFrame) || !!resumeDraft || !!preview || pending || manualNow || noStampOpen || !!error ||
+    <Spotlight menu={draftMenu} paused={askPhoto || name==='capture' || auto || preparing || !!candidate || (name === 'fit' && !!currentFrame) || !!resumeDraft || !!preview || pending || manualNow || noStampOpen || !!error ||
       (name === 'fit' && (blurry || analyzing))}
       automatic={name !== 'review' && !(name === 'fit' && !stampEdit && !!frameFit)}
       fallback={name === 'fit' ? stampEdit ? stampEdit.length === 4 ? 'corner' : 'stamp' : 'fit'
@@ -2275,8 +2297,10 @@ export default function CaptureFlow() {
       {body}
       {!restoring && (shots.length > 0 || !cameraActions?.needsPermission) ? <View style={{paddingHorizontal:space.m, paddingTop: Math.floor(layout.spare / 8)}}><ShotStrip cell={layout.cell} arrow={stitched && !retakeKey ? movement(true, Math.max(1, position), edge) : null}
         warnings={warned.map(warningText)} mode={mode ?? 'standard'} views={views} shots={shots}
-        instructionTitle={guidance?.title} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={notice && shots.length >= SET_MAX ? shots[noticeIndex].key : null} onPress={key => { setAuto(false); setPickedShot(key); }} /></View> : null}
+        instructionTitle={guidance?.title} activeKey={notice ? shots[noticeIndex].key : retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={notice && shots.length >= SET_MAX ? shots[noticeIndex].key : null} onPress={key => { setAuto(false); setPickedShot(key); }} /></View> : null}
     </View> : body}
+    {askPhoto && representative && <PhotoQualitySheet uri={representative.uri} close={() => setAskPhoto(false)}
+      retake={() => { setAskPhoto(false); retakeNow(); }} answer={value => { setPhotoAnswer(value); setAskPhoto(false); advance('verify'); }} />}
   </Screen></Spotlight></SurfaceContext.Provider></CompactTextContext.Provider></FontScaleContext.Provider>;
 }
 

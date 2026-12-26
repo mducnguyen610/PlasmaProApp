@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useInk } from '@/components/surface';
@@ -41,9 +41,17 @@ export function PartPair({ first, second, index, mode = 'sections' }: { mode?: M
   </View>;
 }
 
+/** Đánh dấu cảnh báo đã xem khi ảnh cùng dòng cảnh báo của nó hiện trên màn kiểm chứng. */
+export function WarningShown({onShown}: {onShown:()=>void}) {
+  useEffect(onShown, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export type Coverage = NonNullable<CaptureSetDraft['coverage']>;
 
-export function CoverageReview({mode, shots, value, change, retake, warnings, initial, choiceRef, measureCoverage}: {
+export function CoverageReview({mode, shots, value, change, retake, warnings, initial, choiceRef, measureCoverage, shown}: {
+  /** Gọi khi một phần đang mở trên màn. */
+  shown:(index:number)=>void;
   choiceRef: React.RefObject<React.ComponentRef<typeof View> | null>;
   measureCoverage:(height:number)=>void;
   mode: Mode; initial:number; shots: CaptureShot[]; warnings: string[]; value?: Coverage; change:(value?:Coverage)=>void; retake:(key:string)=>void;
@@ -55,6 +63,7 @@ export function CoverageReview({mode, shots, value, change, retake, warnings, in
   const pair = active===null ? null : Math.max(0,active-1);
   const captureIds = shots.map(s=>s.capture.captureId);
   return <View style={{gap:space.s}}>
+    {active!==null && !!warnings[active] && <WarningShown key={shots[active].key} onShown={()=>shown(active)} />}
     <Muted>{mode==='planes'?'Chạm từng ảnh để xem cùng ảnh liền kề.':'Chạm từng phần để xem cùng ảnh liền kề.'}</Muted>
     <View style={{flexDirection:'row',gap:space.xs}}>
       {shots.map((shot,i)=><Pressable key={shot.key} accessibilityRole="button" accessibilityLabel={`Xem ${shotName(mode,i).toLowerCase()}`} accessibilityHint={warnings[i]}

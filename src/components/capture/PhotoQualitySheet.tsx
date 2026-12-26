@@ -5,22 +5,24 @@ import { View } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Button, Choices, Muted, TextLink } from '@/components/ui';
 import { QUALITY_REASONS } from '@/lib/imageLabel';
+import { features } from '@/lib/variant';
 import { radius, space } from '@/theme';
 
 export type PhotoAnswer = { quality: 'pass' } | { quality: 'fail'; reason: string };
 
 /**
- * Hỏi bác sĩ về ảnh đo ngay lúc lưu. Không chọn sẵn và không suy ra từ kiểm tra tự động: chỉ ảnh bác sĩ trả lời Đạt mới lập được phác đồ.
+ * Hỏi bác sĩ về ảnh đo ngay sau khi duyệt viền, trước khi gán vùng mô và điền phiếu. Nháp chưa có câu trả lời thì hỏi lúc lưu.
+ * Không chọn sẵn và không suy ra từ kiểm tra tự động: chỉ ảnh bác sĩ trả lời Đạt mới lập được phác đồ.
  * Chưa đạt thì chọn một lý do (cùng danh sách với thẻ Nhãn ảnh) hoặc chụp lại.
  */
-export function PhotoQualitySheet({ uri, hint, close, answer, retake }: {
-  uri: string; hint?: string; close: () => void; answer: (value: PhotoAnswer) => void; retake: () => void;
+export function PhotoQualitySheet({ uri, close, answer, retake }: {
+  uri: string; close: () => void; answer: (value: PhotoAnswer) => void; retake: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   const [reason, setReason] = useState('');
   return <Sheet centered visible title={failed ? 'Ảnh chưa đạt vì sao?' : 'Ảnh đo có đạt chất lượng không?'} testID="hoi-anh-dat" onClose={close}
     footer={failed ? <View style={{ gap: space.s }}>
-      <Button label="Lưu ảnh chưa đạt" disabled={!reason} reason="Chọn một lý do." onPress={() => answer({ quality: 'fail', reason })} />
+      <Button label="Vẫn dùng ảnh này" disabled={!reason} reason="Chọn một lý do." onPress={() => answer({ quality: 'fail', reason })} />
       <Button label="Chụp lại ảnh đo" icon="camera-reverse-outline" variant="secondary" onPress={retake} />
     </View> : <View style={{ flexDirection: 'row', gap: space.s }}>
       <View style={{ flex: 1 }}><Button label="Chưa đạt" variant="secondary" onPress={() => setFailed(true)} /></View>
@@ -31,7 +33,7 @@ export function PhotoQualitySheet({ uri, hint, close, answer, retake }: {
       <TextLink label="Quay lại" onPress={() => setFailed(false)} />
     </> : <>
       <Image source={{ uri }} style={{ width: '100%', height: 200, borderRadius: radius.m }} contentFit="contain" accessibilityLabel="Ảnh dùng để đo" />
-      {hint ? <Muted>{hint}</Muted> : null}
+      {features.plan && <Muted>Cần ảnh đạt để lập phác đồ trong ngày.</Muted>}
     </>}
   </Sheet>;
 }

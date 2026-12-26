@@ -5,7 +5,7 @@ import { demoCrop, demoPayload, demoPlan, saveDemoLink } from './demoBarcode.ts'
 import { checkPatientPayload, barcodeFrame, scanStability, assertSameScan, nativeDecision, barcodePlan, barcodeOwner, linkBarcode } from './barcode.ts';
 import type { AppData, Patient } from './types.ts';
 import {
-  birthLabel, birthShort, findDuplicates, foldVi, isoToVn, matchesCode, matchesNameOrCode, ownName, paginate, patientIdLine, patientTitle, parseBirthDate, patientEditEntries, patientFormDirty, validateNewPatient, validatePatientEdit,
+  birthLabel, birthShort, findDuplicates, foldVi, isoToVn, matchesCode, matchesNameOrCode, ownName, paginate, patientIdLine, patientTitle, patientTraits, parseBirthDate, patientEditEntries, patientFormDirty, validateNewPatient, validatePatientEdit,
 } from './patientIdentity.ts';
 
 const TODAY = '2026-11-23';
@@ -119,6 +119,20 @@ assert.deepEqual(patientEditEntries(p1, p1, 'u', 't', String), []);
   assert.equal(matchesCode(coded, '012'), true);
   assert.equal(matchesCode(old, 'BN-001'), true);
   assert.equal(matchesCode(old, 'Nguyễn'), false, 'không tìm theo họ tên');
+}
+
+// Giới tính và tuổi trong luồng chụp: đủ, thiếu một phần, thiếu hết; không lộ ngày sinh.
+{
+  const today = '2026-12-26';
+  const said = (age: number, sex: 'Nam' | 'Nữ' | 'Chưa rõ') => ({ age, sex, date: '2026-12-01', by: 'u-bs1' });
+  assert.equal(patientTraits({ demographics: [said(60, 'Nam'), said(61, 'Nam')] }, today), 'Nam, 61 tuổi', 'lấy lần khai gần nhất');
+  assert.equal(patientTraits({ demographics: [said(61, 'Chưa rõ')] }, today), '61 tuổi');
+  assert.equal(patientTraits({ sex: 'Nữ', birthDate: '1965-12-27' }, today), 'Nữ, 60 tuổi', 'chưa tới sinh nhật');
+  assert.equal(patientTraits({ sex: 'Nữ', birthDate: '1965-12-26' }, today), 'Nữ, 61 tuổi');
+  assert.equal(patientTraits({ sex: 'Nam', birthYear: 1958 }, today), 'Nam, 68 tuổi');
+  assert.equal(patientTraits({ sex: 'Nam' }, today), 'Nam');
+  assert.equal(patientTraits({}, today), '');
+  assert.equal(patientTraits(undefined, today), '');
 }
 
 console.log('patientIdentity.test: đạt');

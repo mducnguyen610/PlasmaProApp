@@ -8,7 +8,7 @@ import { BottomActionBar, Button, Card, InfoRow, Muted, SectionTitle } from '@/c
 import { recognizeAt, recognizePhoto, TAP_ID, V5_ID, type RecognitionResult } from '@/lib/ai';
 import { FACE_SHOTS, faceAreaOf, faceAreas, faceStamp, facesPending } from '@/lib/capture/protocol';
 import type { FaceArea } from '@/lib/capture/types';
-import { STAMP_AREA_LABEL } from '@/lib/areaLabel';
+import { STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL } from '@/lib/areaLabel';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { Point } from '@/lib/photoMarks';
 import type { CaptureShot } from '@/lib/types';
@@ -55,7 +55,7 @@ export function FaceMeasure({ shots, busy, save, done, retake }: {
         <Text style={{ flex: 1, color: stage.text }}>Viền hai mặt dừng ở cùng một đường ranh, không phủ lên nhau</Text>
       </Pressable>}
       {total !== null
-        ? <Card><InfoRow label="Tổng hai mặt" value={formatAreaDisplay(total)} /><Text style={{ color: stage.amber, fontWeight: '600' }}>{STAMP_AREA_LABEL}</Text></Card>
+        ? <Card><InfoRow label="Tổng hai mặt" value={formatAreaDisplay(total)} /><Text style={{ color: stage.amber, fontWeight: '600' }}>{STAMP_REVIEWED_LABEL}</Text></Card>
         : both && <Muted>Chỉ cộng hai mặt khi viền không phủ lên nhau.</Muted>}
     </ScrollView>
     <BottomActionBar><Button label="Điền phiếu" disabled={busy || facesPending(shots)} onPress={done} /></BottomActionBar>

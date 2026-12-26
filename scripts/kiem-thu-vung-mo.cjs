@@ -22,6 +22,8 @@ async function toiVungMo({ p, go }) {
   for (let i = 1; i <= 5; i++) {
     await wait(p, 500);
     if (i < 5 && await p.getByTestId('o-anh-' + i).count()) continue;
+    // Ảnh trước có cảnh báo thì phải chọn đi tiếp mới có nút chụp.
+    if (await p.getByTestId('tiep-tuc-canh-bao').count()) { await p.getByTestId('tiep-tuc-canh-bao').click(); await wait(p, 700); }
     await p.getByTestId('nut-chup-bo').click();
     if (i < 5) await p.getByTestId('o-anh-' + i).first().waitFor();
   }
@@ -36,7 +38,7 @@ async function toiVungMo({ p, go }) {
   }
   await ve(p, 0.5, 0.5, 0.3); await btn(p, 'Lưu đường viền').click();
   for (let k = 0; k < 12 && !await btn(p, 'Gán nhãn vùng mô').count(); k++) {
-    for (const t of ['Xác nhận đường viền', 'Tiếp tục', 'Đúng', 'Tiếp'])
+    for (const t of ['Đạt', 'Xác nhận đường viền', 'Tiếp tục', 'Đúng', 'Tiếp'])
       if (await btn(p, t).count() && await btn(p, t).isEnabled()) { await btn(p, t).click(); break; }
     await wait(p, 900);
   }
