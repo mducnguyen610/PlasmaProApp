@@ -48,7 +48,7 @@ export const lessons = {
   },
   notifications: {
     title: 'Hôm nay và Việc cần làm',
-    quick: ['Xem khối “Làm trước” trước tiên: báo cáo bất thường và máy báo lỗi.', 'Chạm một dòng trong “Việc cần làm” để mở đúng chỗ đang dở.', 'Dùng nút ở cuối màn để bắt đầu với một bệnh nhân.'],
+    quick: ['Xem khối “Làm trước” trước tiên: báo cáo bất thường và máy báo lỗi.', 'Chạm một dòng trong “Việc cần làm” để mở đúng chỗ đang dở.', 'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.'],
     purpose: 'Biết việc nào cần làm trước và mở thẳng tới việc đó.',
     steps: [
       'Mở “Hôm nay”. Khối “Làm trước” chỉ hiện khi có báo cáo bất thường hoặc máy báo lỗi.',
@@ -267,7 +267,7 @@ export const lessons = {
       'Đối chiếu hồ sơ bệnh nhân, vị trí và mô tả ở đầu màn hình.',
       'Xem ảnh lần đầu cạnh ảnh gần nhất. Chạm “So sánh hai lần khám” để chọn hai lần khác.',
       'Trong danh sách lần khám, chạm một lần để xem bộ ảnh, số đo và phiếu. Chạm thẻ phác đồ để mở màn “Phác đồ”.',
-      'Nút ở cuối màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã liền, kết thúc hoặc mở lại theo dõi.',
+      'Nút ở đầu màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã liền, kết thúc hoặc mở lại theo dõi.',
     ],
     result: 'Mọi nội dung trên màn thuộc vết thương đang mở.',
     note: 'Muốn xem vết thương khác, quay về hồ sơ bệnh nhân và chọn lại theo vị trí và mô tả.',
@@ -290,7 +290,7 @@ export const lessons = {
   },
   select: {
     title: 'Chọn vết thương để chụp',
-    quick: ['Quét mã hoặc chọn hồ sơ đã lưu.', 'Chọn “Chụp lần khám mới” ở cuối hồ sơ.', 'Nếu có nhiều vết, chạm đúng vết ở bảng “Chụp vết nào?”.'],
+    quick: ['Quét mã hoặc chọn hồ sơ đã lưu.', 'Chọn “Chụp lần khám mới” ở đầu hồ sơ.', 'Nếu có nhiều vết, chạm đúng vết ở bảng “Chụp vết nào?”.'],
     purpose: 'Gắn bộ ảnh sắp chụp với đúng bệnh nhân, vết thương ngay từ đầu.',
     steps: [
       'Quét mã bệnh nhân hoặc mở hồ sơ trong “Bệnh nhân”. Đối chiếu giới tính, tuổi và ngày tạo hồ sơ.',

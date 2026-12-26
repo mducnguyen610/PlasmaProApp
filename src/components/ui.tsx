@@ -190,7 +190,11 @@ const AppPage = createContext(false);
 /** Chiều cao các thông báo nằm trên màn. KeyboardAvoidingView tính theo khung cha nên cần cộng thêm, nếu không bàn phím che nút cuối màn. */
 export const TopNoticeHeight = createContext(0);
 
-export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll, scrollTools }: { scrollTools?: { onScroll: (y: number) => void; overlay: ReactNode }; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
+/**
+ * `topAction` (27/12/2026): nút bắt đầu việc, cố định ngay dưới tiêu đề. Dùng ở màn vào và màn tra cứu, nơi nút không phụ thuộc phần đọc bên dưới.
+ * `footer`: nút kết thúc bước (tiếp tục, lưu, xác nhận), dùng khi phải đọc hoặc điền xong mới bấm.
+ */
+export function Screen({ children, header, padded = true, scrollRef, footer, topAction, renderList, rememberScroll, scrollTools }: { scrollTools?: { onScroll: (y: number) => void; overlay: ReactNode }; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; topAction?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const actionLock = useActionLock();
   const savedScroll = useRef(new Map<string, number>());
@@ -241,6 +245,11 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
     <AppPage.Provider value={inApp}>
     <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: onStage ? stage.bg : C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
       {header ? <View testID="khung-tieu-de" style={{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }}>{header}</View> : null}
+      {topAction ? (
+        <View testID="screen-top-action" style={{ zIndex: 2, backgroundColor: C.bg, paddingTop: space.xs, paddingBottom: space.s, paddingHorizontal: gutter }}>
+          <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}><ActionLock.Provider value={actionLock}>{topAction}</ActionLock.Provider></View>
+        </View>
+      ) : null}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
       {scrollTools ? <View style={{ flex: 1 }}>{body}{scrollTools.overlay}</View> : body}
       {footer ? (
@@ -941,7 +950,7 @@ export const s = StyleSheet.create({
   footerStage: { backgroundColor: stage.bg },
   seg: { flexWrap: 'wrap', flexDirection: 'row', backgroundColor: C.neutralSoft, borderRadius: radius.m, padding: space.xs, gap: space.xxs },
   segItem: { flexGrow: 1, flexBasis: 0, paddingHorizontal: space.s, paddingVertical: space.s, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2 },
-  segItemOn: { backgroundColor: C.card, shadowColor: C.navy, shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  segItemOn: { backgroundColor: C.card, boxShadow: '0px 1px 3px rgba(23, 50, 77, 0.16)' },
   segText: { color: C.textSoft, fontSize: T.small, fontWeight: '500', textAlign: 'center' },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: space.xs },
   infoLabel: { color: C.textSoft, fontSize: T.small },

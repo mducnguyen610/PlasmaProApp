@@ -104,7 +104,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
   const { visits, loose, images: shots } = useWoundVisits(w);
   const { choices, first, latest } = firstAndLatest(visits, shots);
   const work = useVisitWork(w, latest?.visit ?? visits[visits.length - 1]);
-  const footer = visitFooter(work, canEdit && w.status !== 'closed', true);
+  const topAction = visitFooter(work, canEdit && w.status !== 'closed', true);
   const location = doctorWoundName(w, data);
 
   const details = () => (
@@ -137,7 +137,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
   const showChips = careChip || w.status === 'awaiting_closure' || !!w.revisitAt || retakes.length > 0;
 
   return (
-    <Screen footer={footer} rememberScroll={w.id} header={<Header help="wound" back title="Vết thương" identity={{ patient: p, location }} subtitleTestID="dong-benh-nhan" rightInline
+    <Screen topAction={topAction} rememberScroll={w.id} header={<Header help="wound" back title="Vết thương" identity={{ patient: p, location }} subtitleTestID="dong-benh-nhan" rightInline
       right={<MoreMenu title="Vết thương" testID="menu-vet" items={[history, ...menu]}>{details}</MoreMenu>} />}>
     <View testID="trang-vet-thuong" style={{ gap: space.l }}>
       {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}
