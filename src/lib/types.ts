@@ -116,6 +116,8 @@ export interface Wound {
   followUpFrom?: string;
   /** Giai đoạn B (CN1 H7): thời điểm bác sĩ đặt "Cần tái khám" thủ công; trống là không đặt. */
   revisitAt?: string;
+  /** 26/12/2026: ngày hẹn tái khám (yyyy-mm-dd), không bắt buộc, đặt cùng dấu trên. Chỉ hồ sơ trên máy; máy chủ chưa có chỗ lưu. */
+  revisitDate?: string;
   /** Lần sửa vị trí, nhóm hoặc trạng thái tái khám gần nhất (để xếp vết mới cập nhật trước). */
   updatedAt?: string;
   /** 01/12/2026: vị trí theo danh mục (clinicalCatalog). location vẫn giữ câu hiển thị. Vết cũ để trống. */
@@ -542,6 +544,8 @@ export interface TreatmentPlan {
   endReason?: CourseEndReason;
   /** 26/12/2026: câu trả lời trước khi kê phiên bản này (clinicalQuestions.ts, planQuestions). Bản cũ để trống. */
   checks?: import('./clinicalQuestions').Answers;
+  /** 26/12/2026: phiên bản không đổi liều hay tần suất, dùng câu trả lời của phiên bản này (planChecks.ts). Khi đó checks để trống. */
+  checksFrom?: number;
   version: number;
   status: PlanStatus;
   sessionsPerDay: number | null;

@@ -32,7 +32,7 @@ import { localDay } from '@/lib/course';
 import { patientTitle, patientTraits } from '@/lib/patientIdentity';
 import { openReportsFor, reportTitle } from '@/lib/reportView';
 import type { Wound } from '@/lib/types';
-import { CARE_STATUS, patientCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
+import { CARE_STATUS, lastExams, patientCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
 import { protocolsOfWound } from '@/lib/planLifecycle';
 import { ArchiveSheet, ReasonSheet, UndoNotice } from '@/components/RecordParts';
 import { WoundRecordCard } from '@/components/WoundRecordCard';
@@ -80,7 +80,7 @@ export default function PatientDetail() {
   const updatedOf = (wid: string) => { const w = data.wounds.find((x) => x.id === wid)!; return woundUpdatedAt(w, data.images, data.plans, data.sessions); };
   const wounds = [...woundsOf(p.id)].sort((a, b) => updatedOf(b.id).localeCompare(updatedOf(a.id)) || b.code.localeCompare(a.code));
   // CN1 H7 (XN-12): trạng thái chung theo ưu tiên đang điều trị > cần tái khám > chưa điều trị > đã kết thúc.
-  const overall = CARE_STATUS[patientCareStatus(wounds, data.plans)];
+  const overall = CARE_STATUS[patientCareStatus(wounds, data.plans, lastExams(data))];
   // 26/12/2026: báo cáo chưa xử lý hiện một dòng ở đầu hồ sơ (thay quyết định 09/12); mở màn /reports/[id], quyền vẫn theo openReportsFor.
   const reports = isOwner ? openReportsFor(data, me?.id).filter((r) => r.patientId === p.id) : [];
   // UX-09 a (Đợt 11): ghi chú sau buổi điều trị có đau từ 7, đỏ da hoặc sưng hiện cùng khối báo cáo. Chỉ hiển thị;

@@ -157,9 +157,9 @@ export const lessons = {
   },
   storage: {
     title: 'Lưu trữ và bảo vệ dữ liệu',
-    quick: ['Dùng dữ liệu thử nghiệm trên bản trình diễn.', 'Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Khi dùng máy chủ, hoàn tất việc đang dở trước khi đăng xuất hoặc đóng ứng dụng.'],
+    quick: ['Dùng dữ liệu thử nghiệm trên bản trình diễn.', 'Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Khi dùng máy chủ, chờ gửi xong trước khi đổi điện thoại.'],
     purpose: 'Biết dữ liệu được lưu ở đâu và tránh mất dữ liệu khi đổi máy.',
-    steps: ['Ở chế độ lưu trên điện thoại, dữ liệu vẫn được giữ lại sau khi đăng xuất.', 'Với hồ sơ trên máy chủ, lần khám chưa hoàn tất, phiếu chưa hoàn tất và phác đồ nháp sẽ mất khi đăng xuất hoặc đóng ứng dụng.', 'Nếu báo lỗi lưu, giữ nguyên màn hình, kiểm tra dung lượng trống và thử lưu lại. Lần khám chưa hoàn tất thì chưa vào hồ sơ.', 'Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu, liên hệ người phụ trách để kiểm tra việc sao lưu. Không tự gửi ảnh hoặc mã qua kênh cá nhân.'],
+    steps: ['Ở chế độ lưu trên điện thoại, dữ liệu vẫn được giữ lại sau khi đăng xuất.', 'Với hồ sơ trên máy chủ, lần khám, phiếu và phác đồ chưa hoàn tất được lưu trên máy chủ. Phần chưa gửi được giữ trên điện thoại này và gửi tiếp khi đăng nhập lại đúng tài khoản.', 'Nếu báo lỗi lưu, giữ nguyên màn hình, kiểm tra dung lượng trống và thử lưu lại. Lần khám chưa hoàn tất thì chưa vào hồ sơ.', 'Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu, liên hệ người phụ trách để kiểm tra việc sao lưu. Không tự gửi ảnh hoặc mã qua kênh cá nhân.'],
     result: 'Dữ liệu lưu trên điện thoại tách riêng với hồ sơ lưu trên máy chủ.',
     note: 'Dữ liệu trên điện thoại không tự sao lưu lên máy chủ. Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất bản duy nhất.',
   },

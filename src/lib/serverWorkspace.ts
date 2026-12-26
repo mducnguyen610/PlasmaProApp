@@ -1,6 +1,6 @@
 /**
  * Hồ sơ trên máy chủ cho các màn chính của bác sĩ. Dữ liệu chỉ nằm trong bộ nhớ khi đang đăng nhập máy chủ:
- * không ghi xuống máy, không trộn với hồ sơ lưu trên máy (store.tsx).
+ * không ghi xuống máy (trừ nháp chưa gửi xong, xem draftShelf.ts), không trộn với hồ sơ lưu trên máy (store.tsx).
  * Mở ứng dụng chỉ tải bản gọn của mọi hồ sơ (danh sách, trang chủ). Mở hồ sơ nào thì tải đủ hồ sơ đó (hold), ghi xong chỉ tải lại hồ sơ vừa sửa.
  * Mỗi thao tác ghi gửi lên máy chủ trước, chỉ đổi màn hình sau khi máy chủ trả kết quả. Chạy được bằng node để kiểm thử.
  */
@@ -10,6 +10,7 @@ import { vnTimestamp } from './captureRecord.ts';
 import { ServerError, type ServerUser } from './serverApi.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { createDraftSync, NO_IMAGE, memoryFiles, type DraftFiles, type DraftKind, type DraftSyncMap, type LocalDrafts } from './draftSync.ts';
+import type { DraftShelf } from './draftShelf';
 import type { LocationCode, WoundCause } from './clinicalCatalog';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { toClinical, type ServerChildren, type ServerDevice } from './serverClinical.ts';
@@ -95,8 +96,8 @@ const KEEP_RECORDS = 8;
 /** Vừa tải xong thì màn vừa mở không tải lại lần nữa. */
 const FRESH_MS = 3000;
 
-export function createServerWorkspace(client: WorkspaceClient, newId: () => string, { draftFiles = memoryFiles, retryMs, flush }: {
-  draftFiles?: DraftFiles; retryMs?: number;
+export function createServerWorkspace(client: WorkspaceClient, newId: () => string, { draftFiles = memoryFiles, draftShelf, retryMs, flush }: {
+  draftFiles?: DraftFiles; draftShelf?: DraftShelf; retryMs?: number;
   /** Gửi các bản ghi bệnh nhân còn chờ, trước khi tải. Trả các câu máy chủ từ chối. */
   flush?: (login: { url: string; user: ServerUser }) => Promise<string[]>;
 } = {}) {
@@ -126,14 +127,14 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
   /** Ghép vào trạng thái mới nhất của đúng phiên. Phiên đã đóng thì bỏ. */
   const merge = (at: Session, change: (now: ServerState) => Partial<ServerState>) => { if (state && session === at) set({ ...state, ...change(state) }); };
 
-  const newSession = (): Session => {
+  const newSession = (login: { url: string; user: ServerUser }): Session => {
     const at: Session = {
       pending: new Map(), over: false, held: new Map(), full: new Map(), failedRecord: null,
       photos: { queue: [], asked: new Set(), failed: [], running: false },
       sync: createDraftSync({
         request: async (...args) => { if (at.over) throw closed(); return client.request(...args); },
         file: client.file && (async (path) => { if (at.over || !client.current()) throw closed(); return client.file!(path); }),
-        files: draftFiles, newId, retryMs,
+        files: draftFiles, shelf: draftShelf && { at: draftShelf, owner: `${login.url}|${login.user.id}` }, newId, retryMs,
         get: () => (session === at ? state : null),
         set: (change) => merge(at, () => change),
       }),
@@ -301,7 +302,7 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
         const login = client.current();
         if (login?.user.role !== 'doctor' && login?.user.role !== 'patient') throw new ServerError('Chỉ mở được hồ sơ bằng tài khoản bác sĩ hoặc bệnh nhân.');
         const same = session && state?.url === login.url && state.user.id === login.user.id ? session : null;
-        const next = same ?? newSession();
+        const next = same ?? newSession(login);
         // Nháp chỉ của bác sĩ.
         const open = wanted(same);
         const [{ rejected, ...got }, showDrafts] = await Promise.all([fetchAll(open), login.user.role === 'doctor' ? next.sync.load() : null]);

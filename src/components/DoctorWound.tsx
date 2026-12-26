@@ -25,9 +25,10 @@ import { areaMethodText } from '@/lib/areaLabel';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { formatAreaDisplay } from '@/lib/naming';
 import { areaStats, compareText } from '@/lib/visits';
+import { localDay } from '@/lib/course';
 import { pairDay, changeLine, firstAndLatest } from '@/lib/woundPage';
 import { FormPrompt } from '@/components/FormPrompt';
-import { ReasonSheet, UndoNotice } from '@/components/RecordParts';
+import { ReasonSheet, RevisitSheet, UndoNotice } from '@/components/RecordParts';
 import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/tracking';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Card, Chip, Disclosure, Empty, Header, InfoRow, Notice, Screen, StatusChip, TextLink } from '@/components/ui';
@@ -38,7 +39,7 @@ import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { features } from '@/lib/variant';
-import { CARE_STATUS, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
+import { CARE_STATUS, lastExams, revisitFlagged, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
 import { onsetText } from '@/lib/woundSites';
 import { C, space } from '@/theme';
 import { WOUND } from '@/theme.status';
@@ -57,7 +58,11 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
   const [undoBusy, setUndoBusy] = useState(false);
   const archived = !!p.archivedAt;
   const canEdit = p.doctorId === me?.id && !archived;
-  const careKey = woundCareStatus(w, data.plans);
+  const exams = lastExams(data);
+  const careKey = woundCareStatus(w, data.plans, exams);
+  // Đã có lần khám mới sau lúc đặt thì dấu hết hiệu lực, đặt lại được.
+  const flagged = revisitFlagged(w, exams);
+  const [revisitOpen, setRevisitOpen] = useState(false);
   const care = CARE_STATUS[careKey];
   const images = [...imagesOf(w.id)].sort(byCapture);
   const views = protocolsOfWound(data.plans, p.id, w.id);
@@ -88,8 +93,10 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
     { label: w.cause ? 'Sửa nguyên nhân' : 'Ghi nguyên nhân', icon: 'git-branch-outline', testID: 'menu-sua-nguyen-nhan', onPress: () => router.push({ pathname: '/wound-cause/[id]', params: { id: w.id } }) },
     { label: 'Phân loại vết', icon: 'clipboard-outline', testID: 'menu-phan-loai', onPress: () => openForm('wound') },
     { label: 'Ghi kết cục', icon: 'checkmark-done-outline', testID: 'menu-ket-cuc', onPress: () => openForm('outcome') },
-    ...(w.status !== 'closed' || w.revisitAt ? [{ label: w.revisitAt ? 'Bỏ "Cần tái khám"' : 'Đặt "Cần tái khám"', icon: 'flag-outline' as const, testID: 'menu-tai-kham', onPress: () => {
-      setWoundRevisit(w.id, !w.revisitAt).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
+    ...(w.status !== 'closed' || flagged ? [{ label: flagged ? 'Bỏ "Cần tái khám"' : 'Đặt "Cần tái khám"', icon: 'flag-outline' as const, testID: 'menu-tai-kham', onPress: () => {
+      // Máy chủ chưa có chỗ lưu ngày hẹn nên chỉ đặt dấu.
+      if (!flagged && !server) { setRevisitOpen(true); return; }
+      setWoundRevisit(w.id, !flagged).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
     } }] : []),
     // Máy chủ chưa có chỗ ghi hai lần xác nhận liền nên chỉ hiện với hồ sơ trên máy.
     ...(w.status === 'active' && !server ? [{ label: 'Đánh dấu đã liền', icon: 'checkmark-circle-outline' as const, testID: 'menu-da-lanh', onPress: markHealed }] : []),
@@ -119,7 +126,8 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
         {w.group && !w.cause ? <InfoRow label="Nhóm vết thương đã ghi" value={w.group} /> : null}
         <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
         {features.plan && <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />}
-        {w.revisitAt ? <InfoRow label='Đặt "Cần tái khám"' value={fmtDateTime(w.revisitAt)} /> : null}
+        {flagged ? <InfoRow label='Đặt "Cần tái khám"' value={fmtDateTime(w.revisitAt!)} /> : null}
+        {flagged && w.revisitDate ? <InfoRow label="Ngày hẹn tái khám" value={fmtDate(w.revisitDate)} /> : null}
         <InfoRow label="Bác sĩ phụ trách" value={data.accounts.find((a) => a.id === p.doctorId)?.name ?? 'Chưa có'} />
       </View>
     </Disclosure>
@@ -134,7 +142,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
   // Phiếu nháp không gắn với lần khám nào trong danh sách (ví dụ nháp trên bộ ảnh đã thay) vẫn phải có chỗ mở.
   const listed = new Set(visits.map((v) => visitRecords(data, me?.id, w, v).draft?.id));
   const strayDrafts = canEdit ? draftsOf(data, w.id, me?.id).filter((d) => !listed.has(d.id)) : [];
-  const showChips = careChip || w.status === 'awaiting_closure' || !!w.revisitAt || retakes.length > 0;
+  const showChips = careChip || w.status === 'awaiting_closure' || flagged || retakes.length > 0;
 
   return (
     <Screen topAction={topAction} rememberScroll={w.id} header={<Header help="wound" back title="Vết thương" identity={{ patient: p, location }} subtitleTestID="dong-benh-nhan" rightInline
@@ -146,13 +154,15 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
       {showChips ? <View testID="tong-quan-vet" style={{ flexDirection: 'row', gap: space.s, flexWrap: 'wrap' }}>
         {(features.plan || careChip) && <Chip label={care.label} tone={care.tone} icon="medkit-outline" />}
         {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
-        {w.revisitAt && care.label !== CARE_STATUS.revisit.label && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
+        {flagged && careKey !== 'revisit' && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
+        {flagged && w.revisitDate ? <Chip label={`Hẹn ${fmtDate(w.revisitDate)}`} tone="amber" icon="calendar-outline" /> : null}
         {retakes.length > 0 && (
           <Pressable accessibilityRole="button" hitSlop={10} onPress={() => inform(`Đã yêu cầu chụp lại ${retakes.length} ảnh`, retakes.map((im) => `${imageCode(im.id)}: ${im.retakeRequested}`).join('\n'))}>
             <Chip icon="camera-reverse-outline" tone="amber" label={`Chụp lại ${retakes.length} ảnh`} />
           </Pressable>
         )}
       </View> : null}
+      {canEdit && <RevisitSheet visible={revisitOpen} target={`${patientTitle(p)} · ${location}`} today={localDay()} onClose={() => setRevisitOpen(false)} onConfirm={(date) => setWoundRevisit(w.id, true, date)} />}
       {canEdit && <ReasonSheet visible={endOpen} testID="hop-ket-thuc-theo-doi" title="Kết thúc theo dõi?" target={`${patientTitle(p)} · ${location}`}
         consequence={`Vết thương này ngừng nhận ảnh và phiếu mới cho tới khi mở lại. Ảnh, số đo và lịch sử vẫn xem được. Các vết khác trong hồ sơ không thay đổi.`}
         suggestions={END_REASON_SUGGESTIONS} withNote confirmLabel="Kết thúc theo dõi" onClose={() => setEndOpen(false)}

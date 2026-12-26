@@ -21,7 +21,7 @@ import { assignBlocker, catalogErrors, DEVICE_MODEL, STA_ERROR_FAULT } from './d
 import { buildFilename } from './naming';
 import { archiveBlocker, isArchived, splitDoctorPatientPatch, validateWoundLocation } from './patientRecord';
 import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } from './patientIdentity';
-import { woundDeleteBlocker } from './woundStatus';
+import { revisitDateBlocker, woundDeleteBlocker } from './woundStatus';
 import { retakeBlocker, type ImageLabel, withLabelConfirmed, withLabelPatch } from './imageLabel';
 import { isPendingCapture } from './pendingCapture';
 import { protocolProblem } from './capture/protocol';
@@ -36,7 +36,8 @@ import { createServerWorkspace, toAppData, type ServerState } from './serverWork
 import { serverClinical } from './serverClinical';
 import { connectPhotos } from './photoFiles';
 import { draftFiles as serverDraftFiles } from './draftFiles';
-import { draftSummary, draftSyncInfo, type DraftKind, type DraftSummary, type DraftSyncInfo } from './draftSync';
+import { createDraftShelf } from './draftShelf';
+import { draftsOnDevice, draftSummary, draftSyncInfo, type DraftKind, type DraftSummary, type DraftSyncInfo } from './draftSync';
 import { applyPaperConsent, consentProblem, withdrawConsent } from './consent';
 import { features } from './variant';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
@@ -150,6 +151,8 @@ interface Store {
   getDraftSyncInfo: (kind: DraftKind, id: string) => DraftSyncInfo | undefined;
   /** Đếm theo công việc, không trùng. Dùng dữ liệu trên máy thì mọi số là 0. */
   getDraftSummary: () => DraftSummary;
+  /** Số công việc nháp chưa gửi xong đang giữ trên điện thoại này. */
+  getDraftsOnDevice: () => number;
   /** Gửi lại một nháp. Ném lỗi khi máy chủ vẫn chưa giữ được. Không tự ghi đè bản của máy khác. */
   retryDraftSync: (kind: DraftKind, id: string) => Promise<void>;
   /** Trạng thái 'conflict': giữ bản của máy này (ghi đè máy chủ) hoặc lấy bản trên máy chủ (bỏ bản của máy này). Giao diện hỏi bác sĩ trước. */
@@ -185,7 +188,7 @@ interface Store {
   /** Sửa vị trí (và nhóm tổn thương) của vết thương; giữ woundId, patientId, mã vết. Trạng thái chỉ đổi qua recordClosure. */
   updateWound: (id: string, patch: Partial<Wound>) => Promise<void>;
   deleteWound: (woundId: string) => Promise<void>;
-  setWoundRevisit: (woundId: string, on: boolean) => Promise<void>;
+  setWoundRevisit: (woundId: string, on: boolean, date?: string) => Promise<void>;
   /** Bác sĩ phụ trách chụp cho vết của hồ sơ mình; bệnh nhân chỉ gửi ảnh sau điều trị cho vết của mình, gắn phiên (A9). */
   addImage: (args: { woundId: string; uri: string; ext: WoundImage['ext']; captureDate: string; source: 'doctor' | 'patient'; capture?: WoundImage['capture']; sessionId?: string }) => Promise<WoundImage>;
   /** Giai đoạn B (CN2): lưu nhãn đang gán (nháp). Sửa nhãn đã xác nhận thì nhãn về Đang gán. Có lịch sử. */
@@ -353,7 +356,7 @@ export class PersistError extends Error {
 /** Mã kích hoạt chỉ trả về một lần cho bác sĩ; trong dữ liệu chỉ lưu bản băm. */
 export interface Activation { username: string; code: string; expiresAt: string }
 
-type ServerActions = Pick<Store, 'openServer' | 'refreshServer' | 'holdRecord' | 'openRecord' | 'createServerPatient' | 'getDraftSyncInfo' | 'getDraftSummary' | 'retryDraftSync' | 'resolveDraftConflict'>;
+type ServerActions = Pick<Store, 'openServer' | 'refreshServer' | 'holdRecord' | 'openRecord' | 'createServerPatient' | 'getDraftSyncInfo' | 'getDraftSummary' | 'getDraftsOnDevice' | 'retryDraftSync' | 'resolveDraftConflict'>;
 type DeviceStore = Omit<Store, 'server' | keyof ServerActions>;
 
 const Ctx = createContext<Store | null>(null);
@@ -361,9 +364,9 @@ const Ctx = createContext<Store | null>(null);
 const DeviceCtx = createContext<DeviceStore | null>(null);
 
 const patientOutbox = patientQueue(queueStorage, (...args) => serverClient.request(...args));
-const workspace = createServerWorkspace(serverClient, () => Crypto.randomUUID(), { draftFiles: serverDraftFiles, flush: patientOutbox.flush });
+const workspace = createServerWorkspace(serverClient, () => Crypto.randomUUID(), { draftFiles: serverDraftFiles, draftShelf: createDraftShelf(AsyncStorage, draftImageBackend), flush: patientOutbox.flush });
 // Lần trước tắt đột ngột có thể còn sót ảnh nháp trong bộ nhớ đệm.
-serverDraftFiles.clear();
+void serverDraftFiles.clear();
 /** Kho trống cho hồ sơ máy chủ, có đủ danh mục tiêu chí như dữ liệu trên máy. */
 const emptyForServer = ensureTrialCatalog(createEmpty(), new Date().toISOString());
 let shown: { state: ServerState; data: AppData } | null = null;
@@ -434,7 +437,7 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
     saveCaptureRecord: async (input, ref) => { checkCaptureInput(input); return clinical.saveCaptureRecord(input, ref); },
     savePlan: clinical.savePlan, setPlanPaused: clinical.setPlanPaused, endPlan: clinical.endPlan,
     assignDevice: clinical.assignDevice, setLifecycle: clinical.setLifecycle, setImageSharedWithPatient: clinical.shareImage, shareEvaluation: clinical.shareEvaluation,
-    // Phần đang nhập dở: giữ trong bộ nhớ và gửi máy chủ ở nền, không ghi xuống máy. Tình trạng gửi xem getDraftSyncInfo.
+    // Phần đang nhập dở: giữ trong bộ nhớ và gửi máy chủ ở nền; chưa gửi xong thì có thêm bản trên máy (draftShelf.ts). Tình trạng gửi xem getDraftSyncInfo.
     saveCriteriaDraft: async (input) => {
       const r = applySaveCriteriaDraft(serverData(), input, { ...ctxNow(), ids: { draftId: 'dr-' + Crypto.randomUUID(), evaluationId: Crypto.randomUUID() } });
       workspace.setDrafts({ evaluationDrafts: r.data.evaluationDrafts });
@@ -814,12 +817,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   /** Giai đoạn B (CN1 H7): bác sĩ đặt hoặc bỏ "Cần tái khám" thủ công. */
-  const setWoundRevisit: Store['setWoundRevisit'] = async (woundId, on) => {
+  const setWoundRevisit: Store['setWoundRevisit'] = async (woundId, on, date) => {
     const w = dataRef.current.wounds.find((x) => x.id === woundId);
     if (!w) throw new Error('Không tìm thấy vết thương.');
     requireDoctor(w.patientId);
+    const why = on ? revisitDateBlocker(date, localDay()) : null;
+    if (why) throw new Error(why);
     const at = nowIso();
-    await commit((d) => ({ ...d, wounds: d.wounds.map((x) => (x.id === woundId ? { ...x, revisitAt: on ? at : undefined, updatedAt: at } : x)) }));
+    await commit((d) => ({ ...d, wounds: d.wounds.map((x) => (x.id === woundId ? { ...x, revisitAt: on ? at : undefined, revisitDate: on ? date : undefined, updatedAt: at } : x)) }));
   };
 
   const updateWound: Store['updateWound'] = async (id, patch) => {
@@ -1852,6 +1857,7 @@ function ServerLayer({ children }: { children: ReactNode }) {
     refreshServer, holdRecord: workspace.hold, openRecord, createServerPatient: workspace.createPatient,
     getDraftSyncInfo: (kind, id) => (server ? draftSyncInfo(server, kind, id) : undefined),
     getDraftSummary: () => (server ? draftSummary(server) : { atRiskCount: 0, savingCount: 0, syncedCount: 0 }),
+    getDraftsOnDevice: () => (server ? draftsOnDevice(server) : 0),
     retryDraftSync: async (kind, id) => { if (server) await workspace.retryDraft(kind, id); },
     resolveDraftConflict: async (kind, id, keep) => { if (server) await workspace.resolveDraft(kind, id, keep); },
   };

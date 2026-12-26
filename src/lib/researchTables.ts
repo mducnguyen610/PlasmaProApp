@@ -28,14 +28,13 @@ function answerCells(set: QuestionSet, a: Answers | undefined, startDate?: strin
     return [q.id, Array.isArray(v) ? v.join('|') : v];
   }));
 }
+/** Ngày theo giờ Việt Nam. Thời điểm máy chủ là giờ UTC, cắt chuỗi thì lệch một ngày từ 0 đến 7 giờ sáng. */
+const dayOf = (at: string) => (at.length > 10 ? localDay(at) : at);
 const days = (from: string, to: string | undefined | null) => {
   if (!to || !/^\d{4}-\d{2}-\d{2}/.test(to)) return null;
-  const n = dayIndex(to) - dayIndex(from);
+  const n = dayIndex(dayOf(to)) - dayIndex(dayOf(from));
   return Number.isFinite(n) ? n : null;
 };
-
-/** Ngày theo giờ Việt Nam của một thời điểm. Ngày chụp đã theo giờ Việt Nam, nên cắt chuỗi UTC sẽ lệch một ngày từ 00:00 đến 06:59. */
-const vnDay = (at: string) => (/T.*(Z|[+-]\d{2}:?\d{2})$/.test(at) ? localDay(at) : at.slice(0, 10));
 
 /** Diện tích xác nhận gần nhất không muộn hơn ngày cho trước. */
 function areaBefore(data: AppData, w: Wound, day: string) {
@@ -72,7 +71,7 @@ export function researchTables(data: AppData, images: WoundImage[]) {
     ...answerCells('outcome', latestForm(data, { kind: 'outcome', patientId: p.id, woundId: w.id })?.answers, w.startDate),
   }));
   const planRows = wounds.flatMap(({ p, w }) => data.plans.filter((x) => x.woundId === w.id && x.confirmed && x.status !== 'draft').sort((a, b) => a.version - b.version).map((x) => {
-    const area = areaBefore(data, w, vnDay(x.editedAt));
+    const area = areaBefore(data, w, dayOf(x.editedAt));
     return { ...key(p, w), plan_version: x.version, effective_day: days(w.startDate, x.effectiveFrom ?? x.startDate), end_day: days(w.startDate, x.endDate), status: x.status,
       energy_level: x.doseLevel, treatment_mode: x.treatmentMode, duration_sec: x.durationSec, sessions_per_visit: x.sessionsPerDay,
       // Mỗi giai đoạn: ngày đầu:ngày cuối:kiểu lịch:n.
@@ -83,10 +82,10 @@ export function researchTables(data: AppData, images: WoundImage[]) {
   const sessionRows = wounds.flatMap(({ p, w }) => sessionsOfPatient(data.sessions, p.id, data).filter((s) => s.woundId === w.id).sort((a, b) => a.start.localeCompare(b.start)).map((s, i) => {
     const plan = s.planId ? data.plans.find((x) => x.id === s.planId) : undefined;
     const note = data.sessionNotes.find((n) => n.sessionId === s.sessionId);
-    const area = areaBefore(data, w, vnDay(s.start));
+    const area = areaBefore(data, w, dayOf(s.start));
     const sec = Math.round(s.durationMin * 60), after = answerCells('session', latestForm(data, { kind: 'session', patientId: p.id, sessionId: s.sessionId })?.answers);
     const flag = (v: boolean | undefined) => (v === undefined ? null : v ? 1 : 0);
-    return { ...key(p, w), session_order: i + 1, session_day: days(w.startDate, vnDay(s.start)), source: s.source, device_status: s.status, plan_version: s.planVersion ?? plan?.version,
+    return { ...key(p, w), session_order: i + 1, session_day: days(w.startDate, s.start), source: s.source, device_status: s.status, plan_version: s.planVersion ?? plan?.version,
       energy_level: plan?.doseLevel, treatment_mode: plan?.treatmentMode, duration_sec: sec, area_cm2: area?.cm2, seconds_per_cm2: perCm2(sec, area?.cm2),
       ...after, ending: sessionEnding(s) ?? after.ending,
       patient_pain_before: note?.painBefore, patient_pain_after: note?.painAfter, patient_burning: flag(note?.burning), patient_stinging: flag(note?.stinging),
@@ -97,7 +96,7 @@ export function researchTables(data: AppData, images: WoundImage[]) {
     const own = wounds.filter((x) => x.p.id === p.id).map((x) => x.w).sort((a, b) => a.startDate.localeCompare(b.startDate));
     return data.reports.filter((r) => r.patientId === p.id).sort((a, b) => a.date.localeCompare(b.date)).map((r, i) => {
       const w = own.find((x) => x.id === r.woundId);
-      return { subject_code: p.researchCode, wound_code: w?.code, report_order: i + 1, report_day: days((w ?? own[0]).startDate, vnDay(r.date)), report_kind: r.kind, pain_level: r.painLevel, handled: r.handled ? 1 : 0 };
+      return { subject_code: p.researchCode, wound_code: w?.code, report_order: i + 1, report_day: days((w ?? own[0]).startDate, r.date), report_kind: r.kind, pain_level: r.painLevel, handled: r.handled ? 1 : 0 };
     });
   });
   return {
