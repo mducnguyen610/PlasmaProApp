@@ -9,6 +9,8 @@ export const config = {
   accessTokenSeconds: 15 * 60,
   refreshTokenDays: 30,
   activationDays: 7,
+  /** Mã đặt lại mật khẩu của bác sĩ đã kích hoạt. */
+  resetDays: 1,
   /** Số lần gọi đăng nhập, kích hoạt, làm mới phiên trong một phút từ một địa chỉ mạng. */
   authPerMinute: Number(process.env.AUTH_PER_MINUTE ?? 10),
   /** Thư mục chứa tệp ảnh. Sao lưu cùng cơ sở dữ liệu. */
