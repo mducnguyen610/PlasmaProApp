@@ -7,7 +7,8 @@ const path = require('node:path');
 const MAC_DINH = {
   vet: true, // có vết thương trong khung
   tem: true, // có tem trong khung
-  tem2: null, // [x, y, cỡ = 100] của tem thứ hai trên khung 900, cho chế độ từng phần
+  tem2: null, // [x, y, cỡ = 100, nghiêng = 0] của tem thứ hai trên khung 900
+  temNghieng: 0, // độ nghiêng riêng của tem thứ nhất, cho vết nằm trên hai mặt
   hoaTiet: false, // đốm da cố định trải rộng hơn khung, đủ chi tiết để đối chiếu vùng chung giữa hai phần
   camSau: false, // khai là camera sau như trên điện thoại: khung xem không lật gương, đối chiếu được với ảnh đã chụp
   temYen: false, // tem đứng yên trong khung khi dịch cảnh (mỗi phần đều có đủ tem)
@@ -61,10 +62,11 @@ async function lapCamera(page, dau = {}) {
       if (k.hoaTiet) c.drawImage(dom, -N, -N);
       if (k.vet && img.complete) c.drawImage(img, 48, 44.67, 240, 286.33, -90, -240, N + 180, 1288.5);
       c.drawImage(van, 0, -LE);
-      for (const [x, y, co = 100] of [k.tem && [690, 120], k.tem2].filter(Boolean)) {
+      for (const [x, y, co = 100, do_ = 0] of [k.tem && [690, 120, 100, k.temNghieng], k.tem2].filter(Boolean)) {
         const mm = co / 15;
         c.save();
         c.translate(x - (k.temYen ? k.dx : 0), y - (k.temYen ? k.dy : 0));
+        c.scale(Math.cos((do_ * Math.PI) / 180), 1);
         c.fillStyle = '#F6F6F6'; c.fillRect(0, 0, co, co);
         c.fillStyle = '#101010'; c.fillRect(mm, mm, 13 * mm, 13 * mm);
         mau.forEach((m, i) => { c.fillStyle = m; c.fillRect((1 + 4.5 * (i % 3)) * mm, (1 + 4.5 * Math.floor(i / 3)) * mm, 4 * mm, 4 * mm); });

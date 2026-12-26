@@ -25,12 +25,26 @@ export interface Framing {
   readings?: import('./colorGrid').StampReading[];
   /** Hiệu chỉnh riêng cho lần chụp và các góc tem này. */
   color?: import('./stampColor').StampColor;
-  /** large vẫn là ảnh toàn vết hai tem của các bộ trước. */
-  mode: 'standard' | 'large' | 'sections';
+  /** standard: vết vừa khung, 1 tem. large: vết lớn vẫn lọt khung, 2 tem. sections: từng phần. planes: vết trên hai mặt. */
+  mode: 'standard' | 'large' | 'sections' | 'planes';
+  /** Ảnh này dùng được để tính diện tích toàn vết. Luôn sai với sections và planes. */
   whole: boolean;
+  /** Vị trí trong bộ, từ 0. Chỉ ghi với planes, vì số tem cần thấy khác nhau giữa các ảnh. */
+  view?: number;
   stamps: import('../stampCalibration').Quad[];
 }
+/** Số đo một mặt của vết nằm trên hai mặt phẳng, tính theo tem nằm trên chính mặt đó. */
+export interface FaceArea {
+  outline: [number, number][];
+  /** Vị trí trong framing.stamps của tem dùng để đo. */
+  stamp: number;
+  areaCm2: number;
+  /** Bác sĩ xác nhận viền hai mặt dừng ở cùng một đường ranh, nên cộng được mà không tính trùng. */
+  joined?: boolean;
+}
 export interface CaptureMetadata {
+  /** null: bác sĩ chọn không đo mặt này. */
+  faceArea?: FaceArea | null;
   tissueUnavailableReason?: string;
   framing?: Framing;
   referenceOnly?: boolean;

@@ -98,14 +98,20 @@ export function traceMask(mask: Uint8Array, w: number, h: number, limit = 32): P
 }
 
 // Vết trên ảnh to nhỏ khác nhau nên thử nhiều cỡ vùng nền quanh điểm chạm và nhiều ngưỡng màu, rồi giữ đường viền tốt nhất.
-// Các số được chọn trên 222 ảnh huấn luyện của scripts/do-vet, không chọn trên ảnh kiểm tra.
+// Các số được chọn trên ảnh huấn luyện của scripts/do-vet, không chọn trên ảnh kiểm tra.
 const REACH = [0.35, 0.6, 1, 1.5];
 const CUT = [0.3, 0.42, 0.55];
 const MIN_CLEAR = 0.15;
 /** Bề rộng khe được lấp, so với cạnh ngắn của ảnh. */
 const CLOSE = 0.04;
-const SIZE_WEIGHT = 0.3;
-const MAP_WEIGHT = 2;
+// Trọng số chọn viền, dò trên 672 ảnh huấn luyện FUSeg, mỗi ảnh 4 điểm chạm, cả khung vuông và 3:4.
+const CLEAR_WEIGHT = 0.5;
+const SIZE_WEIGHT = 0.8;
+const MAP_WEIGHT = 4;
+/** Ưu tiên viền mà nhiều lần thử cùng cho ra, để chạm lệch một chút không đổi hẳn viền. */
+const SHARED_WEIGHT = 1;
+/** Số ô theo cạnh ngắn khi so độ trùng giữa các viền. */
+const SHARED_GRID = 40;
 /** Cạnh dài của ảnh đã chụp khi tìm viền từ điểm chạm. */
 export const TAP_SIDE = 160;
 
@@ -116,6 +122,24 @@ type Candidate = SeedChoice & { poly: Point[]; clear: number };
 /** Gợi ý sau khi chọn điểm. Không có biên đủ rõ thì để bác sĩ khoanh. */
 export function seedContour(data: ArrayLike<number>, w: number, h: number, seed: Point): Point[] | null {
   return findContour(data, w, h, seed)?.poly ?? null;
+}
+
+/** Độ trùng trung bình (phần chung trên phần gộp) của mỗi viền với các viền còn lại. */
+export function sharedShare(polys: Point[][], w: number, h: number): number[] {
+  if (polys.length < 2) return polys.map(() => 0);
+  const cell = Math.min(w, h) / SHARED_GRID, W = Math.round(w / cell), H = Math.round(h / cell);
+  const masks = polys.map((poly) => Uint8Array.from({ length: W * H }, (_, i) =>
+    pointInPolygon([((i % W) + 0.5) / W, (Math.floor(i / W) + 0.5) / H], poly) ? 1 : 0));
+  return masks.map((a, i) => {
+    let sum = 0;
+    masks.forEach((b, j) => {
+      if (i === j) return;
+      let both = 0, either = 0;
+      for (let k = 0; k < a.length; k++) { both += a[k] & b[k]; either += a[k] | b[k]; }
+      sum += either ? both / either : 0;
+    });
+    return sum / (masks.length - 1);
+  });
 }
 
 export function findContour(data: ArrayLike<number>, w: number, h: number, seed: Point, prior?: SeedChoice | null): Candidate | null {
@@ -246,8 +270,10 @@ export function findContour(data: ArrayLike<number>, w: number, h: number, seed:
       }
     return count[0] && count[1] ? sum[0] / count[0] - sum[1] / count[1] : 0;
   };
-  const rank = (c: Candidate) => c.clear + SIZE_WEIGHT * Math.log10(polygonArea(c.poly)) + MAP_WEIGHT * agreement(c.poly);
-  return found.map((c) => ({ c, r: rank(c) })).reduce((a, b) => (b.r > a.r ? b : a)).c;
+  const shared = sharedShare(found.map((c) => c.poly), w, h);
+  const rank = (c: Candidate, i: number) => CLEAR_WEIGHT * c.clear + SIZE_WEIGHT * Math.log10(polygonArea(c.poly)) +
+    MAP_WEIGHT * agreement(c.poly) + SHARED_WEIGHT * shared[i];
+  return found.map((c, i) => ({ c, r: rank(c, i) })).reduce((a, b) => (b.r > a.r ? b : a)).c;
 }
 
 // Chỉ dịch một đoạn cạnh gần chỗ chạm. Không thay đổi các điểm còn lại.

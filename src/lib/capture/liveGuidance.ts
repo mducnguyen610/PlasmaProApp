@@ -71,10 +71,19 @@ export function markerEvidence(corners: Quad, uneven: boolean, image?: Raster) {
 
 export function stampPreview(corners: Quad[], uneven: boolean[], at: number, image?: Raster): StampPreview {
   const markers = corners.map((q, i) => markerEvidence(q, uneven[i], image));
+  return { at, count: corners.length, corners, markers, hint: hintOf(markers) };
+}
+
+const hintOf = (markers: StampPreview['markers']) => {
   const code = (['near_edge', 'skew', 'uneven', 'unclear'] as const).find((key) =>
     markers.some((m) => m.issues.includes(key)),
   );
-  return { at, count: corners.length, corners, markers, hint: code ? markerHints[code] : undefined };
+  return code ? markerHints[code] : undefined;
+};
+
+export function withoutSkew(preview: StampPreview): StampPreview {
+  const markers = preview.markers.map((m) => ({ ...m, issues: m.issues.filter((x) => x !== 'skew') }));
+  return { ...preview, markers, hint: hintOf(markers) };
 }
 
 export function markerHint(corners: Quad[], uneven: boolean) {

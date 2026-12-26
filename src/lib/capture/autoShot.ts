@@ -11,7 +11,8 @@ export function aligned(g: CameraGuidance, useAr: boolean) {
       g.stamps.status !== 'detected' || !g.stamps.overlay || (g.stamps.count ?? 0) < g.stamps.required || g.quality?.code !== null ||
       g.stamps.overlay.markers.filter(m => m.valid && !m.issues.length).length < g.stamps.required) return false;
   if (g.mode === 'sections') return !g.index || g.overlap?.status === 'matched';
-  if (!g.index) return true;
+  // Hai mặt không có hướng dịch cố định. Bác sĩ xác nhận từng ảnh trước khi tự chụp.
+  if (!g.index || g.mode === 'planes') return true;
   // Only AR establishes camera direction. Image translation alone cannot confirm a new angle.
   if (g.pose?.status === 'tracked' && g.pose.source === 'ar') return g.pose.direction === 'expected';
   // On an ordinary camera the operator selects the angle and arms each shot separately.

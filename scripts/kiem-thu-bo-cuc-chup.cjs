@@ -35,11 +35,11 @@ const [base,media,out] = process.argv.slice(2);
       localStorage.setItem('plasmapro.capture.guidance.v1','off');
     });
     await go('/guided-capture?woundId=w-1');
-    await btn('Chụp toàn vết').waitFor();
-    await click(btn('Chụp toàn vết'));
+    await btn('Vừa khung').waitFor();
+    await click(btn('Vừa khung'));
     await require('./hoc-chup.cjs')(page);
     await page.reload();
-    await click(btn('Chụp toàn vết'));
+    await click(btn('Vừa khung'));
     if(denied) {
       await id('cap-quyen-camera').waitFor();
       await snap('permission');
@@ -78,7 +78,7 @@ const [base,media,out] = process.argv.slice(2);
     for(const hand of ['left','right','center']){
       await page.evaluate(hand=>localStorage.setItem('plasmapro.capture.layout.v1',JSON.stringify({expert:true,hand})),hand);
       await page.reload();
-      await click(btn('Chụp toàn vết'));
+      await click(btn('Vừa khung'));
       await click(btn('Tạm dừng tự chụp'));
       await signal('Xanh','rgb(122, 214, 166)',false);
       for(const width of [320,360,390,430]){
