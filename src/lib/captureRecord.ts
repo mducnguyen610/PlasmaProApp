@@ -778,7 +778,7 @@ export function datasetCounts(d: Pick<AppData, 'evaluations' | 'patients'>, imag
   return {
     total: images.length,
     withReference: images.filter((im) => (im.verification ? im.verification.referenceAreaCm2 !== null : im.areaCm2 !== null)).length,
-    withEvaluation: images.filter((im) => d.evaluations.some((e) => e.imageId === im.id && !!e.labels)).length,
+    withEvaluation: images.filter((im) => d.evaluations.some((e) => (e.imageId ?? e.criteria?.imageId) === im.id && !!(e.labels || e.criteria))).length,
     excluded: st.filter((s) => s === 'excluded').length,
     awaitingLabel: st.filter((s) => s === 'awaiting_label').length,
     eligible: st.filter((s) => s === 'eligible').length,
