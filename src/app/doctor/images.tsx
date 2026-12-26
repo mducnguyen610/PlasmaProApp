@@ -25,11 +25,10 @@ import { photoVisits, visitTime, woundVisits } from '@/lib/visits';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import { evaluationList } from '@/lib/evaluationList';
+import { EvaluationLegend } from '@/components/EvaluationMark';
+import { EVALUATION_TODO } from '@/theme.status';
 import { features } from '@/lib/variant';
 import { C, layout, numeric, size, space, T } from '@/theme';
-
-// Chỉ ghi trạng thái khi còn việc.
-const TODO = { none: 'Chưa đánh giá', draft: 'Bản nháp', reconfirm: 'Xác nhận lại', done: undefined };
 
 const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
 
@@ -85,7 +84,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
       label: [fmtDate(v.date), v.at && !v.inferred ? visitTime(v.at) : null].filter(Boolean).join(' · '),
     }))] : [];
   };
-  const todo = new Map(evaluationList(data, me?.id).filter(r => r.key.startsWith('bo-')).map(r => [r.key.slice(3), TODO[r.state]]));
+  const todo = new Map(evaluationList(data, me?.id).filter(r => r.key.startsWith('bo-')).map(r => [r.key.slice(3), r.state === 'done' ? undefined : r.state]));
   const counts = datasetCounts(data, all);
   const statusOf = new Map<string, DataStatus>(all.map((im) => [im.id, dataStatus(data, im)]));
   const byStatus = Object.fromEntries(STATUS_KEYS.map((k) => [k, all.filter((im) => statusOf.get(im.id) === k).length])) as Record<DataStatus, number>;
@@ -123,6 +122,9 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     const cover = eligible.find(x => x?.id === set.representativeImageId) ?? eligible[0] ?? im;
     return [{ ...r, im: cover, count: members.length }];
   });
+  const todoOf = (im: (typeof all)[number], count: number) => count && im.captureSetId ? todo.get(im.captureSetId) : undefined;
+  const todoCounts = { none: 0, draft: 0, reconfirm: 0 };
+  for (const t of tiles) { const state = todoOf(t.im, t.count); if (state) todoCounts[state]++; }
   const tileAt = (im: (typeof all)[number], count: number) =>
     (count && im.captureSetId ? sets.get(im.captureSetId)?.capturedAt : undefined) ?? im.capture?.capturedAt ?? im.capturedAt;
   const tileTime = (im: (typeof all)[number], count: number) => activityTime(tileAt(im,count)) || photoTime(im);
@@ -263,6 +265,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     {tiles.length > 0 && (filtered || individual) && <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.small }} testID="dem-anh">
       {individual ? (filtered ? rows.length + ' ảnh phù hợp' : 'Tất cả ảnh') : tiles.length + ' kết quả'}
     </Text>}
+    <EvaluationLegend counts={todoCounts} />
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={applyFilters} onClose={() => setSheet(false)} />
   </View>;
 
@@ -307,8 +310,8 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
                 const caption = recordTime(tileAt(im,count));
                 // Bộ đủ 5 ảnh là mặc định, chỉ ghi số ảnh khi thiếu.
                 const sub = [date, caption, count > 0 && count < 5 ? `${count} ảnh` : ''].filter(Boolean).join(compact || date.length > 5 ? '\n' : ' · ');
-                const status = count && im.captureSetId ? todo.get(im.captureSetId) : undefined;
-                const detail = [record, name, day ? fmtDate(day) : photoDay(im), caption, count ? count + ' ảnh' : im.id, status].filter(Boolean).join(', ');
+                const status = todoOf(im, count);
+                const detail = [record, name, day ? fmtDate(day) : photoDay(im), caption, count ? count + ' ảnh' : im.id, status && EVALUATION_TODO[status].label].filter(Boolean).join(', ');
                 return <HistoryPhotoTile key={im.id} testID={`anh-${im.id}`} image={im} width={tileW} albumCount={count}
                   title={name} sub={sub} status={status} label={detail}
                   onPress={() => open(im.woundId, im.id)} />;
