@@ -15,7 +15,7 @@ const photo = `d.images.push({ id: 'IMG-KT', woundId: 'w-3', patientId: 'p-3', u
 
 async function benhNhan({ p, go, rec }) {
   await go('/patients/p-3');
-  rec('BN-01', 'Hồ sơ nhắc còn 7 câu chưa ghi', /còn 7 câu/.test(await id(p, 'ghi-yeu-to').innerText()), await body(p));
+  rec('BN-01', 'Hồ sơ nhắc còn 7 câu chưa ghi', /Chưa ghi, 7 câu/.test(await id(p, 'ghi-yeu-to').innerText()), await body(p));
   await id(p, 'ghi-yeu-to').click(); await wait(p, 900);
   rec('BN-02', 'Không điền sẵn câu nào', !(await vis(p.locator('[data-testid^="ch-"][aria-checked="true"]')).count()));
   await save(p);
@@ -27,8 +27,8 @@ async function benhNhan({ p, go, rec }) {
   await save(p); const [f] = await forms(p, 'patient');
   rec('BN-06', 'Lưu đúng câu trả lời, người và bệnh nhân', f?.patientId === 'p-3' && f.by === 'u-bs1' && f.answers.comorbidity.join() === 'diabetes,pad' && f.answers.smoking === 'unable' && f.answers.fitzpatrick === '4', JSON.stringify(f));
   await done(p); await go('/patients/p-3');
-  rec('BN-07', 'Đã ghi đủ: hết dòng nhắc, menu vẫn mở lại được', !(await vis(p.getByTestId('ghi-yeu-to')).count()));
-  await id(p, 'menu-ho-so').click(); await id(p, 'menu-yeu-to').click(); await wait(p, 900);
+  rec('BN-07', 'Đã ghi đủ: dòng ghi "Đã ghi", vẫn mở lại được', /Đã ghi/.test(await id(p, 'ghi-yeu-to').innerText()));
+  await id(p, 'ghi-yeu-to').click(); await wait(p, 900);
   rec('BN-08', 'Mở lại: hiện câu trả lời đang có', await on(p, 'comorbidity-diabetes') && await on(p, 'implant-yes'));
   await pick(p, 'mobility-wheelchair'); await save(p);
   const all = await forms(p, 'patient');

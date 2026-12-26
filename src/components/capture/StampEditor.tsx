@@ -7,7 +7,7 @@ import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
 import { StepPrompt } from '@/components/capture/StepPrompt';
 import type { StampResult } from '@/lib/capture/stampDetect';
 import type { Point } from '@/lib/photoMarks';
-import { stage } from '@/theme';
+import { stage, space } from '@/theme';
 
 const messages = {
   scanning: 'Đang tìm tem trên ảnh…',
@@ -27,7 +27,7 @@ export function StampEditor({ uri, width, height, corners, status, compact, acti
   const [zoom, setZoom] = useState<1 | 2 | 3>(1);
   const points = corners.map(([x, y]) => `${x},${y}`).join(' ');
   const prompt = messages[status];
-  return <View testID="man-hieu-chuan" style={{ gap: 10 }}>
+  return <View testID="man-hieu-chuan" style={{ gap: space.s }}>
     <MarkingFrame checking compact={compact} ratio={ratio} zoom={zoom} testID="vung-xem-tem">
       <View testID="khung-hieu-chuan" style={{ width: '100%', aspectRatio: ratio }}>
         <Image draggable={false} source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="fill" accessibilityLabel="Ảnh gốc" />
@@ -37,7 +37,7 @@ export function StampEditor({ uri, width, height, corners, status, compact, acti
         </Svg>}
       </View>
     </MarkingFrame>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.m }}>
       <ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} />
       {action ? <View style={{ flexShrink: 1 }}>{action}</View> : null}
     </View>

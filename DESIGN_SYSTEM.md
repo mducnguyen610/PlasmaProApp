@@ -108,7 +108,7 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
 Các quy tắc sau được chốt ở giao diện bác sĩ và áp dụng cho cả bệnh nhân, quản trị viên từ 22/12/2026. Buồng chụp và đánh dấu giữ nền tối, chữ nhắc thao tác 18 và kích thước vùng ảnh hiện có.
 
 - Hồ sơ, Đánh giá, Thiết bị và Thông báo dùng hàng phẳng phân cách bằng đường mảnh. Mỗi hàng mở đúng một mục. Mã chính bên trái, ngày bên phải. Vị trí và thời điểm chụp cùng dòng phụ khi đủ chỗ. Trạng thái có chữ, màu chỉ hỗ trợ. Không cắt mã khi tăng cỡ chữ.
-- Trang chủ, Hướng dẫn, Thông báo, Cài đặt, Khảo sát và biểu mẫu dùng thẻ trắng ngoài cùng bo 16 dp theo `doctorGroup`, bóng 10%, độ mờ 14 dp, lệch xuống 4 dp. Không đổ bóng cho hàng bên trong, thẻ lồng, thanh tiêu đề hoặc ô chọn. Trang chủ theo ba mức ở mục 1.10. Ẩn nhóm công việc khi trống.
+- Hôm nay, Hướng dẫn, Thông báo, Cài đặt, Khảo sát và biểu mẫu dùng thẻ trắng ngoài cùng bo 16 dp theo `doctorGroup`, bóng bậc 1 ở mục 3.4. Không đổ bóng cho hàng bên trong, thẻ lồng, thanh tiêu đề hoặc ô chọn. Hôm nay theo ba mức ở mục 1.10. Ẩn nhóm công việc khi trống.
 - Font Plasma Pro Sans (mục 3.1). Cỡ hiển thị do `displaySize` trong `theme.ts` tính, gồm hệ số vai trò và phần bù theo font. Màn hình chỉ chọn token `T`, không tự bù. Giữ khả năng phóng chữ của hệ điều hành.
 - Nút quay lại bên trái trở về cấp vừa mở. Nút × bên phải đóng lớp phủ. Vòng tròn 40 dp, vùng chạm 48 dp. Hướng dẫn ở cấp đầu chỉ có ×, các cấp sau giữ lịch sử, từ khóa và vị trí cuộn. Màn độc lập như Thông báo có nút quay lại.
 - Màn chi tiết truyền hồ sơ vào `Header.identity` để hiện thông tin theo vai trò. Với bác sĩ, dùng thời điểm tạo hồ sơ nếu có, kèm vị trí vết. Mã hồ sơ nội bộ không xuất hiện trong nội dung, nhãn trợ năng, tìm kiếm hoặc xác nhận. Không nhắc lại vị trí khi tiêu đề đã nêu. Biểu mẫu giữ tên chức năng, hiển thị số bước và tên bước. Đưa phiên bản, đợt khảo sát vào dòng phụ.
@@ -137,7 +137,7 @@ Ba vai trò dùng cùng màu, cỡ chữ, khoảng cách, tiêu đề, thẻ, n�
 | Loại màn | Khung dùng chung | Ghi chú |
 | --- | --- | --- |
 | Tab chính | `Header` có tiêu đề bên trái, `rightInline`, `TabActions` (trợ giúp, thông báo, menu ba chấm) | Thao tác ít dùng nằm trong menu |
-| Trang chủ | `HomeBar`, `HomeAlert` (`HomeShell.tsx`), `LeadBlock`, `FlatRow` (`Lead.tsx`): cảnh báo, việc cần làm, nội dung chính, truy cập nhanh, hỗ trợ | Ẩn cảnh báo khi không có. Mỗi vai trò tự chọn thứ tự nội dung. Bệnh nhân không dùng truy cập nhanh và hỗ trợ (mục 1.8) |
+| Hôm nay | `HomeBar`, `HomeAlert` (`HomeShell.tsx`), `LeadBlock`, `FlatRow` (`Lead.tsx`): cảnh báo, việc cần làm, nội dung chính, truy cập nhanh, hỗ trợ | Ẩn cảnh báo khi không có. Mỗi vai trò tự chọn thứ tự nội dung. Bệnh nhân không dùng truy cập nhanh và hỗ trợ (mục 1.8) |
 | Chi tiết, biểu mẫu | `Header back`, `help`, `identity` nếu gắn với bệnh nhân hoặc vết thương | Cần menu ba chấm thì dùng `MoreMenu`, không dùng `TabActions` vì ba nút sẽ đè tiêu đề |
 | Danh sách tra cứu | `SearchRow`, `ActiveFilters`, `FilterSheet`, nhóm, `LookupRow` | Phân biệt "chưa có dữ liệu" với "không tìm thấy". Khi không tìm thấy, có nút xóa tìm kiếm và bộ lọc |
 | Phần có tiêu đề | `Section` | Không lồng thêm thẻ khi nội dung đã là danh sách |
@@ -286,10 +286,21 @@ Thang 4 pt: `xxs` 2, `xs` 4, `s` 8, `m` 12, `l` 16, `xl` 24, `xxl` 32.
 
 | Bậc | Dùng cho |
 | --- | --- |
-| 0 | Thẻ phẳng: không bóng, viền 1 pt `cardBorder` |
-| 1 (`shadow`) | Thẻ `hero` (tối đa một thẻ đầu màn), `Segmented` |
-| 2 | Nút chính |
-| 3 | Thanh tiêu đề, thanh tab |
+| Không khung | `Card flat`, `FlatRows`, `ListCard flat`: danh sách, biểu mẫu, lưới ảnh, lời giải thích, khối một dòng, trạng thái trống |
+| 0 | Thẻ lồng trong thẻ khác, ô lựa chọn: không bóng, viền 1 dp |
+| 1 (`shadow`) | Thẻ mức 2: một đối tượng chính có nhiều thông tin đi cùng nhau. Tối đa hai thẻ mỗi màn |
+| 2 | Menu nổi |
+| 3 | Bảng trượt và hộp thoại, bóng hắt lên trên |
+
+Bóng bậc 1 gồm hai lớp (27/12/2026): lớp sát mép 0/0/2 dp 16% vẽ rõ bốn cạnh trên nền trắng, lớp dưới 0/2/8 dp 8% tạo độ nổi. Độ lan tối đa 10 dp, ngắn hơn khoảng cách 16 dp giữa hai thẻ, nên bóng không chồng lên thẻ kế. Khối có nền màu (cam, xanh nhạt) không đổ bóng. Dùng `boxShadow`, không dùng `shadow*` hay `elevation` của Android, để hai hệ máy ra cùng một bóng. Android 8 trở xuống không vẽ bóng này.
+
+Chọn cách trình bày (27/12/2026), hỏi lần lượt:
+
+1. Là việc phải làm ngay? Dùng `LeadBlock` nền màu, một khối mỗi màn.
+2. Gồm nhiều loại thông tin về cùng một thứ, tách ra thì khó hiểu? Dùng `Card`, tối đa hai thẻ mỗi màn.
+3. Còn lại nằm trên nền: `Card flat` hoặc `FlatRows`, cùng lề với tiêu đề nhóm.
+
+Vết thương trong hồ sơ là thẻ khi có một hoặc hai vết; từ ba vết trở lên là danh sách phẳng. Buồng chụp nền tối vẫn dùng khối viền mảnh để tách khỏi ảnh.
 
 Không dùng bóng để phân biệt trạng thái. Nút bị khóa không có bóng.
 
@@ -303,7 +314,7 @@ Không dùng bóng để phân biệt trạng thái. Nút bị khóa không có 
 | `size.buttonDanger` | 56 | Nút Dừng chiếu ở T02 |
 | `size.icon` | 16 / 20 / 24 | Trong Badge / trong nút và dòng / thanh tiêu đề, thanh tab |
 | `size.avatar` | 40 | `IconBadge`, `RoleAvatar` |
-| `size.tabBar` | 62 | Bằng `TAB_BAR_HEIGHT` |
+| `size.tabBar` | 56 | Bằng `TAB_BAR_HEIGHT` |
 | `size.maxContent` | 560 | Bề rộng nội dung tối đa trên máy tính bảng và web |
 
 ## 4. Component dùng chung
@@ -506,9 +517,9 @@ Quy tắc của buồng chụp bác sĩ:
 - Nạp phác đồ có ba bước, mỗi bước một màn và một nút chính ở chân màn: "Đọc phác đồ" (nút "Tôi đã đọc"), "Nối máy và nạp" ("Kết nối", rồi "Nạp phác đồ vào máy"), "Bắt đầu trên máy" (không có nút, máy chạy thì tự sang đồng hồ). Tên bước là tiêu đề màn, kèm `StepRow compact`, không thêm dòng "Bước x/y" và không dùng thanh trạng thái thiết bị.
 - Máy xác nhận nhận phác đồ thì tự sang màn theo dõi. Chỉ ghi "Máy đã nhận phác đồ" khi có bản ghi lần nạp được xác nhận.
 - "Ngắt kết nối" nằm trong menu ba chấm.
-- Phác đồ và Trang chủ đặt ngày điều trị lên trước: `NextSession`, dải `WeekStrip` (dấu tích đã làm, chấm có lịch, dấu hỏi chưa hoàn thành hoặc chưa đủ dữ liệu; không tự ghi "bỏ lỡ"), `ProgressLine`. Lịch cả đợt, tái khám và thông số nằm trong mục mở rộng. Không dùng chuỗi ngày hay huy hiệu.
+- Phác đồ và Hôm nay đặt ngày điều trị lên trước: `NextSession`, dải `WeekStrip` (dấu tích đã làm, chấm có lịch, dấu hỏi chưa hoàn thành hoặc chưa đủ dữ liệu; không tự ghi "bỏ lỡ"), `ProgressLine`. Lịch cả đợt, tái khám và thông số nằm trong mục mở rộng. Không dùng chuỗi ngày hay huy hiệu.
 - Không hiện cho bệnh nhân: lý do sửa hoặc gia hạn phác đồ, mức độ vết thương.
-- Trang chủ không có "Truy cập nhanh" và "Hỗ trợ" vì đã có thanh tab và menu; "Báo bất thường" là một dòng riêng cuối trang.
+- Hôm nay không có "Truy cập nhanh" và "Hỗ trợ" vì đã có thanh tab và menu; "Báo bất thường" là một dòng riêng cuối trang.
 - Chi tiết phác đồ của bác sĩ dùng cùng bố cục (`NextSession`, `WeekCard`, `ProgressLine`, ghi chú, mục mở rộng), thêm dòng trạng thái kèm ngày bệnh nhân đã đọc, "Kết quả từng phiên" (chỉ nêu nhóm khác 0) và "Lịch sử thay đổi". "Tạm dừng, gia hạn hoặc kết thúc" nằm trong menu ba chấm. Mục "Xóa phác đồ" chỉ hiện khi xóa được. "Đang áp dụng" dùng màu info.
 - Bệnh nhân thấy đường diện tích qua các lần đo (số và ngày) ở màn vết thương; không thấy mức chênh lệch, phần trăm hay nhãn cải thiện, xấu đi.
 
@@ -583,9 +594,9 @@ Mỗi màu có một nghĩa ở cả ba vai trò:
 - Mỗi ngày chỉ có dấu khi có việc: dấu tích là đã làm, chấm là có buổi điều trị, dấu hỏi là chưa đủ dữ liệu, dấu nhân là đã hoãn hoặc hủy, tờ lịch là tái khám. Ngày nghỉ để trống. Chú giải chỉ nêu dấu đang có.
 - Hôm nay có nền `C.todaySoft`, ngày đang chọn có viền `C.primary`. Khối mức 1 dưới lịch là việc của ngày đang chọn, nên màn vẫn chỉ có một khối.
 - "Tiếp theo" liệt kê ba ngày có việc gần nhất, lấy từ toàn bộ lịch. Không cắt theo số ngày, vì cắt làm danh sách bỏ sót buổi.
-- Khối nền xanh "việc hôm nay" kèm nút làm chỉ có ở Trang chủ. Ở tab Lịch, hôm nay là một ngày như mọi ngày: thẻ trắng, tên việc, vị trí; chạm thẻ để sang Trang chủ.
-- Trang chủ không lặp lại dải tuần. Trang chủ trả lời "hôm nay làm gì", tab Lịch trả lời "ngày nào làm gì".
-- Thanh tab xếp theo thứ tự dùng trong ngày: Trang chủ, Lịch, Máy, Hồ sơ. Bốn tab chia đều bề ngang. Tên đầy đủ vẫn dành cho trình đọc màn hình.
+- Khối nền xanh "việc hôm nay" kèm nút làm chỉ có ở “Trang chủ”. Ở tab Lịch, hôm nay là một ngày như mọi ngày: thẻ trắng, tên việc, vị trí; chạm thẻ để sang “Hôm nay”.
+- “Trang chủ” không lặp lại dải tuần. Màn này trả lời "hôm nay làm gì", tab Lịch trả lời "ngày nào làm gì".
+- Thanh tab xếp theo thứ tự dùng trong ngày: Hôm nay, Lịch, Máy, Hồ sơ. Bốn tab chia đều bề ngang. Tên đầy đủ vẫn dành cho trình đọc màn hình.
 
 ### 1.13 Giảm cuộn (26/12/2026)
 
@@ -597,8 +608,50 @@ Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong m
 - Không nêu nhóm bằng 0, không ghi điều tiêu đề đã nói, không giữ thẻ chỉ để báo "chưa có".
 - Đã có dữ liệu thì hiện tóm tắt kèm nút sửa, không mở sẵn biểu mẫu.
 - Biểu mẫu dài: phần đã điền thu thành một dòng tóm tắt đủ giá trị. Phần thiếu hoặc sai luôn tự mở.
-- "Báo bất thường" ở Trang chủ bệnh nhân đứng ngay sau lời dặn, trước danh sách vết thương, và luôn nằm trên thanh tab, không phải cuộn.
+- "Báo bất thường" ở “Trang chủ” của bệnh nhân đứng ngay sau lời dặn, trước danh sách vết thương, và luôn nằm trên thanh tab, không phải cuộn.
 - Kiểm bằng `scripts/kiem-thu-do-cuon.cjs`.
+
+### 1.14 Tổ chức theo việc và một ngôn ngữ trình bày (26/12/2026)
+
+Mục này thay các quy tắc cũ khi có khác biệt.
+
+**Theo việc**
+
+- Bác sĩ có ba tab: Trang chủ, Bệnh nhân, Máy plasma (bản thu thập: Dữ liệu). Bệnh nhân: Trang chủ, Lịch, Máy plasma, Hồ sơ. Quản trị: Trang chủ, Tài khoản, Máy, Dữ liệu, Lỗi. Hình ảnh và Đánh giá mở từ menu ba chấm của Bệnh nhân.
+- "Trang chủ" có tối đa một khối "Làm trước", một danh sách việc (`doctorTodo.ts`) và một nút chính ở đầu màn: "Quét mã bệnh nhân". Tiêu đề là tên ứng dụng, dòng dưới là tên người dùng, không ghi ngày. Bác sĩ không có biểu tượng chuông; `/notifications` là màn "Việc cần làm".
+- Hồ sơ bệnh nhân không chia tab: cảnh báo, vết thương, ba dòng tra cứu, lần khám trước, một nút "Chụp lần khám mới". Từ hai vết thì chọn vết ở bảng mở từ đáy.
+- Chụp, viền, vùng mô và phiếu là một chuỗi. Không mời "lưu nháp" trong chuỗi này. Ảnh và dấu tự lưu; thoát giữa chừng thì ghi "Chưa hoàn tất" và mở lại đúng bước dở.
+- Phiếu hiện ngay dưới ảnh trong lần khám.
+- Đổi thông số phác đồ chỉ mở ô của phần cần đổi. Bước "Trước khi kê", lý do và xác nhận giữ nguyên.
+- Vị trí nút chính (27/12/2026):
+  - Đầu màn (`Screen topAction`), ngay dưới tiêu đề và cố định: nút bắt đầu việc ở màn vào và màn tra cứu, gồm Trang chủ, hồ sơ bệnh nhân, Vết thương. Nội dung các màn này ngắn dài khác nhau, đặt ở đáy thì nút tách khỏi nội dung.
+  - Cuối màn (`Screen footer`): nút kết thúc bước, gồm tiếp tục, lưu, xác nhận, đánh dấu đã xử lý, nút chụp. Phải đọc hoặc điền xong mới bấm, và ngón cái với tới dễ hơn.
+  - Khối màu cảnh báo ("Làm trước") đứng ngay dưới nút đầu màn, trước mọi danh sách.
+- Màn để làm việc không phải cuộn để thấy nút chính. Màn để tra cứu được cuộn.
+- Bảng chọn mở từ đáy, có nút đóng. Câu hỏi xác nhận và cảnh báo nằm giữa màn.
+
+**Thanh tab**
+
+- Mọi tab luôn có tên, kể cả tab chưa chọn. Tab đang chọn có nền hình viên thuốc sau biểu tượng.
+- Bề rộng chia theo độ dài tên. Chỉ xuống hai dòng khi tổng các tên không vừa một hàng; không thu nhỏ chữ.
+- Tên tab nói đúng nội dung của màn: màn "Lỗi đồng bộ" có tên tab "Lỗi", không phải "Đồng bộ".
+- Khoảng cách giữa các nhóm trên màn: `GROUP_GAP` 28.
+
+**Một ngôn ngữ trình bày, kể cả màn nhỏ**
+
+| Phần | Quy tắc |
+|---|---|
+| Tiêu đề màn | `T.screenTitle`, đậm. Riêng lúc camera đang mở dùng `T.titleM` để nhường chỗ cho khung ngắm |
+| Nhận diện | `IdentityLine` ngay dưới tiêu đề: người bệnh `T.small` đậm vừa, vị trí vết dòng kế tiếp màu nhạt. Không khung, không nền màu |
+| Tiêu đề nhóm | `SectionTitle`, viết hoa chữ đầu, không viết hoa cả dòng |
+| Dòng nội dung | Tên `T.body` đậm vừa, dòng phụ `T.small` màu nhạt, giá trị bên phải |
+| Số đo chính | `T.stat` đậm; đồng hồ phiên theo cỡ vòng |
+| Câu nhắc thao tác | `StepPrompt`, `T.body` đậm vừa |
+| Độ đậm | 400, 600, 700. Không dùng 800 |
+| Khoảng cách | Chỉ lấy từ `space`. Không viết số trực tiếp cho gap, padding, margin |
+| Câu hỏi của phiếu | Khối phẳng cùng lề trang, cách nhau bằng đường mảnh; câu thiếu có viền đỏ |
+
+Các phần giữ nguyên tính năng: khung 3:4 và dải năm ảnh, cung chỉ hướng, vòng đếm trên nút chụp, năm chấm mô và Tẩy, phiếu ba nhóm, biểu đồ tròn tỷ lệ mô, ảnh lần đầu cạnh ảnh gần nhất, vòng "Còn lại" của phiên và nút dừng riêng.
 
 ### Hướng dẫn động tác của bác sĩ
 

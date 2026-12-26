@@ -77,7 +77,7 @@ async function run(){
       const targets=await cards.evaluateAll(ns=>ns.slice(0,12).map(e=>e.getAttribute('data-testid')));
       for(const [i,target] of targets.entries()){
         await page.getByTestId(target).click();await page.waitForURL(/\/patients\//);
-        await page.getByTestId('tom-tat-benh-nhan').waitFor();
+        await page.getByTestId('thong-tin-ca-nhan').waitFor();
         const patientId = target.slice('the-bn-'.length);
         const matches = decodeURIComponent(new URL(page.url()).pathname) === '/patients/' + patientId;
         await page.goBack();await cards.first().waitFor();

@@ -18,7 +18,7 @@ import { notify } from '@/lib/dialog';
 import { ACTION_LABEL, issue, type IssueAction, type IssueCode } from '@/lib/errorCatalog';
 import { fmtDate, maskDateInput } from '@/lib/format';
 import { revisitDateBlocker } from '@/lib/woundStatus';
-import { C, T, radius } from '@/theme';
+import { C, T, radius, space } from '@/theme';
 
 export function IssueNotice({ code, onAction, actions, testID, tone = 'amber' }: {
   code: IssueCode; onAction?: Partial<Record<IssueAction, () => void>>; actions?: IssueAction[]; testID?: string; tone?: 'amber' | 'red' | 'gray' | 'blue';
@@ -31,7 +31,7 @@ export function IssueNotice({ code, onAction, actions, testID, tone = 'amber' }:
   const shown = (actions ?? e.actions).filter((a) => a === 'open_settings' || onAction?.[a]);
   const K = useInk();
   return (
-    <View testID={testID ?? `su-co-${code}`} accessibilityRole="alert" style={{ gap: 8 }}>
+    <View testID={testID ?? `su-co-${code}`} accessibilityRole="alert" style={{ gap: space.s }}>
       <Notice tone={tone} icon="alert-circle-outline">
         <Text style={{ color: K.text, fontWeight: '700' }}>{e.problem}</Text>
         {'\n'}
@@ -40,7 +40,7 @@ export function IssueNotice({ code, onAction, actions, testID, tone = 'amber' }:
         <Text style={{ color: K.textBody }}>{`Cách xử lý: ${e.fix}`}</Text>
       </Notice>
       {shown.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           {shown.map((a) => <Button key={a} label={ACTION_LABEL[a]} variant="secondary" onPress={() => run(a)} style={{ flexGrow: 1 }} />)}
         </View>
       ) : null}
@@ -50,10 +50,10 @@ export function IssueNotice({ code, onAction, actions, testID, tone = 'amber' }:
 
 export function UndoNotice({ text, onUndo, onClose, busy, testID = 'thong-bao-hoan-tac' }: { text: string; onUndo: () => void; onClose: () => void; busy?: boolean; testID?: string }) {
   return (
-    <View testID={testID} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: radius.m, backgroundColor: C.greenSoft }}>
+    <View testID={testID} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m, borderRadius: radius.m, backgroundColor: C.greenSoft }}>
       <Ionicons name="checkmark-circle" size={20} color={C.green} />
       <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{text}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel="Hoàn tác" disabled={busy} onPress={onUndo} style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 8, justifyContent: 'center', opacity: busy ? 0.5 : 1 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Hoàn tác" disabled={busy} onPress={onUndo} style={{ minHeight: 44, minWidth: 44, paddingHorizontal: space.s, justifyContent: 'center', opacity: busy ? 0.5 : 1 }}>
         <Text style={{ color: C.primary, fontWeight: '700', textDecorationLine: 'underline' }}>Hoàn tác</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Đóng thông báo" onPress={onClose} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -65,10 +65,10 @@ export function UndoNotice({ text, onUndo, onClose, busy, testID = 'thong-bao-ho
 
 function Suggestions({ items, onPick }: { items: readonly string[]; onPick: (s: string) => void }) {
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {items.map((s) => (
         <Pressable key={s} accessibilityRole="button" accessibilityLabel={`Chọn lý do: ${s}`} onPress={() => onPick(s)}
-          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, borderColor: C.border, backgroundColor: pressed ? C.primarySoft : C.card })}>
+          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: 22, borderWidth: 1, borderColor: C.border, backgroundColor: pressed ? C.primarySoft : C.card })}>
           <Text style={{ color: C.textBody }}>{s}</Text>
         </Pressable>
       ))}
@@ -79,7 +79,7 @@ function Suggestions({ items, onPick }: { items: readonly string[]; onPick: (s: 
 export function CheckBox({ on, label, onToggle, testID }: { on: boolean; label: string; onToggle: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={label} onPress={onToggle}
-      style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', minHeight: 44, paddingVertical: 6 }}>
+      style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start', minHeight: 44, paddingVertical: space.s }}>
       <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? C.primary : C.textSoft} />
       <Text style={{ flex: 1, color: C.text }}>{label}</Text>
     </Pressable>
@@ -106,11 +106,11 @@ export function ReasonSheet({ visible, title, target, consequence, suggestions, 
   };
   return (
     <Sheet centered visible={visible} title={title} onClose={onClose} testID={testID}
-      footer={<View style={{ gap: 8 }}>
+      footer={<View style={{ gap: space.s }}>
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label={confirmLabel} loading={busy} onPress={() => void submit()} />
       </View>}>
-      <View testID="doi-tuong" style={{ padding: 12, borderRadius: radius.m, backgroundColor: C.surfaceMuted, gap: 2 }}>
+      <View testID="doi-tuong" style={{ padding: space.m, borderRadius: radius.m, backgroundColor: C.surfaceMuted, gap: space.xxs }}>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>Kiểm tra đúng đối tượng</Text>
         <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{target}</Text>
       </View>
@@ -151,7 +151,7 @@ export function RevisitSheet({ visible, target, today, onClose, onConfirm }: { v
   };
   return (
     <Sheet centered visible={visible} title={'Đặt "Cần tái khám"?'} onClose={onClose} testID="hop-can-tai-kham"
-      footer={<View style={{ gap: 8 }}>
+      footer={<View style={{ gap: space.s }}>
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Đặt dấu" loading={busy} onPress={() => void submit()} />
       </View>}>
@@ -189,13 +189,13 @@ export function ArchiveSheet({ visible, record, today, blocker, openPlans, wound
   ];
   return (
     <Sheet centered visible={visible} title={`Lưu trữ hồ sơ này? · ${record}`} onClose={onClose} testID="hop-luu-tru"
-      footer={<View style={{ gap: 8 }}>
+      footer={<View style={{ gap: space.s }}>
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu trữ hồ sơ" variant="danger" loading={busy} disabled={!!blocker} reason={blocker ?? undefined} onPress={() => void submit()} />
       </View>}>
       {blocker ? <Notice tone="red" icon="plasma-device">{blocker}</Notice> : null}
       {openPlans.length ? <Notice icon="medkit-outline">{`Đang mở: ${openPlans.join(', ')}. Phác đồ sẽ bị khóa chỉnh sửa cùng hồ sơ và bệnh nhân không điều trị được vì đã trả máy. Muốn dừng hẳn, hãy kết thúc phác đồ trước ở thẻ Phác đồ.`}</Notice> : null}
-      {woundLines.length ? <View testID="vet-khi-luu-tru" style={{ gap: 4 }}>
+      {woundLines.length ? <View testID="vet-khi-luu-tru" style={{ gap: space.xs }}>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>Trạng thái vết thương được giữ nguyên</Text>
         <Bullets items={woundLines} />
       </View> : null}
@@ -203,7 +203,7 @@ export function ArchiveSheet({ visible, record, today, blocker, openPlans, wound
       <Text style={{ color: C.textSoft, fontSize: T.small }}>Gợi ý, danh mục lý do đang chờ duyệt</Text>
       <Suggestions items={suggestions} onPick={(s) => { setReason(s); setError(''); }} />
       <Field label="Ngày hiệu lực" value={date} onChangeText={(v) => { setDate(v); setError(''); }} placeholder="dd/mm/yyyy" keyboardType="numbers-and-punctuation" />
-      <View style={{ gap: 4 }}>
+      <View style={{ gap: space.xs }}>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>Khi lưu trữ</Text>
         <Bullets items={consequences} />
       </View>

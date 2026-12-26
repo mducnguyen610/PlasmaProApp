@@ -17,7 +17,7 @@ import { angleName } from '@/lib/photoShape';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import { buildTimeline, measurementHistory, type MeasurementEntry, type TimelineEntry } from '@/lib/woundHistory';
-import { C, T } from '@/theme';
+import { C, T, space } from '@/theme';
 import { SOURCE } from '@/theme.status';
 import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
 import { stampArea, withStampArea } from '@/lib/stampArea';
@@ -89,7 +89,7 @@ export default function WoundHistory() {
         ) : filterChoices
       ) : null}
       {isDoctor && (
-        <Card>
+        <Card flat>
           {filter === 'buoi' && !dev && sessionCount === 0 && <Muted>Bệnh nhân chưa được giao máy.</Muted>}
           {shown.length === 0 && !(filter === 'buoi' && !dev) && (
             <Empty icon="time-outline" text={filter === 'danh-gia' ? 'Chưa có đánh giá.' : filter === 'buoi' ? 'Chưa có phiên nào được ghi.' : 'Vết thương này chưa có lịch sử khám, ảnh hoặc phác đồ.'} />
@@ -101,7 +101,7 @@ export default function WoundHistory() {
             return (
               <View key={`${t.kind}-${t.id}-${i}`}>
                 {newMonth ? (
-                  <Text accessibilityRole="header" style={{ color: C.textSoft, fontWeight: '700', fontSize: T.caption, textTransform: 'uppercase', letterSpacing: 0.4, paddingTop: i === 0 ? 4 : 14, paddingBottom: 4 }}>{month}</Text>
+                  <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', paddingTop: i === 0 ? 4 : 14, paddingBottom: space.xs }}>{month}</Text>
                 ) : <Divider />}
                 {timelineRow(t)}
               </View>
@@ -116,7 +116,7 @@ export default function WoundHistory() {
         <>
           <Segmented value={measureView} options={[{ value: 'bieu-do' as const, label: 'Biểu đồ' }, { value: 'danh-sach' as const, label: 'Kết quả đã lưu' }]} onChange={(v) => router.setParams({ xem: v })} />
           {measureView === 'bieu-do' ? (
-            <Card>
+            <Card flat>
               <SectionTitle icon="stats-chart-outline" right={images.length >= 2 ? <TextLink label="So sánh" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id } })} /> : null}>
                 Diện tích qua các lần đo
               </SectionTitle>
@@ -201,7 +201,7 @@ function MeasurementList({ entries, images, accountName, onOpen, today }: {
   onOpen: (m: MeasurementEntry) => void;
 }) {
   return (
-    <Card>
+    <Card flat>
       <SectionTitle icon="list-outline">{`Kết quả đo đã lưu (${entries.length})`}</SectionTitle>
       <Muted>Diện tích theo dõi là số bác sĩ đo.</Muted>
       {entries.length === 0 && <Empty icon="resize-outline" text="Chưa có kết quả đo nào được lưu cho vết thương này." />}
@@ -219,8 +219,8 @@ function MeasurementList({ entries, images, accountName, onOpen, today }: {
               accessibilityLabel={`${m.kind === 'tham-khao' ? `Ước lượng ${m.refSource === 'ai' ? 'AI' : 'AR'} tham khảo` : m.kind === 'danh-gia' ? 'Diện tích ghi trong đánh giá' : 'Số đo bác sĩ'} ${formatAreaDisplay(m.areaCm2)}, ${day}. Mở chi tiết`}
               onPress={() => onOpen(m)}
               below={
-                <View style={{ flex: 1, gap: 4 }}>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                <View style={{ flex: 1, gap: space.xs }}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
                     {m.kind === 'bac-si' && !stamped && <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />}
                     {m.kind === 'danh-gia' && <Chip label="Ghi trong đánh giá" tone="teal" icon="clipboard-outline" />}
                     {m.kind === 'tham-khao' && <StatusChip status={SOURCE.ai} label={m.refSource === 'ai' ? 'Ước lượng AI (tham khảo)' : 'Ước lượng AR (tham khảo)'} />}

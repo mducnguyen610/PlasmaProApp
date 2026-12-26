@@ -209,21 +209,21 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 5 }:
               <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{visitMoment(v, today)}</Text>
               {notes ? <Text style={{ color: C.amber, fontSize: T.caption }}>{notes}</Text> : null}
             </View>
-            {/* Chỉ lần khám mới nhất nhắc bằng màu cam; các lần cũ hơn giữ chữ, màu xám. */}
-            <Chip label={state.label} tone={i > 0 && key === 'todo' ? 'gray' : state.tone} />
+            {/* Chỉ gắn nhãn khi còn việc. Lần khám mới nhất nhắc bằng màu cam; các lần cũ hơn giữ chữ, màu xám. */}
+            {key !== 'done' && <Chip label={state.label} tone={i > 0 && key === 'todo' ? 'gray' : state.tone} />}
           </View>
         </Pressable>
         );
       })}
       {rows.length > limit ? <Pressable testID="xem-tat-ca-lan-kham" accessibilityRole="button" onPress={() => setAll(!all)}
         accessibilityLabel={all ? 'Thu gọn danh sách lần khám' : `Xem tất cả ${rows.length} lần khám`}
-        style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}>
+        style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.xs, opacity: pressed ? 0.6 : 1 })}>
         <Text style={{ color: C.primary, fontWeight: '700' }}>{all ? 'Thu gọn' : `Xem tất cả (${rows.length})`}</Text>
         <Ionicons name={all ? 'chevron-up' : 'chevron-down'} size={16} color={C.primary} />
       </Pressable> : null}
       {looseCount > 0 && (
         <Disclosure title={`Ảnh khác (${looseCount})`} icon="images-outline">
-          <View testID="anh-ngoai-lan-kham" style={{ gap: 10, paddingBottom: 8 }}>
+          <View testID="anh-ngoai-lan-kham" style={{ gap: space.s, paddingBottom: space.s }}>
             {loose.patientSent.length > 0 && <LooseGroup title={`Bệnh nhân gửi từ nhà (${loose.patientSent.length})`} note="Không đưa vào biểu đồ diện tích." images={loose.patientSent} onOpen={open} />}
             {loose.unassigned.length > 0 && <LooseGroup title={`Ảnh cũ chưa rõ thời điểm (${loose.unassigned.length})`} note="Thiếu ngày chụp hoặc có nhiều lần khám trong cùng ngày." images={loose.unassigned} onOpen={open} />}
           </View>
@@ -236,12 +236,12 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 5 }:
 function LooseGroup({ title, note, images, onOpen }: { title: string; note: string; images: WoundImage[]; onOpen: (im: WoundImage) => void }) {
   const today = useActivityDay();
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: space.s }}>
       <Text style={{ color: C.text, fontWeight: '700', fontSize: T.small }}>{title}</Text>
       <Muted>{note}</Muted>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {images.map((im) => (
-          <Pressable key={im.id} onPress={() => onOpen(im)} accessibilityRole="button" accessibilityLabel={`Ảnh ${im.id}, ${im.capture?.sourceDateKnown === false ? 'ngày chụp chưa rõ' : fmtDate(im.captureDate)}`} style={{ gap: 2 }}>
+          <Pressable key={im.id} onPress={() => onOpen(im)} accessibilityRole="button" accessibilityLabel={`Ảnh ${im.id}, ${im.capture?.sourceDateKnown === false ? 'ngày chụp chưa rõ' : fmtDate(im.captureDate)}`} style={{ gap: space.xxs }}>
             <WoundPhoto image={im} style={{ width: 72, height: 72, borderRadius: radius.s }} />
             <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{im.capture?.sourceDateKnown === false ? 'Chưa rõ ngày' : recordDay(im.captureDate, today)}</Text>
           </Pressable>

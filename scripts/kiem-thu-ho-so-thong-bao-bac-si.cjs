@@ -22,6 +22,7 @@ async function check(browser, width, height) {
       const key = 'plasmapro.demo.v2';
       const d = JSON.parse(localStorage.getItem(key));
       const patient = d.patients.find(x => x.code === 'BN001');
+      delete patient.birthYear; delete patient.birthDate;
       patient.demographics = [{ age: 65, sex: 'Nam', date: '2026-12-01', by: patient.doctorId }];
       const device = d.devices.find(x => x.id === patient.deviceId);
       device.fault = { at: '2026-12-23T01:00:00Z', message: 'Lỗi máy mô phỏng' };
@@ -37,9 +38,7 @@ async function check(browser, width, height) {
       return { patient: patient.id, device: device.id, image: image.id, report: report.id };
     });
     await p.goto('/patients/' + ids.patient);
-    const summary = id('tom-tat-benh-nhan');
-    assert.match(await read(summary), /Nam · 65\s+tuổi/);
-    assert.match(await read(summary), /Ghi nhận tuổi ngày 01\/12\/2026/);
+    assert.match(await read(id('thong-tin-ca-nhan')), /Nam, 65\s+tuổi/);
     await id('xem-loi-thiet-bi').click();
     assert.match(await read(id('chi-tiet-thiet-bi')), /Lỗi máy mô phỏng/);
     await close(id('chi-tiet-ho-so'));
@@ -54,7 +53,9 @@ async function check(browser, width, height) {
     assert.match(await read(report), /8\/10/);
     assert.ok((await fault.boundingBox()).y < (await report.boundingBox()).y);
     const sheet = id('danh-sach-thong-bao');
-    for (const group of ['chup-lai', 'chua-nhan', 'cho-xac-nhan']) {
+    // Nhóm chỉ có một ảnh mở thẳng ảnh đó, nhóm nhiều mục mở bảng chọn.
+    assert.match(await id('nhom-chup-lai').getAttribute('aria-label'), /\(1\)/);
+    for (const group of ['chua-nhan', 'cho-xac-nhan']) {
       await id('nhom-' + group).click();
       await sheet.waitFor();
       assert.ok(await sheet.getByRole('button').count() > 1);

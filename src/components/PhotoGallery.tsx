@@ -8,7 +8,7 @@ import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
 import { photoDay } from '@/components/history';
 import type { WoundImage } from '@/lib/types';
-import { C, numeric, radius, stage, T } from '@/theme';
+import { C, numeric, radius, stage, T, space } from '@/theme';
 import { angleName } from '@/lib/photoShape';
 
 type Props = {
@@ -92,7 +92,7 @@ export function PhotoGallery({ images, selected, select, representative, coverId
       <Ionicons name={dir < 0 ? 'chevron-back' : 'chevron-forward'} size={23} color={disabled ? C.border : C.primary} />
     </Pressable>;
   };
-  return <View style={{ gap: 8 }}>
+  return <View style={{ gap: space.s }}>
     <View testID={context === 'wound' ? 'vuot-anh' : 'trinh-xem-anh'} {...pan.panHandlers}
       onResponderGrant={event => {
         dragged.current = true;
@@ -105,13 +105,13 @@ export function PhotoGallery({ images, selected, select, representative, coverId
         onPressIn={() => { dragged.current = false; }} onPress={() => { if (!dragged.current) setFull(selected.id); }}>
         {width > 0 && <OverlayPhoto key={selected.id} im={selected} width={width} maxHeight={Math.max(176, height * (multiple ? 0.38 : 0.46))}
           testID={'anh-lon-' + selected.id} overlay={labelled && overlay} />}
-        {caption ? <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 8, maxWidth: '92%', borderRadius: radius.m, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: stage.bg }}>
+        {caption ? <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 8, maxWidth: '92%', borderRadius: radius.m, paddingHorizontal: space.s, paddingVertical: space.xs, backgroundColor: stage.bg }}>
           <Text testID="so-thu-tu-anh" style={[{ color: stage.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{[multiple && `Ảnh ${count}`, caption].filter(Boolean).join(' · ')}</Text>
         </View> : null}
         <ExpandBadge testID={context === 'album' ? 'album-phong-to' : 'phong-to-anh'} />
       </Pressable>
     </View>
-    {multiple && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+    {multiple && <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
       {arrow(-1)}
       <FlatList ref={rail} horizontal data={images} testID="dai-anh" showsHorizontalScrollIndicator={false}
         onLayout={e => setRailWidth(e.nativeEvent.layout.width)} keyExtractor={x => x.id} extraData={selected.id}
@@ -119,21 +119,21 @@ export function PhotoGallery({ images, selected, select, representative, coverId
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
         renderItem={({ item: x, index: i }) => <Pressable testID={miniId(x, i)} accessibilityRole="button"
           accessibilityState={{ selected: x.id === selected.id }} accessibilityLabel={`Ảnh ${i + 1}${x.id === representative ? ', ảnh đại diện' : ''}${x.id === coverId ? ', ảnh bìa' : ''}, ${photoDay(x)}`}
-          style={{ width: step, paddingHorizontal: 3, justifyContent: 'center' }} onPress={() => select(x.id)}>
+          style={{ width: step, paddingHorizontal: space.xs, justifyContent: 'center' }} onPress={() => select(x.id)}>
           <SetThumbnail image={x} representative={representative ? x.id === representative : x.setRole === 'representative'} selected={selected.id === x.id} />
-          {x.id === coverId && <View pointerEvents="none" style={{position:'absolute',bottom:4,left:6,backgroundColor:C.navy,borderRadius:radius.s,padding:2}}>
+          {x.id === coverId && <View pointerEvents="none" style={{position:'absolute',bottom:4,left:6,backgroundColor:C.navy,borderRadius:radius.s,padding:space.xxs}}>
             <Ionicons name="image-outline" color={C.onPrimary} size={16}/>
           </View>}
         </Pressable>} />
       {arrow(1)}
     </View>}
-    {(caption ? labelled || role || angleName(selected) : multiple || labelled || role) && <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+    {(caption ? labelled || role || angleName(selected) : multiple || labelled || role) && <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
       <Text testID={caption ? undefined : 'so-thu-tu-anh'} style={[{ color: C.textBody, fontWeight: '600', fontSize: T.small, flexGrow: 1 }, numeric]}>
         {[!caption && `Ảnh ${count}`, plain ? '' : angleName(selected), role].filter(Boolean).join(' · ')}
       </Text>
       {labelled && <Pressable testID="bat-tat-lop-nhan" accessibilityRole="switch" accessibilityState={{ checked: overlay }}
         accessibilityLabel="Hiện đường viền và vùng mô" onPress={() => setOverlay(v => !v)}
-        style={{ flexDirection: 'row', minHeight: 44, alignItems: 'center', gap: 6 }}>
+        style={{ flexDirection: 'row', minHeight: 44, alignItems: 'center', gap: space.s }}>
         <Ionicons name="layers-outline" size={20} color={C.primary} />
         <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{overlay ? 'Xem ảnh gốc' : 'Xem đánh dấu'}</Text>
       </Pressable>}

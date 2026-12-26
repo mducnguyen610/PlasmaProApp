@@ -68,10 +68,10 @@ async function lapMoi({ p, go, rec }) {
 
 async function phienBan({ p, go, rec }) {
   await go('/plan/p-1?woundId=w-1');
-  await next(p); await truocKhiKe(p); await next(p, 2); await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await wait(p);
+  await next(p); await truocKhiKe(p); await next(p); await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await wait(p);
   rec('PB-01', 'Thiếu lý do đổi thông số: không tạo phiên bản', /Nhập lý do đổi thông số/.test(await body(p)) && (await w1(p)).length === 1, await body(p));
-  await field(p, 'Lý do đổi thông số').fill('Giảm mức năng lượng'); await next(p, 2);
-  await vis(p.getByRole('radio', { name: '3', exact: true })).last().click(); await next(p);
+  await field(p, 'Lý do đổi thông số').fill('Giảm mức năng lượng'); await btn(p, 'Đổi mức năng lượng').click();
+  await vis(p.getByRole('radio', { name: '3', exact: true })).last().click(); await next(p, 2);
   rec('PB-02', 'Đổi liều sau khi đã xác nhận: bỏ dấu xác nhận', (await tick(p).getAttribute('aria-checked')) !== 'true', await body(p));
   await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await btn(p, 'Xong').click(); await wait(p);
   const all = await w1(p), v2 = all.find((x) => x.version === 2), v3 = all.find((x) => x.version === 3);

@@ -74,7 +74,7 @@ export default function SessionDetail() {
           {!w && <Muted>Chưa rõ lần điều trị này của vết thương nào nên chưa tính vào số buổi đã làm. Bác sĩ sẽ kiểm tra lại.</Muted>}
           <Muted>{syncText(s, 'patient')}</Muted>
         </Card>
-        <Section title="Cảm giác sau điều trị"><Card>
+        <Section title="Cảm giác sau điều trị"><Card flat>
           {felt && !editing ? <View testID="cam-giac-da-ghi">
             <Text style={{ color: C.text }}>{noteText(felt)}</Text>
             <TextLink label="Sửa cảm giác" onPress={() => setEditing(true)} />
@@ -102,7 +102,7 @@ export default function SessionDetail() {
     <Screen header={<Header back title="Chi tiết"
       identity={{ patient: p, wound: w?.code, location: me?.role === 'doctor' && w ? doctorWoundName(w, data) : undefined }} />}>
       <Card testID="chi-tiet-phien">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>Trạng thái</Text>
           <Chip label={status} tone={tone} />
         </View>
@@ -124,7 +124,7 @@ export default function SessionDetail() {
           <InfoRow label="Nguồn" value={s.source === 'simulated' ? 'Máy giả lập' : s.source === 'manual' ? 'Nhập tay' : 'Máy'} />
         </Disclosure>
       </Card>
-      {me?.role === 'doctor' ? <Card testID="sau-phien">
+      {me?.role === 'doctor' ? <Card flat testID="sau-phien">
         <SectionTitle>Sau phiên</SectionTitle>
         {note ? <InfoRow label="Bệnh nhân ghi" value={noteText(note)} stack /> : null}
         {after ? sessionQuestions(s, sessionContext(data, s).hasEarlier).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, after[q.id])} />) : <Muted>Bác sĩ chưa ghi nhận sau phiên.</Muted>}

@@ -8,7 +8,7 @@ import { TextLink } from '@/components/ui';
 import { recordMoment } from '@/lib/activityGroups';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { DeviceSession, Evaluation, WoundImage } from '@/lib/types';
-import { C, T } from '@/theme';
+import { C, T, space } from '@/theme';
 import { shortAreaStatus } from '@/lib/areaLabel';
 import { withStampArea } from '@/lib/stampArea';
 
@@ -48,16 +48,16 @@ export function WoundTimeline({ limit = 10, today, onPhoto, ...input }: Timeline
       {items.length === 0 ? <Text style={{ color: C.textSoft }}>Chưa có mục nào.</Text> : null}
       {shown.map((it, i) => {
         const body = (
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
             <Ionicons name={it.icon} size={22} color={C.textSoft} />
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: space.xxs }}>
               <Text style={{ color: C.text, fontWeight: '600' }}>{it.text}</Text>
               <Text style={{ color: C.textSoft, fontSize: T.small }}>{[it.at ? recordMoment(it.at, today) : 'Ngày chụp chưa rõ', it.sub].filter(Boolean).join(' · ')}</Text>
             </View>
             {it.imageId || it.evaluation ? <Ionicons name="chevron-forward" size={18} color={C.textFaint} /> : null}
           </View>
         );
-        const style = [{ minHeight: 44, paddingVertical: 8, justifyContent: 'center' as const }, i > 0 && { borderTopWidth: 1, borderTopColor: C.border }];
+        const style = [{ minHeight: 44, paddingVertical: space.s, justifyContent: 'center' as const }, i > 0 && { borderTopWidth: 1, borderTopColor: C.border }];
         // Nhận xét mở màn chi tiết bản ghi (cùng màn "Xem đầy đủ"); buổi điều trị chỉ đọc tại chỗ (màn bản ghi buổi chỉ dành cho bác sĩ).
         if (it.evaluation) {
           const ev = it.evaluation;

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { space } from '@/theme';
 
 import { Button, Notice } from '@/components/ui';
 import { useStore } from '@/lib/store';
@@ -25,7 +26,7 @@ export function PersistBanner() {
     }
   };
   return (
-    <View testID="persist-banner" style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 8, gap: 8 }}>
+    <View testID="persist-banner" style={{ paddingTop: insets.top + 8, paddingHorizontal: space.l, paddingBottom: space.s, gap: space.s }}>
       {persistIssue.kind === 'write_failed' && (
         <>
           <Notice tone="red" icon="cloud-offline-outline">

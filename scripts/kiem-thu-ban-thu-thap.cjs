@@ -51,7 +51,7 @@ const DATA = `
     await seed(p, DATA);
     await go('/doctor');
     const tabs = await vis(p.getByTestId('dieu-huong').getByRole('tab')).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label')));
-    rec('TT-06', 'Thanh dưới: Trang chủ, Bệnh nhân, Hình ảnh, Đánh giá, Dữ liệu', tabs.join() === 'Trang chủ,Bệnh nhân,Hình ảnh,Đánh giá,Dữ liệu', tabs.join());
+    rec('TT-06', 'Thanh dưới: Trang chủ, Bệnh nhân, Dữ liệu', tabs.join() === 'Trang chủ,Bệnh nhân,Dữ liệu', tabs.join());
     await shot(p, '02-trang-chu');
 
     const screens = { 'trang-chu': '/doctor', 'benh-nhan': '/doctor/patients', 'hinh-anh': '/doctor/images', 'danh-gia': '/doctor/evaluations', 'du-lieu': '/doctor/dataset', 'cai-dat': '/doctor/account',
@@ -161,7 +161,7 @@ const DATA = `
     await q.goto(f.base + '/wounds/w-1'); await wait(q, 900); const wound = await body(q);
     await q.goto(f.base + '/patients/p-1'); await wait(q, 900);
     if (out) await q.screenshot({ path: path.join(out, 'day-du-ho-so.png') });
-    rec('TT-21', 'Bản đầy đủ giữ ba vai trò, Máy, Phác đồ, không có thẻ đồng ý trên giấy', three === 3 && /Máy/.test(t) && !/Dữ liệu/.test(t) && /Phác đồ/.test(wound) && !await q.getByTestId('dong-y-thu-thap').count(), [three, t].join(' '));
+    rec('TT-21', 'Bản đầy đủ giữ ba vai trò, Máy, Phác đồ, không có thẻ đồng ý trên giấy', three === 3 && /Máy/.test(t) && !/Dữ liệu/.test(t) && /Phác đồ|Tiếp theo \d/.test(wound) && !await q.getByTestId('dong-y-thu-thap').count(), [three, t].join(' '));
     await c.close(); f.close();
   }
   await browser.close();

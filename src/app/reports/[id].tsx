@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Section, Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen } from '@/components/ui';
 import { canHandleReport, reportsVisibleTo } from '@/lib/access';
 import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
@@ -12,7 +12,7 @@ import { doctorReportText, reportTitle } from '@/lib/reportView';
 import { useLookups, useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
-import { C, T } from '@/theme';
+import { C, T, space } from '@/theme';
 
 /**
  * 09/12/2026 (tab Quản lý): một báo cáo bất thường của bệnh nhân (triệu chứng hoặc sự cố máy). Bác sĩ mở từ Thông báo hoặc từ dải
@@ -49,8 +49,8 @@ export default function ReportDetail() {
   return (
     <Screen header={<Header back title="Báo cáo bất thường" identity={identity} />}
       footer={canHandle && !r.handled ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" loading={busy} onPress={() => void handle()} /> : null}>
-      <Card testID={`bao-cao-${r.id}`} style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      <Card testID={`bao-cao-${r.id}`} style={{ gap: space.s }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           <Chip label={r.kind === 'device' ? 'Sự cố máy' : 'Triệu chứng'} tone={r.kind === 'device' ? 'teal' : 'red'} />
           <Chip label={r.handled ? 'Đã xử lý' : 'Chưa xử lý'} tone={r.handled ? 'green' : 'amber'} icon={r.handled ? 'checkmark' : 'time-outline'} />
         </View>
@@ -64,8 +64,8 @@ export default function ReportDetail() {
       </Card>
 
       {(me?.role === 'doctor' || (me?.role === 'admin' ? !!d : !!w)) && <>
-      <SectionTitle>Liên quan</SectionTitle>
-      <ListCard>
+      <Section title="Liên quan">
+      <ListCard flat>
         {p && me?.role === 'doctor' ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title="Mở hồ sơ bệnh nhân"
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
         {w && me?.role !== 'admin' ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={me?.role === 'doctor' ? doctorWoundName(w, data) : `${woundShortName(w)} · ${w.code}`}
@@ -73,17 +73,19 @@ export default function ReportDetail() {
         {d && me?.role !== 'patient' ? <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={d.code}
           onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} /> : null}
       </ListCard>
+      </Section>
       </>}
 
       {others.length > 0 && <>
-        <SectionTitle>{`Báo cáo khác của ${doctor ? 'bệnh nhân này' : p?.code ?? 'hồ sơ'} (${others.length})`}</SectionTitle>
-        <ListCard>
+        <Section title={`Báo cáo khác của ${doctor ? 'bệnh nhân này' : p?.code ?? 'hồ sơ'} (${others.length})`}>
+        <ListCard flat>
           {others.map((x) => (
             <LinkRow key={x.id} testID={`bao-cao-khac-${x.id}`} icon={x.kind === 'device' ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone={x.handled ? 'gray' : 'amber'}
               title={reportTitle(x)} sub={`${fmtDateTime(x.date)} · ${x.handled ? 'Đã xử lý' : 'Chưa xử lý'}`}
               onPress={() => router.push({ pathname: '/reports/[id]', params: { id: x.id } })} />
           ))}
         </ListCard>
+        </Section>
       </>}
     </Screen>
   );

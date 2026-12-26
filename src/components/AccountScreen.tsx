@@ -24,7 +24,7 @@ import { C, space, T } from '@/theme';
 function Row({ icon, title, value, onPress, last }: { icon: IconName; title: string; value?: string; onPress?: () => void; last?: boolean }) {
   return (
     <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={value ? `${title}, ${value}` : title}
-      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderBottomWidth: last ? 0 : 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderBottomWidth: last ? 0 : 1, borderBottomColor: C.border, opacity: pressed ? 0.7 : 1 })}>
       <Ionicons name={icon} size={22} color={C.primary} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: C.text, fontWeight: '600' }}>{title}</Text>
@@ -54,21 +54,23 @@ export function AccountScreen() {
   };
   const admin = me.role === 'admin' ? adminTasks(data) : null;
   // Bản trình diễn không hiện tên bác sĩ.
-  const named = !doctor || !features.demoData;
+  const named = !doctor || !features.demoData || !!server;
   const alerts = admin ? admin.faults.length + admin.reports.length : 0;
   const mine = doctor ? 'việc cần xử lý' : me.role === 'admin' ? 'việc đang chờ' : 'việc cần làm';
   return (
     <Screen rememberScroll="settings" header={<Header back title="Cài đặt" help={doctor ? undefined : 'storage'} />}>
-      <Card style={{ gap: 8 }}>
+      <Card style={{ gap: space.s }}>
         <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>{named ? me.name : ROLE_LABEL[me.role]}</Text>
         {(named || !doctor) && <Text style={{ color: C.textBody, fontSize: T.small }}>{[named && ROLE_LABEL[me.role], own?.code, !doctor && `@${me.username}`].filter(Boolean).join(' · ')}</Text>}
         {me.role === 'admin' && !server && <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />}
         <Muted>{server ? `Hồ sơ lưu trên máy chủ ${server.url}, không lưu trên điện thoại này.` : 'Dữ liệu chỉ lưu trên điện thoại này, không gửi đi nơi khác.'}</Muted>
       </Card>
       <FlatRows>
-        <Row last icon="notifications-outline" title="Thông báo" value={[total ? `${total} ${mine}` : '', alerts ? `${alerts} cảnh báo để theo dõi` : ''].filter(Boolean).join(', ') || `Không có ${mine}`} onPress={() => router.push('/notifications')} />
-        {!doctor && <Row last icon="help-circle-outline" title="Hướng dẫn sử dụng" onPress={() => router.push('/help')} />}
+        <Row last icon={doctor ? 'checkbox-outline' : 'notifications-outline'} title={doctor ? 'Việc cần làm' : 'Thông báo'} value={[total ? `${total} ${mine}` : '', alerts ? `${alerts} cảnh báo để theo dõi` : ''].filter(Boolean).join(', ') || `Không có ${mine}`} onPress={() => router.push('/notifications')} />
+        <Row last icon="help-circle-outline" title="Hướng dẫn sử dụng" onPress={() => router.push('/help')} />
         {me.role === 'patient' && <Row last icon="play-circle-outline" title="Xem lại hướng dẫn lần đầu" onPress={() => router.push({ pathname: '/onboarding', params: { review: '1' } })} />}
+        {doctor && !server && <Row last icon="clipboard-outline" title="Khảo sát trải nghiệm" onPress={() => router.push('/experience-survey')} />}
+        {doctor && !server && <Row last icon="list-outline" title="Khảo sát bộ tiêu chí" onPress={() => router.push('/criteria-survey')} />}
       </FlatRows>
       {own && <View testID="dong-y-nghien-cuu">
         <SwitchRow label="Dùng ảnh cho nghiên cứu" detail={consent ? 'Đang cho phép' : 'Không cho phép'} value={consent} onChange={setConsent} />
