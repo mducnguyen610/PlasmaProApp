@@ -171,6 +171,8 @@ export interface WoundImage {
   patientId: string;
   /** Đường dẫn tệp trên máy; null nếu là ảnh mẫu đóng gói sẵn. */
   uri: string | null;
+  /** Ảnh thu nhỏ của hồ sơ máy chủ, chỉ để xem trong danh sách (photoFiles.ts). Không có ở ảnh lưu trên máy. */
+  thumbUri?: string;
   /** Mã ảnh trong assets/public-wounds. Các mã 1 đến 6 là ảnh mẫu đã ngừng sử dụng. */
   demoAsset?: number;
   ext: 'jpg' | 'jpeg' | 'png' | 'heic' | 'webp';

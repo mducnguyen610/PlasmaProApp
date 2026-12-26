@@ -7,7 +7,7 @@ import { dataPackage, dataTables, LABEL_JSON, labelJsonFields } from './dataDict
 
 // Cột không có mô tả thì dataTables ném lỗi.
 const tables = dataTables();
-assert.deepEqual(tables.map((t) => t.path), ['labels.csv', 'patients.csv', 'wounds.csv', 'plans.csv', 'sessions.csv']);
+assert.deepEqual(tables.map((t) => t.path), ['labels.csv', 'patients.csv', 'wounds.csv', 'plans.csv', 'sessions.csv', 'reports.csv']);
 for (const t of tables) {
   const names = t.fields.map((f) => f.name);
   assert.equal(new Set(names).size, names.length, `${t.path}: trùng tên cột`);

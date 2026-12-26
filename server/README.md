@@ -189,9 +189,11 @@ erDiagram
   draft ||--o{ draft_file : "ảnh nháp"
   patient |o--o{ sync_change : "thay đổi để đồng bộ"
   account |o--o{ audit_log : "nhật ký"
+  login_guard
+  backup_run
 ```
 
-`schema_migration` ghi các tệp SQL đã chạy. Số đo, vùng mô và kết quả AI hiện nằm trong `wound_image.marks` và `wound_image.capture`; ba bảng `measurement`, `tissue_label`, `ai_result` chưa có API ghi. Câu hỏi trước khi kê nằm trong `treatment_plan.extra.checks`.
+`login_guard` đếm số lần đăng nhập sai theo mã băm của tên đã gõ; `backup_run` ghi kết quả từng lần sao lưu. Hai bảng này không nối bảng nào. `schema_migration` ghi các tệp SQL đã chạy. Số đo, vùng mô và kết quả AI hiện nằm trong `wound_image.marks` và `wound_image.capture`; ba bảng `measurement`, `tissue_label`, `ai_result` chưa có API ghi. Câu hỏi trước khi kê nằm trong `treatment_plan.extra.checks`.
 
 ## Cơ sở dữ liệu tự bảo đảm
 

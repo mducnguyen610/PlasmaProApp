@@ -4,7 +4,7 @@ import { type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { DEMO_ASSETS } from '@/lib/seed';
+import { usePhotoSource } from '@/lib/photoFiles';
 import type { WoundImage } from '@/lib/types';
 import { C, T } from '@/theme';
 
@@ -17,6 +17,7 @@ export function ReferencePhoto({ image, uri, caption, noImageText = 'Không gắ
   /** Lối đổi ảnh (màn Đánh giá mới), đặt cạnh chú thích. */
   action?: ReactNode;
 }) {
+  const stored = usePhotoSource(image);
   if (!image && !uri) {
     return <View testID="khong-anh-tham-chieu" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.border }}>
       <Ionicons name="eye-outline" size={18} color={C.textSoft} />
@@ -24,7 +25,7 @@ export function ReferencePhoto({ image, uri, caption, noImageText = 'Không gắ
       {action}
     </View>;
   }
-  const source = uri ? { uri } : image!.uri ? { uri: image!.uri } : DEMO_ASSETS[image!.demoAsset ?? 1];
+  const source = uri ? { uri } : stored;
   return <View style={{ gap: 4 }} testID="anh-tham-chieu-tieu-chi">
     <PhotoPreview source={source} title="Ảnh tham chiếu" label="Phóng to ảnh tham chiếu" />
     {caption || action ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -8,4 +8,6 @@ export interface User {
   username: string;
   patientId: string | null;
   sessionId: string;
+  /** Hồ sơ vừa được đọc trong yêu cầu này, để ghi nhật ký xem (views.ts). */
+  viewed?: string;
 }

@@ -35,6 +35,7 @@ before(async () => {
   adminToken = await server.token('quantri');
   workspace = createServerWorkspace(client, randomUUID);
   await workspace.open();
+  for (const r of workspace.state().records) await workspace.openRecord(r.id);
   clinical = serverClinical({
     workspace, data, actorId: () => workspace.state().user.id, newId: randomUUID, now, today: localDay,
     readFile: async (uri) => (await fetch(uri)).blob(),
@@ -84,6 +85,7 @@ test('lưu bộ 5 ảnh kèm phiếu, đọc lại đủ; gửi lại không t�
   const evaluation = d.evaluations.find((e) => e.id === evaluationId);
   assert.equal(evaluation.criteria.results.length > 0, true);
   assert.equal(d.captureDrafts.length, 0);
+  workspace.needPhoto(imageId, false);
   // Tệp ảnh tải về dưới dạng data URL sau khi tải hồ sơ.
   for (let i = 0; i < 50 && !data().images.find((x) => x.id === imageId).uri.startsWith('data:image/jpeg'); i++) await new Promise((r) => setTimeout(r, 100));
   assert.match(data().images.find((x) => x.id === imageId).uri, /^data:image\/jpeg;base64,/);

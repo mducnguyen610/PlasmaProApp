@@ -48,7 +48,7 @@ const RECORD_TABS: { value: RecordTab; label: string }[] = [{ value: 'vet', labe
 export default function PatientDetail() {
   const { id, the } = useLocalSearchParams<{ id: string; the?: string }>();
   const { data, me, server, refreshServer, archivePatient, restorePatient, assignDevice, setLifecycle } = useStore();
-  useFocusEffect(useCallback(() => { void refreshServer(); }, [refreshServer]));
+  useFocusEffect(useCallback(() => { void refreshServer(id); }, [refreshServer, id]));
   const { patient, account, device, woundsOf, sessionsOfPatient, imagesOf } = useLookups();
   const p = patient(id);
   const today = useActivityDay();

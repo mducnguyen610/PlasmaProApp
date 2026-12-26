@@ -1,4 +1,4 @@
-import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
+import { WoundPhotoPreview } from '@/components/PhotoViewer';
 import { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 
@@ -15,8 +15,8 @@ import { methodOfArea } from '@/lib/visits';
 import { C, numeric, space, T } from '@/theme';
 
 export function ReportPhoto({ image, compact = false }: { image: WoundImage; compact?: boolean }) {
-  return <PhotoPreview compact={compact} testID="anh-phieu" label="Phóng to ảnh nguồn đánh giá"
-    title="Ảnh nguồn đánh giá" source={photoSource(image)} />;
+  return <WoundPhotoPreview compact={compact} testID="anh-phieu" label="Phóng to ảnh nguồn đánh giá"
+    title="Ảnh nguồn đánh giá" image={image} />;
 }
 
 type Group = ReturnType<typeof savedGroups>[number];

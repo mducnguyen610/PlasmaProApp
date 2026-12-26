@@ -9,6 +9,7 @@ import { NavCircle } from '@/components/NavCircle';
 import { SurfaceContext } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { DEMO_ASSETS } from '@/lib/seed';
+import { usePhotoSource } from '@/lib/photoFiles';
 import type { WoundImage } from '@/lib/types';
 import { stage, T } from '@/theme';
 
@@ -85,6 +86,9 @@ export function ExpandBadge({ compact, testID }: { compact?: boolean; testID?: s
     <Ionicons name="expand-outline" size={compact ? 16 : 21} color={stage.text} />
   </View>;
 }
+
+/** Ảnh đã lưu trong hồ sơ, tải ảnh gốc khi cần. */
+export const WoundPhotoPreview = ({ image, ...props }: Omit<PreviewProps, 'source'> & { image: WoundImage }) => <PhotoPreview source={usePhotoSource(image)} {...props} />;
 
 type PreviewProps = Photo & { label: string; testID?: string; compact?: boolean | 'grid'; onOpen?: () => void };
 

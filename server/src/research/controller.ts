@@ -64,7 +64,9 @@ export class ResearchController {
   }
 
   @Roles('doctor') @Get('images/:id/annotations')
-  annotations(@Param('id', ParseUUIDPipe) id: string) {
+  async annotations(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    const [image] = await this.db.query('SELECT patient_id FROM wound_image WHERE id = $1', [id]);
+    if (image) assertCanRead(user, image.patient_id);
     return this.db.query(`SELECT ${LABEL} FROM image_label WHERE image_id = $1 ORDER BY version DESC`, [id]);
   }
 

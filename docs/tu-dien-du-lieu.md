@@ -170,6 +170,20 @@ Mỗi dòng một phiên. Khóa: `subject_code`, `wound_code`, `session_order`.
 | `patient_redness_next_day` | số nguyên |  | Bệnh nhân tự báo: đỏ da hôm sau. `0` Không; `1` Có. |
 | `patient_swelling_next_day` | số nguyên |  | Bệnh nhân tự báo: sưng hôm sau. `0` Không; `1` Có. |
 
+## reports.csv: Báo cáo của người bệnh
+
+Mỗi dòng một báo cáo triệu chứng hoặc sự cố máy do người bệnh gửi. Nội dung chữ không xuất. Khóa: `subject_code`, `report_order`.
+
+| Cột | Kiểu | Đơn vị | Nghĩa |
+| --- | --- | --- | --- |
+| `subject_code` | chữ |  | Mã người bệnh nghiên cứu. Không suy ngược ra mã hồ sơ. |
+| `wound_code` | chữ |  | Mã vết. Trống khi báo cáo không gắn vết nào có trong gói. |
+| `report_order` | số nguyên |  | Thứ tự báo cáo của người bệnh. |
+| `report_day` | số nguyên | ngày | Ngày gửi báo cáo. Số ngày so với ngày bắt đầu theo dõi vết. wound_code trống thì tính theo vết bắt đầu sớm nhất của người bệnh trong gói. |
+| `report_kind` | chữ |  | Loại báo cáo. `symptom` Triệu chứng; `device` Sự cố máy. |
+| `pain_level` | số nguyên | điểm | Mức đau bệnh nhân tự báo. Từ 0 đến 10. |
+| `handled` | số nguyên |  | Bác sĩ đã đánh dấu xử lý. `0` Không; `1` Có. |
+
 ## labels.json: các trường ngoài labels.csv
 
 | Cột | Kiểu | Đơn vị | Nghĩa |

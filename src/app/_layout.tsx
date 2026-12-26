@@ -9,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from '@/lib/store';
 import { DialogHost } from '@/components/DialogHost';
 import { PersistBanner } from '@/components/PersistBanner';
-import { ServerBanner, ServerNotReady } from '@/components/server/ServerMode';
+import { ServerBanner, ServerNotReady, ServerRecordGate } from '@/components/server/ServerMode';
 import { TopNoticeHeight } from '@/components/ui';
 import { FontScaleContext, PrimaryActionWeightContext } from '@/components/Text';
 import { serverRouteReady } from '@/lib/serverWorkspace';
@@ -54,7 +54,7 @@ function Root() {
           {/* Màn ngoài phạm vi của bản đang dựng thì về trang chủ, kể cả khi mở bằng đường dẫn. */}
           <TopNoticeHeight.Provider value={noticeHeight}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}
-            screenLayout={({ route, children }) => !routeAllowed(route.name) ? <Redirect href="/" /> : server && !serverRouteReady(route.name, server.user.role) ? <ServerNotReady /> : children} />
+            screenLayout={({ route, children }) => !routeAllowed(route.name) ? <Redirect href="/" /> : server && !serverRouteReady(route.name, server.user.role) ? <ServerNotReady /> : server ? <ServerRecordGate name={route.name} params={route.params}>{children}</ServerRecordGate> : children} />
           </TopNoticeHeight.Provider>
           <DialogHost />
         </View>
