@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { config } from '../config.js';
 import { audit, Db, type Queryable } from '../db.js';
@@ -16,13 +16,27 @@ interface AccountRow { id: string; role: string; token_version: number; password
 export class AuthService {
   constructor(private readonly db: Db, private readonly jwt: JwtService) {}
 
-  async login(username: string, password: string, deviceName?: string) {
+  async login(username: string, password: string, deviceName?: string, address?: string) {
+    const guard = await this.countAttempt(username);
     const [account] = await this.db.query<AccountRow>('SELECT * FROM account WHERE username = $1', [username.trim().toLowerCase()]);
-    if (!(await checkPassword(account?.password_hash, password))) throw new UnauthorizedException('Sai tên đăng nhập hoặc mật khẩu.');
+    // Tên không có thật thì không ghi chữ đã gõ: có thể là mật khẩu gõ nhầm ô.
+    const log = (action: string, actorId?: string) => audit(this.db.pool, { actorId, action, targetType: 'account', targetId: account?.id, detail: address });
+    if (guard.locked) {
+      await log('login_blocked');
+      throw new HttpException({ statusCode: 429, code: 'login_locked', message: `Đăng nhập sai nhiều lần nên tạm khóa. Thử lại sau ${guard.minutes} phút.` }, 429);
+    }
+    if (!(await checkPassword(account?.password_hash, password))) {
+      await log('login_failed');
+      throw new UnauthorizedException('Sai tên đăng nhập hoặc mật khẩu.');
+    }
     // Chỉ người biết đúng mật khẩu mới được biết tài khoản đang khóa hay chờ duyệt.
     if (account.locked) throw new ForbiddenException('Tài khoản đã bị khóa.');
     if (account.pending_approval) throw new ForbiddenException('Tài khoản đang chờ duyệt.');
-    return this.db.transaction((tx) => this.openSession(tx, account, deviceName));
+    return this.db.transaction(async (tx) => {
+      await clearAttempts(tx, username);
+      await audit(tx, { actorId: account.id, action: 'login', targetType: 'account', targetId: account.id, detail: address });
+      return this.openSession(tx, account, deviceName);
+    });
   }
 
   /**
@@ -85,6 +99,7 @@ export class AuthService {
       if (!used.rowCount) throw new BadRequestException(BAD_ACTIVATION);
       await tx.query('UPDATE account SET password_hash = $2, token_version = token_version + 1 WHERE id = $1', [activation.account_id, hashed]);
       await revokeSessions(tx, activation.account_id, 'activation');
+      await clearAttempts(tx, username);
       await audit(tx, { actorId: activation.account_id, action: 'account_activate', targetType: 'account', targetId: activation.account_id });
     });
   }
@@ -144,6 +159,25 @@ export class AuthService {
     });
   }
 
+  /**
+   * Trừ lượt trước khi so mật khẩu, để nhiều yêu cầu song song không vượt giới hạn. Đang khóa thì không so mật khẩu và không đếm thêm.
+   * Hết khóa vẫn giữ số lần sai: sai tiếp thì khóa lâu hơn. Đăng nhập đúng hoặc đặt lại mật khẩu thì về 0.
+   */
+  private async countAttempt(username: string): Promise<{ locked: boolean; minutes?: number }> {
+    const key = guardKey(username);
+    const [counted] = await this.db.query(
+      `INSERT INTO login_guard AS g (username_hash, failures) VALUES ($1, 1)
+       ON CONFLICT (username_hash) DO UPDATE SET failures = g.failures + 1,
+         locked_until = CASE WHEN (g.failures + 1) % $2 = 0 THEN now() + least($3 * power(2, least((g.failures + 1) / $2 - 1, 10)), 1440) * interval '1 minute' END
+       WHERE g.locked_until IS NULL OR g.locked_until <= now()
+       RETURNING failures`,
+      [key, config.loginAttempts, config.loginLockMinutes],
+    );
+    if (counted) return { locked: false };
+    const [guard] = await this.db.query('SELECT ceil(extract(epoch FROM locked_until - now()) / 60)::int AS minutes FROM login_guard WHERE username_hash = $1', [key]);
+    return { locked: true, minutes: Math.max(1, guard?.minutes ?? 1) };
+  }
+
   private async openSession(db: Queryable, account: { id: string; role: string; token_version: number }, deviceName?: string) {
     const secret = randomBytes(32).toString('base64url');
     const { rows: [session] } = await db.query(
@@ -161,6 +195,13 @@ export class AuthService {
       role: account.role,
     };
   }
+}
+
+const guardKey = (username: string) => sha256(username.trim().toLowerCase());
+
+/** Bỏ khóa tạm và đếm lại từ đầu. */
+export async function clearAttempts(db: Queryable, username: string) {
+  await db.query('UPDATE login_guard SET failures = 0, locked_until = NULL WHERE username_hash = $1 AND (failures > 0 OR locked_until IS NOT NULL)', [guardKey(username)]);
 }
 
 /** Mã 6 chữ số. Băm trước giao dịch để không giữ khóa trong lúc băm. */

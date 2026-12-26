@@ -3,7 +3,7 @@ import { areaMethodText, isStampMethod, STAMP_AREA_LABEL } from '@/lib/areaLabel
 import { patientTitle } from '@/lib/patientIdentity';
 import { Image } from 'expo-image';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
-import { ExpandBadge, PhotoPreview, photoSource } from '@/components/PhotoViewer';
+import { ExpandBadge, WoundPhotoPreview } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ServerDraftNotice } from '@/components/server/ServerDrafts';
@@ -970,8 +970,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       {set.needsReconfirm ? <Notice icon="alert-circle-outline">Ảnh đại diện vừa được đổi. Kiểm tra lại số đo và vùng mô trước khi lưu.</Notice> : null}
       <Sheet visible={viewer !== null} title={viewer !== null && list[viewer] ? `Ảnh ${list[viewer].seq} · ${list[viewer].representative ? 'Ảnh đại diện' : 'Ảnh bổ sung, chỉ xem'}` : 'Ảnh tham khảo'} testID="xem-anh-tham-khao" onClose={() => { setViewer(null); }}>
         {viewer !== null && list[viewer] ? <View style={{ gap: 10 }}>
-          {list[viewer].representative ? <AssessPhoto image={image} showRegions={showRegions} caption={photoCaption(image)} /> : <PhotoPreview testID="anh-tham-khao" label="Phóng to ảnh"
-            source={photoSource(list[viewer].image)} title={`Ảnh bổ sung ${list[viewer].seq}`} />}
+          {list[viewer].representative ? <AssessPhoto image={image} showRegions={showRegions} caption={photoCaption(image)} /> : <WoundPhotoPreview testID="anh-tham-khao" label="Phóng to ảnh"
+            image={list[viewer].image} title={`Ảnh bổ sung ${list[viewer].seq}`} />}
           {!list[viewer].representative ? <Muted>Ảnh này chỉ dùng để tham khảo. Ảnh đại diện, số đo và nội dung đang nhập vẫn được giữ nguyên.</Muted> : <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />}
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View testID="anh-tham-khao-truoc" style={{ flex: 1 }}><Button label="Ảnh trước" icon="chevron-back" variant="secondary" disabled={viewer <= 0} onPress={() => { setViewer(viewer - 1); }} /></View>

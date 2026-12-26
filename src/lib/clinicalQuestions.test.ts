@@ -72,6 +72,11 @@ let data = {
   sessions: [{ sessionId: 's1', deviceId: 'PRIVATE_DEVICE', patientId: 'p1', woundId: 'w1', start: '2026-12-04T03:00:00Z', durationMin: 5, energyWh: null, status: 'completed', source: 'device', planId: 'pl1', planVersion: 1 },
     { sessionId: 's2', deviceId: 'PRIVATE_DEVICE', patientId: 'p1', woundId: 'w1', start: '2026-12-21T03:00:00Z', durationMin: 2, energyWh: null, status: 'unknown', source: 'simulated' },
     { sessionId: 's3', deviceId: 'PRIVATE_DEVICE', patientId: 'p2', woundId: 'w2', start: '2026-12-05T03:00:00Z', durationMin: 5, energyWh: null, status: 'completed', source: 'device' }],
+  reports: [
+    { id: 'r1', patientId: 'p1', woundId: 'w1', date: '2026-12-05T08:00:00+07:00', kind: 'symptom', content: 'PRIVATE_TEXT', painLevel: 0, handled: true },
+    { id: 'r0', patientId: 'p1', deviceId: 'PRIVATE_DEVICE', date: '2026-12-03T08:00:00+07:00', kind: 'device', content: 'PRIVATE_TEXT', handled: false },
+    { id: 'r3', patientId: 'p3', date: '2026-12-03', kind: 'symptom', content: 'x', handled: false },
+  ],
   sessionNotes: [{ sessionId: 's1', painBefore: 0, painAfter: 2, burning: false, at: 'PRIVATE_TIME' }],
 } as unknown as AppData;
 let n = 0;
@@ -108,6 +113,10 @@ assert.deepEqual([pl[0].effective_day, pl[0].area_cm2, pl[0].area_image_id, pl[0
 assert.equal(ss.length, 2);
 assert.deepEqual([ss[0].session_order, ss[0].ending, ss[0].energy_level, ss[0].seconds_per_cm2, ss[0].pain_max, ss[0].patient_pain_before, ss[0].patient_burning, ss[0].patient_stinging], ['1', 'full', '3', '30', '', '0', '0', '']);
 assert.deepEqual([ss[1].source, ss[1].ending, ss[1].pain_max, ss[1].skin_24h, ss[1].seconds_per_cm2, ss[1].energy_level], ['simulated', 'early', '0', 'redness|swelling', '24', '']);
+const START = Date.parse(data.wounds.find((w) => w.id === 'w1')!.startDate);
+const since = (day: string) => String((Date.parse(day) - START) / 86400_000);
+assert.deepEqual(table(out['reports.csv']).map((r) => [r.wound_code, r.report_order, r.report_day, r.report_kind, r.pain_level, r.handled]),
+  [['', '1', since('2026-12-03'), 'device', '', '0'], [wd[0].wound_code, '2', since('2026-12-05'), 'symptom', '0', '1']]);
 assert(JSON.parse(out['clinical-codes.json']).tables.wound.some((q: { column: string }) => q.column === 'surgery_day'));
 const none = { ...data, clinicalForms: undefined, plans: [], sessions: [] } as AppData;
 assert.equal(table(researchTables(none, none.images)['patients.csv'])[0].comorbidity, '', 'dữ liệu cũ xuất được, để trống');

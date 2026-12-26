@@ -8,6 +8,7 @@ import { assertLabelMatches, labelChanged, writeLabel } from '../research/labels
 import type { CaptureSetMeta, ImageMeta } from './dto.js';
 import { imageSize, rules } from '../shared.js';
 import { orientationOf, stripMetadata } from './metadata.js';
+import { logView } from '../views.js';
 import { imageType, removeFiles, saveFile } from './storage.js';
 
 export const IMAGE_COLUMNS = `i.id, i.wound_id AS "woundId", i.visit_id AS "visitId", i.capture_set_id AS "captureSetId", i.set_seq AS "setSeq",
@@ -42,11 +43,14 @@ export class ImagesService {
     return user.role === 'patient' ? rows.map(({ marks, capture, ...row }) => row) : rows;
   }
 
-  async file(user: User, id: string) {
+  async file(user: User, id: string, thumb = false) {
     const [image] = await this.db.query('SELECT patient_id, storage_key, mime, shared_at, excluded_at FROM wound_image WHERE id = $1', [id]);
     if (!image) throw notFound();
     assertCanRead(user, image.patient_id);
     if (user.role === 'patient' && (!image.shared_at || image.excluded_at)) throw notFound();
+    // Danh sách tải nhiều ảnh thu nhỏ cùng lúc: ghi một dòng cho mỗi hồ sơ, không ghi từng ảnh.
+    user.viewed = undefined;
+    await logView(this.db, user, thumb ? 'thumbnail_view' : 'image_view', image.patient_id, thumb ? undefined : id);
     return image as { storage_key: string; mime: string };
   }
 

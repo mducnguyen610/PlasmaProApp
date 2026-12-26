@@ -34,6 +34,7 @@ import { createEmpty, createSeed } from './seed';
 import { serverClient } from './serverApi';
 import { createServerWorkspace, toAppData, type ServerState } from './serverWorkspace';
 import { serverClinical } from './serverClinical';
+import { connectPhotos } from './photoFiles';
 import { draftFiles as serverDraftFiles } from './draftFiles';
 import { draftSummary, draftSyncInfo, type DraftKind, type DraftSummary, type DraftSyncInfo } from './draftSync';
 import { applyPaperConsent, consentProblem, withdrawConsent } from './consent';
@@ -140,7 +141,11 @@ interface Store {
   server: ServerState | null;
   /** Mở hồ sơ của tài khoản bác sĩ vừa đăng nhập máy chủ. Dữ liệu trên máy giữ nguyên, không trộn. */
   openServer: () => Promise<void>;
-  refreshServer: () => Promise<void>;
+  /** Tải lại danh sách và các hồ sơ đang mở. Có patientId thì chỉ tải lại hồ sơ đó. */
+  refreshServer: (patientId?: string) => Promise<void>;
+  /** Tải đủ hồ sơ máy chủ trước khi mở màn, và giữ trong lúc màn còn mở. photoId: ảnh gốc màn cần để đo hoặc đánh dấu. */
+  holdRecord: (patientId: string) => () => void;
+  openRecord: (patientId: string, photoId?: string) => Promise<void>;
   /** Tình trạng giữ nháp trên máy chủ. undefined khi không có nháp đó hoặc đang dùng dữ liệu trên máy (nháp đã ghi xuống máy). */
   getDraftSyncInfo: (kind: DraftKind, id: string) => DraftSyncInfo | undefined;
   /** Đếm theo công việc, không trùng. Dùng dữ liệu trên máy thì mọi số là 0. */
@@ -348,7 +353,7 @@ export class PersistError extends Error {
 /** Mã kích hoạt chỉ trả về một lần cho bác sĩ; trong dữ liệu chỉ lưu bản băm. */
 export interface Activation { username: string; code: string; expiresAt: string }
 
-type ServerActions = Pick<Store, 'openServer' | 'refreshServer' | 'createServerPatient' | 'getDraftSyncInfo' | 'getDraftSummary' | 'retryDraftSync' | 'resolveDraftConflict'>;
+type ServerActions = Pick<Store, 'openServer' | 'refreshServer' | 'holdRecord' | 'openRecord' | 'createServerPatient' | 'getDraftSyncInfo' | 'getDraftSummary' | 'retryDraftSync' | 'resolveDraftConflict'>;
 type DeviceStore = Omit<Store, 'server' | keyof ServerActions>;
 
 const Ctx = createContext<Store | null>(null);
@@ -369,6 +374,13 @@ function serverData(): AppData {
   if (shown?.state !== state) shown = { state, data: toAppData(state, emptyForServer) };
   return shown.data;
 }
+connectPhotos(workspace.needPhoto);
+// Hàm cố định: các màn đặt trong danh sách phụ thuộc của effect.
+const refreshServer = (patientId?: string) => (patientId && workspace.state()?.user.role === 'doctor' ? workspace.refreshRecord(patientId) : workspace.refresh());
+const openRecord = async (patientId: string, photoId?: string) => {
+  await workspace.openRecord(patientId);
+  if (photoId) await workspace.originalPhoto(photoId);
+};
 const clinical = serverClinical({
   workspace, data: serverData, actorId: () => workspace.state()?.user.id ?? '', newId: () => Crypto.randomUUID(),
   now: nowIso, today: todayIso,
@@ -413,7 +425,7 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
       recordDeviceConnection: async () => {},
     } : {
       loadBlockerNow: () => 'Phần này chưa nối máy chủ.', startBlockerNow: () => 'Phần này chưa nối máy chủ.',
-      extendPlan: clinical.extendPlan, deletePlan: clinical.deletePlan,
+      extendPlan: clinical.extendPlan, deletePlan: clinical.deletePlan, setReportHandled: clinical.handleReport,
     }),
     recordDemographics: workspace.recordDemographics,
     finalizeCriteria: clinical.finalizeCriteria, saveClinicalForm: clinical.saveClinicalForm,
@@ -1837,7 +1849,7 @@ function ServerLayer({ children }: { children: ReactNode }) {
       // Đăng xuất máy chủ thì về màn chọn vai trò, không rơi vào vai trò mẫu đang mở trước đó.
       device.logout();
     },
-    refreshServer: workspace.refresh, createServerPatient: workspace.createPatient,
+    refreshServer, holdRecord: workspace.hold, openRecord, createServerPatient: workspace.createPatient,
     getDraftSyncInfo: (kind, id) => (server ? draftSyncInfo(server, kind, id) : undefined),
     getDraftSummary: () => (server ? draftSummary(server) : { atRiskCount: 0, savingCount: 0, syncedCount: 0 }),
     retryDraftSync: async (kind, id) => { if (server) await workspace.retryDraft(kind, id); },

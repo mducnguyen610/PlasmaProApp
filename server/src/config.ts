@@ -13,6 +13,9 @@ export const config = {
   resetDays: 1,
   /** Số lần gọi đăng nhập, kích hoạt, làm mới phiên trong một phút từ một địa chỉ mạng. */
   authPerMinute: Number(process.env.AUTH_PER_MINUTE ?? 10),
+  /** Sai liên tiếp ngần này lần thì khóa tạm tên đăng nhập; mỗi lần khóa sau dài gấp đôi, tối đa một ngày. */
+  loginAttempts: 5,
+  loginLockMinutes: 15,
   /** Thư mục chứa tệp ảnh. Sao lưu cùng cơ sở dữ liệu. */
   storageDir: process.env.STORAGE_DIR ?? 'storage',
   corsOrigins: (process.env.CORS_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),

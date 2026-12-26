@@ -61,7 +61,8 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
     }
     if (!response.ok) {
       const message = Array.isArray(data?.message) ? 'Thông tin nhập chưa đúng định dạng.' : data?.message;
-      throw new ServerError(response.status === 429 ? 'Thử quá nhiều lần. Đợi một phút rồi thử lại.' : message || `Máy chủ báo lỗi ${response.status}.`, response.status, data?.code);
+      // Khóa tạm do sai mật khẩu có câu riêng nêu số phút. Giới hạn tần suất chung trả câu tiếng Anh của thư viện.
+      throw new ServerError(response.status === 429 && data?.code !== 'login_locked' ? 'Thử quá nhiều lần. Đợi một phút rồi thử lại.' : message || `Máy chủ báo lỗi ${response.status}.`, response.status, data?.code);
     }
     return data;
   }
@@ -136,7 +137,7 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
       if (session === leaving) session = null;
     },
     /** Tệp ảnh dạng data URL để hiện trên màn (thẻ ảnh không gửi kèm được token). null khi máy chủ không có tệp. */
-    image: (id: string) => file(`/images/${id}/file`),
+    image: (id: string, thumb = false) => file(`/images/${id}/file${thumb ? '?size=thumb' : ''}`),
     /** Tệp ở một đường dẫn bất kỳ của máy chủ, dạng data URL. */
     file,
     /** Gọi một đường dẫn bất kỳ của máy chủ bằng phiên hiện tại. */

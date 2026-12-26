@@ -57,6 +57,19 @@ async function addDemoDevices(client) {
   await client.query(`INSERT INTO device (code, serial, model) VALUES ('TB-901', 'MO-PHONG-901', 'Plasma Pro (mô phỏng)'), ('TB-902', 'MO-PHONG-902', 'Plasma Pro (mô phỏng)') ON CONFLICT DO NOTHING`);
 }
 
+/** Máy chủ thật: khóa các tài khoản mô phỏng mà bản cài trước đã nạp, đăng xuất mọi phiên của chúng. */
+export async function lockDemo(url = databaseUrl) {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    const ids = [ID.admin, ID.doctor1, ID.doctor2, ID.patientUser1, ID.patientUser2];
+    const { rowCount } = await client.query('UPDATE account SET locked = true, token_version = token_version + 1 WHERE id = ANY($1) AND NOT locked', [ids]);
+    return rowCount;
+  } finally {
+    await client.end();
+  }
+}
+
 /** Dữ liệu mô phỏng: không có người thật. */
 export async function seed(url = databaseUrl) {
   if (process.env.NODE_ENV === 'production') throw new Error('Không nạp dữ liệu mô phỏng vào máy chủ thật.');
@@ -128,5 +141,6 @@ export async function seed(url = databaseUrl) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  console.log(await seed() ? 'Đã nạp dữ liệu mô phỏng.' : 'Cơ sở dữ liệu đã có dữ liệu, không nạp thêm.');
+  if (process.env.NODE_ENV === 'production') console.log(`Máy chủ thật: không nạp dữ liệu mô phỏng. Đã khóa ${await lockDemo()} tài khoản mô phỏng.`);
+  else console.log(await seed() ? 'Đã nạp dữ liệu mô phỏng.' : 'Cơ sở dữ liệu đã có dữ liệu, không nạp thêm.');
 }

@@ -16,7 +16,7 @@ import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { useInk, useSurface } from '@/components/surface';
 import { BoxTextContext, MONO, PrimaryActionWeightContext, Text, TextInput } from '@/components/Text';
 import { hasHelp, type HelpTopic } from '@/lib/help';
-import { DEMO_ASSETS } from '@/lib/seed';
+import { usePhotoSource } from '@/lib/photoFiles';
 import { useStore } from '@/lib/store';
 import type { Patient, Role, WoundImage } from '@/lib/types';
 import { navigation, bar, C, groupCard, cardShape, stage, type Ink, raised, footerEdge, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, T, type Tone, typeScale, space } from '@/theme';
@@ -697,9 +697,9 @@ export function Empty({ icon = 'file-tray-outline', text }: { icon?: AppIconName
   );
 }
 
-/** fit: mặc định 'cover' như mọi màn; B08 dùng 'contain' để thấy đủ khung ảnh gốc, không cắt mép (P1-04b). */
-export function WoundPhoto({ image, style, fit = 'cover', onLoad, onError }: { image: WoundImage; style?: StyleProp<ViewStyle>; fit?: 'cover' | 'contain'; onLoad?: () => void; onError?: () => void }) {
-  const source = image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
+/** fit: mặc định 'cover' như mọi màn; B08 dùng 'contain' để thấy đủ khung ảnh gốc, không cắt mép (P1-04b). full: ảnh lớn, tải ảnh gốc; mặc định dùng ảnh thu nhỏ khi có. */
+export function WoundPhoto({ image, style, fit = 'cover', full = false, onLoad, onError }: { image: WoundImage; style?: StyleProp<ViewStyle>; fit?: 'cover' | 'contain'; full?: boolean; onLoad?: () => void; onError?: () => void }) {
+  const source = usePhotoSource(image, !full);
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: C.photoPlaceholder }, style]}>
       <Image source={source} style={StyleSheet.absoluteFill} contentFit={fit} transition={150} onLoad={onLoad} onError={onError} />

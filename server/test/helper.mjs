@@ -42,6 +42,8 @@ export async function startServer() {
   };
   return {
     base,
+    /** Tài khoản chủ, cho công cụ chạy ngoài API. */
+    adminUrl: url,
     db, call, raw, login,
     token: async (username) => (await login(username)).accessToken,
     async stop() {

@@ -130,7 +130,7 @@ function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations
           {images.map((im) => (
             <Pressable key={im.id} testID={`anh-${im.id}`} accessibilityRole="button" accessibilityLabel={`Ảnh ${im.id} của ${doctor ? name : w.code}. Mở lớn`} onPress={() => openImage(im)}
               style={({ pressed }) => ({ width: single ? '100%' : gridWidth ? Math.floor((gridWidth - space.s) / 2) : '45%', opacity: pressed ? 0.8 : 1 })}>
-              <WoundPhoto image={im} fit={single ? 'contain' : 'cover'} style={{ width: '100%', aspectRatio: single ? 4 / 3 : 1, borderRadius: radius.m }} />
+              <WoundPhoto full={single} image={im} fit={single ? 'contain' : 'cover'} style={{ width: '100%', aspectRatio: single ? 4 / 3 : 1, borderRadius: radius.m }} />
             </Pressable>
           ))}
         </View>
