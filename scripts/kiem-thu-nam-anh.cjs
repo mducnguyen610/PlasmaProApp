@@ -369,6 +369,8 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await click('Lưu số đo');
    } else await click('Đúng');
    }
+   // Hỏi ảnh đo ngay sau khi duyệt viền.
+   await click('Đạt');
    assert.equal(await btn('Bỏ qua gán vùng mô').count(),0);
    if(process.env.NO_TISSUE){
      await p.getByRole('checkbox',{name:'Không thể khoanh vùng mô'}).last().click();
@@ -587,14 +589,14 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    }
    await click('Lưu ảnh và phiếu');
    // Hộp cảnh báo chỉ hiện khi còn ảnh có cảnh báo mà bác sĩ chưa xem lúc chụp hay ở bước này.
-   await p.getByTestId('hoi-anh-dat').or(btn('Xem lại ảnh')).first().waitFor();
+   await p.waitForTimeout(700);
    if (await btn('Xem lại ảnh').count()) {
      assert.ok(flagged);
      await click('Xem lại ảnh');
      await click('Lưu ảnh và phiếu');
      await click('Đã xem, lưu phiếu');
    }
-   await click('Đạt');
+   if (await p.getByTestId('hoi-anh-dat').count()) await click('Đạt');
    await p.waitForURL(/\/evaluations\//); await p.waitForTimeout(900);
    const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    if(process.env.NEW) {

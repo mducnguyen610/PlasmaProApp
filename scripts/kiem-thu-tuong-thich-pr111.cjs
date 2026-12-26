@@ -276,7 +276,7 @@ for (const width of [320, 360, 390, 414, 430]) {
       await chup(p, 2); await wait(p, 500); ok(await mot(p, 'canh-bao-anh'), noi + ' ảnh trùng góc không sinh cảnh báo'); await troNhac('có cảnh báo'); await xem('canh-bao');
       if (chu === 1) { // đổi cỡ chữ của hệ điều hành khi đang chụp: không mất ảnh
         await p.evaluate(() => document.querySelectorAll('[dir]').forEach((e) => { const c = getComputedStyle(e), l = parseFloat(c.lineHeight); e.style.fontSize = parseFloat(c.fontSize) * 1.3 + 'px'; if (l) e.style.lineHeight = l * 1.3 + 'px'; }));
-        await wait(p, 700); const n = await khung(p, 'nut-chup-bo'); ok(await soAnh(p) === 2 && n.y + n.height <= height + 1, 'đổi cỡ chữ giữa chừng: mất ảnh hoặc nút chụp ra ngoài màn');
+        await wait(p, 700); const n = await khung(p, 'tiep-tuc-canh-bao'); ok(await soAnh(p) === 2 && n.y + n.height <= height + 1, 'đổi cỡ chữ giữa chừng: mất ảnh hoặc nút đi tiếp ra ngoài màn');
       }
       if (chu === 1.3) { // bàn phím mở ở màn sửa vị trí
         await go('/wound-edit/kt-n3'); const o = vis(p.getByRole('textbox')).last(); await o.waitFor(); await p.setViewportSize({ width, height: Math.round(height * 0.55) }); await o.scrollIntoViewIfNeeded(); await o.click(); await wait(p, 300);

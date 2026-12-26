@@ -174,6 +174,19 @@ export function patientTitle(p?: Pick<Patient, 'createdAt'>): string {
   if (!at || !Number.isFinite(Date.parse(at))) return 'Hồ sơ bệnh nhân';
   return 'Hồ sơ tạo ' + (at.includes('T') ? fmtDateTime(at) : fmtDate(at));
 }
+/**
+ * Giới tính và tuổi để bác sĩ đối chiếu người đang ngồi trước máy trong lúc chụp: "Nam, 68 tuổi". Không hiện ngày sinh.
+ * Có ngày hoặc năm sinh thì tính tuổi tới hôm nay, không thì lấy tuổi ở lần khai gần nhất. Thiếu thì bỏ, không có gì thì trả chuỗi rỗng.
+ */
+export function patientTraits(p: Pick<Patient, 'sex' | 'birthDate' | 'birthYear' | 'demographics'> | null | undefined, today: string): string {
+  if (!p) return '';
+  const last = p.demographics?.at(-1);
+  const birth = p.birthDate && /^\d{4}-\d{2}-\d{2}/.test(p.birthDate) ? p.birthDate : null;
+  const year = birth ? Number(birth.slice(0, 4)) : p.birthYear;
+  const age = year ? Number(today.slice(0, 4)) - year - (birth && today.slice(5, 10) < birth.slice(5, 10) ? 1 : 0) : last?.age;
+  const sex = last && last.sex !== 'Chưa rõ' ? last.sex : p.sex;
+  return [sex, age !== undefined && Number.isFinite(age) && age >= 0 && age <= 130 ? `${age} tuổi` : ''].filter(Boolean).join(', ');
+}
 /** Tên bệnh nhân tự xem trên màn của mình: họ tên nếu hồ sơ cũ có, không thì mã. */
 export function ownName(p: Pick<Patient, 'code' | 'name'>): string {
   return p.name?.trim() ? p.name : p.code;
