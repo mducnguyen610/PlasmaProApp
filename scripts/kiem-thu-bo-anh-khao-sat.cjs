@@ -272,9 +272,10 @@ async function session(b, video = 'wound.y4m') {
   // ================= 18. Biểu đồ diện tích theo lần khám =================
   s = await session();
   await s.login();
-  await s.go('/wounds/w-3?the=danh-gia', 2000);
+  await s.go('/wounds/w-3', 2000);
+  await s.p.getByTestId('dong-thay-doi').locator('visible=true').last().click(); await s.p.waitForTimeout(500);
   await s.full('18-bieu-do-dien-tich-theo-lan-kham');
-  check('H-UI-05', 'Tab Đánh giá của hồ sơ vết hiện biểu đồ diện tích theo lần khám', /Diễn biến diện tích|diện tích/i.test(await s.p.locator('body').innerText()));
+  check('H-UI-05', 'Màn vết thương: chạm dòng thay đổi mở biểu đồ diện tích theo lần khám', await s.p.getByTestId('dien-bien-dien-tich').locator('visible=true').count() === 1);
   await s.browser.close();
 
   const pass = results.filter((r) => r.ok).length;

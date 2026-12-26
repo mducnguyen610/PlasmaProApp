@@ -36,8 +36,7 @@ async function benhNhan({ page: p, go, ids }) {
 
   await go(`/wounds/${ids.wound}`);
   rec('BN-06', 'Hồ sơ vết: không có điểm tiến triển hoặc kết luận lành theo diện tích', !/điểm tiến triển|PUSH|PWAT|đang lành|xấu đi|nặng hơn/i.test(await body(p)), await body(p));
-  for (const t of ['Ảnh', 'Nhận xét', 'Tổng quan']) { await vis(p.getByRole('tab', { name: t, exact: true })).last().click(); await wait(p, 350); }
-  rec('BN-07', 'Ba tab hồ sơ vết chuyển được, đang ở Tổng quan', (await vis(p.getByRole('tab', { name: 'Tổng quan', exact: true })).last().getAttribute('aria-selected')) === 'true');
+  rec('BN-07', 'Hồ sơ vết một trang: không còn tab, nút Báo bất thường luôn thấy', !(await vis(p.getByRole('tab', { name: 'Tổng quan', exact: true })).count()) && await id(p, 'bao-bat-thuong').isVisible(), await body(p));
   await btn(p, 'Hướng dẫn: Theo dõi vết thương').click(); await wait(p);
   const quick = await body(p);
   rec('BN-08', 'Hướng dẫn nhanh có lối mở bản đầy đủ', /Xem hướng dẫn đầy đủ|Xem đầy đủ/.test(quick) && !/gán nhãn|duyệt tài khoản/i.test(quick), quick);

@@ -16,12 +16,15 @@ import { areaMethodText, withAreaStatus } from '@/lib/areaLabel';
 import { captureTimeAt, recordDay, visitMoment } from '@/lib/activityGroups';
 import { Text, useScaledSize } from '@/components/Text';
 import { Sheet } from '@/components/Sheet';
-import { Disclosure, Muted, Segmented, WoundPhoto } from '@/components/ui';
+import { Chip, Disclosure, Muted, Segmented, WoundPhoto } from '@/components/ui';
+import { visitRecords } from '@/components/WoundSets';
+import { isHistoricalSource } from '@/lib/captureSet';
+import { shortChange, VISIT_STATE, visitState } from '@/lib/woundPage';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
-import { visitAxis, areaTicks, methodWarning, visitPhoto, visitLabel, woundLooseImages, woundVisits, type Visit } from '@/lib/visits';
+import { visitAxis, areaTicks, methodWarning, visitLabel, woundLooseImages, woundVisits, type Visit } from '@/lib/visits';
 import { bar, C, F, numeric, radius, size, space, T } from '@/theme';
 
 const H = 200;
@@ -162,52 +165,57 @@ export function VisitAreaChart({ visits, patientId, selectedKey }: { visits: Vis
   </View>;
 }
 
-export function DateBadge({ iso }: { iso: string }) {
-  const [, m, d] = iso.split('-');
-  return (
-    <View style={{ width: 48, paddingVertical: 4, borderRadius: radius.s, backgroundColor: C.primarySoft, alignItems: 'center' }}>
-      <Text style={[{ color: C.navy, fontWeight: '700', fontSize: T.body }, numeric]}>{d}</Text>
-      <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{`Th${Number(m)}`}</Text>
-    </View>
-  );
-}
-
 /**
- * Lịch sử lần ghi nhận của một vết, mới trước. 08/12/2026: mặc định ba lượt gần nhất (ngày, giờ, mã lượt, ảnh đại diện nếu có),
- * còn lượt cũ hơn thì có "Xem tất cả". Mỗi dòng mở màn lần ghi nhận (chỉ ảnh, số đo của vết này). Ảnh khác nhóm riêng.
+ * 26/12/2026: danh sách lần khám của màn vết thương, mới trước. Mỗi dòng: ảnh, số đo và thay đổi so với lần liền trước, ngày giờ,
+ * trạng thái phiếu. Dòng phụ chỉ hiện khi cần chú ý (chưa phủ đủ, cần chụp lại, nhiều phiếu). Chạm mở màn lần khám đó.
  */
-export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }: { patient: Patient; wound: Wound; visits: Visit[]; loose: { patientSent: WoundImage[]; unassigned: WoundImage[] }; limit?: number }) {
+export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 5 }: { patient: Patient; wound: Wound; visits: Visit[]; loose: { patientSent: WoundImage[]; unassigned: WoundImage[] }; limit?: number }) {
+  const { data, me } = useStore();
   const { imagesOf } = useLookups();
   const [all, setAll] = useState(false);
   const today = useActivityDay();
-  const rows = [...visits].reverse();
+  const rows = visits.map((v, i) => ({ v, previous: visits[i - 1] })).reverse();
   const shown = all ? rows : rows.slice(0, limit);
   const historyImages = imagesOf(w.id);
   const looseCount = loose.patientSent.length + loose.unassigned.length;
   const open = (im: WoundImage) => router.push({ pathname: '/images/[id]', params: { id: im.id } });
   return (
-    <View testID="lich-su-lan-kham" style={{ gap: 4 }}>
-      {rows.length === 0 ? <Muted>Chưa có dữ liệu.</Muted> : shown.map((v, i) => {
-        const cover = visitPhoto(v, historyImages);
+    <View testID="lich-su-lan-kham">
+      {rows.length === 0 ? <Muted>Chưa có lần khám nào.</Muted> : shown.map(({ v, previous }, i) => {
+        const { rep, set, evaluation, draft } = visitRecords(data, me?.id, w, v);
+        const state = VISIT_STATE[visitState({ needsReconfirm: set?.needsReconfirm, draft: !!draft, evaluated: !!evaluation || (!rep && v.evaluationIds.length > 0) })];
+        const change = shortChange(v, previous);
+        const area = v.areaCm2 == null ? 'Chưa đo' : formatAreaDisplay(v.areaCm2);
+        const retake = historyImages.some(im => v.imageIds.includes(im.id) && im.retakeRequested);
+        const forms = v.evaluationIds.filter(id => { const e = data.evaluations.find(x => x.id === id); return !!e && !isHistoricalSource(data, { imageId: e.imageId, captureSetId: e.criteria?.captureSetId }); }).length;
+        const notes = [set?.coverageReview?.status === 'partial' && 'Ảnh chưa phủ đủ vết', retake && 'Cần chụp lại', forms > 1 && `${forms} phiếu`, !rep && 'Không có ảnh'].filter(Boolean).join(' · ');
         return (
         <Pressable key={v.key} testID={`dong-lan-kham-${v.code ?? v.key}`} accessibilityRole="button"
-          accessibilityLabel={`Ghi nhận ${visitLabel(v, today)} ngày ${fmtDate(v.date)}, ${v.imageIds.length} ảnh, ${v.areaCm2 !== null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`}
+          accessibilityLabel={[visitMoment(v, today), area, change && `${change.arrow === 'down' ? 'giảm' : 'tăng'} ${change.text} so với lần trước`, state.label, notes].filter(Boolean).join(', ')}
           onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: v.key, patientId: p.id, woundId: w.id } })}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
-          {cover ? <WoundPhoto image={cover} style={{ width: 64, height: 64, borderRadius: radius.s }} /> : <DateBadge iso={v.date} />}
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{visitMoment(v, today)}</Text>
-            <Text style={[{color:C.textBody,fontSize:T.small}, numeric]}>
-              {v.imageIds.length} ảnh · {v.areaCm2 == null ? 'Chưa có số đo' : formatAreaDisplay(v.areaCm2)}
-            </Text>
-            {!!v.areaMethod && <Muted>{areaMethodText(v.areaMethod)}</Muted>}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
+          {rep ? <WoundPhoto image={rep} style={{ width: 48, height: 64, borderRadius: radius.s }} />
+            : <View style={{ width: 48, height: 64, borderRadius: radius.s, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="document-text-outline" size={size.icon.m} color={C.textSoft} /></View>}
+          <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, rowGap: space.xs }}>
+            <View style={{ flexGrow: 1, flexShrink: 1, gap: space.xxs }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s }}>
+                <Text style={[{ color: v.areaCm2 == null ? C.textBody : C.text, fontWeight: '700' }, numeric]}>{area}</Text>
+                {change ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Ionicons name={change.arrow === 'down' ? 'arrow-down' : 'arrow-up'} size={size.icon.s} color={C.textBody} />
+                  <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{change.text}</Text>
+                </View> : null}
+              </View>
+              <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{visitMoment(v, today)}</Text>
+              {notes ? <Text style={{ color: C.amber, fontSize: T.caption }}>{notes}</Text> : null}
+            </View>
+            <Chip label={state.label} tone={state.tone} />
           </View>
-          <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
         </Pressable>
         );
       })}
       {rows.length > limit ? <Pressable testID="xem-tat-ca-lan-kham" accessibilityRole="button" onPress={() => setAll(!all)}
-        accessibilityLabel={all ? 'Thu gọn lịch sử lần ghi nhận' : `Xem tất cả ${rows.length} lần ghi nhận`}
+        accessibilityLabel={all ? 'Thu gọn danh sách lần khám' : `Xem tất cả ${rows.length} lần khám`}
         style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}>
         <Text style={{ color: C.primary, fontWeight: '700' }}>{all ? 'Thu gọn' : `Xem tất cả (${rows.length})`}</Text>
         <Ionicons name={all ? 'chevron-up' : 'chevron-down'} size={16} color={C.primary} />
@@ -216,7 +224,7 @@ export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 3 }:
         <Disclosure title={`Ảnh khác (${looseCount})`} icon="images-outline">
           <View testID="anh-ngoai-lan-kham" style={{ gap: 10, paddingBottom: 8 }}>
             {loose.patientSent.length > 0 && <LooseGroup title={`Bệnh nhân gửi từ nhà (${loose.patientSent.length})`} note="Không đưa vào biểu đồ diện tích." images={loose.patientSent} onOpen={open} />}
-            {loose.unassigned.length > 0 && <LooseGroup title={`Ảnh cũ chưa rõ thời điểm (${loose.unassigned.length})`} note="Chưa xác định được thời điểm chụp vì thiếu mã lần ghi nhận, không rõ ngày hoặc có nhiều lần ghi nhận trong cùng ngày." images={loose.unassigned} onOpen={open} />}
+            {loose.unassigned.length > 0 && <LooseGroup title={`Ảnh cũ chưa rõ thời điểm (${loose.unassigned.length})`} note="Thiếu ngày chụp hoặc có nhiều lần khám trong cùng ngày." images={loose.unassigned} onOpen={open} />}
           </View>
         </Disclosure>
       )}

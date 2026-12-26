@@ -109,16 +109,16 @@ export const lessons = {
   wound: {
     title: 'Theo dõi vết thương',
     quick: [
-      'Xem ảnh gần nhất, vị trí và ngày cập nhật.',
-      'Chọn “Ảnh” để xem các ảnh bác sĩ đã chia sẻ.',
-      'Chọn “Nhận xét” để đọc lời dặn của bác sĩ.',
+      'Đọc nhận xét và lời dặn của bác sĩ ở đầu trang.',
+      'Xem ảnh lần đầu cạnh ảnh gần nhất.',
+      'Chọn “Báo bất thường” nếu vết thương có dấu hiệu lạ.',
     ],
     purpose: 'Xem quá trình theo dõi của một vết thương.',
     steps: [
       'Kiểm tra vị trí vết thương ở đầu trang.',
-      'Trong “Tổng quan”, xem ảnh gần nhất và phác đồ đang áp dụng.',
-      'Trong “Ảnh”, chạm một ảnh để phóng to hoặc vuốt sang ảnh khác.',
-      'Trong “Nhận xét”, đọc nhận xét và lời dặn của bác sĩ.',
+      'Đọc nhận xét của bác sĩ. Chọn “Các nhận xét trước” để xem lời dặn cũ.',
+      'Xem phiên tiếp theo. Chạm thẻ để mở phác đồ.',
+      'Chọn “Tất cả ảnh” để xem các ảnh bác sĩ đã chia sẻ. Vuốt để sang ảnh khác.',
     ],
     result: 'Bạn xem được ảnh, nhận xét và các phiên của vết thương này.',
     note: 'Diện tích chỉ là số đo trên ảnh, không cho biết vết thương tốt hay xấu hơn. Hãy hỏi bác sĩ để được giải thích.',
