@@ -6,7 +6,7 @@ import { space } from '@/theme';
 
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
+import { Section, BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen } from '@/components/ui';
 import { validateWoundLocation } from '@/lib/patientRecord';
 import { SiteChooser } from '@/components/WoundSitePicker';
 import { locationProblem, locationText, type LocationCode } from '@/lib/clinicalCatalog';
@@ -125,7 +125,7 @@ export default function WoundEdit() {
           </BottomActionBar>
         </View>
       }>
-      <SectionTitle>Vị trí và nhóm tổn thương</SectionTitle>
+      <Section title="Vị trí và nhóm tổn thương">
       <Card flat style={{ gap: space.m }}>
         <InfoRow label="Vị trí đang lưu" value={doctorWoundName(w, data)} />
         <SiteChooser draft={draft} onChange={setLoc} />
@@ -136,6 +136,7 @@ export default function WoundEdit() {
         {error ? <Notice>{error}</Notice> : null}
         <Field label="Nhóm tổn thương" optional value={group} onChangeText={setGroup} hint="Để trống nếu chưa ghi" />
       </Card>
+      </Section>
     </Screen>
   );
 }
