@@ -53,6 +53,8 @@ export async function createApp() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'] });
   // Nháp bộ ảnh mang thông số chụp và phiếu của 5 ảnh, vượt mức 100 KB mặc định.
   app.useBodyParser('json', { limit: '1mb' });
+  // Sau proxy HTTPS, lấy địa chỉ thật của người gọi để giới hạn đăng nhập không gộp mọi người làm một.
+  if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
   app.setGlobalPrefix('api/v1');
   // Bản web của ứng dụng chạy ở địa chỉ khác nên cần khai báo. Ứng dụng trên điện thoại không cần.
   if (config.corsOrigins.length) app.enableCors({ origin: config.corsOrigins });

@@ -23,13 +23,13 @@ import { applyClinicalForm, latestForm, QUESTION_VERSION, type Answers, type Cli
 import type { CaptureRecordInput } from './captureRecord';
 import type { DraftRef } from './captureAssessment';
 import type { createServerWorkspace, LocalDrafts } from './serverWorkspace';
-import type { Account, AppData, CaptureSet, Device, DeviceLifecycle, DeviceSession, Evaluation, EvaluationRevision, SessionNote, TreatmentPlan, VisitRecord, WoundImage } from './types';
+import type { Account, AppData, CaptureSet, Device, DeviceLifecycle, DeviceLinkLog, DeviceSession, Evaluation, EvaluationRevision, SessionNote, TreatmentPlan, VisitRecord, WoundImage } from './types';
 
 type Row = Record<string, any>;
 /** Phần của GET /patients/mine ngoài hồ sơ và vết thương. */
 export interface ServerChildren {
   visits?: Row[]; captureSets?: Row[]; images?: Row[]; evaluations?: Row[]; evaluationRevisions?: Row[];
-  plans?: Row[]; sessions?: Row[]; sessionNotes?: Row[]; clinicalForms?: Row[];
+  plans?: Row[]; sessions?: Row[]; sessionNotes?: Row[]; clinicalForms?: Row[]; deviceLinks?: Row[];
 }
 export interface ServerDevice { id: string; code: string; serial: string; model: string; lifecycle: DeviceLifecycle; patientId: string | null; assignedAt: string | null }
 
@@ -76,6 +76,7 @@ function toPlan(row: Row): TreatmentPlan {
   return {
     targetEnergyWh: null, reviewSchedule: '', confirmed: true,
     ...(extra ?? {}), ...rest,
+    ...(rest.extensions?.length ? {} : { extensions: undefined }),
     protocolId: planKey, editedBy: createdBy, editedAt: createdAt,
     ...compact({ patientAckAt, supersededBy, title, endReason: rest.status === 'ended' && !supersededBy ? 'stopped' : null }),
   } as TreatmentPlan;
@@ -100,6 +101,11 @@ export function toClinical(records: (ServerChildren & { id: string; code: string
   const byDeviceSession = new Map(all('sessions').map((s) => [s.id, s.deviceSessionId as string]));
   return {
     images, evaluations, plans, captureSets, holders,
+    deviceLinks: all('deviceLinks').map((l) => {
+      const plan = plans.find((p) => p.id === l.planId);
+      return compact({ id: l.id, deviceId: l.deviceId, patientId: l.patientId, planId: l.planId, planVersion: plan?.version, woundId: plan?.woundId, protocolId: plan?.protocolId,
+        at: new Date(l.at).toISOString(), by: l.accountId, transport: l.transport, result: l.result, attempts: l.attempts, code: l.code }) as unknown as DeviceLinkLog;
+    }),
     // Phiên trên màn hình mang mã do máy phát sinh, bản ghi của máy chủ trỏ tới khóa của phiên.
     clinicalForms: all('clinicalForms').map((f) => compact({ ...f, sessionId: f.sessionId && byDeviceSession.get(f.sessionId) }) as ClinicalForm),
     visits: all('visits') as VisitRecord[],
@@ -110,7 +116,7 @@ export function toClinical(records: (ServerChildren & { id: string; code: string
       revisionId: `${r.evaluationId}@${r.revision}`, supersededAt: r.supersededAt, supersededBy: r.supersededBy,
     })),
     devices: devices.map((d): Device => ({
-      id: d.id, code: d.code, model: capabilitiesFor(d.model) ? d.model : SIM_MODEL, online: false, lastSync: null, firmware: 'Chưa có', power: 'off', simulated: true,
+      id: d.id, code: d.code, model: capabilitiesFor(d.model) ? d.model : SIM_MODEL, online: false, lastSync: all('sessions').filter((s) => s.deviceId === d.id).map((s) => s.receivedAt ?? s.endedAt ?? s.startedAt).sort().pop() ?? null, firmware: 'Chưa có', power: 'off', simulated: true,
       lifecycle: d.lifecycle, ...compact({ patientId: d.patientId, assignedAt: d.assignedAt }),
     })),
     sessions: all('sessions').map((s): DeviceSession => {
@@ -269,6 +275,17 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
     },
     async setPlanPaused(planId: string, paused: boolean, reason: string) {
       await workspace.send(({ request }) => request(`/plans/${planId}`, 'PATCH', { action: paused ? 'pause' : 'resume', reason }));
+    },
+    async extendPlan(protocolId: string, toEnd: string, reason: string) {
+      const open = data().plans.filter((p) => p.protocolId === protocolId).sort((a, b) => b.version - a.version);
+      const plan = open.find((p) => p.status === 'active' || p.status === 'paused') ?? open[0];
+      if (!plan) throw new Error('Không tìm thấy phác đồ.');
+      await workspace.send(({ request }) => request(`/plans/${plan.id}`, 'PATCH', { action: 'extend', toEnd, reason }));
+    },
+    async deletePlan(protocolId: string, reason: string) {
+      const plan = latestPlan(protocolId);
+      if (!plan) throw new Error('Không tìm thấy phác đồ.');
+      await workspace.send(({ request }) => request(`/plans/${plan.id}`, 'PATCH', { action: 'delete', reason }));
     },
     async endPlan(protocolId: string, reason: string) {
       const plan = latestPlan(protocolId);

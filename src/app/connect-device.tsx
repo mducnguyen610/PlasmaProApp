@@ -32,7 +32,7 @@ import { SEND_RESULT } from '@/theme.status';
 export default function ConnectDevice() {
   // 27/11/2026 (FR6, FR7): woundId, planId là vết và phiên bản bệnh nhân đã chọn ở lịch (mục lịch = mã phác đồ + ngày).
   const params = useLocalSearchParams<{ patientId?: string; woundId?: string; planId?: string; date?: string }>();
-  const { data, me, recordDeviceLink, loadBlockerNow } = useStore();
+  const { data, me, recordDeviceLink, loadBlockerNow, server, refreshServer } = useStore();
   const { patient, woundsOf, coursePlan, device, wound } = useLookups();
   const p = patient(me?.role === 'patient' ? me.patientId : params.patientId);
   const canView = useCanView(p);
@@ -92,6 +92,8 @@ export default function ConnectDevice() {
 
   const send = async () => {
     if (!cfg || !plan || !p.deviceId || !selected) return;
+    // Hồ sơ máy chủ: lấy phác đồ mới nhất trước khi kiểm, bác sĩ có thể vừa đổi từ xa.
+    if (server) { setSending(true); try { await refreshServer(); } finally { setSending(false); } }
     // 27/11/2026 (FR7): kiểm lại trên dữ liệu mới nhất ngay trước khi gửi (bác sĩ có thể vừa ban hành phiên bản mới, thu hồi máy).
     const why = loadBlockerNow({ patientId: p.id, woundId: selected.wound.id, planId: plan.id, deviceId: p.deviceId });
     if (why) {

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useActivityDay } from '@/components/ActivityHeading';
+import { ServerNotReady } from '@/components/server/ServerMode';
 import { NoAccess } from '@/components/Guard';
 import { SessionHistory } from '@/components/SessionHistory';
 import { TabActions } from '@/components/TabActions';
@@ -17,12 +18,14 @@ type Part = 'wounds' | 'sessions';
 
 /** Hồ sơ và lịch sử của bệnh nhân: vết thương, phiên điều trị đã ghi và thông tin cá nhân. Phiên theo bệnh nhân, không theo máy đang giữ. */
 export default function PatientHistory() {
-  const { me } = useStore();
+  const { me, server } = useStore();
   const { patient, account, woundsOf, sessionsOfPatient } = useLookups();
   const [part, setPart] = useState<Part>('wounds');
   const today = useActivityDay();
   const p = patient(me?.patientId);
   if (me?.role !== 'patient' || !p) return <NoAccess />;
+  // Hồ sơ máy chủ chưa có ảnh, phiếu, lịch sử: không hiện một hồ sơ trống như thể chưa có gì.
+  if (server) return <ServerNotReady />;
   const wounds = [...woundsOf(p.id)].sort((a, b) => Number(a.status === 'closed') - Number(b.status === 'closed') || a.code.localeCompare(b.code));
   const doctor = account(p.doctorId)?.name;
   return (
