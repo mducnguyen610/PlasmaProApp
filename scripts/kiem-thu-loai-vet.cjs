@@ -64,7 +64,7 @@ const HAI_MAT = [
     await L.chupBo(s, { tu: 2 });
     await L.coVien(p);
     const n = await L.nhap(p, 'kt-d');
-    rec('VL-05', 'Đủ 5 ảnh, mỗi ảnh hai tem, đo trên ảnh chính diện', n.shots.length === 5 && n.shots.every((x) => x.capture.framing.mode === 'large' && x.capture.framing.stamps.length === 2) && n.representativeKey === n.shots[0].key);
+    rec('VL-05', 'Đủ 5 ảnh, mỗi ảnh hai tem, đo trên ảnh chính diện', n.shots.length === 5 && n.shots.every((x) => x.capture.framing.mode === 'large' && x.capture.framing.stamps.length === 2) && n.representativeKey === n.shots[2].key && n.shots.map((x) => x.capture.framing.view).join() === '1,2,0,3,4');
     rec('VL-06', 'Có so diện tích theo hai tem', /Lệch/.test(await body(p)), await body(p));
     await anh(p, 'vet-lon-vien');
   });

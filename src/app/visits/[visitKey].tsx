@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { DoctorVisit } from '@/components/DoctorVisit';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { useActivityDay } from '@/components/ActivityHeading';
@@ -46,23 +47,24 @@ export default function VisitScreen() {
   const evalsOf = (g: Visit) => g.evaluationIds.map((id) => evById.get(id)).filter((x): x is Evaluation =>
     !!x && !isHistoricalSource(data, { imageId: x.imageId, captureSetId: x.criteria?.captureSetId }));
 
+  const beside = only && visit.wounds.length > 1 ? (
+    <Pressable testID="xem-ca-luot" accessibilityRole="link" onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visit.key, patientId: p.id } })}
+      style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
+      <Ionicons name="calendar-outline" size={18} color={C.primary} />
+      <Text style={{ flex: 1, color: C.primary, fontWeight: '600' }}>{`Xem cùng thời điểm (${visit.wounds.length} vết)`}</Text>
+      <Ionicons name="chevron-forward" size={16} color={C.primary} />
+    </Pressable>
+  ) : null;
+  if (only && group && me?.role === 'doctor') return <DoctorVisit key={group.key} patient={p} wound={only} visit={group} initial={anh} evaluations={evalsOf(group)}
+    canEdit={p.doctorId === me.id && !p.archivedAt} replaced={<OldPhotos group={group} />} others={beside} />;
   if (only) {
     return (
-      <Screen header={<Header help="visitDetail" back title={me?.role === 'doctor' ? 'Chi tiết ghi nhận' : woundShortName(only)}
-        identity={{ patient: p, wound: only.code, location: me?.role === 'doctor' ? doctorWoundName(only, data) + ' · ' + dateTime : dateTime }} />}
-        footer={group && me?.role === 'doctor' && p.doctorId === me.id && !p.archivedAt && only.status !== 'closed'
-          ? <Button label="Chụp bộ ảnh mới" icon="camera-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: only.id } })} /> : null}>
+      <Screen header={<Header help="visitDetail" back title={me?.role === 'doctor' ? dateTime : woundShortName(only)}
+        identity={{ patient: p, wound: only.code, location: me?.role === 'doctor' ? doctorWoundName(only, data) : dateTime }} />}>
         {visit.inferred ? <InferredNotice /> : null}
         {group ? <WoundFocus patient={p} wound={only} visit={visit} group={group} images={imagesOf2(group)} evaluations={evalsOf(group)} initial={anh} />
           : <Card><Muted>{`${me?.role === 'doctor' ? doctorWoundName(only, data) : only.code} không có ảnh hoặc phiếu trong bộ này.`}</Muted></Card>}
-        {visit.wounds.length > 1 ? (
-          <Pressable testID="xem-ca-luot" accessibilityRole="link" onPress={() => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visit.key, patientId: p.id } })}
-            style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
-            <Ionicons name="calendar-outline" size={18} color={C.primary} />
-            <Text style={{ flex: 1, color: C.primary, fontWeight: '600' }}>{`Xem cùng thời điểm (${visit.wounds.length} vết)`}</Text>
-            <Ionicons name="chevron-forward" size={16} color={C.primary} />
-          </Pressable>
-        ) : null}
+        {beside}
       </Screen>
     );
   }
@@ -217,7 +219,6 @@ function WoundFocus({ patient: p, wound: w, visit, group: g, images, evaluations
           {src?.kind === 'image' && src.id === cur.id ? <View style={{ alignSelf: 'flex-end' }}><Chip label="Số đo đại diện của bộ ảnh" tone="blue" /></View> : null}
           {src && src.kind !== 'image' ? <TextLink label={src.kind === 'measurement' ? 'Xem số đo của bộ ảnh' : 'Xem số đo trên phiếu đánh giá'}
             onPress={() => router.push(src.kind === 'measurement' ? { pathname: '/measurements/[id]', params: { id: src.id } } : { pathname: '/evaluations/[id]', params: { id: src.id } })} /> : null}
-          {primary?.captureSetId && me?.role === 'doctor' ? <TextLink label="Xem bộ ảnh trong hồ sơ" onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id, anh: primary.id, the: 'anh' } })} /> : null}
           <Button variant="secondary" label="Xem chi tiết ảnh" onPress={() => router.push({ pathname: '/images/[id]', params: { id: cur.id } })} />
           <Divider />
         </> : <Muted>Chỉ có phiếu đánh giá, chưa có ảnh của vết thương.</Muted>}

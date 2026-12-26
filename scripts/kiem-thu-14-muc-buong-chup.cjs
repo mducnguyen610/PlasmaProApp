@@ -267,24 +267,24 @@ const CA = {
     ok(await soAnh(p) === 1 && (await anhNhap(p, 'kt-d')).map((x) => x.key).join() === truoc.join(), 'ảnh đã nhận bị đặt lại');
   }],
   // ---------- BC04 ----------
-  'BC04-A': ['Ảnh 2 gần trùng ảnh 1: báo đúng ảnh ở bước 3/5, lệnh dịch máy chỉ cho ảnh 3', {}, async (s, ok) => {
+  'BC04-A': ['Ảnh 2 gần trùng ảnh 1: báo đúng ảnh ở bước 3/5, ảnh 3 chính diện không có lệnh dịch máy', {}, async (s, ok) => {
     const { p } = s;
     await vao(s, 'kt-d'); await wait(p, 900); await chup(p, 1); await chup(p, 2);
     ok(/3\/5/.test(await tienDo(p)), 'không ở bước 3/5');
     ok((await chuCua(p, 'canh-bao-anh')) === 'Ảnh 2 gần trùng ảnh 1', 'cảnh báo: ' + await body(p));
     ok(await mot(p, 'danh-dau-anh-2') && !await mot(p, 'danh-dau-anh-1'), 'ô 2 chưa được đánh dấu');
     ok(await btn(p, 'Chụp lại ảnh 2').count() === 1 && await btn(p, 'Tiếp tục ảnh 3').count() === 1, 'thiếu lựa chọn ngay cạnh');
-    ok(/Từ phải/.test(await chuCua(p, 'ten-buoc')) && (await coHuong(p)).doc.join() === 'phải', 'hướng dẫn hiện tại không phải của ảnh 3');
+    ok(/Chính diện/.test(await chuCua(p, 'ten-buoc')) && (await coHuong(p)).doc.join() === '', 'hướng dẫn hiện tại không phải của ảnh 3');
     ok(!/Thử góc khác/.test(await body(p)), 'còn lệnh cho ảnh cũ');
     await s.anh('canh-bao');
   }],
-  'BC04-B': ['Ảnh 2 góc gần giống ảnh 1: đúng số ảnh, lý do, không có hai lệnh cùng lúc', {}, async (s, ok) => {
+  'BC04-B': ['Ảnh 2 chưa đủ nghiêng: đúng số ảnh, lý do, không có hai lệnh cùng lúc', {}, async (s, ok) => {
     const { p } = s;
     await vao(s, 'kt-d'); await wait(p, 900); await chup(p, 1);
-    await s.canh({ dx: -90, dy: 60 }); await wait(p, 1200); await chup(p, 2);
+    await s.canh({ dx: -90, dy: 60, nghieng: 0 }); await wait(p, 1200); await chup(p, 2);
     const t = await body(p);
-    ok((await chuCua(p, 'canh-bao-anh')) === 'Ảnh 2 có góc gần giống ảnh 1', 'cảnh báo: ' + t);
-    ok((await coHuong(p)).doc.join() === 'phải' && !await mot(p, 'huong-dan-chup') && !/Nghiêng máy thêm/.test(t), 'hai lệnh cùng lúc: ' + t);
+    ok((await chuCua(p, 'canh-bao-anh')) === 'Ảnh 2 có góc gần như chính diện', 'cảnh báo: ' + t);
+    ok((await coHuong(p)).doc.join() === '' && !await mot(p, 'huong-dan-chup') && !/Nghiêng máy thêm/.test(t), 'hai lệnh cùng lúc: ' + t);
     await s.anh('goc-gan-giong');
   }],
   'BC04-C': ['Tiếp tục, chụp lại ảnh 2, chạm nhanh hai lần, phần khó thấy vùng chung', { cam: { ...CAM_PHAN } }, async (s, ok) => {
@@ -292,6 +292,7 @@ const CA = {
     await s.canh({ vet: true, hoaTiet: false, tem2: null, temYen: false });
     await vao(s, 'kt-d'); await wait(p, 900);
     // Đang bật tự chụp: cảnh báo hiện ra thì máy phải chờ lựa chọn.
+    await id(p, 'xac-nhan-goc').click();
     ok(await hoi(p, async () => await soAnh(p) === 1, 12000), 'tự chụp ảnh 1 không chạy');
     await chup(p, 2);
     ok(await khongThem(p, 2, 4200), 'tự chụp vượt qua cảnh báo');
@@ -451,7 +452,7 @@ const CA = {
     await vao(s, 'kt-d'); await wait(p, 700); await chupBo(s, { den: 4 }); await chup(p, 0);
     await dungLai(/^Ảnh 5 gần trùng ảnh 4/, 'gan-trung');
     const lai = async (canh, lucBam) => { await btn(p, 'Chụp lại ảnh 5').click(); await wait(p, 900); await s.canh(canh); await wait(p, 1300); await dungTuChup(p); const o = await khung(p, 'nut-chup-bo'); if (lucBam) await p.evaluate((doi) => window.addEventListener('pointerdown', () => Object.assign(window.__canh, doi), { capture: true, once: true }), lucBam); await p.mouse.click(o.x + o.width / 2, o.y + o.height / 2); await wait(p, 1200); };
-    await lai({ dx: 60, dy: 110, nghieng: 0 }); await dungLai(/^Ảnh 5 có góc gần giống ảnh 1/, 'goc-gan-giong');
+    await lai({ dx: 60, dy: 110, nghieng: 0 }); await dungLai(/^Ảnh 5 có góc gần giống ảnh 3/, 'goc-gan-giong');
     // Lóa xuất hiện đúng lúc bấm, sau lần kiểm khung xem cuối cùng.
     await lai({ dx: 100, dy: -100, nghieng: 22 }, { loa: 400 }); await dungLai(/^Ảnh 5 .*(lóa|ánh sáng|cần kiểm tra)/, 'loa');
     // Lỗi chặn: thiếu tem không có lựa chọn bỏ qua, bộ vẫn giữ ảnh cũ.
@@ -481,22 +482,22 @@ const CA = {
     ok((await anhNhap(p, 'kt-d')).length === 5, 'bộ không còn đúng 5 ảnh');
     const d = await luuPhieu(p); ok(d.captureSets.at(-1).imageIds.length === 5 && d.images.filter((x) => x.woundId === 'kt-d').length === 5, 'lưu khác 5 ảnh');
   }],
-  'BC07-C': ['Thay ảnh 3 bằng ảnh có cảnh báo: báo ảnh 3, giữ ảnh đại diện; bộ sạch đi thẳng', {}, async (s, ok) => {
+  'BC07-C': ['Thay ảnh 2 bằng ảnh có cảnh báo: báo ảnh 2, giữ ảnh đại diện; bộ sạch đi thẳng', {}, async (s, ok) => {
     const { p } = s;
     await vao(s, 'kt-d'); await wait(p, 700); await chupBo(s);
     ok(await hoi(p, () => mot(p, 'anh-duong-vien'), 5000), 'bộ sạch bị thêm bước xác nhận: ' + (await body(p)).slice(0, 200));
     await xacNhanVien(p); await dienPhieu(p);
     const truoc = await nhap(p, 'kt-d');
-    await vis(p.getByRole('button', { name: /^Xem ảnh 3/ })).last().click(); await wait(p, 400);
+    await vis(p.getByRole('button', { name: /^Xem ảnh 2/ })).last().click(); await wait(p, 400);
     await btn(p, 'Chụp lại ảnh này').click(); await wait(p, 900);
-    await s.canh(GOC[1]); await wait(p, 1300); await dungTuChup(p); await id(p, 'nut-chup-bo').click(); await wait(p, 1500);
-    ok(/^Ảnh 3 gần trùng ảnh 2/.test(await chuCua(p, 'canh-bao-anh')), 'cảnh báo sai ảnh: ' + await chuCua(p, 'canh-bao-anh'));
-    ok(await btn(p, 'Chụp lại ảnh 3').count() === 1 && await mot(p, 'danh-dau-anh-3') && !await mot(p, 'danh-dau-anh-5'), 'lựa chọn hoặc dấu sai ô');
-    await s.anh('thay-anh-3');
+    await s.canh(GOC[0]); await wait(p, 1300); await dungTuChup(p); await id(p, 'nut-chup-bo').click(); await wait(p, 1500);
+    ok(/^Ảnh 2 gần trùng ảnh 1/.test(await chuCua(p, 'canh-bao-anh')), 'cảnh báo sai ảnh: ' + await chuCua(p, 'canh-bao-anh'));
+    ok(await btn(p, 'Chụp lại ảnh 2').count() === 1 && await mot(p, 'danh-dau-anh-2') && !await mot(p, 'danh-dau-anh-5'), 'lựa chọn hoặc dấu sai ô');
+    await s.anh('thay-anh-2');
     await btn(p, 'Tiếp tục đo').click(); await wait(p, 1500);
     const sau = await nhap(p, 'kt-d');
     ok(sau.representativeKey === truoc.representativeKey, 'đổi ảnh đại diện khi thay ảnh phụ');
-    ok(sau.shots.length === 5 && sau.shots[2].key !== truoc.shots[2].key && [0, 1, 3, 4].every((i) => sau.shots[i].key === truoc.shots[i].key), 'thay sai ô');
+    ok(sau.shots.length === 5 && sau.shots[1].key !== truoc.shots[1].key && [0, 2, 3, 4].every((i) => sau.shots[i].key === truoc.shots[i].key), 'thay sai ô');
     ok(await mot(p, 'kiem-chung-bo-anh') || await mot(p, 'so-buoc'), 'không trở lại phiếu đang sửa: ' + (await body(p)).slice(0, 200));
     ok(sau.annotation?.criteria?.entries?.['size-edge']?.value === 'rolled', 'mất phiếu đang sửa');
   }],
@@ -517,7 +518,7 @@ const CA = {
     const bo = d.captureSets.at(-1), dd = d.images.find((x) => x.id === bo.representativeImageId), pd = d.evaluations.find((x) => x.id === bo.assessmentId);
     ok(JSON.stringify(dd).includes('"methodValidated":false') && !JSON.stringify(d).includes('"methodValidated":true'), 'cờ kiểm chứng bị đổi');
     await p.reload(); await wait(p, 1200); await xem('kết quả sau tải trang'); ok(cungSo(await body(p)), 'kết quả đổi giá trị ' + so + ' thành ' + (await body(p)).match(/[^\n]{0,30}cm²/g));
-    for (const [noi, u] of [['hồ sơ vết', '/wounds/kt-d'], ['đánh giá của vết', '/wounds/kt-d?the=danh-gia'], ['ảnh', '/images/' + dd.id]]) {
+    for (const [noi, u] of [['hồ sơ vết', '/wounds/kt-d'], ['một lần khám', '/visits/' + bo.id + '?patientId=' + bo.patientId + '&woundId=kt-d'], ['ảnh', '/images/' + dd.id]]) {
       await go(u, 1300); const t = await body(p); if (/cm²/.test(t)) await xem(noi, t); else s.do(noi + ': không hiện diện tích');
     }
     await go('/wound-history/kt-d', 1300); const t = await body(p); ok(!nhanSai(t), 'lịch sử còn nhãn cũ');
@@ -573,18 +574,26 @@ const CA = {
     for (const u of ['/evaluations/' + pd, '/wounds/kt-d']) { await go(u, 1200); t = (await body(p)).replace(/\u00a0/g, ' '); ok(!nhanTem(t) && !nhanSai(t) && !/\b0(,0+)? cm²/.test(t), 'chưa có số đo ở ' + u + ': ' + (t.match(/.{40}(cm²|theo tem).{20}/)?.[0] ?? '')); }
   }],
   // ---------- BC09 ----------
-  'BC09-A': ['Không AR, tự chụp: ảnh 2 đến 5 chờ xác nhận từng góc rồi giữ đủ 3 giây', {}, async (s, ok) => {
+  'BC09-A': ['Không AR, tự chụp: bốn ảnh nghiêng chờ xác nhận từng góc, ảnh chính diện tự chụp khi máy thẳng; đều giữ đủ 3 giây', {}, async (s, ok) => {
     const { p } = s;
     await vao(s, 'kt-d');
-    ok(await hoi(p, async () => await soAnh(p) === 1, 12000), 'ảnh 1 không tự chụp');
-    for (let n = 2; n <= 5; n++) {
+    for (let n = 1; n <= 5; n++) {
+      if (n === 3) {
+        await s.canh({ ...GOC[2], nghieng: 38 }); await wait(p, 900);
+        ok(await hoi(p, async () => /song song với mặt vết/.test(await chuCua(p, 'huong-dan-chup'))), 'ảnh chính diện: máy nghiêng mà không nhắc');
+        await s.anh('chinh-dien-nghieng');
+        ok(await khongThem(p, 2, 3700), 'ảnh chính diện: tự chụp khi máy còn nghiêng');
+        const tu = Date.now(); await s.canh(GOC[2]);
+        ok(await hoi(p, async () => await soAnh(p) === 3, 12000) && Date.now() - tu >= 2900, 'ảnh chính diện: không tự chụp khi máy đã thẳng');
+        continue;
+      }
       await s.canh(GOC[n - 1]);
       ok(await hoi(p, () => mot(p, 'xac-nhan-goc'), 4000), `ảnh ${n}: thiếu nút xác nhận`);
       const nut = await khung(p, 'nut-chup-bo'), xn = await khung(p, 'xac-nhan-goc');
       ok(Math.abs(xn.y + xn.height / 2 - nut.y - nut.height / 2) < 40 && nut.x - xn.x - xn.width >= 4 && xn.height >= 44, `ảnh ${n}: nút xác nhận xa hoặc chồng nút chụp`);
       ok(await khongThem(p, n - 1, 3700), `ảnh ${n}: tự chụp khi chưa xác nhận`);
       const nhan = await id(p, 'xac-nhan-goc').getAttribute('aria-label'); ok(nhan.includes(`ảnh ${n}`), 'nhãn: ' + nhan);
-      if (n === 2) await s.anh('xac-nhan');
+      if (n === 1) await s.anh('xac-nhan');
       await id(p, 'xac-nhan-goc').click(); const tu = Date.now();
       const sau = await khung(p, 'nut-chup-bo'); ok(Math.abs(sau.x - nut.x) < 1 && Math.abs(sau.y - nut.y) < 1, `ảnh ${n}: nút chụp nhảy`);
       const xong = n < 5 ? await hoi(p, async () => await soAnh(p) === n, 12000) : await hoi(p, async () => !await mot(p, 'nut-chup-bo'), 12000);
@@ -663,13 +672,13 @@ const CA = {
       ok(!/viền/i.test(await body(p)), ten + ': còn nhắc tới viền lúc ngắm');
       await s.anh(ten);
     };
-    await xem('khung-xanh', 'Xanh');
-    await chup(p, 1); await xem('khung-cam', 'Cam');
+    await xem('khung-cam', 'Cam');
+    await chupBo(s, { den: 2 }); await s.canh(GOC[2]); await wait(p, 900); await xem('khung-xanh', 'Xanh');
   }],
   'BC11-B': ['Sau chụp: có đề xuất thì xem, chỉnh, xác nhận; chưa có thì chạm hoặc khoanh; không lưu viền tạm', {}, async (s, ok) => {
     const { p } = s;
     // Có chạm chọn vết trước khi chụp.
-    await vao(s, 'kt-d'); await dungTuChup(p); await cham(p, 'lop-cham-vet'); await wait(p, 1500); await chupBo(s);
+    await vao(s, 'kt-d'); await chupBo(s, { den: 2 }); await s.canh(GOC[2]); await wait(p, 1100); await cham(p, 'lop-cham-vet'); await wait(p, 1500); await chup(p, 3); await chupBo(s, { tu: 4 });
     await id(p, 'anh-duong-vien').waitFor(); await wait(p, 1500);
     ok(/Viền đã đúng chưa\?/.test(await body(p)) && await btn(p, 'Sửa').count() && await btn(p, 'Đúng').count(), 'có đề xuất: ' + (await body(p)).slice(0, 300)); await s.anh('co-de-xuat');
     let n = await nhap(p, 'kt-d'); ok(!n.annotation?.outline && !JSON.stringify(n.annotation ?? {}).includes('"accepted":true'), 'viền tạm đã lưu khi chưa duyệt');
@@ -705,24 +714,24 @@ const CA = {
   // ---------- BC13 ----------
   'BC13-A': ['“Chính diện” xuyên suốt: chụp, xem ảnh, tiêu đề, dải ô, ảnh đại diện, chụp lại, trợ giúp', { width: 430, height: 932 }, async (s, ok) => {
     const { p } = s; const sach = async (noi, can = true) => { const t = await moiChu(p); ok(!/\bThẳng\b/.test(t), noi + ': còn “Thẳng”'); if (can) ok(/[Cc]hính diện/.test(t), noi + ': thiếu “Chính diện”'); };
-    await vao(s, 'kt-d'); await wait(p, 700); await sach('camera'); await chupBo(s, { den: 1 });
-    await tap(p, 'o-anh-1'); await wait(p, 400); await sach('Xem ảnh'); await s.anh('xem-anh');
+    await vao(s, 'kt-d'); await wait(p, 700); await sach('camera'); await chupBo(s, { den: 3 });
+    await tap(p, 'o-anh-3'); await wait(p, 400); await sach('Xem ảnh'); await s.anh('xem-anh');
     await tap(p, 'chup-lai-anh-dang-xem'); await wait(p, 700); ok(/Chính diện/.test(await chuCua(p, 'ten-buoc')), 'chụp lại: ' + await chuCua(p, 'ten-buoc')); await sach('chụp lại');
-    await s.canh(GOC[0]); await dungTuChup(p); await id(p, 'nut-chup-bo').click(); await wait(p, 1500);
-    await id(p, 'hoc-lai').click(); await wait(p, 600); for (let i = 0; i < 2; i++) { await btn(p, 'Tiếp tục').click(); await wait(p, 450); } await sach('trợ giúp'); await s.go('/guided-capture?woundId=kt-d', 1800);
-    await chupBo(s, { tu: 2 }); await id(p, 'anh-duong-vien').waitFor(); await wait(p, 700);
+    await s.canh({ ...GOC[2], dx: 8 }); await dungTuChup(p); await id(p, 'nut-chup-bo').click(); await wait(p, 1500);
+    await id(p, 'hoc-lai').click(); await wait(p, 600); for (let i = 0; i < 2; i++) { await btn(p, 'Tiếp tục').click(); await wait(p, 450); } for (const n of [2, 3]) { await btn(p, 'Thử ảnh ' + n).click(); await wait(p, 700); } await sach('trợ giúp'); await s.anh('tro-giup'); await s.go('/guided-capture?woundId=kt-d', 1800);
+    await chupBo(s, { tu: 4 }); await id(p, 'anh-duong-vien').waitFor(); await wait(p, 700);
     await id(p, 'khung-tieu-de').getByRole('button').first().click(); await wait(p, 900);
-    if (await mot(p, 'dai-dai-dien')) { ok(/chính diện/i.test(await p.evaluate(() => document.querySelector('[data-testid="chon-dai-dien-1"]').getAttribute('aria-label'))), 'ảnh đại diện thiếu tên góc'); await s.anh('dai-dien'); } else ok(false, 'không về được màn ảnh đại diện');
+    if (await mot(p, 'dai-dai-dien')) { ok(/chính diện/i.test(await p.evaluate(() => document.querySelector('[data-testid="chon-dai-dien-3"]').getAttribute('aria-label'))), 'ảnh đại diện thiếu tên góc'); await s.anh('dai-dien'); } else ok(false, 'không về được màn ảnh đại diện');
     await sach('ảnh đại diện');
   }],
   'BC13-B': ['Màn gọn và rộng: tên đọc đủ năm góc; Từng phần giữ Phần 1/5 đến 5/5', { width: 320, height: 568, cam: CAM_PHAN }, async (s, ok) => {
-    const TEN = ['Chính diện', 'Từ trái', 'Từ phải', 'Từ trên', 'Từ dưới'];
+    const TEN = ['Từ trái', 'Từ phải', 'Chính diện', 'Từ trên', 'Từ dưới'];
     const nhan = (p) => p.evaluate(() => [1, 2, 3, 4, 5].map((i) => [...document.querySelectorAll(`[data-testid="o-anh-${i}"],[data-testid="o-trong-${i}"]`)].filter((e) => e.checkVisibility()).at(-1)?.getAttribute('aria-label') ?? ''));
     await s.canh({ vet: true, hoaTiet: false, tem2: null, temYen: false });
     for (const [w, h] of [[320, 568], [430, 932]]) {
       await s.p.setViewportSize({ width: w, height: h }); await vao(s, w === 320 ? 'kt-d' : 'kt-v17'); await wait(s.p, 600);
-      let l = await nhan(s.p); ok(TEN.every((t, i) => l[i].includes(t)), w + ': ' + l.join('|')); ok(/Chính diện/.test(await chuCua(s.p, 'ten-buoc')), w + ': tiêu đề ' + await chuCua(s.p, 'ten-buoc'));
-      await chupBo(s, { den: 1 }); ok(/Từ trái/.test(await chuCua(s.p, 'ten-buoc')), w + ': tiêu đề góc 2'); await tap(s.p, 'o-anh-1'); await wait(s.p, 400); l = await nhan(s.p); ok(TEN.every((t, i) => l[i].includes(t)), w + ' xem ảnh: ' + l.join('|')); await s.anh('xem-' + w);
+      let l = await nhan(s.p); ok(TEN.every((t, i) => l[i].includes(t)), w + ': ' + l.join('|')); ok(/Từ trái/.test(await chuCua(s.p, 'ten-buoc')), w + ': tiêu đề ' + await chuCua(s.p, 'ten-buoc'));
+      await chupBo(s, { den: 1 }); ok(/Từ phải/.test(await chuCua(s.p, 'ten-buoc')), w + ': tiêu đề góc 2'); await tap(s.p, 'o-anh-1'); await wait(s.p, 400); l = await nhan(s.p); ok(TEN.every((t, i) => l[i].includes(t)), w + ' xem ảnh: ' + l.join('|')); await s.anh('xem-' + w);
     }
     await s.canh({ ...CAM_PHAN, nghieng: 0, dy: 0 }); await s.p.setViewportSize({ width: 390, height: 844 });
     await vao(s, 'kt-l2', PHAN_MODE); await wait(s.p, 600);
@@ -733,15 +742,15 @@ const CA = {
     for (const h of [740, 800]) {
       const t = h === 740 ? s : await moTrang(s.env, { width: 360, height: h }); const { p } = t;
       const anh = async (ten) => { if (out) await p.screenshot({ path: path.join(out, `BC14-A-${h}-${ten}.png`) }); };
-      await vao(t, 'kt-d'); await dungTuChup(p); await hoi(p, async () => /^Xanh/.test((await vien(p)).doc)); await wait(p, 500);
+      await vao(t, 'kt-d'); await chupBo(t, { den: 2 }); await t.canh(GOC[2]); await hoi(p, async () => /^Xanh/.test((await vien(p)).doc)); await wait(p, 500);
       const xanh = await khung(p, 'khung-camera'); await anh('xanh');
       await t.canh({ rung: 45 }); await hoi(p, async () => /^Cam/.test((await vien(p)).doc)); await wait(p, 500); const cam = await khung(p, 'khung-camera'); await anh('cam');
       await t.canh({ rung: 0 }); await hoi(p, async () => /^Xanh/.test((await vien(p)).doc)); await wait(p, 500);
       s.do(`360×${h}: khung ${tron(xanh)}`);
       ok(xanh.width >= 340 && Math.abs(xanh.width / xanh.height - 0.75) < 0.01, `360×${h}: khung ${tron(xanh)}`);
       ok(Math.abs(cam.width - xanh.width) <= 1 && Math.abs(cam.y - xanh.y) <= 1, `360×${h}: khung nhảy khi đổi màu`);
-      await chup(p, 1); await wait(p, 500); const c = await khung(p, 'khung-camera'), dai = await khung(p, 'dai-anh'), chan = await khung(p, 'screen-footer');
-      ok((await coHuong(p)).cung === 1, `360×${h}: góc 2 thiếu cung chỉ hướng`); ok(dai.y >= c.y + c.height - 1 && dai.y + dai.height <= chan.y + 1, `360×${h}: dải ảnh che camera hoặc nút`); await anh('goc2');
+      await chup(p, 3); await wait(p, 500); const c = await khung(p, 'khung-camera'), dai = await khung(p, 'dai-anh'), chan = await khung(p, 'screen-footer');
+      ok((await coHuong(p)).cung === 1, `360×${h}: góc 4 thiếu cung chỉ hướng`); ok(dai.y >= c.y + c.height - 1 && dai.y + dai.height <= chan.y + 1, `360×${h}: dải ảnh che camera hoặc nút`); await anh('goc4');
       await btn(p, 'Tiếp tục tự chụp').click(); await id(p, 'xac-nhan-goc').click(); await wait(p, 300);
       const v = await coHuong(p); ok(v.xanh === 1 && v.cung === 0 && v.hinh === 0, `360×${h}: xác nhận góc rồi mà cung chưa xanh: ${JSON.stringify(v)}`);
       await dungTuChup(p); if (h !== 740) await t.ctx.close();

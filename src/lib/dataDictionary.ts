@@ -89,6 +89,7 @@ const LABELS: Record<string, Spec> = {
   check_distance_cm: num('Độ dài đoạn đối chiếu', 'cm'),
   area_method: code('Cách đo diện tích tham chiếu', AREA_METHOD_LABEL),
   device_platform: text('Hệ điều hành máy chụp'), device_model: text('Dòng máy chụp'), device_os_version: text('Phiên bản hệ điều hành'),
+  shot_view: text('Góc chụp trong bộ ảnh', 'Chính diện, Từ trái, Từ phải, Từ trên, Từ dưới; bộ hai mặt ghi Toàn cảnh, Mặt 1, Mặt 2. Trống khi không xác định. Không suy từ số thứ tự ảnh.'),
 };
 
 const PATIENTS: Record<string, Spec> = {

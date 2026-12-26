@@ -1,8 +1,9 @@
 import { searchCauses, frequentSites, frequentCauses } from '../woundSuggestions.ts';
 import assert from 'node:assert/strict';
-import { angleName } from '../photoShape.ts';
 import { similarPreview, evaluateCandidates, DEFAULT_ROI } from './quality.ts';
-import { suggestedPhoto, alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction, sameView, tiltFromFrontal, requiredStamps, stampTilt, faceStamp, splitPlanes, stampsAround, faceAreaOf, faceAreas, facesPending } from './protocol.ts';
+import { frontAdvice, shotWarnings } from './shotWarnings.ts';
+import { angleName } from '../photoShape.ts';
+import { frontIndex, shotViews, suggestedPhoto, alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction, sameView, tiltFromFrontal, requiredStamps, stampTilt, faceStamp, splitPlanes, stampsAround, faceAreaOf, faceAreas, facesPending } from './protocol.ts';
 import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../stampCalibration.ts';
 import { confirmedArea, measureVersionOf } from '../assessmentMeasurement.ts';
 import { confirmedArea as timelineArea } from '../visits.ts';
@@ -244,3 +245,34 @@ assert.ok(!facesPending(planes.map(capture=>({capture:{...capture,faceArea:null}
 // Tên góc trong hồ sơ, so sánh: bộ hai mặt không được gọi là "Từ trái", "Từ phải".
 assert.equal(angleName({captureSetId:'s',setSeq:2,capture:planes[1]}),'Mặt 1');
 assert.equal(angleName({captureSetId:'s',setSeq:2,capture:{framing:{mode:'standard'}}}),'Từ trái');
+
+// 26/12/2026: ảnh chính diện chụp ở vị trí 3. Góc đi theo từng ảnh, bộ cũ vẫn đọc theo vị trí.
+assert.deepEqual(shotViews('standard',[]),[1,2,0,3,4]);
+assert.deepEqual(shotViews('large',[{view:1},{view:0}]),[1,0,2,3,4],'xóa ảnh giữa bộ: ảnh còn lại giữ góc, ảnh sau lấp góc thiếu');
+assert.deepEqual(shotViews('standard',[{},{}]),[0,1,2,3,4],'nháp cũ chụp tiếp, không lặp chính diện');
+assert.deepEqual(shotViews('sections',[{}]),[0,1,2,3,4]);
+assert.deepEqual(shotViews('planes',[{view:0}]),[0,1,2,3,4]);
+assert.equal(quickFrame(good,'standard',[q1],0)?.view,0);
+assert.equal(quickFrame(good,'standard',[q1])?.view,undefined);
+const seen = (view: number) => ({...good,captureId:'v'+view,framing:{...single,view}}) as CaptureMetadata;
+const fresh = [1,2,0,3,4].map(seen);
+assert.equal(frontIndex(fresh),2); assert.equal(frontIndex([seen(1)]),-1); assert.equal(frontIndex([good,good]),0);
+assert.equal(protocolProblem(fresh),null); assert.equal(protocolProblem([fresh[2],...fresh.filter((_,i)=>i!==2)]),null);
+assert.match(protocolProblem([...fresh.slice(0,4),seen(3)])!,/cùng góc/);
+assert.ok(framingProblem({...single,view:5},1000,1000));
+const boxed = fresh.map(c=>({...c,quality:{...c.quality,metrics:{laplacianVariance:1}},wound:{box:{x:.3,y:.3,width:.3,height:.3}}}) as CaptureMetadata);
+assert.equal(suggestedPhoto(boxed),boxed[2],'ưu tiên ảnh chính diện dù không phải ảnh đầu');
+const inSet = (setSeq: number, view?: number) => angleName({captureSetId:'B',setSeq,capture:{framing:{mode:'standard',view}}});
+assert.equal(inSet(3,0),'Chính diện'); assert.equal(inSet(1),'Chính diện'); assert.equal(inSet(1,1),'Từ trái');
+// Trước ảnh chính diện: đọc độ nghiêng của tem. Sau đó: đối chiếu với ảnh chính diện.
+const lean = (deg: number, x=.4): Quad => { const w=.1*Math.cos(deg*Math.PI/180); return [[x,.1],[x+w,.1],[x+w,.2],[x,.2]]; };
+const taken = (view: number, deg: number, extra = {}) => ({previewGrid:undefined,capture:{...seen(view),framing:{...single,view,stamps:[lean(deg)]},...extra}}) as unknown as Parameters<typeof shotWarnings>[0][number];
+const kinds = (list: ReturnType<typeof taken>[]) => shotWarnings(list,'standard').map(x=>x.map(y=>y.kind).join());
+assert.deepEqual(kinds([taken(1,25),taken(2,3)]),['','same_view']);
+assert.deepEqual(kinds([taken(1,25),taken(2,28),taken(0,3),taken(3,25),taken(4,2)]),['','','','','same_view']);
+assert.deepEqual(kinds([taken(1,25),taken(2,28),taken(0,17)]).at(-1),'tilt','ảnh chính nghiêng quá 15° thì nhắc');
+assert.deepEqual(kinds([taken(1,25),taken(2,28),taken(0,13)]).at(-1),'');
+const advise = (quality: object, box = {x:.3,y:.3,width:.3,height:.3}) => frontAdvice({quality:{...good.quality,...quality},wound:{box}} as unknown as CaptureMetadata);
+assert.equal(advise({}),null); assert.match(advise({lighting:'warn'})!,/Thêm ánh sáng/);
+assert.match(advise({lighting:'warn',reflection:'warn'})!,/lóa/); assert.match(advise({lighting:'warn',metrics:{clippedFraction:.39,darkFraction:0}})!,/lóa/,'chói không bị báo là tối'); assert.match(advise({reflection:'warn'},{x:0,y:.3,width:.3,height:.3})!,/Lùi máy/);
+console.log('PASS thứ tự chụp, ảnh chính diện ở vị trí 3');

@@ -30,13 +30,12 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
   },
   position: { result: 'Ảnh và phiếu đánh giá được lưu riêng cho từng vết thương.' },
   wound: {
-    quick: ['Đối chiếu hồ sơ đang mở, vị trí và mô tả của vết.', 'Mở “Ảnh” để xem bộ ảnh theo thời điểm chụp.', 'Chọn “Đánh giá” để xem diễn biến.'],
+    quick: ['Đối chiếu hồ sơ đang mở, vị trí và mô tả của vết.', 'Đối chiếu ảnh lần đầu với ảnh gần nhất. Chạm phần trăm thay đổi để mở biểu đồ.', 'Chạm một lần khám để xem ảnh và phiếu.'],
     steps: [
       'Kiểm tra vị trí, bên cơ thể và mô tả vết trong hồ sơ đang mở.',
-      'Trong thẻ “Ảnh”, tìm bộ ảnh cần xem. Mở bộ ảnh để kiểm tra ảnh đại diện và các ảnh bổ sung.',
-      'Chuyển sang “Đánh giá” để xem tình trạng đã ghi nhận.',
+      'Trong danh sách lần khám, chạm một lần để xem bộ ảnh, số đo và phiếu.',
+      'Nút ở cuối màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã lành, kết thúc hoặc mở lại theo dõi.',
     ],
-    result: 'Hai thẻ cùng hiển thị dữ liệu của vết thương đang mở.',
   },
 };
 

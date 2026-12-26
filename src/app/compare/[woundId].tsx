@@ -3,7 +3,7 @@ import { patientTitle } from '@/lib/patientIdentity';
 import { WoundContextLine, usePairHeading } from '@/components/assessment/WoundContextLine';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { FullWoundPhoto } from '@/components/PhotoGallery';
 import { ExpandBadge } from '@/components/PhotoViewer';
 import { Text } from '@/components/Text';
@@ -12,7 +12,7 @@ import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile } from '@/components/history';
-import { BottomActionBar, Button, Card, Disclosure, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, SwitchRow } from '@/components/ui';
+import { BottomActionBar, Button, Disclosure, Chip, Empty, Header, Muted, Notice, Screen, Segmented, StatusChip, SwitchRow, WoundPhoto } from '@/components/ui';
 import { InfoTip } from '@/components/InfoTip';
 import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
 import { alignRotation } from '@/lib/photoMarks';
@@ -22,9 +22,16 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import { compareArea, compareText, visitPhoto, confirmedArea, indepArea, methodOfArea, methodWarning, visitTime, woundVisits } from '@/lib/visits';
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
-import { C, numeric, radius, space, T } from '@/theme';
+import { C, inkFor, numeric, radius, space, T } from '@/theme';
+
 import { SOURCE } from '@/theme.status';
+import { SurfaceContext } from '@/components/surface';
+import { recordDay } from '@/lib/activityGroups';
+import { localDay } from '@/lib/course';
 import { angleName } from '@/lib/photoShape';
+
+/** 26/12/2026: màn so sánh nền tối như trình xem ảnh. */
+const K = inkFor('stage');
 
 // B08 So sánh ảnh trước và sau của cùng một vết thương (đặc tả mục 8). Giai đoạn 4 giao diện theo tác vụ: tác vụ toàn màn.
 // - Cặp ảnh nằm trong đường dẫn (truoc, sau); "sau" giữ tương thích lối vào từ B11 (P1-06b). Đổi ảnh dùng setParams nên
@@ -40,7 +47,8 @@ export default function Compare() {
   const [expanded, setExpanded] = useState<number | null>(null);
   const [align, setAlign] = useState(true);
   const [overlay, setOverlay] = useState(true);
-  const [angle, setAngle] = useState<number | null>(null);
+  const [side, setSide] = useState<0 | 1>(0);
+  const [angle, setAngle] = useState<string | null>(null);
   const stacked = width < 360 || fontScale > 1.15;
   const headings = usePairHeading(stacked);
   const [photoWidth,setPhotoWidth] = useState(0);
@@ -143,23 +151,29 @@ export default function Compare() {
   const rotation = align && rot ? rot : 0;
   // Cùng góc: chỉ đổi ảnh đang xem sang ảnh cùng vị trí trong hai bộ. Số đo vẫn là của ảnh đại diện.
   const mates = (im: typeof A) => im.captureSetId ? allImages.filter(i => i.captureSetId === im.captureSetId && i.status !== 'excluded' && !i.replacedBy && angleName(i)) : [];
-  const sharedSeqs = byVisit && !same ? mates(A).map(i => i.setSeq!).filter(seq => mates(B).some(j => j.setSeq === seq && angleName(j) === angleName(mates(A).find(i => i.setSeq === seq)!))).sort((a, b) => a - b) : [];
-  const seq = angle !== null && sharedSeqs.includes(angle) ? angle : null;
-  const shown = (im: typeof A) => (seq === null ? im : mates(im).find(i => i.setSeq === seq) ?? im);
+  // Ghép theo tên góc, không theo số thứ tự: ảnh chính diện là ảnh 1 ở bộ cũ và ảnh 3 ở bộ từ 26/12/2026.
+  const sharedAngles = byVisit && !same ? mates(B).sort((x, y) => x.setSeq! - y.setSeq!).map(i => angleName(i)!).filter(name => mates(A).some(j => angleName(j) === name)) : [];
+  const picked = angle !== null && sharedAngles.includes(angle) ? angle : null;
+  const shown = (im: typeof A) => (picked === null ? im : mates(im).find(i => angleName(i) === picked) ?? im);
   const [photoA, photoB] = [shown(A), shown(B)];
   const angleA = angleName(photoA), angleB = angleName(photoB);
   const invalid = issues.includes('truoc-khong-hop-le') || issues.includes('sau-khong-hop-le');
 
+  const outcome = doctor && byVisit && !same && !warning && !reversed && gapDays !== null && areaA !== null && areaA > 0 && areaB !== null ? compareText(compareArea(areaB, areaA)) : null;
+  const strip = sharedAngles.length > 1 ? sharedAngles.map(name => mates(B).find(i => angleName(i) === name)!) : [];
+  const choices = byVisit ? [...withVisit].reverse() : [];
+  const taken = side === 0 ? B : A;
   return (
+    <SurfaceContext.Provider value="stage">
     <Screen
-      header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={title}>
+      header={<Header back help={me?.role === 'patient' ? 'wound' : undefined} title={outcome ? `${outcome} ${gapDays ? `sau ${gapDays} ngày` : 'trong cùng ngày'}` : title}>
         <WoundContextLine patient={doctor ? patientTitle(p) : p.code} wound={doctor ? undefined : w.code} location={[doctor ? doctorWoundName(w, data) : woundShortName(w), oneVisit && vLabel(oneVisit.imageIds[0])].filter(Boolean).join(' · ')}/>
       </Header>}
-      footer={
+      footer={byVisit ? undefined :
         <BottomActionBar>
           {[A, B].map((im, i) => (
             <Button key={i} variant="secondary" accessibilityLabel={changeLabel(i as 0 | 1, im)}
-              label={byVisit ? `Đổi lần ${i === 0 ? 'trước' : 'sau'}` : `Đổi ảnh ${i === 0 ? 'trước' : 'sau'}`}
+              label={`Đổi ảnh ${i === 0 ? 'trước' : 'sau'}`}
               onPress={() => router.setParams({ truoc: A.id, sau: B.id, chon: i === 0 ? 'truoc' : 'sau' })} />
           ))}
         </BottomActionBar>
@@ -167,29 +181,12 @@ export default function Compare() {
       {/* P0 G1: bệnh nhân và vết thương của hai ảnh. */}
       {invalid && <Notice icon="alert-circle-outline">{`Ảnh được chỉ định không thuộc ${woundName} hoặc không còn trong dữ liệu nên không hiện. Đang dùng ảnh mặc định của ${woundName}.`}</Notice>}
       {same && <Notice icon="copy-outline">Hai bên đang là cùng một ảnh. Đổi một bên để so sánh.</Notice>}
-      {/* Stage 9A (bố cục riêng B08): kết quả so sánh (chênh lệch, số ngày) lên đầu, ngay dưới ngữ cảnh; các cảnh báo đọc số
-          (đảo thứ tự, khác phương pháp) đặt ngay trên kết quả. Hai ảnh và thông tin từng ảnh ở dưới. Cách tính và câu chữ giữ nguyên. */}
       {reversed && <Notice icon="swap-vertical-outline">{`Ảnh "Trước" (${byVisit ? vLabel(A.id) : dayText(A)}) chụp sau ảnh "Sau" (${byVisit ? vLabel(B.id) : dayText(B)}). Chênh lệch bên dưới đang tính ngược thời gian.`}</Notice>}
       {warning && <Notice icon="alert-circle-outline">{warning}</Notice>}
-      <Card hero style={{gap:space.xxs,padding:space.m}} testID="b08-ket-qua">
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
-        <Text style={{ flex: 1, fontWeight: '700', color: same || diff === null ? C.text : C.navy, fontSize: same || diff === null ? T.body : T.titleM }}>
-          {same ? 'Chọn hai ảnh khác nhau để xem chênh lệch.' : diff === null ? 'Chưa đủ số đo để so sánh diện tích.' : `Chênh lệch: ${diff > 0 ? '+' : ''}${formatAreaDisplay(Math.round(diff * 1000) / 1000)}`}
-        </Text>
-        {doctor && byVisit && !warning && !reversed && gapDays !== null && areaA != null && areaA > 0 && areaB != null &&
-          <Text style={{color:C.textBody,fontWeight:'600'}}>{compareText(compareArea(areaB,areaA))}</Text>}
-        <InfoTip testID="giai-thich-so-sanh"  title="Cách so sánh" text="Chênh lệch chỉ là phép trừ hai diện tích bác sĩ đã xác nhận. Kích thước hiển thị của hai ảnh chưa hiệu chuẩn nên không dùng để suy ra kích thước thật. Ứng dụng không tự đánh giá mức độ hồi phục." />
-        </View>
-        {gapDays !== null && <Text style={{ color: C.textBody }}>{gapDays === 0 ? 'Cùng ngày' : `Cách nhau ${gapDays} ngày`}</Text>}
-        {!same && (!dateKnown(A) || !dateKnown(B)) && <Muted>Một ảnh chưa rõ ngày chụp nên không tính số ngày cách nhau.</Muted>}
-      </Card>
       {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: 4 }}>
         <Segmented value={align ? 'on' : 'off'} onChange={(v) => setAlign(v === 'on')} options={[{ value: 'on', label: 'Căn theo hướng đầu' }, { value: 'off', label: 'Ảnh gốc' }]} />
         <Muted>{align ? `Ảnh "Sau" đang xoay ${rot}° cho cùng hướng đầu với ảnh "Trước".` : 'Hai ảnh hiển thị theo chiều gốc.'}</Muted>
       </View> : null}
-      {sharedSeqs.length > 1 && <View testID="chon-goc-chup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {sharedSeqs.map(n => <Button key={n} style={{ flexGrow: 1, flexBasis: '30%' }} variant={(seq ?? A.setSeq) === n ? 'primary' : 'secondary'} label={angleName(mates(A).find(i => i.setSeq === n)!) ?? `Ảnh ${n}`} onPress={() => setAngle(n)} />)}
-      </View>}
       {!same && angleA && angleB && angleA !== angleB && <Notice icon="camera-outline">{`Hai ảnh khác góc chụp: ${angleA.toLowerCase()} và ${angleB.toLowerCase()}.`}</Notice>}
       {doctor && (hasOverlay(photoA) || hasOverlay(photoB)) ? <SwitchRow label="Hiện lớp nhãn (đường viền, vùng mô)" value={overlay} onChange={setOverlay} /> : null}
       {/* 15/12/2026: hai ảnh cạnh nhau (máy hẹp dưới 360: xếp dọc), nhãn Trước/Sau rõ, ngày chụp, nguồn ảnh, diện tích đã xác nhận;
@@ -200,18 +197,18 @@ export default function Compare() {
             <View style={{minHeight:headings.minHeight}}>
             <View onLayout={e=>headings.measure(i,e.nativeEvent.layout.height)} style={{ alignItems: 'flex-start', gap: 4 }}>
               <Chip label={i === 0 ? 'Trước' : 'Sau'} tone={i === 0 ? 'gray' : 'blue'} />
-              <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{[vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định'), sharedSeqs.length > 1 ? '' : angleName(i === 0 ? photoA : photoB)].filter(Boolean).join(' · ')}</Text>
+              <Text style={[{ color: K.text, fontWeight: '600', fontSize: T.small }, numeric]}>{[vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định'), sharedAngles.length > 1 ? '' : angleName(i === 0 ? photoA : photoB)].filter(Boolean).join(' · ')}</Text>
             </View>
             </View>
             <Pressable onLayout={i===0 ? e=>setPhotoWidth(Math.floor(e.nativeEvent.layout.width)) : undefined} onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${imageCode(im.id)}, ${dayText(im)}`}>
-              <View style={{overflow:'hidden',borderRadius:radius.m,backgroundColor:C.photoPlaceholder,alignItems:'center',justifyContent:'center',height:stacked ? undefined : Math.round(colW * 4 / 3)}}>
+              <View style={{overflow:'hidden',borderRadius:radius.m,backgroundColor:K.photoPlaceholder,alignItems:'center',justifyContent:'center',height:stacked ? undefined : Math.round(colW * 4 / 3)}}>
                 <OverlayPhoto key={(i === 0 ? photoA : photoB).id} im={i === 0 ? photoA : photoB} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 480 : Math.round(colW * 4 / 3)} overlay={doctor && overlay} rotate={i === 1 ? rotation : 0} />
                 <ExpandBadge compact={!stacked} />
               </View>
             </Pressable>
             <View style={{ gap: 4, paddingTop: 2 }}>
-              <Text testID={i===0?'so-do-truoc':'so-do-sau'} style={[{ color: areaOf(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
-              {im.source === 'patient' && <Text style={{ color: C.textSoft, fontSize: T.small }}>Bệnh nhân gửi</Text>}
+              <Text testID={i===0?'so-do-truoc':'so-do-sau'} style={[{ color: areaOf(im) === null ? K.textSoft : K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
+              {im.source === 'patient' && <Text style={{ color: K.textSoft, fontSize: T.small }}>Bệnh nhân gửi</Text>}
               {areaOf(im) !== null && !(doctor && isStampMethod(methodOfArea(im))) && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
               {doctor && areaOf(im) !== null && <Muted>{isStampMethod(methodOfArea(im)) ? areaMethodText(methodOfArea(im)) : `Phương pháp: ${areaMethodText(methodOfArea(im)) || 'chưa ghi'}`}</Muted>}
 
@@ -220,6 +217,44 @@ export default function Compare() {
           </View>
         ))}
       </View>
+      {strip.length > 1 && <View testID="chon-goc-chup" style={{ flexDirection: 'row', gap: space.s }}>
+        {strip.map(im => { const on = (picked ?? angleName(B)) === angleName(im); return <Pressable key={im.id} accessibilityRole="button" accessibilityLabel={angleName(im) ?? `Ảnh ${im.setSeq}`} accessibilityState={{ selected: on }}
+          onPress={() => setAngle(angleName(im)!)} style={{ flex: 1, maxWidth: 80, gap: space.xs }}>
+          <View style={{ borderWidth: 2, borderColor: on ? K.primary : 'transparent', borderRadius: radius.m, padding: 1 }}>
+            <WoundPhoto image={im} style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.s }} />
+          </View>
+          <Text style={{ color: on ? K.primary : K.textSoft, fontSize: T.caption, textAlign: 'center' }}>{angleName(im) ?? `Ảnh ${im.setSeq}`}</Text>
+        </Pressable>; })}
+      </View>}
+      {/* Kết quả đọc được từ hai số đo, ngay dưới ảnh. Các cảnh báo đọc số (đảo thứ tự, khác phương pháp) nằm trên ảnh. */}
+      <View testID="b08-ket-qua" style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+        <View style={{ flex: 1, gap: space.xxs }}>
+          <Text style={[{ fontWeight: '700', color: K.text }, numeric]}>
+            {same ? 'Chọn hai ảnh khác nhau để xem chênh lệch.' : diff === null ? 'Chưa đủ số đo để so sánh diện tích.' : `Chênh lệch: ${diff > 0 ? '+' : ''}${formatAreaDisplay(Math.round(diff * 1000) / 1000)}`}
+          </Text>
+          {gapDays !== null && <Text style={{ color: K.textBody, fontSize: T.small }}>{gapDays === 0 ? 'Cùng ngày' : `Cách nhau ${gapDays} ngày`}</Text>}
+          {!same && (!dateKnown(A) || !dateKnown(B)) && <Muted>Một ảnh chưa rõ ngày chụp nên không tính số ngày cách nhau.</Muted>}
+        </View>
+        <InfoTip testID="giai-thich-so-sanh" title="Cách so sánh" text="Chênh lệch chỉ là phép trừ hai diện tích bác sĩ đã xác nhận. Kích thước hiển thị của hai ảnh chưa hiệu chuẩn nên không dùng để suy ra kích thước thật. Ứng dụng không tự đánh giá mức độ hồi phục." />
+      </View>
+      {choices.length > 2 && <View testID="chon-lan-kham" style={{ gap: space.s }}>
+        <Segmented value={side === 0 ? 'truoc' : 'sau'} onChange={v => setSide(v === 'truoc' ? 0 : 1)} options={[{ value: 'truoc', label: 'Đổi lần trước' }, { value: 'sau', label: 'Đổi lần sau' }]} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.s }}>
+          {choices.map(v => {
+            const photo = representatives.find(i => v.imageIds.includes(i.id))!;
+            const role = photo.id === A.id ? 'Trước' : photo.id === B.id ? 'Sau' : '';
+            const off = photo.id === taken.id;
+            const area = areaOf(photo);
+            return <Pressable key={v.key} testID={`lan-kham-${photo.id}`} disabled={off} accessibilityRole="radio" accessibilityState={{ checked: photo.id === (side === 0 ? A.id : B.id), disabled: off }}
+              accessibilityLabel={[vLabel(photo.id), area === null ? 'chưa đo' : formatAreaDisplay(area), role].filter(Boolean).join(', ')} onPress={() => { setAngle(null); pick(side, photo.id); }}
+              style={{ minWidth: 104, minHeight: 72, padding: space.s, gap: space.xxs, borderRadius: radius.m, borderWidth: 1.5, borderColor: role ? K.primary : K.border, backgroundColor: K.card }}>
+              <Text style={[{ color: K.text, fontWeight: '700' }, numeric]}>{recordDay(v.date, localDay())}</Text>
+              <Text style={[{ color: K.textBody, fontSize: T.caption }, numeric]}>{area === null ? 'Chưa đo' : formatAreaDisplay(area)}</Text>
+              {role ? <Text style={{ color: K.primary, fontSize: T.caption, fontWeight: '600' }}>{role}</Text> : null}
+            </Pressable>;
+          })}
+        </ScrollView>
+      </View>}
       {doctor && (areaA!==null || areaB!==null) && <Disclosure title="Nguồn số đo">
         {areaA!==null && <Muted>Trước · {sourceText(A)}</Muted>}
         {areaB!==null && <Muted>Sau · {sourceText(B)}</Muted>}
@@ -230,5 +265,6 @@ export default function Compare() {
           close={() => setExpanded(null)} swipe={step => setExpanded(Math.min(1, Math.max(0, expanded + step)))} />
       </Modal>}
     </Screen>
+    </SurfaceContext.Provider>
   );
 }

@@ -29,7 +29,7 @@ export interface Framing {
   mode: 'standard' | 'large' | 'sections' | 'planes';
   /** Ảnh này dùng được để tính diện tích toàn vết. Luôn sai với sections và planes. */
   whole: boolean;
-  /** Vị trí trong bộ, từ 0. Chỉ ghi với planes, vì số tem cần thấy khác nhau giữa các ảnh. */
+  /** planes: vị trí trong bộ, từ 0. Toàn vết: góc chụp theo ANGLES, 0 là chính diện; bộ trước 26/12/2026 không ghi. */
   view?: number;
   stamps: import('../stampCalibration').Quad[];
 }
