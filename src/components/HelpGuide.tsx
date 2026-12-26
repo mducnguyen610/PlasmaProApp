@@ -78,7 +78,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
   const safe = useSafeAreaInsets();
   const { me } = useStore();
   const role = me?.role ?? 'doctor';
-  const [training, setTraining] = useState<'standard' | 'sections'>();
+  const [training, setTraining] = useState<'standard' | 'sections' | 'planes'>();
   const book = helpBook(role);
   const { lessons } = book;
   const chapters = book.groups;
@@ -214,6 +214,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                 </Pressable>
                 {!!me && link('Học chụp toàn vết', 'camera-outline', () => { Keyboard.dismiss(); setTraining('standard'); })}
                 {!!me && link('Học chụp từng phần', 'camera-outline', () => { Keyboard.dismiss(); setTraining('sections'); })}
+                {!!me && link('Học chụp hai mặt', 'camera-outline', () => { Keyboard.dismiss(); setTraining('planes'); })}
                 {documentLink()}
               </View>}
               {'start' in lessons && <View style={card}>{link('Hướng dẫn lần đầu sử dụng', 'compass-outline', () => read(groupOf(book, 'start'), 'start'))}</View>}

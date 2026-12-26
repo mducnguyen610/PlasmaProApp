@@ -175,6 +175,7 @@ export function PercentInput({ value, onChange, label, testID = 'uoc-luong' }: {
       <Text style={{ color: C.textBody, fontWeight: '600' }}>%</Text>
     </View>
     <View testID={`${testID}-thanh-truot`} accessibilityRole="adjustable" accessibilityLabel={`${label}: ${value === null ? 'chưa nhập' : `${value}%`}`}
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={v} aria-valuetext={value === null ? 'Chưa nhập' : `${value}%`}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => onChange(Math.max(0, Math.min(100, v + (e.nativeEvent.actionName === 'increment' ? 5 : -5))))}
       onLayout={(e) => setW(e.nativeEvent.layout.width)}

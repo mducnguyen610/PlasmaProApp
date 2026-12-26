@@ -182,7 +182,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const previous = pending?.preview.data.images.find(i => i.id === pending.preview.imageId);
     if (previous?.tissue?.regions.length) delete clean.tissueReason;
     else clean.tissueReason ??= previous?.capture?.tissueUnavailableReason;
-    if (previous?.capture?.framing?.mode === 'sections') {
+    if (previous?.capture?.framing?.whole === false) {
       // Nháp cũ ghi số đo ở buồng chụp. Ưu tiên lựa chọn mới trên phiếu.
       if (!clean.independent && !clean.entries['size-area']) {
         const old = previous.independentArea;
@@ -230,7 +230,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const dirty = JSON.stringify([cd, imgId, visit, reviewKey]) !== savedSnap;
   const nowIso = new Date().toISOString();
   const original = imgId ? data.images.find((i) => i.id === imgId) : undefined;
-  const sectioned = original?.capture?.framing?.mode === 'sections';
+  const sectioned = original?.capture?.framing?.whole === false;
   const collecting = !!pending && sectioned;
   const [showPercent, setShowPercent] = useState(false);
   const reading = readIndependent(collecting ? cd.independent : undefined, true);
@@ -799,7 +799,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               {stamp !== null ? <Text testID="tham-khao-tem" style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Theo tem và đường viền đã lưu: ${formatAreaDisplay(stamp)}`}</Text> : null}
               {ai !== null ? <Text testID="ai-de-xuat" style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`AR theo viền tự động: ${formatAreaDisplay(ai)}`}</Text> : null}
             </View> : null}
-            {sectioned ? (!pending && <Muted>5 ảnh chụp từng phần. Chỉ dùng số đo độc lập cho toàn vết.</Muted>) : <TextLink label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} onPress={() => void openTool('outline')} />}
+            {sectioned ? (!pending && <Muted>{original?.capture?.framing?.mode === 'planes' ? '5 ảnh của hai mặt. Diện tích từng mặt xem ở trang ảnh. Chỉ dùng số đo độc lập cho toàn vết.' : '5 ảnh chụp từng phần. Chỉ dùng số đo độc lập cho toàn vết.'}</Muted>) : <TextLink label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} onPress={() => void openTool('outline')} />}
           </Card> : noImage()}
           {listCard('size', crit('size').filter((c) => !c.link))}
         </>;
@@ -900,7 +900,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                     timed={!!imageWhen(image,records).iso} area={current} method={method} stacked={stacked}/>
                 </View>
                 {!hasPrevious && <Muted>Ảnh trước có số đo nhưng chưa có phiếu đánh giá.</Muted>}
-                {(prev.image.frameFit==='beyond' || sectioned) && <Muted>Ảnh từng phần chỉ cho thấy một vùng. Số đo là diện tích toàn vết.</Muted>}
+                {(prev.image.frameFit==='beyond' || sectioned) && <Muted>Mỗi ảnh chỉ cho thấy một phần vết. Số đo là diện tích toàn vết.</Muted>}
                 <Muted>Hai ảnh có thể khác tỷ lệ hiển thị. Chạm ảnh để phóng to.</Muted>
               </>}
             {!cards && crit('course').map(c => <View key={c.id} {...track('course', c.id)}>{field(c)}</View>)}
@@ -949,7 +949,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           <SetThumbnail image={image} representative />
         </Pressable>
         <View style={{ flex: 1 }}>{body}</View>
-      </View> : compact ? <Pressable accessibilityRole="button" accessibilityLabel="Xem bộ ảnh" onPress={() => setViewer(Math.max(0, list.findIndex(x => x.representative)))}
+      </View> : compact ? <Pressable accessibilityRole="button" accessibilityLabel={`Ảnh nguồn đánh giá · ${list.length} ảnh. Xem bộ ảnh`} onPress={() => setViewer(Math.max(0, list.findIndex(x => x.representative)))}
         style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
         <View style={{ width: 54 }}><SetThumbnail image={image} representative /></View>
         <Text style={{flex:1, color:C.text, fontWeight:'700'}}>{`Ảnh nguồn đánh giá · ${list.length} ảnh`}</Text>

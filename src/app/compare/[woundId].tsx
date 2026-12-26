@@ -25,7 +25,6 @@ import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
 import { C, inkFor, numeric, radius, space, T } from '@/theme';
 
 import { SOURCE } from '@/theme.status';
-import { ANGLES } from '@/lib/capture/protocol';
 import { SurfaceContext } from '@/components/surface';
 import { recordDay } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
@@ -152,7 +151,7 @@ export default function Compare() {
   const rotation = align && rot ? rot : 0;
   // Cùng góc: chỉ đổi ảnh đang xem sang ảnh cùng vị trí trong hai bộ. Số đo vẫn là của ảnh đại diện.
   const mates = (im: typeof A) => im.captureSetId ? allImages.filter(i => i.captureSetId === im.captureSetId && i.status !== 'excluded' && !i.replacedBy && angleName(i)) : [];
-  const sharedSeqs = byVisit && !same ? mates(A).map(i => i.setSeq!).filter(seq => mates(B).some(j => j.setSeq === seq)).sort((a, b) => a - b) : [];
+  const sharedSeqs = byVisit && !same ? mates(A).map(i => i.setSeq!).filter(seq => mates(B).some(j => j.setSeq === seq && angleName(j) === angleName(mates(A).find(i => i.setSeq === seq)!))).sort((a, b) => a - b) : [];
   const seq = angle !== null && sharedSeqs.includes(angle) ? angle : null;
   const shown = (im: typeof A) => (seq === null ? im : mates(im).find(i => i.setSeq === seq) ?? im);
   const [photoA, photoB] = [shown(A), shown(B)];
@@ -218,12 +217,12 @@ export default function Compare() {
         ))}
       </View>
       {strip.length > 1 && <View testID="chon-goc-chup" style={{ flexDirection: 'row', gap: space.s }}>
-        {strip.map(im => { const on = (seq ?? A.setSeq) === im.setSeq; return <Pressable key={im.id} accessibilityRole="button" accessibilityLabel={ANGLES[im.setSeq! - 1]} accessibilityState={{ selected: on }}
+        {strip.map(im => { const on = (seq ?? A.setSeq) === im.setSeq; return <Pressable key={im.id} accessibilityRole="button" accessibilityLabel={angleName(im) ?? `Ảnh ${im.setSeq}`} accessibilityState={{ selected: on }}
           onPress={() => setAngle(im.setSeq!)} style={{ flex: 1, maxWidth: 80, gap: space.xs }}>
           <View style={{ borderWidth: 2, borderColor: on ? K.primary : 'transparent', borderRadius: radius.m, padding: 1 }}>
             <WoundPhoto image={im} style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.s }} />
           </View>
-          <Text style={{ color: on ? K.primary : K.textSoft, fontSize: T.caption, textAlign: 'center' }}>{ANGLES[im.setSeq! - 1]}</Text>
+          <Text style={{ color: on ? K.primary : K.textSoft, fontSize: T.caption, textAlign: 'center' }}>{angleName(im) ?? `Ảnh ${im.setSeq}`}</Text>
         </Pressable>; })}
       </View>}
       {/* Kết quả đọc được từ hai số đo, ngay dưới ảnh. Các cảnh báo đọc số (đảo thứ tự, khác phương pháp) nằm trên ảnh. */}

@@ -60,7 +60,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
   const areaText = measured.areaCm2 !== null ? shortAreaStatus(formatAreaDisplay(measured.areaCm2), measured.measureMethod) : null;
   // Ảnh góc bổ sung không dùng để đo: ghi tên góc thay cho "Chưa đo".
   const extra = areaText === null && image.setRole === 'supporting' ? angleName(image) ?? 'Ảnh bổ sung' : null;
-  const area = extra ? extra.toLowerCase() : areaText === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : areaText;
+  const area = extra ? extra.toLowerCase() : areaText === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit, image.capture?.framing?.mode)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : areaText;
   const checked = !!pick;
   // Không lấy giờ tải lên hoặc giờ lượt khám thay cho giờ chụp.
   const time = grouped && image.capture?.sourceDateKnown !== false
@@ -88,7 +88,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
         )}
       </View>
       {albumCount === undefined && <View style={{ marginTop: space.xs }}>
-        <Chip label={areaText ?? photoKindText(image.frameFit) ?? extra ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' || extra ? 'gray' : areaText !== null ? 'green' : 'amber'} />
+        <Chip label={areaText ?? photoKindText(image.frameFit, image.capture?.framing?.mode) ?? extra ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' || extra ? 'gray' : areaText !== null ? 'green' : 'amber'} />
       </View>}
       <Text style={{ fontSize: title ? T.small : T.caption, color: C.text, fontWeight: '600', marginTop: space.xs }}>{title ?? caption}</Text>
       {sub ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={albumCount === undefined ? 1 : undefined}>{sub}</Text> : null}
