@@ -11,7 +11,6 @@ import { Text } from '@/components/Text';
 import { Button, Card, Disclosure, Empty, Header, InfoRow, ListCard, Muted, Notice, Screen, Section, StatusChip, TextLink } from '@/components/ui';
 import { WoundTimeline } from '@/components/WoundTimeline';
 import { useWoundVisits } from '@/components/WoundVisits';
-import { SEVERITY } from '@/lib/access';
 import { recordDay } from '@/lib/activityGroups';
 import { noPointsText, progressInput, progressSummary, splitByMethod, summaryText } from '@/lib/areaProgress';
 import { confirmedArea } from '@/lib/assessmentMeasurement';
@@ -26,7 +25,7 @@ import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
 import { pairDay, firstAndLatest } from '@/lib/woundPage';
 import { woundDisplayName } from '@/lib/woundLocation';
 import { C, numeric, space, T } from '@/theme';
-import { SEVERITY_ROLE, WOUND } from '@/theme.status';
+import { WOUND } from '@/theme.status';
 import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
 import { stampArea, STAMP_METHOD } from '@/lib/stampArea';
 
@@ -170,7 +169,6 @@ function EvaluationCard({ evaluation: e, name, today }: { evaluation: Evaluation
   return <Card testID="nhan-xet-gan-nhat">
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
       <Text accessibilityRole="header" style={{ flexGrow: 1, color: C.text, fontWeight: '700' }}>Bác sĩ nhận xét</Text>
-      {e.severity && <StatusChip status={SEVERITY_ROLE[e.severity]} label={`Mức độ ${SEVERITY[e.severity].label.toLowerCase()}`} />}
     </View>
     {e.instructions ? <Text style={{ color: C.text }}>{e.instructions}</Text> : null}
     {e.characteristics ? <Muted>{e.characteristics}</Muted> : null}

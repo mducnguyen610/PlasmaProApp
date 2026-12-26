@@ -10,19 +10,19 @@ import { needsPatientAck } from '@/lib/planVersion';
 import { Text } from '@/components/Text';
 import { DeviceStatusBar } from '@/components/DeviceStatus';
 import { LiveHeader, LiveParams, LiveStatus, SessionOrb, StopPill } from '@/components/LiveSession';
-import { Button, Card, Header, InfoRow, Muted, Notice, Screen, Section } from '@/components/ui';
+import { Button, Card, Header, InfoRow, Muted, Notice, Screen, Section, StepRow } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
 import { modeLabel } from '@/lib/device/capabilities';
 import { fmtRemaining, SESSION_LABEL } from '@/lib/device/labels';
 import { stopRequestView } from '@/lib/device/stopRequest';
 import { useDeviceLink } from '@/lib/device/useDeviceLink';
 import { deviceStatusView } from '@/lib/deviceStatusView';
-import { fmtDateTime } from '@/lib/format';
+import { fmtClock, fmtDateTime } from '@/lib/format';
 import { clampOrb, liveSessionView, mmss, orbSize } from '@/lib/liveSessionView';
 import { sessionDisplay } from '@/lib/sessionDisplay';
 import { simStartGate } from '@/lib/simStartGate';
 import { useLookups, useStore } from '@/lib/store';
-import { C, footerEdge, semantic, space, T, typeScale } from '@/theme';
+import { C, footerEdge, radius, semantic, space, T, typeScale } from '@/theme';
 import { woundShortName } from '@/lib/woundLocation';
 
 /**
@@ -222,7 +222,7 @@ export default function SessionMonitor() {
   const noStopNotice = running && !canStop ? (
     <Notice tone={semantic.danger.tone} icon="hand-left-outline">{linkLost
       ? 'Mất kết nối nên ứng dụng không gửi được yêu cầu dừng. Muốn dừng ngay, dùng nút dừng trên máy.'
-      : 'Ứng dụng chưa có lệnh dừng máy qua cáp USB. Muốn dừng, dùng nút dừng trên máy.'}</Notice>
+      : 'Muốn dừng, dùng nút dừng trên máy.'}</Notice>
   ) : null;
   const connectButton = linkLost ? <Button label="Kết nối" icon="link-outline" onPress={link.connect} loading={link.state === 'connecting'} variant={running ? 'secondary' : 'primary'} /> : null;
 
@@ -232,7 +232,7 @@ export default function SessionMonitor() {
   const live = liveSessionView({ state: st?.state ?? null, view: shown.view, remainingSec: st?.remainingSec ?? null, totalSec: plan?.durationSec ?? (maxRemaining || null), stopWaitSec, stopWarnAfterSec: STALE_AFTER_SEC, ageSec: shown.ageSec ?? null });
   if (isPatient && live.show) {
     const woundOk = w && w.patientId === p.id ? w : null;
-    const lastSeen = st?.remainingSec != null ? `Lần cuối còn ${mmss(st.remainingSec)}${link.lastStatusAt ? ` lúc ${new Date(link.lastStatusAt).toLocaleTimeString('vi-VN')}` : ''}.` : '';
+    const lastSeen = st?.remainingSec != null ? `Lần cuối còn ${mmss(st.remainingSec)}${link.lastStatusAt ? ` lúc ${fmtClock(link.lastStatusAt)}` : ''}.` : '';
     const hint = live.tone === 'lost' ? `Hãy cắm lại cáp. ${lastSeen}`.trim() : live.tone === 'stale' ? `Kiểm tra cáp còn cắm chặt. ${lastSeen}`.trim() : null;
     // Vòng tròn lấy phần chiều cao còn lại (đo thật sau lần vẽ đầu); trước khi đo dùng ước lượng theo cửa sổ.
     const measured = liveHeaderH > 0 && liveFooterH > 0 && liveRestH > 0;
@@ -270,6 +270,59 @@ export default function SessionMonitor() {
     );
   }
 
+  // 26/12/2026: trước khi máy chạy, bệnh nhân chỉ cần biết một việc là bấm nút trên máy. Màn này đã theo dõi phiên, máy báo chạy thì
+  // tự chuyển sang đồng hồ. Chỉ nói "Máy đã nhận" khi có bản ghi lần nạp được máy xác nhận, đúng bệnh nhân.
+  if (isPatient && (!st || st.state === 'idle')) {
+    const woundOk = w && w.patientId === p.id ? w : null;
+    const sent = (data.deviceLinks ?? []).find((x) => x.id === params.linkId && x.patientId === p.id && x.result === 'acked');
+    return (
+      <Screen
+        header={
+          <Header back help="monitor" title="Bắt đầu trên máy" subtitle={woundOk ? `${woundShortName(woundOk)} · ${woundOk.code}` : 'Chưa chọn vết thương'}>
+            {/* Chỉ khi vừa nạp xong mới hiện ba bước đã qua; mở từ tab Thiết bị thì không khẳng định đã đọc và nạp. */}
+            {sent ? <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}><StepRow compact steps={['Đọc phác đồ', 'Nối máy và nạp', 'Bắt đầu trên máy']} step={3} /></View> : null}
+          </Header>
+        }
+        footer={
+          <View style={{ gap: 8 }}>
+            {connectButton ?? (
+              <View testID="cho-may" accessibilityLiveRegion="polite" style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: C.primary }} />
+                <Text style={{ color: C.textSoft, fontWeight: '600' }}>Đang chờ máy bắt đầu</Text>
+              </View>
+            )}
+          </View>
+        }>
+        {lost && <Notice tone="red">Mất kết nối với máy. Hãy cắm lại cáp.</Notice>}
+        {/* Màn thấp: xếp ngang cho gọn để lời dặn bấm nút trên máy không bị đẩy khỏi màn. */}
+        {sent && (
+          <Card testID="may-da-nhan" style={win.height < 700 ? { flexDirection: 'row', alignItems: 'center' } : { alignItems: 'center', paddingVertical: space.xl }}>
+            <Ionicons name="checkmark-circle" size={win.height < 700 ? 40 : 88} color={C.green} />
+            <View style={win.height < 700 ? { flex: 1, gap: 2 } : { alignItems: 'center', gap: space.s }}>
+              <Text accessibilityRole="header" style={{ fontSize: win.height < 700 ? T.body : T.titleL, fontWeight: '700', color: C.navy }}>Máy đã nhận phác đồ</Text>
+              <Muted>{[deviceCode, plan?.durationSec != null && fmtDuration(plan.durationSec), plan?.doseLevel != null && `Mức ${plan.doseLevel}`, fmtClock(sent.at)].filter(Boolean).join(' · ')}</Muted>
+            </View>
+          </Card>
+        )}
+        {/* Phác đồ vừa đổi thì không dặn bấm máy: chỉ còn một thông báo là đọc và nạp lại. */}
+        {!ackMissing && <View style={{ backgroundColor: C.primarySoft, borderRadius: radius.card, padding: space.xl, gap: space.s }}>
+          <Text style={{ fontSize: T.titleL, fontWeight: '700', color: C.navy, textAlign: 'center' }}>Bấm nút bắt đầu trên máy</Text>
+          <Text style={{ color: C.text, textAlign: 'center' }}>Giữ màn hình này mở đến khi xong để phiên được ghi lại.</Text>
+        </View>}
+        {ackMissing && <Notice tone={semantic.warning.tone} icon="document-text-outline">Bác sĩ đã đổi phác đồ. Hãy đọc, xác nhận và nạp lại phác đồ trước khi điều trị.</Notice>}
+        {startGate.reason && <Notice tone={semantic.info.tone} icon="information-circle-outline">{startGate.reason}</Notice>}
+        {startGate.show && (
+          <View testID={canStart ? 'bat-dau-gia-lap' : 'ly-do-chua-bat-dau'} style={{ gap: 6 }}>
+            <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" disabled={!canStart} reason={canStart ? undefined : startWhy ?? 'Bạn chưa xác nhận đã đọc phiên bản đang áp dụng.'} onPress={canStart ? requestStart : () => {}} />
+            {canStart && <Muted style={{ textAlign: 'center' }}>Nút này chỉ có khi dùng máy giả lập.</Muted>}
+          </View>
+        )}
+        {saved?.kind === 'fail' && <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{saved.text}</Notice>}
+        {saved?.kind === 'interrupted' && <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Phiên điều trị chưa đủ thời gian. ${saved.text}`}</Notice>}
+      </Screen>
+    );
+  }
+
   // Chân màn cố định: nút Dừng điều trị luôn ở đây khi máy đang điều trị, không phải cuộn, không bị hộp thoại che.
   // Nút Bắt đầu (giả lập) nằm trong thân màn, khác chỗ nút Dừng, để bấm hai lần vào Dừng không bắt đầu phiên mới.
   const footer = (
@@ -292,7 +345,7 @@ export default function SessionMonitor() {
       {/* Phản hồi yêu cầu dừng đặt cuối chân màn: nút Dừng biến mất khi máy xác nhận, chỗ đó thành dòng thông báo,
           nên bấm thêm một lần vào chỗ cũ không mở màn khác hay bắt đầu phiên mới. */}
       {stopWaitNotice}
-      {stopConfirmed && st && <Notice tone={semantic[st.state === 'error' ? 'danger' : st.state === 'done' ? 'success' : 'warning'].tone} icon="checkmark-done-outline">{`Máy đã xác nhận: ${SESSION_LABEL[st.state]}${link.lastStatusAt ? ` (lúc ${new Date(link.lastStatusAt).toLocaleTimeString('vi-VN')})` : ''}.`}</Notice>}
+      {stopConfirmed && st && <Notice tone={semantic[st.state === 'error' ? 'danger' : st.state === 'done' ? 'success' : 'warning'].tone} icon="checkmark-done-outline">{`Máy đã xác nhận: ${SESSION_LABEL[st.state]}${link.lastStatusAt ? ` (lúc ${fmtClock(link.lastStatusAt)})` : ''}.`}</Notice>}
     </View>
   );
 
@@ -320,7 +373,7 @@ export default function SessionMonitor() {
           <View testID="session-unknown" accessible accessibilityLabel={`Không rõ trạng thái hiện tại của máy. Trạng thái cuối nhận được: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}`} style={{ alignItems: 'center', gap: 6, paddingVertical: 12 }}>
             <Ionicons name="help-circle-outline" size={36} color={C.onNavyWarn} />
             <Text style={{ fontSize: typeScale.sectionTitle.size, fontWeight: '700', color: C.onPrimary, textAlign: 'center' }}>Không rõ trạng thái hiện tại của máy</Text>
-            <Text style={{ color: C.onPrimarySoft, textAlign: 'center' }}>{`Trạng thái cuối nhận được: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}${link.lastStatusAt ? ` lúc ${new Date(link.lastStatusAt).toLocaleTimeString('vi-VN')}` : ''}. Số này không còn cập nhật.`}</Text>
+            <Text style={{ color: C.onPrimarySoft, textAlign: 'center' }}>{`Trạng thái cuối nhận được: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}${link.lastStatusAt ? ` lúc ${fmtClock(link.lastStatusAt)}` : ''}. Số này không còn cập nhật.`}</Text>
           </View>
         ) : st && st.state !== 'stopped' && st.state !== 'error' && st.remainingSec != null ? (
           <View accessible accessibilityLabel={`${SESSION_LABEL[st.state]}, còn ${fmtRemaining(st.remainingSec)}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 8 }}>

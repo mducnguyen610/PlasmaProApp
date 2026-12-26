@@ -137,7 +137,7 @@ Ba vai trò dùng cùng màu, cỡ chữ, khoảng cách, tiêu đề, thẻ, n�
 | Loại màn | Khung dùng chung | Ghi chú |
 | --- | --- | --- |
 | Tab chính | `Header` có tiêu đề bên trái, `rightInline`, `TabActions` (trợ giúp, thông báo, menu ba chấm) | Thao tác ít dùng nằm trong menu |
-| Trang chủ | `HomeBar`, `HomeAlert`, `HomeTiles` (`HomeShell.tsx`): cảnh báo, việc cần làm, nội dung chính, truy cập nhanh, hỗ trợ | Ẩn cảnh báo khi không có. Mỗi vai trò tự chọn thứ tự nội dung |
+| Trang chủ | `HomeBar`, `HomeAlert`, `HomeTiles` (`HomeShell.tsx`): cảnh báo, việc cần làm, nội dung chính, truy cập nhanh, hỗ trợ | Ẩn cảnh báo khi không có. Mỗi vai trò tự chọn thứ tự nội dung. Bệnh nhân không dùng truy cập nhanh và hỗ trợ (mục 1.8) |
 | Chi tiết, biểu mẫu | `Header back`, `help`, `identity` nếu gắn với bệnh nhân hoặc vết thương | Cần menu ba chấm thì dùng `MoreMenu`, không dùng `TabActions` vì ba nút sẽ đè tiêu đề |
 | Danh sách tra cứu | `SearchRow`, `ActiveFilters`, `FilterSheet`, nhóm, `LookupRow` | Phân biệt "chưa có dữ liệu" với "không tìm thấy". Khi không tìm thấy, có nút xóa tìm kiếm và bộ lọc |
 | Phần có tiêu đề | `Section` | Không lồng thêm thẻ khi nội dung đã là danh sách |
@@ -500,6 +500,15 @@ Quy tắc của buồng chụp bác sĩ:
 - Báo cáo "Đánh giá UI/UX ứng dụng Plasma Pro", 12/11/2026 (mã vấn đề V01 đến V32).
 
 ### Tab hồ sơ và xem ảnh
+
+### 1.8 Màn điều trị của bệnh nhân (26/12/2026)
+
+- Nạp phác đồ có ba bước, mỗi bước một màn và một nút chính ở chân màn: "Đọc phác đồ" (nút "Tôi đã đọc"), "Nối máy và nạp" ("Kết nối", rồi "Nạp phác đồ vào máy"), "Bắt đầu trên máy" (không có nút, máy chạy thì tự sang đồng hồ). Tên bước là tiêu đề màn, kèm `StepRow compact`, không thêm dòng "Bước x/y" và không dùng thanh trạng thái thiết bị.
+- Máy xác nhận nhận phác đồ thì tự sang màn theo dõi. Chỉ ghi "Máy đã nhận phác đồ" khi có bản ghi lần nạp được xác nhận.
+- "Ngắt kết nối" nằm trong menu ba chấm.
+- Phác đồ và Trang chủ đặt ngày điều trị lên trước: `NextSession`, dải `WeekStrip` (dấu tích đã làm, chấm có lịch, dấu hỏi chưa hoàn thành hoặc chưa đủ dữ liệu; không tự ghi "bỏ lỡ"), `ProgressLine`. Lịch cả đợt, tái khám và thông số nằm trong mục mở rộng. Không dùng chuỗi ngày hay huy hiệu.
+- Không hiện cho bệnh nhân: lý do sửa hoặc gia hạn phác đồ, mức độ vết thương.
+- Trang chủ không có "Truy cập nhanh" và "Hỗ trợ" vì đã có thanh tab và menu; "Báo bất thường" là một dòng riêng cuối trang.
 
 Ba vai trò dùng chung `Segmented` cho các tab bên trong màn. Màn vết thương không còn tab (mục 1.7). Thiết bị tách Tổng quan và Nhật ký. Giữ nội dung ghi chú khi đổi tab.
 
