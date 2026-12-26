@@ -5,6 +5,8 @@ import { CAPABILITIES, SIM_MODEL, capabilitiesFor } from './device/capabilities.
 import { isOpenStatus } from './planLifecycle.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { openProtocolId, planPhotoCandidates, protocolIdFor } from './planVersion.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { reusableChecks } from './planChecks.ts';
 import type { AppData, TreatmentPlan } from './types';
 
 export type PlanInput = Omit<TreatmentPlan, 'id' | 'version' | 'editedAt' | 'editedBy'>;
@@ -24,6 +26,10 @@ export function applySavePlan(d: AppData, p: PlanInput, ctx: { planId: string; f
   // CN3 P2, P7: còn phác đồ mở thì nối tiếp phiên bản; không còn thì là phác đồ mới cho đợt khác.
   const open = openProtocolId(d.plans, p.patientId, p.woundId);
   const isNew = !open;
+  // Dùng lại câu trả lời trước khi kê chỉ khi liều và tần suất không đổi. Kiểm cả ở kho, không chỉ ở màn.
+  if (p.checksFrom !== undefined && reusableChecks(p, d.plans, open, d.wounds.find((w) => w.id === p.woundId), ctx.today)?.version !== p.checksFrom) {
+    throw new Error('Liều hoặc tần suất đã đổi. Trả lời lại các câu trước khi kê.');
+  }
   let basis: Pick<TreatmentPlan, 'basisImageId' | 'suggestedBasisImageId'> = {};
   if (isNew) {
     // CN3 P1, P3 (AU-06): phác đồ mới cần ảnh của vết chụp hôm nay, chất lượng Đạt, không "Không sử dụng". Không cần AI.
