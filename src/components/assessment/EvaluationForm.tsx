@@ -1234,7 +1234,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       <Header onBack={pending ? () => setBackReq(n => n + 1) : undefined} help={cards ? undefined : topic} back title={page ? cards ? page.title : 'Phiếu đánh giá' : pending ? 'Kiểm chứng' : 'Xem lại phiếu'} rightInline right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
           </Pressable>}>
-        {cards ? <IdentityLine testID="so-buoc" text={owner} detail={identity.location} /> : <WoundContextLine patient={owner} location={identity.location} />}
+        {cards ? <IdentityLine testID="so-buoc" label={`${page ? `Bước ${step + 1}/${REVIEW}. ` : ''}Bệnh nhân ${owner}, vết thương ${identity.location}`} text={owner} detail={identity.location} /> : <WoundContextLine patient={owner} location={identity.location} />}
       </Header>
       {cards ? page && <View testID="dau-buoc" style={{paddingHorizontal:space.l,backgroundColor:C.card}}>
         <StepBar slim current={step} marks={marks} onJump={i=>void goTo(i)} items={pages}/>

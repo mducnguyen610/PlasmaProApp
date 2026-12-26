@@ -90,9 +90,9 @@ export function Header({
 }
 
 /** Dòng nhận diện ngay dưới tiêu đề của mọi màn chi tiết: người bệnh đậm, vị trí vết ở dòng nhạt kế tiếp. Không khung, không nền màu. */
-export function IdentityLine({ text, detail, testID }: { text: string; detail?: string; testID?: string }) {
+export function IdentityLine({ text, detail, testID, label }: { text: string; detail?: string; testID?: string; /** Lời đọc thay cho cả hai dòng. */ label?: string }) {
   const K = useInk();
-  return <View testID={testID} style={{ paddingHorizontal: space.l, paddingBottom: space.xxs }}>
+  return <View testID={testID} accessible={label ? true : undefined} accessibilityLabel={label} style={{ paddingHorizontal: space.l, paddingBottom: space.xxs }}>
     <Text accessibilityLabel={`Bệnh nhân ${text}`} style={[{ textAlign: 'center', color: K.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{text}</Text>
     {detail ? <Text style={{ textAlign: 'center', color: K.textSoft, fontSize: T.small }}>{detail}</Text> : null}
   </View>;
