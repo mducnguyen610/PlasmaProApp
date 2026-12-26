@@ -632,21 +632,6 @@ export function InfoRow({ label, value, mono, stack }: { label: string; value: R
   );
 }
 
-/** Lưới số liệu ngắn 2 cột thay cho nhiều dòng nhãn và giá trị (đề xuất 6). */
-export function StatGrid({ items }: { items: { label: string; value: string | number; tone?: 'amber' | 'red' | 'green' }[] }) {
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-      {items.map((it) => (
-        <View key={it.label} accessible accessibilityLabel={`${it.label}: ${it.value}`} style={{ flexGrow: 1, flexBasis: '45%', paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.m, borderLeftWidth: 3, borderLeftColor: it.tone === 'amber' ? bar.amber : it.tone === 'red' ? bar.red : it.tone === 'green' ? bar.green : C.cardBorder, backgroundColor: it.tone === 'amber' ? C.amberSoft : it.tone === 'red' ? C.redSoft : it.tone === 'green' ? C.greenSoft : C.surfaceMuted }}>
-          {/* Số dùng cả lề phải của ô để không bị ngắt giữa chừng ở màn 320 px, chữ lớn. */}
-          <Text style={[{ marginRight: -12, fontSize: typeScale.statCompact.size, lineHeight: typeScale.statCompact.line, fontWeight: '700', color: it.tone === 'amber' ? C.amber : it.tone === 'red' ? C.red : it.tone === 'green' ? C.green : C.text }, numeric]}>{it.value}</Text>
-          <Text style={{ fontSize: T.small, color: C.textSoft }}>{it.label}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 export function Stat({ value, label, tone = 'blue', unit }: { value: string | number; label: string; tone?: Tone; unit?: string }) {
   return (
     <View accessible accessibilityLabel={`${label}: ${value}${unit ? ' ' + unit : ''}`} style={{ flex: 1, flexDirection: 'row', gap: space.s }}>
@@ -733,14 +718,18 @@ export function SwitchRow({ label, detail, value, onChange, disabled, muted }: {
  * Khối thu gọn. Mặc định tự giữ trạng thái mở (initiallyOpen). Truyền `open` cùng `onToggle` để màn cha điều khiển,
  * ví dụ mở nhóm chứa trường lỗi khi lưu (B07); không truyền `open` thì hành vi như cũ.
  */
+/** Mục mở rộng là một hàng của danh sách phẳng thì cần khoảng thở trên dưới đường kẻ. */
+const FlatListContext = createContext(false);
+
 export function Disclosure({ title, expandedTitle, compact, testID, summary, icon, children, initiallyOpen = false, summaryTone, right, below, open: openProp, onToggle }: { title: string; expandedTitle?: string; compact?: boolean; testID?: string; summary?: string; icon?: AppIconName; children: ReactNode; initiallyOpen?: boolean; summaryTone?: string; right?: ReactNode; below?: ReactNode; open?: boolean; onToggle?: (next: boolean) => void }) {
   const [openState, setOpenState] = useState(initiallyOpen);
   const open = openProp ?? openState;
   const setOpen = (next: boolean) => { if (openProp === undefined) setOpenState(next); onToggle?.(next); };
   const K = useInk();
+  const inList = useContext(FlatListContext);
   const label = open && expandedTitle ? expandedTitle : title;
   return (
-    <View style={{ gap: compact ? space.s : 10 }}>
+    <View style={{ gap: compact ? space.s : 10, paddingVertical: inList && summary ? space.s : 0, paddingBottom: inList && open ? space.m : undefined }}>
       <Pressable testID={testID} onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} accessibilityLabel={summary ? `${label}, ${summary}` : label}
         style={{ minHeight: compact ? size.touch : 48, flexDirection: 'row', alignItems: 'center', gap: compact ? space.s : 10 }}>
         {icon ? <AppIcon name={icon} size={20} color={K.textSoft} /> : null}
@@ -753,7 +742,7 @@ export function Disclosure({ title, expandedTitle, compact, testID, summary, ico
         {right}
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={size.icon.m} color={compact ? K.primary : K.textSoft} />
       </Pressable>
-      {open ? children : null}
+      {open ? <FlatListContext.Provider value={false}>{children}</FlatListContext.Provider> : null}
     </View>
   );
 }
@@ -840,7 +829,7 @@ export function ListCard({ children, flat }: { children: ReactNode; flat?: boole
           {c}
         </View>
       ));
-  return flat ? <View>{rows}</View> : <Card style={{ gap: 0, paddingVertical: 2 }}>{rows}</Card>;
+  return flat ? <FlatListContext.Provider value><View>{rows}</View></FlatListContext.Provider> : <Card style={{ gap: 0, paddingVertical: 2 }}>{rows}</Card>;
 }
 
 /**

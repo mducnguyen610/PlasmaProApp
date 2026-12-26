@@ -146,7 +146,7 @@ async function lich({ p, go, rec }) {
   rec('LI-03', 'Phiên đã xong hiện ngày hoặc giờ thực tế đầy đủ', !/(^|\s)\/\d{4}/.test(done), done);
   await doiVaiTro(p, go, 'bacsi', 'benhnhan'); await go('/patient/schedule');
   const mine = await id(p, 'phan-sap-toi').innerText();
-  rec('LI-04', 'Lịch bệnh nhân: phiên 23/12 đã hoãn, 25/12 đã hủy, không lộ lý do nội bộ', /Đã hoãn/.test(mine) && /Đã hủy/.test(mine) && !/Bệnh nhân bận|Nghỉ lễ/.test(mine), mine);
+  rec('LI-04', 'Lịch bệnh nhân: phiên 23/12 đã hoãn, 25/12 đã hủy, không lộ lý do nội bộ', /đã hoãn/i.test(mine) && /đã hủy/i.test(mine) && !/Bệnh nhân bận|Nghỉ lễ/.test(mine), mine);
 }
 
 chay({ web, only, out, groups: [['lap-moi', 'doctor', lapMoi], ['phien-ban', 'doctor', phienBan], ['tam-dung', 'doctor', tamDung], ['het-han', 'doctor', hetHan], ['lich', 'doctor', lich]] });

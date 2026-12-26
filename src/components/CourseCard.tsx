@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View } from 'react-native';
 
+import { ProgressLine } from '@/components/PlanWeek';
 import { Text } from '@/components/Text';
-import { Chip, InfoRow, Muted, StatGrid } from '@/components/ui';
+import { Chip, InfoRow, Muted } from '@/components/ui';
 import { type AreaReview, type CourseProgress, fmtDuration, phaseLabel, phasesOf, REVIEW_MIN_REDUCTION } from '@/lib/course';
 import { fmtDate } from '@/lib/format';
 import type { TreatmentPlan } from '@/lib/types';
@@ -47,15 +48,10 @@ export function DoseRows({ plan, hideMode }: { plan: TreatmentPlan; hideMode?: b
 export function ProgressRows({ pr }: { pr: CourseProgress }) {
   return (
     <>
-      <StatGrid
-        items={[
-          { label: 'Buổi đã làm', value: `${pr.done}/${pr.total}` },
-          { label: 'Bỏ lỡ (đã đối soát)', value: pr.missed, tone: pr.missed > 0 ? 'amber' : undefined },
-          { label: 'Chưa đủ dữ liệu', value: pr.noData },
-          { label: 'Ngoài lịch hoặc thừa', value: pr.extra, tone: pr.extra > 0 ? 'amber' : undefined },
-          { label: 'Máy chặn', value: pr.blocked },
-        ]}
-      />
+      <ProgressLine done={pr.done} total={pr.total} />
+      {/* Chỉ nêu nhóm khác 0, như "Kết quả từng phiên" của Chi tiết phác đồ. */}
+      {([['Bỏ lỡ (đã đối soát)', pr.missed], ['Chưa đủ dữ liệu', pr.noData], ['Ngoài lịch hoặc thừa', pr.extra], ['Máy chặn', pr.blocked]] as const)
+        .map(([label, n]) => n > 0 && <InfoRow key={label} label={label} value={`${n} buổi`} />)}
       {pr.next && <InfoRow label="Buổi tiếp theo" value={fmtDate(pr.next)} />}
     </>
   );

@@ -5,7 +5,6 @@
 // Các bảng này là chuẩn ĐÍCH. Một số chỗ khác với tông màn hình đang dùng (ví dụ PLAN_STATUS.active đang 'green',
 // chuẩn là 'info'); màn chuyển sang theo bảng "Lộ trình áp dụng" trong DESIGN_SYSTEM.md, không đổi trong giai đoạn này.
 
-import type { DayKind } from './lib/adherence';
 import type { SendResult } from './lib/device/sender';
 import type { SessionState } from './lib/device/spec';
 import type { LinkState } from './lib/device/transport';
@@ -71,19 +70,6 @@ export const SESSION: Record<SessionState, StatusStyle> = {
   done: { role: 'success', icon: 'checkmark-circle-outline' },
   stopped: { role: 'warning', icon: 'stop-circle-outline' },
   error: { role: 'danger', icon: 'alert-circle-outline' },
-};
-
-/** Ô lịch tuân thủ (N03, B13). */
-export const ADHERENCE_DAY: Record<DayKind, StatusStyle> = {
-  met: { role: 'success', icon: 'checkmark-circle-outline' },
-  partial: { role: 'warning', icon: 'remove-circle-outline' },
-  none: { role: 'warning', icon: 'close-circle-outline' },
-  over: { role: 'warning', icon: 'warning-outline' },
-  unsynced: { role: 'neutral', icon: 'cloud-offline-outline' },
-  today: { role: 'info', icon: 'today-outline' },
-  rest: { role: 'neutral', icon: 'moon-outline' },
-  planned: { role: 'neutral', icon: 'calendar-outline' },
-  outside: { role: 'neutral', icon: '' },
 };
 
 /** Đợt điều trị. "Đang áp dụng" là info; "Kết thúc" là neutral, không phải danger. */

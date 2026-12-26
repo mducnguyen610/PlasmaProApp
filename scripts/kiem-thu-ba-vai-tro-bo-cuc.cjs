@@ -31,7 +31,7 @@ function audit(scale) {
     }
     // Chữ tràn khỏi nút hoặc ô chứa có bo nền. Khoảng trắng cuối dòng được phép thò ra, rộng khoảng 0,3 cỡ chữ.
     const btn = e.closest('[role="button"],[role="tab"],[role="radio"]');
-    if (btn) { const b = btn.getBoundingClientRect(); if (r.right > b.right + 2 + parseFloat(cs.fontSize) * 0.3 || r.left < b.left - 2 || r.bottom > b.bottom + 3 || r.top < b.top - 3) bad.push('chữ tràn nút: ' + name(btn)); }
+    if (btn) { const b = btn.getBoundingClientRect(); if (r.right > b.right + 2 + parseFloat(cs.fontSize) * 0.3 || r.left < b.left - 2 || (cs.webkitLineClamp === 'none' ? r.bottom : box.bottom) > b.bottom + 3 || r.top < b.top - 3) bad.push('chữ tràn nút: ' + name(btn)); }
   }
   for (const e of document.querySelectorAll('[role="button"],[role="tab"],[role="radio"],[role="checkbox"],[role="switch"],[role="link"],[role="menuitem"],input,textarea,a')) {
     if (!seen(e) || hidden(e)) continue;
