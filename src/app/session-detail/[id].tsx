@@ -6,11 +6,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { NoAccess, useCanView } from '@/components/Guard';
+import { NoAccess, useCanManage, useCanView } from '@/components/Guard';
+import { noteText } from '@/components/AdherenceCalendar';
 import { SessionNotePanel } from '@/components/SessionHistory';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { Text } from '@/components/Text';
-import { Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section, SectionTitle } from '@/components/ui';
+import { Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section, SectionTitle } from '@/components/ui';
+import { answerText, latestForm, sessionContext, sessionQuestions } from '@/lib/clinicalQuestions';
 import { fmtDuration } from '@/lib/course';
 import { fmtDateTime } from '@/lib/format';
 import { recordMoment } from '@/lib/activityGroups';
@@ -25,7 +27,7 @@ const RESULT = { done: 'Thiết bị báo hoàn thành', stopped: 'Thiết bị 
 
 export default function SessionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, me } = useStore();
+  const { data, me, server } = useStore();
   const { device, patient, wound, ownerOf } = useLookups();
   const today = useActivityDay();
   const s = data.sessions.find((x) => x.sessionId === id);
@@ -37,6 +39,7 @@ export default function SessionDetail() {
   const p = patient(ownerId);
   const mismatch = !!w && !!ownerId && w.patientId !== ownerId;
   const canView = useCanView(p);
+  const canManage = useCanManage(p);
   if (!s) return <NoAccess notFound />;
   if (!canView || !p || mismatch) return <NoAccess />;
 
@@ -81,6 +84,10 @@ export default function SessionDetail() {
     );
   }
 
+  // 26/12/2026: bác sĩ ghi nhận sau phiên. Ghi chú của bệnh nhân hiện cạnh đó, không tự chép sang.
+  const after = latestForm(data, { kind: 'session', patientId: p.id, sessionId: s.sessionId })?.answers;
+  const note = data.sessionNotes.find((x) => x.sessionId === s.sessionId);
+  const canWrite = me?.role === 'doctor' && canManage && !p.archivedAt && !server;
   return (
     <Screen header={<Header back title="Chi tiết phiên"
       identity={{ patient: p, wound: w?.code, location: me?.role === 'doctor' && w ? doctorWoundName(w, data) : undefined }} />}>
@@ -102,6 +109,12 @@ export default function SessionDetail() {
         <InfoRow label="Đồng bộ" value={syncText(s, 'doctor')} />
         <InfoRow label="Nguồn" value={s.source === 'simulated' ? 'Máy giả lập' : s.source === 'manual' ? 'Nhập tay' : 'Thiết bị'} />
       </Card>
+      {me?.role === 'doctor' && !server ? <Card testID="sau-phien">
+        <SectionTitle>Sau phiên</SectionTitle>
+        {note ? <InfoRow label="Bệnh nhân ghi" value={noteText(note)} stack /> : null}
+        {after ? sessionQuestions(s, sessionContext(data, s).hasEarlier).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, after[q.id])} />) : <Muted>Bác sĩ chưa ghi nhận sau phiên.</Muted>}
+        {canWrite ? <Button label={after ? 'Sửa ghi nhận sau phiên' : 'Ghi nhận sau phiên'} icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/clinical-form', params: { kind: 'session', id: s.sessionId } })} /> : null}
+      </Card> : null}
       <Card>
         <SectionTitle>Các phiên trước</SectionTitle>
         {earlier.length === 0 && <Muted>Chưa có phiên trước.</Muted>}

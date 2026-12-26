@@ -19,10 +19,12 @@ import { Pressable, View } from 'react-native';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { visitFooter } from '@/components/WoundSets';
 import { useWoundSelection, WoundAssessTab, WoundPhotosTab, WoundPlanTab } from '@/components/WoundTabs';
+import { FormPrompt } from '@/components/FormPrompt';
 import { ReasonSheet, UndoNotice } from '@/components/RecordParts';
 import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/tracking';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Chip, Disclosure, Header, InfoRow, Notice, Screen, Segmented, StatusChip } from '@/components/ui';
+import { answerText, latestForm, missingCount, outcomeQuestions, visibleQuestions, woundQuestions } from '@/lib/clinicalQuestions';
 import { causeText } from '@/lib/clinicalCatalog';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS, imageCode } from '@/lib/format';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
@@ -31,6 +33,7 @@ import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { features } from '@/lib/variant';
 import { CARE_STATUS, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
 import { onsetText } from '@/lib/woundSites';
+import { space } from '@/theme';
 import { WOUND } from '@/theme.status';
 
 
@@ -69,10 +72,20 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
     finally { setUndoBusy(false); }
   };
 
+  // 26/12/2026: câu hỏi một lần của vết và kết cục. Máy chủ chưa có chỗ lưu nên ẩn khi mở hồ sơ máy chủ.
+  const profile = latestForm(data, { kind: 'wound', patientId: p.id, woundId: w.id })?.answers;
+  const outcome = latestForm(data, { kind: 'outcome', patientId: p.id, woundId: w.id })?.answers;
+  const openForm = (kind: 'wound' | 'outcome') => router.push({ pathname: '/clinical-form', params: { kind, id: w.id } });
+  const profileLeft = missingCount(woundQuestions(w), profile);
+
   const menu: MenuItem[] = canEdit ? [
     { label: 'Chỉnh sửa vị trí', icon: 'create-outline', testID: 'menu-sua-vi-tri', onPress: () => router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } }) },
     // 01/12/2026 (mục 10): sửa nguyên nhân sau; nguyên nhân cũ vào lịch sử, đánh giá cũ không đổi.
     { label: w.cause ? 'Sửa nguyên nhân' : 'Ghi nguyên nhân', icon: 'git-branch-outline', testID: 'menu-sua-nguyen-nhan', onPress: () => router.push({ pathname: '/wound-cause/[id]', params: { id: w.id } }) },
+    ...(server ? [] : [
+      { label: 'Phân loại vết', icon: 'clipboard-outline' as const, testID: 'menu-phan-loai', onPress: () => openForm('wound') },
+      { label: 'Ghi kết cục', icon: 'checkmark-done-outline' as const, testID: 'menu-ket-cuc', onPress: () => openForm('outcome') },
+    ]),
     { label: w.revisitAt ? 'Bỏ "Cần tái khám"' : 'Đặt "Cần tái khám"', icon: 'flag-outline', testID: 'menu-tai-kham', onPress: () => {
       setWoundRevisit(w.id, !w.revisitAt).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
     } },
@@ -96,6 +109,8 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
         <InfoRow label="Vị trí" value={location} />
         <InfoRow label="Nguyên nhân" value={causeText(w.cause)} />
         {w.onsetDate || w.onsetUnknown ? <InfoRow label="Ngày xuất hiện" value={w.onsetUnknown ? 'Không rõ ngày' : onsetText(w.onsetDate)} /> : null}
+        {profile ? woundQuestions(w).filter((q) => profile[q.id] !== undefined).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, profile[q.id])} />) : null}
+        {outcome ? visibleQuestions(outcomeQuestions(), outcome).filter((q) => outcome[q.id] !== undefined).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, outcome[q.id])} />) : null}
         {w.group ? <InfoRow label="Nhóm vết thương (bản cũ)" value={w.group} /> : null}
         <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
         {features.plan && <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />}
@@ -139,7 +154,10 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
         <Segmented<WoundTab> value={tabNow} onChange={setTab} options={WOUND_TABS} />
       </View>
       {tabNow === 'anh' ? <WoundPhotosTab selection={selection} patient={p} wound={w} canEdit={canEdit} initialImage={initialImage} />
-        : tabNow === 'danh-gia' ? <WoundAssessTab selection={selection} patient={p} wound={w} canEdit={canEdit} />
+        : tabNow === 'danh-gia' ? <View style={{ gap: space.s }}>
+          <FormPrompt testID="ghi-phan-loai" label="Phân loại vết" left={canEdit && !server ? profileLeft : 0} onPress={() => openForm('wound')} />
+          <WoundAssessTab selection={selection} patient={p} wound={w} canEdit={canEdit} />
+        </View>
         : <WoundPlanTab patient={p} wound={w} canEdit={canEdit} onEndTracking={askEnd} onReopen={() => setReopenOpen(true)} />}
     </View>
     </Screen>

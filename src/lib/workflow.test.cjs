@@ -114,17 +114,21 @@ console.log('workflow: permission, consent, training set privacy, grouping and s
 // Tên logic V1: mã cố định, không phụ thuộc thứ tự nhập, không đưa thông tin định danh vào tên.
 {
   const { DATASET_CODES, datasetNames, selectedName } = load('datasetNames');
-  const { DEFAULT_CATALOG } = load('criteriaCatalog');
+  const { DEFAULT_CATALOG, TRIAL_CATALOG } = load('criteriaCatalog');
   const { measureVersionOf } = load('assessmentMeasurement');
-  assert.deepEqual(DATASET_CODES.map(r => r.id), DEFAULT_CATALOG.criteria.map(c => c.id));
+  // 25 mục đầu giữ đúng thứ tự phiên bản 1; mục và lựa chọn mới chỉ được thêm vào cuối.
+  assert.deepEqual(DATASET_CODES.slice(0,25).map(r => r.id), DEFAULT_CATALOG.criteria.map(c => c.id));
+  assert.deepEqual(DATASET_CODES.map(r => r.id).sort(), TRIAL_CATALOG.criteria.map(c => c.id).sort());
   for (const rule of DATASET_CODES) {
-    const options = DEFAULT_CATALOG.criteria.find(c => c.id === rule.id).options;
-    if (options) assert.deepEqual(rule.values.filter(Boolean).sort(), options.map(o => o.code).sort());
+    const options = TRIAL_CATALOG.criteria.find(c => c.id === rule.id).options;
+    if (options) assert.deepEqual(rule.values.filter(Boolean).sort(), options.map(o => o.code).sort(), rule.id);
+    const old = DEFAULT_CATALOG.criteria.find(c => c.id === rule.id)?.options;
+    if (old) assert.deepEqual(rule.values.filter(Boolean).slice(0,old.length).sort(), old.map(o => o.code).sort(), rule.id);
   }
   const im = { ...image, visitId: 'v1', captureSetId: 'set', setRole: 'representative' };
   const values = [5.2,3.1,12.5,0.5,'unattached',null,'soft_eschar',20,'healthy',60,15,5,'medium','serous',false,
     ['pigment','dry','dry'],true,true,false,false,5,'no',['spreading','purulent'],'improving','delayed'];
-  const results = DATASET_CODES.map(({ id }, i) => ({
+  const results = DATASET_CODES.slice(0,25).map(({ id }, i) => ({
     criterionId: id, status: values[i] === null ? 'not_applicable' : 'assessed', value: values[i], name: 'PRIVATE_NOTE',
   })).reverse();
   const criteria = { captureSetId: 'set', imageId: im.id, confirmedAt: 'PRIVATE_TIME', catalogVersion: 1,

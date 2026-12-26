@@ -22,7 +22,7 @@ import { gateRecordValid } from './capture/gate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canUseTemplates, customProblems, TemplateError, type CustomAssessment } from './deptTemplate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { applyLabelPatch, EXPORT_BLOCKER_LABEL, exportBlockers, researchSourceValid, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
+import { applyLabelPatch, withLabelPatch, EXPORT_BLOCKER_LABEL, exportBlockers, researchSourceValid, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyTissue, regionProblems, type TissueRegion } from './tissueRegions.ts';
 import type { CaptureMetadata } from './capture/types.ts';
@@ -179,6 +179,8 @@ export interface CaptureRecordInput {
    * nhãn của ảnh cũ ở lại với ảnh cũ, ảnh mới không thừa kế.
    */
   replaces?: string;
+  /** 26/12/2026: bác sĩ trả lời "Ảnh đo đạt chất lượng" ở cuối buồng chụp. Trống: chưa đánh giá, không tự suy ra. */
+  imageQuality?: 'pass';
   /** 15/12/2026: kết quả bước Hiệu chuẩn (tem tham chiếu) của ảnh mới. Trống: ảnh không qua bước này, ghi "Chưa hiệu chuẩn". */
   stamp?: StampInput;
   review?: { unavailableReason?: string; accepted: boolean; segment?: Segment; framing?: CaptureMetadata['framing'] };
@@ -439,6 +441,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
   const stamped = applyStamp(image, input.stamp, actor!.id, now, fail, input.review);
   Object.assign(image, stamped);
   if (!stamped.stampEstimate) delete image.stampEstimate;
+  if (input.imageQuality) Object.assign(image, withLabelPatch(image, { quality: input.imageQuality }, actor!.id, now));
   const evaluation = input.labels ? evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today }) : null;
   if (evaluation) {
     if (visitId) evaluation.visitId = visitId;

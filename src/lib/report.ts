@@ -5,6 +5,8 @@ import { fmtDate, fmtDateTime, PLAN_STATUS, TREND, WOUND_STATUS } from './format
 import { formatAreaDisplay } from './naming';
 import type { AppData } from './types';
 import { localDay } from './course';
+import { areaMethodText, withAreaStatus } from './areaLabel';
+import { withStampAreas } from './stampArea';
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -32,7 +34,7 @@ export async function buildReportHtml(data: AppData, patientId: string, authorNa
 
   const sections: string[] = [];
   for (const w of wounds) {
-    const imgs = data.images.filter((i) => i.woundId === w.id && i.status !== 'excluded').sort((a, b) => a.captureDate.localeCompare(b.captureDate));
+    const imgs = withStampAreas(data.images).filter((i) => i.woundId === w.id && i.status !== 'excluded').sort((a, b) => a.captureDate.localeCompare(b.captureDate));
     const tiles: string[] = [];
     for (const im of imgs) {
       let src = '';
@@ -42,11 +44,11 @@ export async function buildReportHtml(data: AppData, patientId: string, authorNa
         src = '';
       }
       tiles.push(`<figure>${src ? `<img src="${src}"/>` : '<div class="noimg">Không đọc được ảnh</div>'}
-        <figcaption><b>${esc(im.id)}</b> · ${im.capture?.sourceDateKnown === false ? 'Ngày chụp chưa xác định' : fmtDate(im.captureDate)}<br/>${esc(formatAreaDisplay(im.areaCm2))}${im.source === 'demo' ? '<br/><i>ảnh mô phỏng</i>' : ''}</figcaption></figure>`);
+        <figcaption><b>${esc(im.id)}</b> · ${im.capture?.sourceDateKnown === false ? 'Ngày chụp chưa xác định' : fmtDate(im.captureDate)}<br/>${esc(withAreaStatus(formatAreaDisplay(im.areaCm2), im.measureMethod))}${im.source === 'demo' ? '<br/><i>ảnh mô phỏng</i>' : ''}</figcaption></figure>`);
     }
     const rows = imgs
       .filter((i) => i.areaCm2 !== null)
-      .map((i) => `<tr><td>${i.capture?.sourceDateKnown === false ? 'Chưa xác định' : fmtDate(i.captureDate)}</td><td>${esc(i.id)}</td><td>${esc(formatAreaDisplay(i.areaCm2))}</td><td>${esc(i.measureMethod ?? '—')}</td></tr>`)
+      .map((i) => `<tr><td>${i.capture?.sourceDateKnown === false ? 'Chưa xác định' : fmtDate(i.captureDate)}</td><td>${esc(i.id)}</td><td>${esc(formatAreaDisplay(i.areaCm2))}</td><td>${esc(areaMethodText(i.measureMethod) ?? '—')}</td></tr>`)
       .join('');
     const evals = data.evaluations
       .filter((e) => e.woundId === w.id)
@@ -69,8 +71,8 @@ export async function buildReportHtml(data: AppData, patientId: string, authorNa
     h3{font-size:11pt;margin:14px 0 6px} .muted{color:#5B6785}
     table{border-collapse:collapse;width:100%} td,th{border:1px solid #E3E8F2;padding:5px 8px;text-align:left} th{background:#E7EFFE}
     .grid{display:flex;flex-wrap:wrap;gap:10px} figure{margin:0;width:150px;page-break-inside:avoid}
-    figure img{width:150px;height:112px;object-fit:cover;border-radius:8px} figcaption{font-size:9pt}
-    .noimg{width:150px;height:112px;background:#eee} .warn{background:#FDF1DC;color:#B45309;padding:8px;border-radius:6px;font-size:9pt}
+    figure img{width:150px;height:200px;object-fit:contain;border-radius:8px} figcaption{font-size:9pt}
+    .noimg{width:150px;height:200px;background:#eee} .warn{background:#FDF1DC;color:#B45309;padding:8px;border-radius:6px;font-size:9pt}
   </style></head><body>
     <h1>Báo cáo theo dõi vết thương</h1>
     <p class="muted">Plasma Pro · Lập lúc ${fmtDateTime(new Date().toISOString())} bởi ${esc(authorName)}</p>
@@ -81,7 +83,7 @@ export async function buildReportHtml(data: AppData, patientId: string, authorNa
       <tr><th>Liệu trình</th><td colspan="3">${plan ? `v${plan.version} · ${esc(PLAN_STATUS[plan.status].label)} · ${fmtDate(plan.startDate)} – ${fmtDate(plan.endDate)} · ${esc(plan.reviewSchedule || '')}` : 'Chưa thiết lập'}</td></tr>
     </table>
     ${sections.join('')}
-    <p class="muted" style="margin-top:24px">Số đo diện tích do bác sĩ đo bên ngoài ứng dụng và nhập vào; ứng dụng không tự đo hay tự đánh giá.</p>
+    <p class="muted" style="margin-top:24px">Số đo diện tích do bác sĩ đo bên ngoài ứng dụng rồi nhập, hoặc ước tính theo tem và được bác sĩ xác nhận. Số ước tính theo tem chưa được kiểm chứng. Ứng dụng không tự đánh giá vết thương.</p>
   </body></html>`;
 }
 
