@@ -3,13 +3,16 @@ import { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { Text } from '@/components/Text';
+import { TissueDonut } from '@/components/TissueDonut';
 import { Card, Disclosure, InfoRow, Muted, SectionTitle, TextLink } from '@/components/ui';
 import { areaMethodText } from '@/lib/areaLabel';
 import { assessmentPages, catalogAt, catalogName, isV1, type GroupCode } from '@/lib/criteriaCatalog';
 import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment, type ReportData } from '@/lib/criteriaAssessment';
+import { slicesOfSaved } from '@/lib/tissueChart';
+import { REGION_CHOICES } from '@/lib/tissueRegions';
 import type { AppData, WoundImage } from '@/lib/types';
 import { methodOfArea } from '@/lib/visits';
-import { C, numeric, T } from '@/theme';
+import { C, numeric, space, T } from '@/theme';
 
 export function ReportPhoto({ image, compact = false }: { image: WoundImage; compact?: boolean }) {
   return <PhotoPreview compact={compact} testID="anh-phieu" label="Phóng to ảnh nguồn đánh giá"
@@ -81,7 +84,12 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
   // Chưa khoanh vùng thì không có tỷ lệ, nhưng bác sĩ đã ghi thấy hay không thấy loại mô đó.
   const seen = find('bed-tissue')?.value;
   const tissue = (code: string, id: string) => find(id) || !Array.isArray(seen) ? value(id) : seen.includes(code) ? 'Có' : 'Không thấy';
-  metrics.push([['Mô hạt', tissue('granulation', 'bed-gran-pct')], ['Mô hoại tử', tissue('necrotic', 'bed-necrotic-pct')]]);
+  const slices = slicesOfSaved(a.results, a.tissueCoverage);
+  // Loại mô bác sĩ ghi thấy nhưng chưa khoanh, và mô hoại tử không thấy, không nằm trong biểu đồ nên ghi bằng chữ.
+  const unseen = !slices || !Array.isArray(seen) ? [] : REGION_CHOICES.flatMap(t => slices.some(x => x.code === t.code) ? []
+    : seen.includes(t.code) ? [`${t.label}: có, chưa khoanh vùng`] : t.code === 'necrotic' ? [`${t.label}: không thấy`] : []);
+  // Có tỷ lệ thì biểu đồ đã nêu đủ từng loại mô.
+  if (!slices) metrics.push([['Mô hạt', tissue('granulation', 'bed-gran-pct')], ['Mô hoại tử', tissue('necrotic', 'bed-necrotic-pct')]]);
   return <>
     <Card testID="ket-qua-chinh" style={{ gap: 0 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingBottom: 6 }}>
@@ -100,6 +108,11 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
           {photo ? <ReportPhoto image={photo} compact /> : null}
         </View>;
       })}
+      {slices ? <View style={{ borderTopWidth: 1, borderColor: C.divider, paddingVertical: space.m, gap: space.s }}>
+        <Muted>Tỷ lệ mô</Muted>
+        <TissueDonut slices={slices} />
+        {unseen.map(x => <Text key={x} style={{ color: C.textBody, fontSize: T.small }}>{x}</Text>)}
+      </View> : null}
     </Card>
     <View testID="ket-qua-danh-muc" style={{ gap: 10 }}>
       <SectionTitle right={<Muted>{cat ? catalogName(cat) : 'Phiên bản ' + a.catalogVersion}</Muted>}>Chi tiết đánh giá</SectionTitle>

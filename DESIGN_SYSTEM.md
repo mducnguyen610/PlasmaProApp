@@ -172,6 +172,8 @@ Thứ tự nội dung: ảnh lần đầu cạnh ảnh gần nhất, thay đổi
 - Không hiện thẻ trống khi trạng thái trống khác đã nói cùng nội dung.
 - Màn so sánh dùng nền tối (`SurfaceContext` = `stage`), kết quả nằm ở tiêu đề.
 
+Biểu đồ tròn tỷ lệ mô (`TissueDonut`, `src/lib/tissueChart.ts`) chỉ hiện với bác sĩ. Mỗi lát có tên và số bên cạnh. Phần chưa khoanh là lát "Chưa phân loại", không quy thành 100%. Không vẽ khi vùng mô chồng nhau hoặc nằm ngoài bờ vết. Phiếu đã lưu đọc số trong phiếu, không đọc lại từ ảnh.
+
 ## 2. Màu sắc
 
 ### 2.1 Màu gốc (giữ nguyên)
