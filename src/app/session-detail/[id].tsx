@@ -27,7 +27,7 @@ const RESULT = { done: 'Thiết bị báo hoàn thành', stopped: 'Thiết bị 
 
 export default function SessionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, me, server } = useStore();
+  const { data, me } = useStore();
   const { device, patient, wound, ownerOf } = useLookups();
   const today = useActivityDay();
   const s = data.sessions.find((x) => x.sessionId === id);
@@ -87,7 +87,7 @@ export default function SessionDetail() {
   // 26/12/2026: bác sĩ ghi nhận sau phiên. Ghi chú của bệnh nhân hiện cạnh đó, không tự chép sang.
   const after = latestForm(data, { kind: 'session', patientId: p.id, sessionId: s.sessionId })?.answers;
   const note = data.sessionNotes.find((x) => x.sessionId === s.sessionId);
-  const canWrite = me?.role === 'doctor' && canManage && !p.archivedAt && !server;
+  const canWrite = me?.role === 'doctor' && canManage && !p.archivedAt;
   return (
     <Screen header={<Header back title="Chi tiết phiên"
       identity={{ patient: p, wound: w?.code, location: me?.role === 'doctor' && w ? doctorWoundName(w, data) : undefined }} />}>
@@ -109,7 +109,7 @@ export default function SessionDetail() {
         <InfoRow label="Đồng bộ" value={syncText(s, 'doctor')} />
         <InfoRow label="Nguồn" value={s.source === 'simulated' ? 'Máy giả lập' : s.source === 'manual' ? 'Nhập tay' : 'Thiết bị'} />
       </Card>
-      {me?.role === 'doctor' && !server ? <Card testID="sau-phien">
+      {me?.role === 'doctor' ? <Card testID="sau-phien">
         <SectionTitle>Sau phiên</SectionTitle>
         {note ? <InfoRow label="Bệnh nhân ghi" value={noteText(note)} stack /> : null}
         {after ? sessionQuestions(s, sessionContext(data, s).hasEarlier).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, after[q.id])} />) : <Muted>Bác sĩ chưa ghi nhận sau phiên.</Muted>}
