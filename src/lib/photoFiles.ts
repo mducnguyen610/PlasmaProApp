@@ -24,6 +24,7 @@ export function usePhotoSource(image: WoundImage | undefined, thumb = false): nu
   useEffect(() => { if (missing && id) ask(id, thumb); }, [missing, id, thumb]);
   const small = image?.thumbUri && image.thumbUri !== NO_IMAGE ? image.thumbUri : null;
   const uri = (thumb ? small ?? image?.uri : originalUri(image) ?? small ?? image?.uri) ?? null;
-  return uri ? { uri } : DEMO_ASSETS[image?.demoAsset ?? 1];
+  // Ảnh mẫu không còn trong bản dựng thì hiện khung "đã ngừng sử dụng".
+  return uri ? { uri } : DEMO_ASSETS[image?.demoAsset ?? 1] ?? DEMO_ASSETS[1];
 }
 export const sourceKey = (source: number | { uri: string }) => (typeof source === 'number' ? String(source) : source.uri);
