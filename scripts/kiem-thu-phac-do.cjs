@@ -15,7 +15,9 @@ const menu = async (p, item) => { await id(p, 'menu-phac-do').click(); await id(
 /** Bệnh nhân kết nối máy giả lập rồi xem nút nạp phác đồ có dùng được không. */
 async function napDuoc(p, go) {
   await go(PREP);
-  await btn(p, 'Kết nối').click(); await wait(p, 2500);
+  // Bước đọc phác đồ và khi không có phác đồ đang áp dụng thì chân màn không có nút Kết nối.
+  await wait(p, 600);
+  if (await btn(p, 'Kết nối').count()) { await btn(p, 'Kết nối').click(); await wait(p, 2500); }
   const load = btn(p, 'Nạp phác đồ vào máy');
   return (await load.count()) > 0 && !(await locked(load));
 }
@@ -73,8 +75,9 @@ async function phienBan({ p, go, rec }) {
   await doiVaiTro(p, go, 'bacsi', 'benhnhan');
   rec('PB-04', 'Bệnh nhân chưa xác nhận đã đọc: không nạp được phác đồ', !(await napDuoc(p, go)) && await id(p, 'xac-nhan-phien-ban').isVisible(), await body(p));
   const card = await id(p, 'xac-nhan-phien-ban').innerText();
-  rec('PB-05', 'Thẻ xác nhận nêu mức mới và lý do bác sĩ nhập', /Mức 3/.test(card) && /Giảm mức năng lượng/.test(card), card);
-  await btn(p, 'Tôi đã đọc phiên bản 3').click(); await wait(p, 900);
+  rec('PB-05', 'Thẻ xác nhận nêu mức mới, không hiện lý do sửa cho bệnh nhân', /Mức\s*3/.test(card) && !/Giảm mức năng lượng|Lý do/.test(card), card);
+  await btn(p, 'Tôi đã đọc').click(); await wait(p, 900);
+  await btn(p, 'Kết nối').click(); await wait(p, 2500);
   rec('PB-06', 'Xác nhận đã đọc: ghi thời điểm và mở khóa nạp phác đồ', !!(await active(p)).patientAckAt && !(await locked(btn(p, 'Nạp phác đồ vào máy'))), await body(p));
 }
 
@@ -124,6 +127,7 @@ async function hetHan({ p, go, rec }) {
   await doiVaiTro(p, go, 'bacsi', 'benhnhan');
   rec('HH-08', 'Chưa đọc ngày kết thúc mới: chưa nạp được', !(await napDuoc(p, go)) && await id(p, 'xac-nhan-gia-han').isVisible(), await body(p));
   await btn(p, 'Tôi đã đọc ngày kết thúc mới 05/01/2027').click(); await wait(p, 900);
+  await btn(p, 'Kết nối').click().catch(() => {}); await wait(p, 2500);
   rec('HH-09', 'Đã đọc ngày mới: nạp được phác đồ', !!(await active(p)).extensions[0].ackAt && !(await locked(btn(p, 'Nạp phác đồ vào máy'))), await body(p));
 }
 

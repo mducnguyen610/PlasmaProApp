@@ -57,7 +57,7 @@ export default function Onboarding() {
         'Vào ngày có phiên, chạm “Nạp phác đồ” trên Trang chủ.',
         'Cắm cáp USB từ máy vào điện thoại, rồi chạm “Kết nối”.',
         'Chạm “Nạp phác đồ vào máy”. Chờ dòng “Máy đã nhận phác đồ”.',
-        'Chạm “Theo dõi phiên điều trị”. Giữ màn hình mở đến hết phiên để ứng dụng ghi lại.',
+        'Bấm nút bắt đầu trên máy. Giữ màn hình mở đến hết phiên để ứng dụng ghi lại.',
       ],
     },
     {

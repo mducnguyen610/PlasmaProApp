@@ -12,8 +12,8 @@ async function nap(p, go) {
   return load;
 }
 async function batDau({ p, go }) {
-  await (await nap(p, go)).click(); await btn(p, 'Theo dõi phiên điều trị').waitFor(); await wait(p, 1000);
-  await btn(p, 'Theo dõi phiên điều trị').click(); await btn(p, 'Bắt đầu điều trị').click();
+  await (await nap(p, go)).click(); await btn(p, 'Bắt đầu điều trị').waitFor(); await wait(p, 1000);
+  await btn(p, 'Bắt đầu điều trị').click();
   await id(p, 'dung-phien').waitFor(); await wait(p, 1200);
 }
 /** Ngắt đường truyền giả lập như khi rút cáp: lấy đối tượng transport từ hook đang chạy trên màn. */
@@ -30,10 +30,9 @@ const rutCap = (p) => p.evaluate(() => {
 
 async function duGio({ p, go, rec }) {
   const load = await nap(p, go);
-  await load.dblclick(); await btn(p, 'Theo dõi phiên điều trị').waitFor(); await wait(p, 600);
-  rec('DG-01', 'Bấm nạp hai lần liền: ghi một lần nạp, chưa tự mở màn theo dõi', (await store(p)).deviceLinks.filter((x) => x.patientId === 'p-1' && x.at?.startsWith('2026-12-22')).length === 1 && p.url().includes('/connect-device'), JSON.stringify((await store(p)).deviceLinks.slice(-2)));
-  await wait(p, 900); await btn(p, 'Theo dõi phiên điều trị').click(); await wait(p);
-  rec('DG-02', 'Chưa bấm bắt đầu: máy chưa chạy, chưa ghi phiên', /Chưa nhận trạng thái/.test(await body(p)) && !(await sessions(p)).length, await body(p));
+  await load.dblclick(); await btn(p, 'Bắt đầu điều trị').waitFor(); await wait(p, 600);
+  rec('DG-01', 'Bấm nạp hai lần liền: ghi một lần nạp, máy nhận thì tự sang màn chờ máy bắt đầu', (await store(p)).deviceLinks.filter((x) => x.patientId === 'p-1' && x.at?.startsWith('2026-12-22')).length === 1 && p.url().includes('/session-monitor'), p.url());
+  rec('DG-02', 'Chưa bấm bắt đầu: nói rõ máy đã nhận và việc phải làm, chưa ghi phiên', /Máy đã nhận phác đồ/.test(await body(p)) && /Bấm nút bắt đầu trên máy/.test(await body(p)) && !(await sessions(p)).length, await body(p));
   await btn(p, 'Bắt đầu điều trị').click(); await id(p, 'dung-phien').waitFor();
   await p.clock.runFor(60000); await wait(p, 300);
   const clock = await id(p, 'dong-ho-phien').innerText();

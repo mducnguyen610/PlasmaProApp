@@ -8,14 +8,15 @@ export const lessons = {
   start: {
     title: 'Trang chủ',
     quick: [
-      'Xem cảnh báo và phiên điều trị gần nhất ở đầu trang.',
+      'Xem cảnh báo và buổi điều trị tiếp theo ở đầu trang.',
       'Làm các mục trong “Việc cần làm”.',
       'Chọn mục ở thanh dưới để xem lịch, hồ sơ hoặc thiết bị.',
     ],
     purpose: 'Cho biết hôm nay cần làm gì và nơi xem thông tin của bạn.',
     steps: [
       'Đọc cảnh báo ở đầu trang, nếu có.',
-      'Xem “Phiên hôm nay” hoặc “Phiên sắp tới”. Chạm nút trong thẻ để làm bước tiếp theo.',
+      'Xem “Phiên hôm nay” hoặc “Buổi tiếp theo”. Chạm nút trong thẻ để làm bước tiếp theo.',
+      'Xem “Tuần này”: dấu tích là ngày đã làm, chấm là ngày có lịch.',
       'Hoàn thành các mục trong “Việc cần làm”, chẳng hạn đọc phác đồ mới.',
       'Chọn “Lịch điều trị”, “Hồ sơ” hoặc “Thiết bị” ở thanh dưới khi cần xem thêm.',
     ],
@@ -48,11 +49,11 @@ export const lessons = {
     ],
     purpose: 'Chuyển phác đồ bác sĩ đã xác nhận từ điện thoại sang máy.',
     steps: [
-      'Kiểm tra vết thương và ngày điều trị ở đầu trang.',
-      'Đọc phác đồ. Chạm nút xác nhận đã đọc nếu bác sĩ vừa cập nhật.',
+      'Kiểm tra vết thương ở đầu trang.',
+      'Nếu bác sĩ vừa cập nhật, đọc phác đồ rồi chạm “Tôi đã đọc”.',
       'Bật máy, cắm cáp USB vào điện thoại và chạm “Kết nối”.',
       'Chạm “Nạp phác đồ vào máy” và chờ máy xác nhận.',
-      'Chạm “Theo dõi phiên điều trị”, sau đó mới bấm nút bắt đầu trên máy.',
+      'Màn “Bắt đầu trên máy” hiện ra: bấm nút bắt đầu trên máy và giữ màn hình mở.',
     ],
     result: 'Máy đã nhận phác đồ và sẵn sàng cho phiên điều trị.',
     note: 'Bạn không cần nhập thông số. Nếu ứng dụng báo máy không nhận phác đồ, hãy báo bác sĩ.',
@@ -66,7 +67,7 @@ export const lessons = {
     ],
     purpose: 'Theo dõi máy trong lúc điều trị và ghi lại kết quả của phiên.',
     steps: [
-      'Bấm nút bắt đầu trên máy sau khi đã mở màn hình theo dõi.',
+      'Bấm nút bắt đầu trên máy khi màn hình này đang mở.',
       'Giữ cáp và màn hình ở trạng thái mở đến hết phiên.',
       'Nếu mất kết nối, cắm lại cáp rồi chạm “Kết nối”.',
       'Khi phiên kết thúc, chạm “Ghi cảm giác sau khi điều trị”.',

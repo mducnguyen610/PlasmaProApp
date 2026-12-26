@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { DoseRows } from '@/components/CourseCard';
+import { DoseGrid } from '@/components/PlanWeek';
 import { Text } from '@/components/Text';
-import { Button, Notice } from '@/components/ui';
+import { Button, InfoRow, Notice, TextLink } from '@/components/ui';
 import { notify } from '@/lib/dialog';
+import { phaseLabel, phasesOf, phaseIndexOn, localDay } from '@/lib/course';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { pendingExtension } from '@/lib/planLifecycle';
 import { useStore } from '@/lib/store';
@@ -14,59 +16,58 @@ import { C, space, T } from '@/theme';
 
 const title = { color: C.text, fontSize: T.cardTitle, fontWeight: '700' } as const;
 
-/**
- * Giai đoạn B (AU-04): bệnh nhân đọc và xác nhận phiên bản đợt điều trị bác sĩ vừa áp dụng. Chưa xác nhận thì không nạp
- * phác đồ xuống máy được. Chỉ hiển thị giá trị bác sĩ đã lưu; không đổi nội dung phác đồ.
- */
-export function PlanAckCard({ plan, wound, showDetailLink = true }: { plan: TreatmentPlan; wound?: Wound; showDetailLink?: boolean }) {
+/** Xác nhận đã đọc phiên bản đang áp dụng (hoặc ngày kết thúc mới). Màn đặt nút ở chân màn dùng chung hàm này với thẻ. */
+export function useAckPlan(plan: TreatmentPlan | undefined) {
   const { acknowledgePlan } = useStore();
   const [busy, setBusy] = useState(false);
   // Logic chốt 25/11/2026 (M32): phiên bản đã đọc nhưng bác sĩ vừa gia hạn thì chỉ cần đọc ngày kết thúc mới.
-  const ext = plan.patientAckAt ? pendingExtension(plan) : undefined;
+  const ext = plan?.patientAckAt ? pendingExtension(plan) : undefined;
+  const ack = async () => {
+    if (!plan) return;
+    setBusy(true);
+    try { await acknowledgePlan(plan.id); } catch (e) { notify('Chưa ghi được xác nhận', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
+  return { ext, ack, busy, label: ext ? `Tôi đã đọc ngày kết thúc mới ${fmtDate(ext.toEnd)}` : 'Tôi đã đọc' };
+}
+
+/**
+ * Giai đoạn B (AU-04): bệnh nhân đọc và xác nhận phiên bản đợt điều trị bác sĩ vừa áp dụng. Chưa xác nhận thì không nạp
+ * phác đồ xuống máy được. Chỉ hiển thị giá trị bác sĩ đã lưu; không đổi nội dung phác đồ.
+ * 26/12/2026: không hiện "Lý do thay đổi" hay "Lý do gia hạn" cho bệnh nhân: chữ bác sĩ ghi có thể chứa nhận định vết tốt lên hay xấu đi.
+ * `footerAction`: màn gọi đã đặt nút xác nhận ở chân màn, thẻ chỉ trình bày ba ô liều và lịch.
+ */
+export function PlanAckCard({ plan, wound, showDetailLink = true, footerAction = false }: { plan: TreatmentPlan; wound?: Wound; showDetailLink?: boolean; footerAction?: boolean }) {
+  const { ext, ack, busy, label } = useAckPlan(plan);
+  const openPlan = () => router.push({ pathname: '/plan/[patientId]', params: { patientId: plan.patientId, ...(plan.woundId ? { woundId: plan.woundId } : {}) } });
   if (ext) {
     return (
       <View style={{ gap: space.m }} testID="xac-nhan-gia-han">
         <Text accessibilityRole="header" style={title}>{`Phác đồ${wound ? ` ${wound.code}` : ''} được gia hạn`}</Text>
         <Text style={{ color: C.text }}>{`Ngày kết thúc mới là ${fmtDate(ext.toEnd)}, trước đây là ${fmtDate(ext.fromEnd)}. Liều và lịch không đổi.`}</Text>
         <Notice tone="amber" icon="calendar-outline">{`Hãy xác nhận đã đọc. Nếu chưa xác nhận, không thể thực hiện phiên sau ngày ${fmtDate(ext.fromEnd)}.`}</Notice>
-        {ext.reason ? <Text style={{ color: C.textSoft }}>{`Lý do gia hạn: ${ext.reason}`}</Text> : null}
-        <Button label={`Tôi đã đọc ngày kết thúc mới ${fmtDate(ext.toEnd)}`} icon="checkmark-done-outline" loading={busy}
-          onPress={async () => {
-            setBusy(true);
-            try { await acknowledgePlan(plan.id); } catch (e) { notify('Chưa ghi được xác nhận', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
-          }} />
+        {!footerAction && <Button label={label} icon="checkmark-done-outline" loading={busy} onPress={ack} />}
       </View>
     );
   }
+  const phase = phasesOf(plan)[Math.max(0, phaseIndexOn(plan, localDay()))];
   return (
     <View style={{ gap: space.m }} testID="xac-nhan-phien-ban">
       <View style={{ gap: space.xs }}>
         <Text accessibilityRole="header" style={title}>{`Phác đồ mới${wound ? ` cho ${wound.code}` : ''}`}</Text>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{`Phiên bản ${plan.version} · cập nhật ${fmtDateTime(plan.editedAt)}`}</Text>
       </View>
-      <Text style={{ color: C.text }}>Hãy đọc liều và lịch, rồi xác nhận trước khi nạp phác đồ vào máy.</Text>
-      <View>
-        <DoseRows plan={plan} />
-      </View>
-      {plan.reason ? <Text style={{ color: C.textSoft }}>{`Lý do thay đổi: ${plan.reason}`}</Text> : null}
-      {showDetailLink && (
-        <Button label="Xem đầy đủ phác đồ" variant="secondary" icon="reader-outline" onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: plan.patientId, ...(plan.woundId ? { woundId: plan.woundId } : {}) } })} />
-      )}
-      <Button
-        label={`Tôi đã đọc phiên bản ${plan.version}`}
-        icon="checkmark-done-outline"
-        loading={busy}
-        onPress={async () => {
-          setBusy(true);
-          try {
-            await acknowledgePlan(plan.id);
-          } catch (e) {
-            notify('Chưa ghi được xác nhận', e instanceof Error ? e.message : String(e));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
+      {footerAction ? (
+        <>
+          <DoseGrid plan={plan} />
+          <View>
+            {phase && <InfoRow label="Lịch" value={phaseLabel(phase)} />}
+            <InfoRow label="Số lần mỗi buổi" value={String(plan.sessionsPerDay ?? 1)} />
+            <InfoRow label="Đến ngày" value={fmtDate(plan.endDate)} />
+          </View>
+        </>
+      ) : <View><DoseRows plan={plan} /></View>}
+      {showDetailLink && <TextLink label="Xem đầy đủ phác đồ" onPress={openPlan} />}
+      {!footerAction && <Button label={label} icon="checkmark-done-outline" loading={busy} onPress={ack} />}
     </View>
   );
 }

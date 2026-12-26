@@ -10,6 +10,10 @@ import { QuestionList } from '@/components/assessment/QuestionList';
 import { DoseRows, PhaseList } from '@/components/CourseCard';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { PlanAckCard } from '@/components/PlanAckCard';
+import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/PlanWeek';
+import { usePatientToday } from '@/components/TodaySessions';
+import { weekDays, weekOf } from '@/lib/planWeek';
+import { scheduleItems } from '@/lib/sessionSchedule';
 import { needsPatientAck, openProtocolId, planPhotoCandidates } from '@/lib/planVersion';
 import { planDraftOf } from '@/lib/planCard';
 import { PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
@@ -25,7 +29,7 @@ import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { draftWarning } from '@/components/server/ServerDrafts';
 import { useLookups, useStore } from '@/lib/store';
-import type { CoursePhase, PhasePattern, PlanStatus, TreatmentPlan } from '@/lib/types';
+import type { CoursePhase, PhasePattern, PlanStatus, TreatmentPlan, Wound } from '@/lib/types';
 import { C, radius, space, T } from '@/theme';
 import { isStampMethod } from '@/lib/areaLabel';
 import { withStampAreas } from '@/lib/stampArea';
@@ -81,43 +85,45 @@ function PlanDetails({ plan, editorName }: { plan: TreatmentPlan; editorName?: s
 }
 
 /**
- * Phác đồ của bệnh nhân: lịch và tiến độ, liều máy đã khóa (kèm câu "không cần chỉnh gì trên máy"), ghi chú của bác sĩ,
- * mốc xem lại. Người sửa và lý do sửa thu vào một mục. Chỉ hiển thị giá trị bác sĩ đã xác nhận.
+ * Phác đồ của bệnh nhân (26/12/2026): buổi tiếp theo là chữ lớn nhất, rồi tuần này và tiến độ. Lịch cả đợt, thông số và tái khám mở khi cần.
+ * Không hiện lý do sửa phác đồ. Chỉ hiển thị giá trị bác sĩ đã xác nhận.
  */
-function PatientPlanCard({ plan, editorName, progress }: { plan: TreatmentPlan; editorName?: string; progress: { done: number; total: number } }) {
+function PatientPlanCard({ plan, editorName, wound, patientId }: { plan: TreatmentPlan; editorName?: string; wound: Wound; patientId: string }) {
+  const { data } = useStore();
+  const { sessionsOfPatient } = useLookups();
   const today = localDay();
+  const sessions = sessionsOfPatient(patientId);
+  const recon = reconciledThrough();
+  const progress = courseProgress(plan, sessionsForWound(sessions, wound.id), today, recon);
+  const week = weekOf(today);
+  const items = scheduleItems({ plans: data.plans, wounds: [wound], patientId, sessions, changes: data.sessionChanges ?? [], live: data.liveSessions, today, from: week[0], to: addDays(today, 60), confirmedOnly: true, reconciledThrough: recon });
+  const next = items.find((x) => x.date >= today && (x.status === 'upcoming' || x.status === 'due_today' || x.status === 'running'));
+  const task = usePatientToday(patientId).find((t) => t.item.woundId === wound.id && (t.step === 'read' || t.step === 'load') && !t.reason);
   const current = phasesOf(plan).findIndex((ph) => ph.from <= today && today <= ph.to);
   return <>
-    <Section title="Lịch điều trị" right={<StatusChip status={PLAN[plan.status]} label={PLAN_STATUS[plan.status].label} />}>
-      <Card>
-        <View>
-          <InfoRow label="Thời gian" value={`${fmtDate(plan.startDate)} đến ${fmtDate(plan.endDate)}`} />
-          <InfoRow label="Đã thực hiện" value={`${progress.done}/${progress.total} phiên`} />
-        </View>
-        <PhaseList plan={plan} current={current >= 0 ? current : undefined} />
-      </Card>
-    </Section>
+    {plan.status !== 'active' && <Notice tone="amber">{`Phác đồ ${PLAN_STATUS[plan.status].label.toLowerCase()}.`}</Notice>}
+    {plan.status === 'active' && next && <NextSession date={next.date} today={today} detail={doseLine(plan)}
+      action={next.date === today && task ? { label: 'Chuẩn bị điều trị', onPress: () => router.push({ pathname: '/connect-device', params: { woundId: wound.id, planId: task.item.versionId ?? '', date: task.item.date } }) } : undefined} />}
+    <WeekCard days={weekDays(items, today)} today={today}>
+      <ProgressLine done={progress.done} total={progress.total} end={fmtDate(plan.endDate)} />
+    </WeekCard>
     {plan.notes ? <Section title="Ghi chú của bác sĩ"><Card><Text style={{ color: C.text }}>{plan.notes}</Text></Card></Section> : null}
-    <Section title="Liều đã đặt trên máy">
-      <Card>
-        <View><DoseRows plan={plan} />{plan.minIntervalMin != null && <InfoRow label="Giãn cách giữa hai lần" value={`${plan.minIntervalMin} phút`} />}</View>
-        <Notice tone="blue" icon="lock-closed-outline">Máy đã khóa liều theo phác đồ của bác sĩ.</Notice>
-      </Card>
-    </Section>
-    <Section title="Tái khám">
-      <Card>
-        <View>
-          <InfoRow label="Lịch tái khám" value={plan.reviewSchedule || 'Chưa có'} />
-          <InfoRow label="Bác sĩ xem lại phác đồ" value={fmtDate(plan.endDate)} />
-          {plan.endReason && <InfoRow label="Lý do kết thúc" value={END_REASON[plan.endReason]} />}
-        </View>
-        <Disclosure title={`Phiên bản ${plan.version}`} summary={plan.confirmed ? 'Bác sĩ đã xác nhận' : 'Chưa xác nhận'}>
-          <InfoRow label="Bác sĩ cập nhật" value={editorName ?? 'Chưa rõ'} />
-          <InfoRow label="Thời điểm" value={fmtDateTime(plan.editedAt)} />
-          <InfoRow label="Lý do" value={plan.reason || 'Không ghi'} />
-        </Disclosure>
-      </Card>
-    </Section>
+    <Card testID="chi-tiet-phac-do" style={{ paddingVertical: 6 }}>
+      <Disclosure title="Lịch cả đợt" summary={`${fmtDate(plan.startDate)} đến ${fmtDate(plan.endDate)}`}>
+        <PhaseList plan={plan} current={current >= 0 ? current : undefined} />
+      </Disclosure>
+      <Disclosure title="Tái khám" summary={plan.reviewSchedule || `Bác sĩ xem lại ${fmtDate(plan.endDate)}`}>
+        <InfoRow label="Lịch tái khám" value={plan.reviewSchedule || 'Chưa có'} />
+        <InfoRow label="Bác sĩ xem lại phác đồ" value={fmtDate(plan.endDate)} />
+        {plan.endReason && <InfoRow label="Lý do kết thúc" value={END_REASON[plan.endReason]} />}
+      </Disclosure>
+      <Disclosure title="Thông số điều trị" summary={doseLine(plan)}>
+        <DoseRows plan={plan} />
+        {plan.minIntervalMin != null && <InfoRow label="Giãn cách giữa hai lần" value={`${plan.minIntervalMin} phút`} />}
+        <InfoRow label="Phiên bản" value={String(plan.version)} />
+        <InfoRow label="Bác sĩ cập nhật" value={`${editorName ?? 'Chưa rõ'}, ${fmtDateTime(plan.editedAt)}`} />
+      </Disclosure>
+    </Card>
   </>;
 }
 
@@ -196,7 +202,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const { width, fontScale } = useWindowDimensions();
   const stackDates = width / fontScale < 350;
   const { data, me, server, savePlan, savePlanDraft, discardPlanDraft } = useStore();
-  const { patient, account, woundsOf, imagesOf, device, sessionsOfPatient } = useLookups();
+  const { patient, account, woundsOf, imagesOf, device } = useLookups();
   const p = patient(patientId);
   // Mức và chế độ chọn trong năng lực của mẫu thiết bị gán cho người bệnh; ứng dụng không tự đặt giá trị.
   // Giai đoạn B (AU-01, XN G-b): luôn khóa mức năng lượng theo bảng mức 1..5 của dòng máy, kể cả khi hồ sơ chưa được giao máy
@@ -272,14 +278,13 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     const only = woundParam ? perWound.filter((x) => x.w.id === woundParam) : [];
     const shown = only.length ? only : perWound;
     const single = shown.length === 1 ? shown[0].w : undefined;
-    const mine = sessionsOfPatient(p.id);
     return (
-      <Screen header={<Header back help="plan" title="Phác đồ" identity={{ patient: p, wound: single?.code, location: single && woundShortName(single) }} />}>
+      <Screen header={<Header back help="plan" title="Phác đồ" subtitle={single ? `${woundShortName(single)} · ${single.code}` : undefined} />}>
         {shown.length === 0 ? <Empty icon="document-text-outline" text="Chưa có phác đồ được bác sĩ xác nhận." /> : shown.map(({ w, plan }) => (
           <View key={w.id} style={{ gap: space.xl }}>
             {shown.length > 1 && <Text accessibilityRole="header" style={{ color: C.navy, fontSize: T.titleL, fontWeight: '700' }}>{`${w.code} · ${w.location}`}</Text>}
             {needsPatientAck(plan) && <Card><PlanAckCard plan={plan} wound={w} showDetailLink={false} /></Card>}
-            <PatientPlanCard plan={plan} editorName={account(plan.editedBy)?.name} progress={courseProgress(plan, sessionsForWound(mine, w.id), localDay(), reconciledThrough())} />
+            <PatientPlanCard plan={plan} editorName={account(plan.editedBy)?.name} wound={w} patientId={p.id} />
           </View>
         ))}
       </Screen>
