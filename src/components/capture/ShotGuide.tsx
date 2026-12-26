@@ -1,4 +1,5 @@
 import Svg, { Circle, Ellipse, G, Path, Rect, Text as Label } from 'react-native-svg';
+import { SHOT_ORDER } from '@/lib/capture/protocol';
 import { STAMP_SRGB } from '@/lib/capture/stampColor';
 import { stage as ink } from '@/theme';
 
@@ -79,7 +80,7 @@ export function Motion({ split, index, compact=false }: { split: boolean; index:
     {positions.map(([x,y],i)=><G key={i}>
       {split && <Path d={`M${x} 75 V102`} stroke={ink.accent} strokeDasharray="3 3"/>}
       <Rect x={x-13} y={y-17} width={26} height={34} rx={5} fill={i===index?ink.guide:ink.surfaceHi} stroke={ink.textSoft}/>
-      <Label x={x} y={y+6} fontSize={17} textAnchor="middle" fontWeight="bold" fill={i===index?ink.bg:ink.text}>{i+1}</Label>
+      <Label x={x} y={y+6} fontSize={17} textAnchor="middle" fontWeight="bold" fill={i===index?ink.bg:ink.text}>{split ? i+1 : SHOT_ORDER.findIndex(v=>v===i)+1}</Label>
     </G>)}
   </Svg>;
 }

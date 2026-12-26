@@ -11,7 +11,7 @@ import { estimateOverlap, imageMotion } from './registration.ts';
 import { relativePose, type PoseAnchor } from './relativePose.ts';
 
 // @ts-ignore TS5097: Node test imports.
-import { requiredStamps, type Mode } from './protocol.ts';
+import { isWhole, MAX_MEASURE_TILT, requiredStamps, type Mode } from './protocol.ts';
 
 export interface GuidanceInput {
   now: number;
@@ -72,10 +72,14 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
   const cos = tiltCos(ar?.cameraForward, ar?.planeNormal);
   const tiltDeg = cos !== null && Number.isFinite(cos) ? (Math.acos(Math.min(1, cos)) * 180) / Math.PI : null;
   const farther = allowed && distanceM !== null && distanceM > RECOMMENDED_MAX_M;
+  // Khung xem chỉ có tem khoảng 29 điểm ảnh nên góc đọc được rất thô: chỉ nhắc khi lệch rõ, ảnh đã chụp được kiểm lại chặt hơn.
+  const tilts = isWhole(mode) && index === 0 ? (chart?.markers ?? []).flatMap(m => m.tilt ?? []) : [];
   const correction = input.nearEdge
     ? 'Lùi máy để lấy trọn bờ'
     : farther
       ? 'Đưa máy lại gần nếu vẫn lấy đủ bờ'
+      : tilts.length && Math.min(...tilts) > MAX_MEASURE_TILT
+      ? 'Đưa máy song song với mặt vết'
       : input.manualOutline
         ? 'Chụp rồi khoanh thủ công.'
         : null;

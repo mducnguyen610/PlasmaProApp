@@ -7,6 +7,8 @@ import { framingProblem } from './capture/protocol.ts';
 // @ts-ignore TS5097: kiểm thử Node
 import { captureDevice } from './datasetPackage.ts';
 // @ts-ignore TS5097: kiểm thử Node
+import { angleName } from './photoShape.ts';
+// @ts-ignore TS5097
 import { colorMetadata, imageSize } from './research.ts';
 // @ts-ignore TS5097: kiểm thử Node
 import { STAMP_SRGB } from './capture/stampColor.ts';
@@ -64,7 +66,7 @@ export async function colorArchive(data: AppData, actorId: string, ids: string[]
         throw Error('Ảnh không khớp kích thước lưu tọa độ tem. Đã dừng xuất tại ' + stem);
       const row = {
         subject_code:set.subject, capture_set_id:id, image_id:im.id, set_seq:im.setSeq,
-        image_role:im.setRole, filename:stem+'.png', metadata:stem+'.json',
+        shot_view:angleName(im) ?? null, image_role:im.setRole, filename:stem+'.png', metadata:stem+'.json',
       };
       manifest.push(row);
       zip.file(row.filename,bytes);
@@ -80,6 +82,7 @@ export async function colorArchive(data: AppData, actorId: string, ids: string[]
   zip.file('manifest.json',JSON.stringify(manifest,null,2));
   zip.file('README.txt',[
     'Mỗi bộ có 5 ảnh PNG chưa hiệu chỉnh màu theo thứ tự chụp. Ghép ảnh với JSON cùng tên qua manifest.json.',
+    'shot_view là góc chụp. Từ 26/12/2026 ảnh chính diện là ảnh 3, bộ cũ là ảnh 1; dùng shot_view, không suy từ số thứ tự.',
     'Tọa độ trên ảnh lưu, gốc trên trái. x_px = x × image_width, y_px = y × image_height.',
     'color_calibration.readings lưu dữ liệu từng tem 15 mm. centers và samples_rgb8 theo thứ tự A1..C3 như reference_srgb_hex.',
     'automatic là tự dò, assisted là dò lại vùng chọn. crop_px = [x,y,rộng,cao]. quality_flag=true là mẫu có vấn đề.',

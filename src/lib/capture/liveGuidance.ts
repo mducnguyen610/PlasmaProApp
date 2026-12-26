@@ -1,5 +1,7 @@
 // @ts-ignore TS5097: Node runs tests directly on TypeScript.
 import { LIVE_STAMP_SIDE, markerGeometry, seamQuality } from './markerQuality.ts';
+// @ts-ignore TS5097: Node runs tests directly on TypeScript.
+import { stampTilt } from './protocol.ts';
 import type { Raster } from './stampColor';
 import type { Quad } from '../stampCalibration';
 
@@ -66,7 +68,7 @@ export function markerEvidence(corners: Quad, uneven: boolean, image?: Raster) {
   if (geometry.skew) issues.push('skew');
   if (uneven) issues.push('uneven');
   if (image && (!seams || seams.unclear)) issues.push('unclear');
-  return { corners, margin, ...geometry, seams, issues };
+  return { corners, margin, ...geometry, tilt: image && geometry.valid ? stampTilt(corners, image.width, image.height) : null, seams, issues };
 }
 
 export function stampPreview(corners: Quad[], uneven: boolean[], at: number, image?: Raster): StampPreview {
