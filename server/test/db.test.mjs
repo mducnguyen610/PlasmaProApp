@@ -18,7 +18,7 @@ before(async () => {
   admin = new pg.Client({ connectionString: databaseUrl });
   await admin.connect();
   await admin.query(`CREATE DATABASE ${name}`);
-  assert.equal((await migrate(url)).length, 12);
+  assert.equal((await migrate(url)).length, 14);
   assert.equal(await seed(url), true);
   db = new pg.Client({ connectionString: url });
   await db.connect();
@@ -110,7 +110,7 @@ rolledBack('version tăng khi sửa, người sửa sau với version cũ không
 
 rolledBack('bảng lịch sử không sửa, không xóa được', async () => {
   await insert(db, 'audit_log', { action: 'thu' });
-  for (const t of ['audit_log', 'research_consent', 'patient_demographic', 'wound_cause', 'tracking_event', 'ai_result', 'image_label', 'tissue_label', 'measurement', 'evaluation_revision']) {
+  for (const t of ['audit_log', 'research_consent', 'patient_demographic', 'wound_cause', 'tracking_event', 'ai_result', 'image_label', 'tissue_label', 'measurement', 'evaluation_revision', 'device_event']) {
     await rejects(() => db.query(`DELETE FROM ${t}`), RESTRICT);
     await rejects(() => db.query(`TRUNCATE ${t} CASCADE`), RESTRICT);
   }
@@ -164,6 +164,22 @@ rolledBack('số đo phải có phương pháp, diện tích không âm', async 
   await rejects(() => insert(db, 'measurement', { ...m, area_cm2: null }), CHECK);
   await rejects(() => insert(db, 'measurement', { ...m, kind: 'stamp' }), CHECK);
   await insert(db, 'measurement', { ...m, area_cm2: null, verification: 'no_result' });
+});
+
+rolledBack('chép số đo từ marks: bỏ giá trị hỏng của dữ liệu cũ, chạy lại không thêm dòng', async () => {
+  const copy = async (marks, capture = null) => {
+    await db.query('UPDATE wound_image SET marks = $2, capture = $3 WHERE id = $1', [ID.homePhoto, JSON.stringify(marks), JSON.stringify(capture)]);
+    await db.query('SELECT record_image_results($1, $2, now())', [ID.homePhoto, ID.doctor1]);
+    const count = (t) => db.query(`SELECT count(*)::int AS n FROM ${t} WHERE image_id = $1`, [ID.homePhoto]).then((r) => r.rows[0].n);
+    return [await count('measurement'), await count('tissue_label'), await count('ai_result')];
+  };
+  const junk = { verification: 'x', dims: { lengthCm: '3', widthCm: 0 }, independentArea: { areaCm2: -1 }, stampReview: { accepted: 'true', areaCm2: 1 }, tissue: { regions: {} } };
+  assert.deepEqual(await copy(junk, { wound: 5 }), [0, 0, 0]);
+  assert.deepEqual(await copy([]), [0, 0, 0]);
+  const good = [{ dims: { lengthCm: 2, widthCm: null }, independentArea: { areaCm2: 3.00001, method: 'Thước' }, tissue: { version: 4, regions: [{ id: 'R1' }] } }, { wound: { confidence: 7 } }];
+  assert.deepEqual(await copy(...good), [2, 1, 1]);
+  assert.deepEqual(await copy(...good), [2, 1, 1]);
+  assert.deepEqual(await copy({ ...good[0], tissue: { ...good[0].tissue, confirmedVersion: 4 } }), [2, 2, 1]);
 });
 
 rolledBack('phiếu chỉ gắn ảnh đại diện hiện hành, mỗi bộ ảnh một phiếu', async () => {

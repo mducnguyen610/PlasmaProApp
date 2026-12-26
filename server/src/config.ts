@@ -16,6 +16,9 @@ export const config = {
   /** Sai liên tiếp ngần này lần thì khóa tạm tên đăng nhập; mỗi lần khóa sau dài gấp đôi, tối đa một ngày. */
   loginAttempts: 5,
   loginLockMinutes: 15,
+  /** Địa chỉ dịch vụ gửi đẩy, ví dụ https://exp.host/--/api/v2/push/send. Trống thì thông báo chỉ nằm trong ứng dụng. */
+  pushUrl: process.env.PUSH_URL ?? '',
+  pushAccessToken: process.env.PUSH_ACCESS_TOKEN ?? '',
   /** Thư mục chứa tệp ảnh. Sao lưu cùng cơ sở dữ liệu. */
   storageDir: process.env.STORAGE_DIR ?? 'storage',
   corsOrigins: (process.env.CORS_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
