@@ -481,7 +481,7 @@ Quy tắc của buồng chụp bác sĩ:
 
 - Lệnh di chuyển và mũi tên luôn nói về ảnh sắp chụp. Cảnh báo của ảnh đã chụp nằm trong khung camera, thay chỗ câu hướng dẫn, nêu số ảnh và lý do, không ra lệnh di chuyển.
 - Lúc ngắm chỉ đánh dấu tem, không vẽ viền vết. Viền gợi ý chỉ hiện trên ảnh đã chụp để bác sĩ xác nhận.
-- Diện tích đo theo tem luôn đi kèm “Ước tính theo tem · Chưa kiểm chứng” (`src/lib/areaLabel.ts`), kể cả sau khi bác sĩ xác nhận bờ.
+- Diện tích đo theo tem luôn ghi “Ước tính theo tem” (`src/lib/areaLabel.ts`). Trước khi bác sĩ bấm “Đúng” ghi thêm “Chưa kiểm chứng”, sau đó ghi “Bác sĩ đã duyệt viền”. Không ghi “Đã kiểm chứng”.
 - Ô ảnh, chip và biểu đồ dùng dạng ngắn “· Ước tính”; chi tiết số đo giữ nhãn đầy đủ. Bệnh nhân chỉ thấy “Số ước tính”, không thấy tên phương pháp và người nhập.
 - Màn đọc số đo lấy qua `src/lib/stampArea.ts`, không đọc thẳng `areaCm2`. Ảnh góc bổ sung ghi tên góc, không ghi “Chưa đo”.
 - Tên vết ở màn bác sĩ lấy từ `src/lib/woundIdentity.ts`, không hiện mã vết.
@@ -522,7 +522,7 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `P
 ### 1.9 Thông tin hiển thị và từ ngữ chung (26/12/2026)
 
 - Mỗi bản ghi chỉ có một màn gốc. Lịch sử vết thương của bác sĩ là dòng thời gian; mỗi dòng mở màn gốc của ảnh, phiếu, phiên hoặc phác đồ. Không tạo thêm màn xem lại cho cùng dữ liệu.
-- Người dùng nhận ra hồ sơ và ảnh theo nội dung, không theo mã: bác sĩ thấy "Hồ sơ tạo dd/mm/yyyy" và vị trí vết; ảnh gọi theo ngày chụp và góc chụp; bệnh nhân thấy vị trí vết. Mã vết chỉ xuất hiện khi hai vết của một người trùng vị trí (`woundDisplayName`). Quản trị viên chỉ thấy mã.
+- Người dùng nhận ra hồ sơ và ảnh theo nội dung, không theo mã: bác sĩ thấy "Hồ sơ tạo dd/mm/yyyy" và vị trí vết, trong luồng chụp có thêm giới tính và tuổi (`patientTraits`); ảnh gọi theo ngày chụp và góc chụp; bệnh nhân thấy vị trí vết. Mã vết chỉ xuất hiện khi hai vết của một người trùng vị trí (`woundDisplayName`). Quản trị viên chỉ thấy mã.
 - Thông tin phục vụ nghiên cứu (điều kiện xuất, kiểm chứng, AI) nằm trong mục mở rộng "Dữ liệu nghiên cứu", đóng sẵn ở bản đầy đủ và mở sẵn ở bản thu thập. Không có dữ liệu thì không hiện dòng trống.
 - Ngày đứng trước giờ.
 - "Phác đồ" là kế hoạch điều trị. "Buổi điều trị" là lần hẹn trong lịch. Một lần máy chạy gọi là "lần điều trị" với bệnh nhân, "phiên" với bác sĩ và quản trị viên. Không dùng "đợt điều trị", "liệu trình" cho phác đồ.

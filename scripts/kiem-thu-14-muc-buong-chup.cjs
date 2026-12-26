@@ -5,16 +5,16 @@
 // SONG_SONG=3 là số ca chạy cùng lúc. Mã thoát khác 0 khi có ca không đạt.
 const fs = require('node:fs'), path = require('node:path');
 const L = require('./lib-14-muc.cjs');
-const { vis, wait, id, btn, store, body, seed, moTrang, mot, chuCua, tienDo, khung, hoi, soAnh, nhap, moiChu, vao, dungTuChup, chup, chupBo, GOC, PHAN, CAM_PHAN, tap, cham, coVien, xacNhanVien, dienPhieu, luuPhieu, moBuongChup } = L;
+const { traLoiAnhDo, vis, wait, id, btn, store, body, seed, moTrang, mot, chuCua, tienDo, khung, hoi, soAnh, nhap, moiChu, vao, dungTuChup, chup, chupBo, GOC, PHAN, CAM_PHAN, tap, cham, coVien, xacNhanVien, dienPhieu, luuPhieu, moBuongChup } = L;
 const [, , web, loc, out] = process.argv;
 if (!web) throw new Error('Thiếu thư mục bản web.');
 if (out) fs.mkdirSync(out, { recursive: true });
 
-const NHAN = 'Ước tính theo tem · Chưa kiểm chứng';
+const NHAN = 'Ước tính theo tem · Chưa kiểm chứng', DA_DUYET = 'Ước tính theo tem · Bác sĩ đã duyệt viền';
 const PHAN_MODE = { mode: 'Chụp từng phần', quet: 0 };
-const nhanTem = (t) => t.replace(/\u00a0/g, ' ').includes(NHAN);
+const nhanTem = (t, nhan = DA_DUYET) => t.replace(/\u00a0/g, ' ').includes(nhan);
 /** Nhãn cũ đứng riêng cạnh diện tích, làm số đo trông như đã kiểm chứng. */
-const nhanSai = (t) => /Đã xác nhận theo tem|(?<!Ước tính )[Đđ]o theo tem(?! · Chưa)/.test(t.replace(/\u00a0/g, ' '));
+const nhanSai = (t) => /Đã xác nhận theo tem|(?<!Ước tính )[Đđ]o theo tem/.test(t.replace(/\u00a0/g, ' '));
 const giao = (a, b) => a && b && a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 const anhNhap = async (p, vet) => (await nhap(p, vet))?.shots ?? [];
 /** Khung bao của các dấu tem, cung và mũi tên chỉ hướng vẽ trên khung xem. */
@@ -267,16 +267,17 @@ const CA = {
     ok(await soAnh(p) === 1 && (await anhNhap(p, 'kt-d')).map((x) => x.key).join() === truoc.join(), 'ảnh đã nhận bị đặt lại');
   }],
   // ---------- BC04 ----------
-  'BC04-A': ['Ảnh 2 gần trùng ảnh 1: báo đúng ảnh ở bước 3/5, ảnh 3 chính diện không có lệnh dịch máy', {}, async (s, ok) => {
+  'BC04-A': ['Ảnh 2 gần trùng ảnh 1: giữ màn ở ảnh 2 tới khi chọn, đi tiếp thì sang ảnh 3 chính diện', {}, async (s, ok) => {
     const { p } = s;
     await vao(s, 'kt-d'); await wait(p, 900); await chup(p, 1); await chup(p, 2);
-    ok(/3\/5/.test(await tienDo(p)), 'không ở bước 3/5');
     ok((await chuCua(p, 'canh-bao-anh')) === 'Ảnh 2 gần trùng ảnh 1', 'cảnh báo: ' + await body(p));
     ok(await mot(p, 'danh-dau-anh-2') && !await mot(p, 'danh-dau-anh-1'), 'ô 2 chưa được đánh dấu');
     ok(await btn(p, 'Chụp lại ảnh 2').count() === 1 && await btn(p, 'Tiếp tục ảnh 3').count() === 1, 'thiếu lựa chọn ngay cạnh');
-    ok(/Chính diện/.test(await chuCua(p, 'ten-buoc')) && (await coHuong(p)).doc.join() === '', 'hướng dẫn hiện tại không phải của ảnh 3');
+    ok(/Từ phải/.test(await chuCua(p, 'ten-buoc')) && (await coHuong(p)).doc.join() === '' && await mot(p, 'anh-can-quyet-dinh') && !await mot(p, 'nut-chup-bo'), 'màn cảnh báo không giữ ở ảnh 2: ' + await chuCua(p, 'ten-buoc'));
     ok(!/Thử góc khác/.test(await body(p)), 'còn lệnh cho ảnh cũ');
     await s.anh('canh-bao');
+    await btn(p, 'Tiếp tục ảnh 3').click(); await wait(p, 700);
+    ok(/Chính diện/.test(await chuCua(p, 'ten-buoc')) && /3\/5/.test(await tienDo(p)) && await mot(p, 'nut-chup-bo') && !await mot(p, 'anh-can-quyet-dinh'), 'đi tiếp không sang ảnh 3');
   }],
   'BC04-B': ['Ảnh 2 chưa đủ nghiêng: đúng số ảnh, lý do, không có hai lệnh cùng lúc', {}, async (s, ok) => {
     const { p } = s;
@@ -358,7 +359,7 @@ const CA = {
     await s.anh('goc-3');
     await id(p, 'hoc-lai').click(); await wait(p, 700); await btn(p, 'Đóng').click(); await wait(p, 900);
     ok(await soAnh(p) === 2 && Math.abs((await khung(p, 'khung-camera')).width - c3.width) <= 2, 'mở trợ giúp làm đổi khung hoặc mất ảnh');
-    await s.canh({ tem: false }); await wait(p, 1500); await dungTuChup(p); await id(p, 'nut-chup-bo').click();
+    await btn(p, 'Tiếp tục ảnh 3').click(); await wait(p, 700); await s.canh({ tem: false }); await wait(p, 1500); await dungTuChup(p); await id(p, 'nut-chup-bo').click();
     await btn(p, 'Tìm tem trong ảnh').waitFor(); await wait(p, 500);
     const tim = await btn(p, 'Tìm tem trong ảnh').boundingBox(); ok(tim.y + tim.height <= 568, 'màn tìm tem: nút ra ngoài màn');
     await btn(p, 'Tìm tem trong ảnh').click(); await wait(p, 800);
@@ -468,23 +469,42 @@ const CA = {
   'BC07-B': ['Tiếp tục rồi thử lưu: cảnh báo còn hiện nhưng không hỏi lại; chụp lại ảnh 5 đạt thì mất, vẫn 5 ảnh', {}, async (s, ok) => {
     const { p } = s;
     await vao(s, 'kt-d'); await wait(p, 700); await chupBo(s, { den: 4 }); await chup(p, 0); await wait(p, 600);
-    await btn(p, 'Tiếp tục đo').click(); await xacNhanVien(p); await dienPhieu(p);
-    ok(await mot(p, 'canh-bao-anh-5'), 'Kiểm chứng mất cảnh báo ảnh 5');
-    await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 700);
-    // Đã chọn "Tiếp tục đo" sau cảnh báo ảnh 5 nên không hỏi lại; chỉ hỏi chất lượng ảnh đo.
-    ok(await mot(p, 'hoi-anh-dat') && !await btn(p, 'Đã xem, lưu phiếu').count() && !/\/evaluations\//.test(p.url()), 'lưu hỏi lại cảnh báo đã xem, hoặc không hỏi chất lượng ảnh đo');
-    await s.anh('hoi-anh-dat');
+    await btn(p, 'Tiếp tục đo').click(); await coVien(p);
+    await btn(p, 'Đúng').click(); await wait(p, 700);
+    ok(await mot(p, 'hoi-anh-dat'), 'không hỏi chất lượng ảnh đo ngay sau khi duyệt viền'); await s.anh('hoi-anh-dat');
     await btn(p, 'Chưa đạt').click(); await wait(p, 400);
-    ok((await btn(p, 'Lưu ảnh chưa đạt').getAttribute('aria-disabled')) === 'true', 'lưu ảnh chưa đạt khi chưa chọn lý do');
+    ok((await btn(p, 'Vẫn dùng ảnh này').getAttribute('aria-disabled')) === 'true', 'nhận ảnh chưa đạt khi chưa chọn lý do');
     await vis(p.getByTestId('hoi-anh-dat').getByRole('button', { name: 'Đóng', exact: true })).last().click(); await wait(p, 700);
+    ok(await btn(p, 'Đúng').count() === 1, 'đóng câu hỏi thì phải ở lại màn viền');
+    await xacNhanVien(p); await dienPhieu(p);
+    ok(await mot(p, 'canh-bao-anh-5'), 'Kiểm chứng mất cảnh báo ảnh 5');
     if (await btn(p, 'Xem ảnh 5').count()) await btn(p, 'Xem ảnh 5').click(); else await vis(p.getByRole('button', { name: /^Xem ảnh 5/ })).last().click();
     await wait(p, 400); await btn(p, 'Chụp lại ảnh này').click(); await wait(p, 900);
     await s.canh(GOC[4]); await wait(p, 1300); await dungTuChup(p); await id(p, 'nut-chup-bo').click();
     await id(p, 'kiem-chung-bo-anh').waitFor(); await wait(p, 900);
     ok(!await mot(p, 'canh-bao-anh-5'), 'cảnh báo cũ còn sau khi chụp lại');
     ok((await anhNhap(p, 'kt-d')).length === 5, 'bộ không còn đúng 5 ảnh');
-    const d = await luuPhieu(p); ok(d.captureSets.at(-1).imageIds.length === 5 && d.images.filter((x) => x.woundId === 'kt-d').length === 5, 'lưu khác 5 ảnh');
+    await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 600);
+    ok(!await btn(p, 'Đã xem, lưu phiếu').count() && !await mot(p, 'hoi-anh-dat'), 'lưu còn hỏi lại');
+    await p.waitForURL(/\/evaluations\//); await wait(p, 900); const d = await store(p); ok(d.captureSets.at(-1).imageIds.length === 5 && d.images.filter((x) => x.woundId === 'kt-d').length === 5, 'lưu khác 5 ảnh');
     ok(d.images.filter((x) => x.woundId === 'kt-d' && x.label?.quality === 'pass').length === 1, 'câu trả lời Đạt không ghi vào đúng một ảnh đo');
+  }],
+  'BC07-D': ['Mở lại nháp có hai ảnh cảnh báo: chưa mở ảnh nào thì hỏi trước khi lưu, mở rồi thì lưu thẳng', {}, async (s, ok) => {
+    const { p, go } = s;
+    await vao(s, 'kt-d'); await wait(p, 700); await chupBo(s, { den: 3 });
+    for (const n of [4, 5]) { await chup(p, n === 5 ? 0 : n); await wait(p, 600); await btn(p, n === 5 ? 'Tiếp tục đo' : 'Tiếp tục ảnh 5').click(); await wait(p, 700); }
+    await xacNhanVien(p); await dienPhieu(p);
+    // Tải lại trang thì mất dấu đã xem của lần trước.
+    await go('/guided-capture?woundId=kt-d', 1800); if (await btn(p, 'Tiếp').count()) { await btn(p, 'Tiếp').click(); await wait(p, 900); }
+    for (let k = 0; k < 4 && !await btn(p, 'Lưu ảnh và phiếu').count(); k++) { await btn(p, await btn(p, 'Xem lại').count() ? 'Xem lại' : 'Tiếp tục').click(); await wait(p, 700); }
+    ok(await mot(p, 'canh-bao-anh-4') && await mot(p, 'canh-bao-anh-5'), 'thiếu dấu cảnh báo ảnh 4, 5');
+    await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 700);
+    const t = await body(p); ok(await btn(p, 'Đã xem, lưu phiếu').count() === 1 && /Ảnh 5 · /.test(t), 'không hỏi về ảnh chưa mở: ' + t.slice(0, 300)); await s.anh('chua-mo');
+    await btn(p, 'Xem lại ảnh').click(); await wait(p, 600);
+    for (const n of [4, 5]) { await vis(p.getByRole('button', { name: new RegExp('^Xem ảnh ' + n) })).last().click(); await wait(p, 400); }
+    await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 700);
+    ok(!await btn(p, 'Đã xem, lưu phiếu').count() && !await mot(p, 'hoi-anh-dat'), 'đã mở đủ ảnh mà còn hỏi');
+    await p.waitForURL(/\/evaluations\//);
   }],
   'BC07-C': ['Thay ảnh 2 bằng ảnh có cảnh báo: báo ảnh 2, giữ ảnh đại diện; bộ sạch đi thẳng', {}, async (s, ok) => {
     const { p } = s;
@@ -506,11 +526,11 @@ const CA = {
     ok(sau.annotation?.criteria?.entries?.['size-edge']?.value === 'rolled', 'mất phiếu đang sửa');
   }],
   // ---------- BC08 ----------
-  'BC08-A': ['Xác nhận bờ và tem: mọi màn vẫn ghi ước tính theo tem, chưa kiểm chứng', {}, async (s, ok) => {
+  'BC08-A': ['Xác nhận bờ và tem: trước khi duyệt ghi chưa kiểm chứng, sau đó mọi màn ghi ước tính và đã duyệt viền', {}, async (s, ok) => {
     const { p, go } = s;
-    const xem = async (noi, t) => { t = (t ?? await body(p)).replace(/\u00a0/g, ' '); ok(nhanTem(t), noi + ' thiếu nhãn'); ok(!nhanSai(t), noi + ' còn nhãn cũ: ' + (t.match(/.{30}(?:Đã xác nhận theo tem|[Đđ]o theo tem).{20}/)?.[0] ?? '')); };
+    const xem = async (noi, t, nhan) => { t = (t ?? await body(p)).replace(/\u00a0/g, ' '); ok(nhanTem(t, nhan), noi + ' thiếu nhãn'); ok(!nhanSai(t), noi + ' còn nhãn cũ: ' + (t.match(/.{30}(?:Đã xác nhận theo tem|[Đđ]o theo tem).{20}/)?.[0] ?? '')); };
     await vao(s, 'kt-d'); await wait(p, 700); await chupBo(s);
-    await coVien(p); await xem('màn đo'); await s.anh('man-do');
+    await coVien(p); await xem('màn đo', undefined, NHAN); await s.anh('man-do');
     const soCm = (t) => t.replace(/\u00a0/g, ' ').match(/\d+(?:,\d+)? cm²/)?.[0];
     const so = soCm(await body(p));
     // Màn kết quả rút gọn phần thập phân bằng 0: 19,0 cm² ghi là 19 cm².
@@ -542,8 +562,8 @@ const CA = {
     const o = await khung(p, 've-vien-moi');
     for (let k = 0; k <= 40; k++) { const a = k * Math.PI / 20; await p.mouse.move(o.x + o.width * (0.5 + 0.2 * Math.cos(a)), o.y + o.height * (0.5 + 0.2 * Math.sin(a))); if (!k) await p.mouse.down(); }
     await p.mouse.up(); await wait(p, 500); await btn(p, 'Lưu đường viền').click(); await wait(p, 900);
-    ok(nhanTem(await body(p)), 'sửa viền xong mất nhãn');
-    await btn(p, 'Đúng').click(); await wait(p, 900);
+    ok(nhanTem(await body(p), NHAN), 'sửa viền xong phải về chưa kiểm chứng');
+    await btn(p, 'Đúng').click(); await wait(p, 900); await traLoiAnhDo(p);
     ok(nhanTem(await chuCua(p, 'nguon-do')), 'phiếu sau sửa viền: ' + await chuCua(p, 'nguon-do'));
     await dienPhieu(p); const d = await luuPhieu(p); const pd = d.evaluations.at(-1).id;
     // Bản ghi cũ thiếu cờ.
@@ -568,7 +588,7 @@ const CA = {
     await coVien(p);
     await btn(p, 'Sửa').click(); await wait(p, 500); await btn(p, 'Nhập số đo độc lập').click(); await wait(p, 700);
     await p.getByPlaceholder('Ví dụ 5,5').last().fill('12,5'); await vis(p.getByText('Phần mềm đo trên ảnh', { exact: true })).last().click();
-    await btn(p, 'Lưu số đo').click(); await wait(p, 1000);
+    await btn(p, 'Lưu số đo').click(); await wait(p, 1000); await traLoiAnhDo(p);
     const nguon = await chuCua(p, 'nguon-do'); ok(!nhanTem(nguon) && !nhanSai(nguon) && /độc lập|Phần mềm đo trên ảnh/i.test(nguon), 'số đo độc lập: ' + nguon); await s.anh('so-do-doc-lap');
     await dienPhieu(p); d = await luuPhieu(p); t = (await body(p)).replace(/\u00a0/g, ' ');
     ok(/12,5 cm²/.test(t) && !nhanSai(t), 'kết quả số đo độc lập: ' + t.slice(0, 300)); ok(d.evaluations.at(-1).areaCm2 === 12.5, 'giá trị độc lập bị đổi');

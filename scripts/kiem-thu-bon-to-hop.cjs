@@ -33,7 +33,7 @@ async function toHop(env, sections) {
       window.__loiGhi = true;
       Storage.prototype.setItem = function (key, value) { if (key === k && window.__loiGhi) throw new DOMException('Hết dung lượng (giả lập)', 'QuotaExceededError'); return goc.call(this, key, value); };
     }, KEY);
-    const luu = async () => { await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 600); if (await btn(p, 'Đã xem, lưu phiếu').count()) await btn(p, 'Đã xem, lưu phiếu').click(); await btn(p, 'Đạt').click(); await wait(p, 1500); };
+    const luu = async () => { await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 600); if (await btn(p, 'Đã xem, lưu phiếu').count()) await btn(p, 'Đã xem, lưu phiếu').click(); await wait(p, 400); await L.traLoiAnhDo(p); await wait(p, 1500); };
     await luu();
     const loi = await body(p);
     await anhMan(p, ten + '-loi-luu');
@@ -56,7 +56,7 @@ async function toHop(env, sections) {
     await s.go('/evaluations/' + phieu.id, 1300);
     const mo = await moiChu(p);
     await anhMan(p, ten + '-mo-lai');
-    rec(ca + '-09', sections ? 'Mở lại phiếu: chưa có số đo, không hiện 0' : 'Mở lại phiếu: số đo còn nhãn ước tính, chưa kiểm chứng', /Gót chân phải/.test(mo) && (sections ? !/(^|\s)0([.,]0+)? cm²/.test(mo) : /Ước tính theo tem · Chưa kiểm chứng/.test(mo)), mo);
+    rec(ca + '-09', sections ? 'Mở lại phiếu: chưa có số đo, không hiện 0' : 'Mở lại phiếu: số đo còn nhãn ước tính, bác sĩ đã duyệt viền', /Gót chân phải/.test(mo) && (sections ? !/(^|\s)0([.,]0+)? cm²/.test(mo) : /Ước tính theo tem · Bác sĩ đã duyệt viền/.test(mo)), mo);
     await s.go('/images/' + bo.representativeImageId, 1300);
     const xem = await moiChu(p);
     rec(ca + '-10', 'Phiếu và màn ảnh không hiện mã vết', !/KTVD/.test(mo) && !/KTVD/.test(xem), xem);

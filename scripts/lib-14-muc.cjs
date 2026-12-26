@@ -129,11 +129,16 @@ async function coVien(p) {
   await wait(p, 900);
   if (!await btn(p, 'Đúng').count()) { await cham(p, 'anh-duong-vien'); await btn(p, 'Đúng').waitFor(); await wait(p, 500); }
 }
-/** Từ màn viền: xác nhận bờ và tem rồi sang phiếu. */
+/** Trả lời câu hỏi về ảnh đo nếu đang hiện. Hỏi sau khi duyệt viền, bộ từng phần thì hỏi lúc lưu. */
+async function traLoiAnhDo(p) {
+  if (await mot(p, 'hoi-anh-dat')) { await btn(p, 'Đạt').click(); await wait(p, 700); }
+}
+/** Từ màn viền: xác nhận bờ và tem, trả lời ảnh đo Đạt rồi sang phiếu. */
 async function xacNhanVien(p) {
   await coVien(p);
   await btn(p, 'Đúng').click();
   await wait(p, 900);
+  await traLoiAnhDo(p);
 }
 /** Điền phiếu tới bước Xem lại, chưa lưu. */
 async function dienPhieu(p, { sections } = {}) {
@@ -157,8 +162,8 @@ async function luuPhieu(p, { sections } = {}) {
   await wait(p);
   await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 600);
   if (await btn(p, 'Đã xem, lưu phiếu').count()) await btn(p, 'Đã xem, lưu phiếu').click();
-  await btn(p, 'Đạt').click();
+  await wait(p, 400); await traLoiAnhDo(p);
   await p.waitForURL(/\/evaluations\//); await wait(p, 900);
   return store(p);
 }
-module.exports = { KEY, NOW, DAI, tienDo, vis, wait, id, btn, field, store, body, seed, canh, chuanBi, moTrang, mot, chuCua, khung, hoi, soAnh, nhap, moiChu, vao, dungTuChup, chup, chupBo, GOC, PHAN, CAM_PHAN, cham, tap, chon, coVien, xacNhanVien, dienPhieu, luuPhieu, moBuongChup };
+module.exports = { traLoiAnhDo, KEY, NOW, DAI, tienDo, vis, wait, id, btn, field, store, body, seed, canh, chuanBi, moTrang, mot, chuCua, khung, hoi, soAnh, nhap, moiChu, vao, dungTuChup, chup, chupBo, GOC, PHAN, CAM_PHAN, cham, tap, chon, coVien, xacNhanVien, dienPhieu, luuPhieu, moBuongChup };
