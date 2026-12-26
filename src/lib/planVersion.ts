@@ -163,11 +163,11 @@ export function loadBlocker(
   const wound = d.wounds.find((w) => w.id === input.woundId);
   if (!wound || wound.patientId !== input.patientId) return 'Vết thương không thuộc hồ sơ của bạn.';
   const plan = d.plans.find((p) => p.id === input.planId);
-  if (!plan || plan.patientId !== input.patientId || plan.woundId !== input.woundId) return 'Phiên bản phác đồ không thuộc vết thương này.';
+  if (!plan || plan.patientId !== input.patientId || plan.woundId !== input.woundId) return 'Phác đồ không thuộc vết thương này.';
   const current = activeVersionOf(d.plans, input.patientId, input.woundId);
   if (!current) return 'Vết thương này không còn phác đồ đang áp dụng.';
-  if (current.id !== plan.id) return `Bác sĩ đã áp dụng phiên bản ${current.version}. Hãy đọc và xác nhận phiên bản ${current.version} trước khi nạp.`;
-  if (!canLoadPlan(plan)) return `Bạn chưa xác nhận đã đọc phiên bản ${plan.version}.`;
+  if (current.id !== plan.id) return 'Bác sĩ đã áp dụng phác đồ mới. Hãy đọc và xác nhận phác đồ mới trước khi nạp.';
+  if (!canLoadPlan(plan)) return 'Bạn chưa xác nhận đã đọc phác đồ mới.';
   // 30/11/2026 (FR7, M32): gia hạn chưa xác nhận đọc thì chặn sau ngày kết thúc cũ; phiên bác sĩ đã hủy, hoãn hôm nay thì chặn.
   const today = input.today ?? localDay();
   const ext = pendingExtension(plan);

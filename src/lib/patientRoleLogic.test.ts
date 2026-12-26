@@ -67,7 +67,7 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   const unacked = d.plans[1];
   assert.equal(needsPatientAck(unacked), true, 'T03: B1 chưa được bệnh nhân xác nhận đọc');
   assert.equal(canLoadPlan(unacked), false);
-  assert.match(loadBlocker(d, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /chưa xác nhận đã đọc phiên bản 1/);
+  assert.match(loadBlocker(d, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /chưa xác nhận đã đọc phác đồ mới/);
   const acked = { ...d, plans: [A1, B1] };
   assert.equal(loadBlocker(acked, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' }), null, 'T03: đủ điều kiện nạp B1 vào D1');
   // Phiên bản của vết A không nạp được dưới tên vết B; máy không phải máy được giao thì chặn.
@@ -91,8 +91,8 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   assert.equal(r.link?.planVersion, 1);
   // Sau khi B2 có hiệu lực, nạp lại B1 bị chặn, và B2 cần xác nhận đọc.
   const after = { plans: [A1, { ...B1, status: 'ended' as const }, B2], wounds, patients, devices };
-  assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /không còn phác đồ|đã áp dụng phiên bản 2/);
-  assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B2', deviceId: 'D1' })!, /chưa xác nhận đã đọc phiên bản 2/);
+  assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /không còn phác đồ|đã áp dụng phác đồ mới/);
+  assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B2', deviceId: 'D1' })!, /chưa xác nhận đã đọc phác đồ mới/);
 }
 
 // T05. Liên kết phiên với lần nạp: không có lần nạp, lần gửi sau chưa có xác nhận, lệch vết đều không gắn vết nào.
@@ -255,7 +255,7 @@ const base30 = (x: object = {}) => ({ plans: [A1, B1, QA1], wounds: woundsPQ, pa
   assert.equal(startBlocker(base30({ plans: today, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at(TODAY, '09:00') }), null, 'T16: máy giữ B1 vẫn bắt đầu được hôm nay');
   const later = settlePlans([A1, B1, B2], '2026-11-29');
   assert.equal(later.find((p) => p.id === 'B2')!.status, 'active', 'T16: B2 có hiệu lực đúng ngày');
-  assert.match(startBlocker(base30({ plans: later, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at('2026-11-29', '09:00') }) ?? '', /Máy đang giữ phiên bản 1/, 'T16: cấu hình cũ trên máy bị chặn khi bắt đầu');
+  assert.match(startBlocker(base30({ plans: later, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at('2026-11-29', '09:00') }) ?? '', /Máy đang giữ phác đồ cũ/, 'T16: cấu hình cũ trên máy bị chặn khi bắt đầu');
 }
 
 // T17. Gia hạn chưa xác nhận đọc: chặn phiên sau ngày kết thúc cũ, không chặn trước đó.
