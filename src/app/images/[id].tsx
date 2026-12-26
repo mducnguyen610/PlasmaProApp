@@ -120,6 +120,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   useDiscardGuard(dirty);
 
   if (!im || !p || !w) return <NoAccess notFound />;
+  const openLabeling = () => { startLabeling(im); setOpenEditor(true); requestAnimationFrame(() => goToLabel()); };
   if (!canView) return <NoAccess />;
   // 27/11/2026 (FR14, UR18): bệnh nhân chỉ mở được ảnh bác sĩ phụ trách đã duyệt cho xem, kể cả khi vào bằng đường dẫn trực tiếp.
   if (me?.role === 'patient' && !patientCanSeeImage(im)) return <NoAccess notFound />;
@@ -292,7 +293,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       ) : !isDoctor || openEditor ? undefined : canEditImg && im.status !== 'excluded' ? (
         <BottomActionBar>
           {compare}
-          <Button label={labelActionText(im)} variant={confirmedLabel ? 'secondary' : 'primary'} onPress={() => { startLabeling(im); setOpenEditor(true); requestAnimationFrame(() => goToLabel()); }} />
+          <Button label={labelActionText(im)} variant={confirmedLabel ? 'secondary' : 'primary'} onPress={openLabeling} />
         </BottomActionBar>
       ) : compare}>
       {patientChanged && <Notice tone="amber" icon="swap-horizontal">Đã chuyển sang bệnh nhân khác</Notice>}
@@ -493,7 +494,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             <View style={{ gap: 6, paddingBottom: 10 }}>
               {/* 10/12/2026: lý do trùng chữ của nhãn trạng thái không lặp lại. */}
               {reasons.length ? reasons.filter((r) => EXPORT_BLOCKER_LABEL[r] !== DATA_STATUS_LABEL[st]).map((r) => <Muted key={r}>{`• ${EXPORT_BLOCKER_LABEL[r]}`}</Muted>) : <Muted>{features.doctorExport ? 'Ảnh có trong tệp xuất ở mục Dữ liệu.' : 'Ảnh có trong tệp xuất của quản trị viên được cấp quyền dữ liệu nghiên cứu.'}</Muted>}
-              {reasons.includes('awaiting_label') && canEditImg && <Button label="Mở phần gán nhãn" icon="pricetags-outline" variant="secondary" onPress={() => { startLabeling(im); setOpenEditor(true); goToLabel(); }} />}
+              {reasons.includes('awaiting_label') && canEditImg && <Button label="Mở phần gán nhãn" icon="pricetags-outline" variant="secondary" onPress={openLabeling} />}
               {!partialPhoto && <View testID="kiem-chung-anh">
                 <InfoRow label="Kiểm chứng vùng khoanh" value={im.verification ? VERIFICATION_LABEL[im.verification.status] : 'Chưa kiểm chứng'} />
                 <InfoRow label="Diện tích tham chiếu" value={im.verification?.referenceAreaCm2 != null ? `${formatAreaDisplay(im.verification.referenceAreaCm2)} · ${im.verification.referenceMethod}` : 'Không đo'} />
