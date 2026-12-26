@@ -1,11 +1,18 @@
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 import { CurrentUser, Roles } from '../auth/guard.js';
-import { revokeSessions } from '../auth/service.js';
+import { AuthService, revokeSessions } from '../auth/service.js';
 import type { User } from '../auth/user.js';
 import { audit, Db } from '../db.js';
 
+const trimmed = (lower = false) => Transform(({ value }) => (typeof value !== 'string' ? value : lower ? value.trim().toLowerCase() : value.trim()));
+
+class NewDoctor {
+  @ApiProperty({ example: 'BS. Nguyễn Văn A' }) @trimmed() @IsString() @IsNotEmpty() @MaxLength(100) name!: string;
+  @ApiProperty({ example: 'bs.a' }) @trimmed(true) @Matches(/^[a-z0-9._-]{3,50}$/) username!: string;
+}
 class AccountPatch {
   @ApiProperty({ required: false }) @IsOptional() @IsBoolean() locked?: boolean;
   @ApiProperty({ required: false }) @IsOptional() @IsBoolean() pendingApproval?: boolean;
@@ -21,7 +28,7 @@ const COLUMNS = {
 } as const;
 // Bệnh nhân hiện mã hồ sơ, không hiện họ tên (accountDisplayName trong src/lib/adminView.ts).
 const SELECT = `SELECT a.id, a.role, coalesce(p.code, a.name) AS name, a.username, a.locked, a.pending_approval AS "pendingApproval",
-  a.research_access AS "researchAccess", a.template_editor AS "templateEditor"
+  a.research_access AS "researchAccess", a.template_editor AS "templateEditor", a.password_hash IS NOT NULL AS activated
   FROM account a LEFT JOIN patient p ON p.id = a.patient_id`;
 
 @ApiTags('Quản trị')
@@ -29,11 +36,22 @@ const SELECT = `SELECT a.id, a.role, coalesce(p.code, a.name) AS name, a.usernam
 @Roles('admin')
 @Controller()
 export class AccountsController {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Db, private readonly auth: AuthService) {}
 
   @Get('accounts')
   list() {
     return this.db.query(`${SELECT} ORDER BY a.role, a.username`);
+  }
+
+  /** Chỉ tạo tài khoản bác sĩ. Tài khoản quản trị tạo bằng db/create-account.mjs trên máy chủ. */
+  @Post('accounts')
+  create(@CurrentUser() user: User, @Body() body: NewDoctor) {
+    return this.auth.createDoctor(user, body.name, body.username);
+  }
+
+  @Post('accounts/:id/activation')
+  activation(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.auth.reissueDoctorCode(user, id);
   }
 
   @Patch('accounts/:id')

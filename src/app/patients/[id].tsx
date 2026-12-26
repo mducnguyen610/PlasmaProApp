@@ -4,6 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
+import { PatientLoginCode } from '@/components/server/PatientLoginCode';
 import { Text } from '@/components/Text';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { captureTimeAt, recordDay, visitMoment } from '@/lib/activityGroups';
@@ -283,6 +284,7 @@ export default function PatientDetail() {
           {!isDoctor && <InfoRow label="Mã hồ sơ" value={p.code} mono />}
           <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
           <InfoRow label="Ngày tạo hồ sơ" value={fmtDate(p.createdAt)} />
+          {server && canEdit && <PatientLoginCode patientId={p.id} />}
           {isOwner && p.identity === 'code_only' && <>
             <InfoRow label="Giới tính" value={p.demographics?.at(-1)?.sex ?? 'Chưa ghi'} />
             <InfoRow label="Tuổi" value={p.demographics?.length ? `${p.demographics.at(-1)!.age} tuổi · ${fmtDate(p.demographics.at(-1)!.date)}` : 'Chưa ghi'} />
