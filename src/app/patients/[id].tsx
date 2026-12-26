@@ -185,13 +185,6 @@ export default function PatientDetail() {
             <Ionicons name="chevron-forward" size={size.icon.s} color={C.red} />
           </Pressable>
           : <Chip label={`Đang giữ ${dev.code}`} tone="teal" icon="plasma-device" />)}
-        <FormPrompt testID="ghi-yeu-to" label="Ghi yếu tố liền vết" left={factorsLeft} onPress={openFactors} />
-        {!!attention && <Pressable testID="xem-ghi-chu" accessibilityRole="button" onPress={() => setPanel('Thông tin hồ sơ')}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, opacity: pressed ? 0.7 : 1 })}>
-          <Ionicons name="document-text-outline" size={size.icon.m} color={C.primary} />
-          <Text style={{ flex: 1, color: C.primary, fontSize: T.small, fontWeight: '500' }}>{attention}</Text>
-          <Ionicons name="chevron-forward" size={size.icon.s} color={C.textSoft} />
-        </Pressable>}
       </View> : <>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Ionicons name="calendar-outline" size={18} color={C.primary} />
@@ -220,6 +213,15 @@ export default function PatientDetail() {
           {wounds.filter(w => w.status === 'closed').map(w => <WoundRecordCard key={w.id} wound={w} today={today} />)}
         </Disclosure>}
         {!wounds.length && <Card><Muted>Chưa có vết thương.</Muted></Card>}
+        {isDoctor && (factorsLeft > 0 || !!attention) && <View testID="viec-con-thieu">
+          <FormPrompt testID="ghi-yeu-to" label="Ghi yếu tố liền vết" left={factorsLeft} onPress={openFactors} />
+          {!!attention && <Pressable testID="xem-ghi-chu" accessibilityRole="button" onPress={() => setPanel('Thông tin hồ sơ')}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: size.touch, opacity: pressed ? 0.7 : 1 })}>
+            <Ionicons name="document-text-outline" size={size.icon.m} color={C.primary} />
+            <Text style={{ flex: 1, color: C.primary, fontSize: T.small, fontWeight: '500' }}>{attention}</Text>
+            <Ionicons name="chevron-forward" size={size.icon.s} color={C.textSoft} />
+          </Pressable>}
+        </View>}
       </>}
     </>
   );

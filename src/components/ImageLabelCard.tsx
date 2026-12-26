@@ -42,6 +42,13 @@ export function labelStepDone(d: Pick<ImageLabel, 'imageType' | 'outline' | 'tra
 // Bước đang mở của từng ảnh, giữ khi màn chuyển sang chế độ đo diện tích rồi quay lại.
 const lastStep = new Map<string, number>();
 
+/** Tên nút gán nhãn ở chân màn Chi tiết ảnh, theo trạng thái nhãn đã lưu. */
+export function labelActionText(im: WoundImage): string {
+  const state = labelState(im);
+  return im.label?.confirmedAt || state === 'rejected' ? 'Sửa nhãn' : state === 'unlabeled' ? 'Gán nhãn'
+    : labelStepDone(toDraft(im.label)).every(Boolean) ? 'Xem lại nhãn' : 'Tiếp tục gán nhãn';
+}
+
 /**
  * Giai đoạn B (CN2, N3..N9, K1..K4, XN-08, XN-14, XN-15): gán nhãn theo ảnh.
  * Loại ảnh, vùng vết (kéo điểm viền AI hoặc viền mặc định), 5 tính chất có ghi chú, ghi chú chung, mức tin cậy, chất lượng.
@@ -67,6 +74,12 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const done = labelStepDone(draft);
   const firstOpen = done.findIndex((x) => !x);
   const [step, setStepState] = useState(() => Math.min(lastStep.get(im.id) ?? 4, firstOpen < 0 ? 4 : firstOpen));
+  // Mở từ nút ở chân màn: vào đúng bước còn thiếu; nhãn đã xác nhận thì sửa từ bước đầu.
+  const [wasEditing, setWasEditing] = useState(editing);
+  if (editing !== wasEditing) {
+    setWasEditing(editing);
+    if (editing) setStepState(im.label?.confirmedAt ? 0 : firstOpen < 0 ? 4 : firstOpen);
+  }
   const setStep = (n: number) => { lastStep.set(im.id, n); setStepState(n); onStepChange(); };
   // Bước được mở khi mọi bước trước đã xong.
   const reachable = (n: number) => done.slice(0, n).every(Boolean);
@@ -122,7 +135,6 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   };
   const moveOutline = (pts: Point[]) => set({ outline: pts, outlineSource: draft.outlineSource === 'ai' || draft.outlineSource === 'ai_edited' ? 'ai_edited' : 'manual' });
 
-  const history = [...(im.labelHistory ?? [])].reverse();
   const by = (id?: string) => (id ? account(id)?.name ?? 'Tài khoản không còn trong danh sách' : '—');
 
   const regions = im.tissue?.regions ?? [];
@@ -132,8 +144,6 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const traitCount = TRAITS.filter(t => draft.traits?.[t.key]?.level).length;
   const outlineSource = draft.outlineSource === 'ai' ? 'Viền AI giữ nguyên' : draft.outlineSource === 'ai_edited'
     ? 'Viền AI đã chỉnh' : draft.outlineSource === 'seeded' ? 'Viền gợi ý' : 'Bác sĩ khoanh';
-  const action = im.label?.confirmedAt || state === 'rejected' ? 'Sửa nhãn'
-    : state === 'unlabeled' ? 'Gán nhãn' : firstOpen < 0 ? 'Xem lại nhãn' : 'Tiếp tục gán nhãn';
   const reviewRows = <>
     {TRAITS.map(({ key, label }) => {
       const value = draft.traits?.[key];
@@ -145,9 +155,6 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
     {!!draft.note && <InfoRow label="Ghi chú chung" stack value={draft.note} />}
   </>;
   const heading = { color: C.text, fontSize: T.body, fontWeight: '700' } as const;
-  const editButton = !editable && canEdit && !unused && <Button label={action}
-    variant={im.label?.confirmedAt ? 'secondary' : 'primary'} icon="create-outline"
-    onPress={() => { onEditing(true); setStep(im.label?.confirmedAt ? 0 : firstOpen < 0 ? 4 : firstOpen); }} />;
   return (
     <View testID="the-gan-nhan" style={{ gap: space.m }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.s, alignItems: 'center' }}>
@@ -246,18 +253,12 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
 
       {(!editable || step === 4) && <View testID="xem-lai-nhan" style={{ gap: space.s }}>
         {state !== 'unlabeled' || editable || regions.length > 0 ? <>
-          <View style={{ backgroundColor: C.surfaceMuted, padding: space.m, borderRadius: radius.m, gap: space.s }}>
-            <Text style={heading}>{draft.imageType ? IMAGE_TYPE_LABEL[draft.imageType] : 'Chưa chọn loại ảnh'}</Text>
-            <View style={{ flexDirection: 'row', gap: space.m, flexWrap: 'wrap' }}>
-              <View style={{ flexGrow: 1, flexBasis: size.albumCaption, gap: space.xxs }}>
-                <Muted>{partial ? 'Số đo độc lập' : 'Diện tích'}</Muted>
-                <Text style={{ ...heading, fontSize: T.titleM }}>{areaText}</Text>
-              </View>
-              <View style={{ flexGrow: 1, flexBasis: size.albumCaption, gap: space.xxs }}>
-                <Muted>Đường viền</Muted>
-                <Text style={{ ...heading, fontSize: T.titleM }}>{outline.length >= 3 ? 'Đã khoanh' : 'Chưa khoanh'}</Text>
-              </View>
-            </View>
+          {!editable && !im.label?.confirmedAt && !unused && draftMissing.length > 0 && <Text testID="nhan-con-thieu" style={{ color: C.textBody }}>{`Còn thiếu: ${draftMissing.join(', ')}.`}</Text>}
+          <View>
+            {(editable || draft.imageType) && <InfoRow label="Loại ảnh" value={draft.imageType ? IMAGE_TYPE_LABEL[draft.imageType] : 'Chưa chọn'} />}
+            {editable && <InfoRow label={partial ? 'Số đo độc lập' : 'Diện tích'} value={areaText} />}
+            {(editable || outline.length >= 3) && <InfoRow label="Đường viền" value={outline.length >= 3 ? 'Đã khoanh' : 'Chưa khoanh'} />}
+            {(editable || draft.quality) && <InfoRow label="Chất lượng ảnh" value={draft.quality === 'pass' ? 'Đạt' : draft.quality === 'fail' ? 'Không đạt' : 'Chưa đánh giá'} />}
           </View>
           {regions.length > 0 && <View testID="chu-thich-vung-mo" style={{ gap: space.s }}>
             <Text style={heading}>{`${regions.length} vùng mô · ${tissueState(im.tissue) === 'confirmed' ? 'Đã xác nhận' : 'Chưa xác nhận'}`}</Text>
@@ -271,15 +272,13 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
               })}
             </View>
           </View>}
-          <InfoRow label="Chất lượng ảnh" value={draft.quality === 'pass' ? 'Đạt' : draft.quality === 'fail' ? 'Không đạt' : 'Chưa đánh giá'} />
           {draft.quality === 'fail' && !!draft.qualityReason && <Notice tone="amber">{draft.qualityReason}</Notice>}
           {editable && <InfoRow label="Mức tin cậy" value={draft.confidence === 'certain' ? 'Chắc chắn' : draft.confidence === 'uncertain' ? 'Không chắc' : 'Chưa chọn'} />}
-          {editButton}
           {editable ? <>
             <Divider />
             <Text style={heading}>Tính chất vết thương</Text>
             {reviewRows}
-          </> : <Disclosure icon="list-outline" title="Tính chất vết thương" summary={`Đã gán ${traitCount}/${TRAITS.length}${draft.note ? ' · Có ghi chú' : ''}`}>
+          </> : (traitCount > 0 || !!draft.note) && <Disclosure icon="list-outline" title="Tính chất vết thương" summary={`Đã gán ${traitCount}/${TRAITS.length}${draft.note ? ' · Có ghi chú' : ''}`}>
             {!!draft.confidence && <InfoRow label="Mức tin cậy" value={draft.confidence === 'certain' ? 'Chắc chắn' : 'Không chắc'} />}
             {reviewRows}
           </Disclosure>}
@@ -287,9 +286,9 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
             <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly />
           </Disclosure>}
           {!!im.label?.confirmedAt && !dirty && <Muted>{`${by(im.label.confirmedBy)} xác nhận lúc ${fmtDateTime(im.label.confirmedAt)}`}</Muted>}
-        </> : <><Muted>Ảnh này chưa có thông tin gán nhãn.</Muted>{editButton}</>}
+        </> : <Muted>Ảnh này chưa có thông tin gán nhãn.</Muted>}
       </View>}
-      {!patient.researchConsent && (!editable || step === 4) && <Muted>Bệnh nhân chưa đồng ý dùng dữ liệu. Nhãn chỉ lưu trong hồ sơ, ảnh không vào tập huấn luyện.</Muted>}
+      {!patient.researchConsent && editable && step === 4 && <Muted>Bệnh nhân chưa đồng ý dùng dữ liệu. Nhãn chỉ lưu trong hồ sơ, ảnh không vào tập huấn luyện.</Muted>}
       {editable && <View style={{ gap: space.s }}>
         {im.label?.confirmedAt && <Muted>Sau khi sửa, cần xác nhận lại nhãn.</Muted>}
         {step < 4 ? <Button label="Tiếp" icon="arrow-forward" disabled={!done[step] || working} onPress={() => setStep(step + 1)} />
@@ -302,22 +301,30 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
         </View>
         {!working && <View style={{ alignItems: 'center' }}><TextLink label="Đóng phần gán nhãn" onPress={closeEditor} /></View>}
       </View>}
-
-      <Disclosure icon="time-outline" title="Lịch sử nhãn" summary={history.length ? `${history.length} thay đổi` : 'Chưa có thay đổi'}>
-        {history.length === 0 && <Muted>Chưa có thay đổi.</Muted>}
-        {history.map((h, i) => (
-          <View key={i} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
-            <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(h.at)} · ${by(h.by)} · ${h.action === 'confirm' ? 'Xác nhận' : h.action === 'unconfirm' ? 'Bỏ xác nhận' : 'Lưu nhãn'}`}</Text>
-            <Muted>{h.detail}</Muted>
-            {/* 07/12/2026 (FR17): lần đổi đường viền xem lại được hình trước và sau, kể cả khi chỉ dời một điểm. */}
-            {h.outlineAfter && h.outlineAfter.length >= 3 ? (
-              <Disclosure icon="git-compare-outline" title="Xem hình trước và sau" summary={`${h.outlineBefore?.length ?? 0} → ${h.outlineAfter.length} điểm`}>
-                <View testID="vien-truoc-sau"><OutlineEditor image={im} value={h.outlineAfter} before={h.outlineBefore ?? null} readOnly /></View>
-              </Disclosure>
-            ) : null}
-          </View>
-        ))}
-      </Disclosure>
     </View>
+  );
+}
+
+/** Các lần sửa và xác nhận nhãn của một ảnh, mới nhất trước. */
+export function LabelHistory({ im }: { im: WoundImage }) {
+  const { account } = useLookups();
+  const history = [...(im.labelHistory ?? [])].reverse();
+  const by = (id?: string) => (id ? account(id)?.name ?? 'Tài khoản không còn trong danh sách' : '—');
+  return (
+    <Disclosure icon="time-outline" title="Lịch sử nhãn" summary={history.length ? `${history.length} thay đổi` : 'Chưa có thay đổi'}>
+      {history.length === 0 && <Muted>Chưa có thay đổi.</Muted>}
+      {history.map((h, i) => (
+        <View key={i} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+          <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(h.at)} · ${by(h.by)} · ${h.action === 'confirm' ? 'Xác nhận' : h.action === 'unconfirm' ? 'Bỏ xác nhận' : 'Lưu nhãn'}`}</Text>
+          <Muted>{h.detail}</Muted>
+          {/* 07/12/2026 (FR17): lần đổi đường viền xem lại được hình trước và sau, kể cả khi chỉ dời một điểm. */}
+          {h.outlineAfter && h.outlineAfter.length >= 3 ? (
+            <Disclosure icon="git-compare-outline" title="Xem hình trước và sau" summary={`${h.outlineBefore?.length ?? 0} → ${h.outlineAfter.length} điểm`}>
+              <View testID="vien-truoc-sau"><OutlineEditor image={im} value={h.outlineAfter} before={h.outlineBefore ?? null} readOnly /></View>
+            </Disclosure>
+          ) : null}
+        </View>
+      ))}
+    </Disclosure>
   );
 }
