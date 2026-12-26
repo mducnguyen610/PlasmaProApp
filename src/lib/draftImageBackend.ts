@@ -63,6 +63,13 @@ const web: DraftImageBackend = {
   },
 };
 
+/** iOS đổi đường dẫn thư mục ứng dụng sau khi cập nhật: tìm lại theo tên tệp trong thư mục hiện tại. */
+async function here(stored: string) {
+  const { File, Paths } = await import('expo-file-system');
+  const name = /\/wound-images\/(nhap-[^/]+)$/.exec(stored)?.[1];
+  const file = new File(stored);
+  return file.exists || !name ? file : new File(Paths.document, 'wound-images', name);
+}
 const native: DraftImageBackend = {
   async put(key, src, ext) {
     const { Directory, File, Paths } = await import('expo-file-system');
@@ -76,13 +83,11 @@ const native: DraftImageBackend = {
   },
   async get(stored) {
     if (stored.startsWith('data:')) return stored;
-    const { File } = await import('expo-file-system');
-    try { return new File(stored).exists ? stored : null; } catch { return null; }
+    try { const file = await here(stored); return file.exists ? file.uri : null; } catch { return null; }
   },
   async remove(stored) {
     if (!/\/wound-images\/nhap-[^/]+$/.test(stored)) return;
-    const { File } = await import('expo-file-system');
-    const f = new File(stored);
+    const f = await here(stored);
     if (f.exists) f.delete();
   },
 };

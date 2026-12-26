@@ -45,7 +45,7 @@ const conflict = (code = 'draft_conflict') => new ServerError('Máy khác đã s
   const { sync, calls, take, info, state } = setup();
   sync.apply({ planDrafts: [plan('a')] });
   assert.equal(info()!.state, 'saving');
-  assert.deepEqual(draftSummary(state()), { atRiskCount: 1, savingCount: 1, syncedCount: 0 });
+  assert.deepEqual(draftSummary(state()), { atRiskCount: 1, onDeviceCount: 0, savingCount: 1, syncedCount: 0 });
   const first = await take('PUT', PLAN);
   sync.apply({ planDrafts: [plan('b')] });
   sync.apply({ planDrafts: [plan('c')] });
@@ -59,7 +59,7 @@ const conflict = (code = 'draft_conflict') => new ServerError('Máy khác đã s
   second.resolve({ savedAt: 't2', missing: [] });
   await tick();
   assert.deepEqual(info(), { kind: 'plan', id: 'pd-1', state: 'synced', savedAt: 't2' });
-  assert.deepEqual(draftSummary(state()), { atRiskCount: 0, savingCount: 0, syncedCount: 1 });
+  assert.deepEqual(draftSummary(state()), { atRiskCount: 0, onDeviceCount: 0, savingCount: 0, syncedCount: 1 });
 }
 
 // Bộ ảnh: chưa đủ tệp thì chưa phải đã giữ. Đường dẫn trên máy không gửi đi.
@@ -231,6 +231,6 @@ const conflict = (code = 'draft_conflict') => new ServerError('Máy khác đã s
 // Hai nháp của cùng một công việc chỉ đếm một lần.
 {
   const two = { evaluationDrafts: [{ id: 'dr-1', captureSetId: 'cs' }, { id: 'dr-2', captureSetId: 'cs' }, { id: 'dr-3' }] } as never;
-  assert.deepEqual(draftSummary({ drafts: two, draftSync: {} }), { atRiskCount: 2, savingCount: 0, syncedCount: 0 });
+  assert.deepEqual(draftSummary({ drafts: two, draftSync: {} }), { atRiskCount: 2, onDeviceCount: 0, savingCount: 0, syncedCount: 0 });
 }
 console.log('draftSync.test: đạt');

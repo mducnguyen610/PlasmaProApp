@@ -36,6 +36,7 @@ import { createServerWorkspace, toAppData, type ServerState } from './serverWork
 import { serverClinical } from './serverClinical';
 import { connectPhotos } from './photoFiles';
 import { draftFiles as serverDraftFiles } from './draftFiles';
+import { createDraftShelf } from './draftShelf';
 import { draftSummary, draftSyncInfo, type DraftKind, type DraftSummary, type DraftSyncInfo } from './draftSync';
 import { applyPaperConsent, consentProblem, withdrawConsent } from './consent';
 import { features } from './variant';
@@ -361,9 +362,9 @@ const Ctx = createContext<Store | null>(null);
 const DeviceCtx = createContext<DeviceStore | null>(null);
 
 const patientOutbox = patientQueue(queueStorage, (...args) => serverClient.request(...args));
-const workspace = createServerWorkspace(serverClient, () => Crypto.randomUUID(), { draftFiles: serverDraftFiles, flush: patientOutbox.flush });
+const workspace = createServerWorkspace(serverClient, () => Crypto.randomUUID(), { draftFiles: serverDraftFiles, draftShelf: createDraftShelf(AsyncStorage, draftImageBackend), flush: patientOutbox.flush });
 // Lần trước tắt đột ngột có thể còn sót ảnh nháp trong bộ nhớ đệm.
-serverDraftFiles.clear();
+void serverDraftFiles.clear();
 /** Kho trống cho hồ sơ máy chủ, có đủ danh mục tiêu chí như dữ liệu trên máy. */
 const emptyForServer = ensureTrialCatalog(createEmpty(), new Date().toISOString());
 let shown: { state: ServerState; data: AppData } | null = null;
@@ -434,7 +435,7 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
     saveCaptureRecord: async (input, ref) => { checkCaptureInput(input); return clinical.saveCaptureRecord(input, ref); },
     savePlan: clinical.savePlan, setPlanPaused: clinical.setPlanPaused, endPlan: clinical.endPlan,
     assignDevice: clinical.assignDevice, setLifecycle: clinical.setLifecycle, setImageSharedWithPatient: clinical.shareImage, shareEvaluation: clinical.shareEvaluation,
-    // Phần đang nhập dở: giữ trong bộ nhớ và gửi máy chủ ở nền, không ghi xuống máy. Tình trạng gửi xem getDraftSyncInfo.
+    // Phần đang nhập dở: giữ trong bộ nhớ và gửi máy chủ ở nền; chưa gửi xong thì có thêm bản trên máy (draftShelf.ts). Tình trạng gửi xem getDraftSyncInfo.
     saveCriteriaDraft: async (input) => {
       const r = applySaveCriteriaDraft(serverData(), input, { ...ctxNow(), ids: { draftId: 'dr-' + Crypto.randomUUID(), evaluationId: Crypto.randomUUID() } });
       workspace.setDrafts({ evaluationDrafts: r.data.evaluationDrafts });
@@ -1853,7 +1854,7 @@ function ServerLayer({ children }: { children: ReactNode }) {
     },
     refreshServer, holdRecord: workspace.hold, openRecord, createServerPatient: workspace.createPatient,
     getDraftSyncInfo: (kind, id) => (server ? draftSyncInfo(server, kind, id) : undefined),
-    getDraftSummary: () => (server ? draftSummary(server) : { atRiskCount: 0, savingCount: 0, syncedCount: 0 }),
+    getDraftSummary: () => (server ? draftSummary(server) : { atRiskCount: 0, onDeviceCount: 0, savingCount: 0, syncedCount: 0 }),
     retryDraftSync: async (kind, id) => { if (server) await workspace.retryDraft(kind, id); },
     resolveDraftConflict: async (kind, id, keep) => { if (server) await workspace.resolveDraft(kind, id, keep); },
   };

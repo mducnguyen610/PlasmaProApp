@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { AppIcon } from '@/components/AppIcon';
 import { HomeBar } from '@/components/HomeShell';
 import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
+import { StuckDrafts } from '@/components/server/ServerDrafts';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { Button, Screen, Choices, TextLink, ListCard, LinkRow, SectionTitle } from '@/components/ui';
@@ -73,6 +74,7 @@ export default function DoctorHome() {
       {others.length > 0 && <FlatRows>{others.map((x) => <FlatRow key={x.testID} testID={x.testID} icon={x.icon} title={x.title} onPress={x.onPress} />)}</FlatRows>}
       {canScan && <Button testID="quet-ma-bn" label="Quét mã bệnh nhân" icon="barcode-outline" variant={urgent ? 'secondary' : 'primary'}
         onPress={() => router.push({ pathname: '/patients/new', params: { from: 'capture' } })} />}
+      <StuckDrafts />
       {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
