@@ -34,7 +34,7 @@ async function lapMoi({ p, go, rec }) {
   await seed(p, photo('fail')); await go(url);
   rec('LM-03', 'Ảnh hôm nay không đạt chất lượng: vẫn chặn', await blocked(), await body(p));
   await seed(p, photo('pass')); await go(url);
-  rec('LM-04', 'Ảnh đạt hôm nay: mở biểu mẫu, đề xuất đúng ảnh', /1 ảnh hợp lệ hôm nay/.test(await body(p)) && /IMG-KT/.test(await body(p)), await body(p));
+  rec('LM-04', 'Ảnh đạt hôm nay: mở biểu mẫu, đề xuất đúng ảnh', /1 ảnh hợp lệ hôm nay/.test(await body(p)) && /22\/12\/2026 Đề xuất/.test(await body(p)), await body(p));
 
   await next(p, 4); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   const errors = await body(p);
@@ -133,15 +133,15 @@ async function hetHan({ p, go, rec }) {
 
 async function lich({ p, go, rec }) {
   await go('/wounds/w-1?the=phac-do'); await btn(p, 'Xem lịch điều trị').click(); await wait(p);
-  await btn(p, 'Hoãn phiên 23/12/2026').click(); await sheet(p).waitFor();
+  await btn(p, 'Hoãn buổi 23/12/2026').click(); await sheet(p).waitFor();
   await sheet(p).getByLabel('Ngày mới').fill('24122026'); await sheet(p).getByLabel('Lý do').fill('Bệnh nhân bận');
   await sheet(p).getByRole('button', { name: /Hoãn/ }).last().click(); await btn(p, 'Xong').click(); await wait(p);
-  await btn(p, 'Xem tất cả 28 phiên').click(); await wait(p, 300);
-  await btn(p, 'Hủy phiên 25/12/2026').click(); await sheet(p).waitFor();
-  await sheet(p).getByLabel('Lý do').fill('Nghỉ lễ'); await sheet(p).getByRole('button', { name: /^Hủy phiên/ }).last().click(); await btn(p, 'Xong').click(); await wait(p);
+  await btn(p, 'Xem tất cả 28 buổi').click(); await wait(p, 300);
+  await btn(p, 'Hủy buổi 25/12/2026').click(); await sheet(p).waitFor();
+  await sheet(p).getByLabel('Lý do').fill('Nghỉ lễ'); await sheet(p).getByRole('button', { name: /^Hủy buổi/ }).last().click(); await btn(p, 'Xong').click(); await wait(p);
   rec('LI-01', 'Hoãn và hủy phiên được lưu', JSON.stringify(await store(p)).includes('Bệnh nhân bận') && JSON.stringify(await store(p)).includes('Nghỉ lễ') && !(await vis(p.getByTestId('bang-phac-do')).count()), await body(p));
   const text = await id(p, 'lich-dieu-tri').innerText();
-  rec('LI-02', 'Lịch bác sĩ: có phiên 24/12, phiên 25/12 ghi đã hủy và không còn nút Hủy', /24\/12\/2026/.test(text) && /hủy/i.test(await id(p, 'phien-2026-12-25').innerText()) && !(await btn(p, 'Hủy phiên 25/12/2026').count()), text);
+  rec('LI-02', 'Lịch bác sĩ: có phiên 24/12, phiên 25/12 ghi đã hủy và không còn nút Hủy', /24\/12\/2026/.test(text) && /hủy/i.test(await id(p, 'phien-2026-12-25').innerText()) && !(await btn(p, 'Hủy buổi 25/12/2026').count()), text);
   const done = await id(p, 'phien-2026-12-21').innerText();
   rec('LI-03', 'Phiên đã xong hiện ngày hoặc giờ thực tế đầy đủ', !/(^|\s)\/\d{4}/.test(done), done);
   await doiVaiTro(p, go, 'bacsi', 'benhnhan'); await go('/patient/schedule');

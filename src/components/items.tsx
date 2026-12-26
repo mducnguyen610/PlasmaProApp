@@ -105,7 +105,7 @@ export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, pend
       </View>
     ))}
   </>;
-  const updated = !!date && <Text testID="cap-nhat-ho-so" style={[{ color: C.textSoft, fontSize: T.caption, marginLeft: second ? 0 : 'auto' }, numeric]}>{date}</Text>;
+  const updated = !!date && <Text testID="cap-nhat-ho-so" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{date}</Text>;
   const info = <Text style={{ color: C.textSoft, fontSize: T.small, paddingRight: second ? 0 : space.s }}>
     {[creation, detail].filter(Boolean).join(' · ')}
   </Text>;
