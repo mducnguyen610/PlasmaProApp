@@ -78,14 +78,15 @@ export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, pend
   const photo = mostRecent && coverImage(data.images, mostRecent.w.id, data.visits ?? []);
   const count = wounds.length + '\u00a0vết\u00a0thương';
   const creation = mostRecent ? patientTitle(patient) : '';
-  const detail = [!second && count, visit].filter(Boolean).join(' · ');
+  // Hồ sơ một vết: tiêu đề đã là vết đó nên không ghi thêm "1 vết thương".
+  const detail = [wounds.length !== 1 && !second && count, visit].filter(Boolean).join(' · ');
   const tasks = !pending || readOnly ? [] : Array.from(pending, ([id, reasons]) => {
     const wound = wounds.find(w => w.id === id);
     const location = !id ? 'Vết thương mới' : !wound ? 'Chưa rõ vị trí' : second ? doctorWoundName(wound, source) : '';
     return { id, location, reason: [...reasons].join(' · ') };
   });
   const warnings = <>
-    {!!attention && <Text style={{ color: C.amber, fontSize: T.small, fontWeight: '700' }}>{attention}</Text>}
+    {!!attention && second && <Text style={{ color: C.amber, fontSize: T.small, fontWeight: '700' }}>{attention}</Text>}
     {tasks.map(({ id, location, reason }) => (
       <View key={id} style={location ? { borderLeftWidth: space.xxs, borderLeftColor: C.amber, paddingLeft: space.s, marginVertical: space.xs } : undefined}>
         {!!location && <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600' }}>{location}</Text>}
@@ -116,10 +117,11 @@ export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, pend
         {readOnly ? null : photo ? <WoundPhoto image={photo} style={thumb} />
           : <View testID="ho-so-chua-co-anh" style={[thumb, { backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }]}><Ionicons name="image-outline" size={size.icon.m} color={C.textSoft} /></View>}
         <View style={{ flex: 1, gap: space.xxs }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
-            <Text testID="tieu-de-ho-so" style={[{ maxWidth: '100%', paddingRight: second ? 0 : space.s, fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{title}</Text>
-            {!second && updated}
-          </View>
+          <Text testID="tieu-de-ho-so" style={[{ fontSize: T.body, fontWeight: '700', color: C.text }, numeric]}>{title}</Text>
+          {!second && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
+            {updated}
+            {!!attention && <Text style={{ color: C.amber, fontSize: T.small, fontWeight: '700' }}>{attention}</Text>}
+          </View>}
           {!second && <>{warnings}{info}</>}
           {readOnly && <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>Bác sĩ khác phụ trách · chỉ xem</Text>}
         </View>

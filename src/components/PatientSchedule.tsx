@@ -51,9 +51,8 @@ function SelectedDay({ date, today, items, visits, sessions, toHome }: { toHome:
       items.length > 1 && it.status !== 'upcoming' && SLOT_STATUS[it.status].label, it.status === 'no_data' && 'Điện thoại chưa nhận đủ dữ liệu của ngày này.'];
   });
   const visitLines = visits.flatMap((r) => [(items.length > 0 || r !== visits[0]) && `${r.title}, dự kiến`, !items.length && r.place, !toHome && r.detail, !toHome && !items.length && r === visits.at(-1) && 'Ngày dự kiến. Gọi bác sĩ để hẹn giờ khám.']);
-  return <LeadBlock testID="ngay-dang-chon" tone={done ? 'done' : 'next'} icon={!done && items.length ? 'plasma-device' : undefined} eyebrow={dayLong(date, today)} title={title} lines={[...itemLines, ...visitLines]}>
+  return <LeadBlock testID="ngay-dang-chon" tone={done ? 'done' : 'next'} icon={!done && items.length ? 'plasma-device' : undefined} eyebrow={dayLong(date, today)} title={title} lines={[...itemLines, ...visitLines]} onPress={toHome ? () => router.navigate('/patient') : undefined}>
     {sessions.length > 0 && sessions.map((s) => <DaySession key={s.sessionId} session={s} />)}
-    {toHome && <TextLink label="Xem việc hôm nay" onPress={() => router.navigate('/patient')} />}
   </LeadBlock>;
 }
 
@@ -109,8 +108,7 @@ export function PatientSchedule() {
     const own = itemsOn(date), visits = visitsOn(date);
     const place = wounds.length > 1 ? [...new Set(own.map((x) => where(x.woundId)))].join(', ') : '';
     const off = own.length > 0 && dayState(own) === 'none' ? ` ${SLOT_STATUS[own[0].status].label.toLocaleLowerCase('vi')}` : '';
-    return { title: own.length ? `Buổi điều trị${place ? ` ${place}` : ''}${off}` : visits[0].title,
-      sub: [dayAhead(date, today), !own.length ? 'dự kiến' : visits.length > 0 && visits[0].title.toLocaleLowerCase('vi')].filter(Boolean).join(', ') };
+    return { title: own.length ? `Điều trị${place ? ` ${place}` : ''}${off}${visits.length ? ', tái khám' : ''}` : 'Tái khám', sub: own.length ? dayAhead(date, today) : 'Dự kiến' };
   };
   // Đợt đang áp dụng; nếu không có thì đợt gần nhất (đã dừng hoặc kết thúc) để vẫn xem lại được lịch đã làm.
   const courses = wounds.map((w) => ({ w, plan: coursePlan(w.id, { patientView: true }) })).filter((c) => c.plan)
@@ -143,9 +141,8 @@ export function PatientSchedule() {
       {!busyToday && !ahead.length && selected === today && !sessionsOn(today).length ? <LeadBlock testID="ngay-dang-chon" tone="next" eyebrow={dayLong(today, today)} long title="Không có buổi điều trị nào sắp tới." />
         : <SelectedDay key={selected} date={selected} today={today} toHome={selected === today && (dueToday.length > 0 || tasks.some((t) => t.step !== 'done' && t.step !== 'closed'))} items={itemsOn(selected)} visits={visitsOn(selected)} sessions={sessionsOn(selected)} />}
       {next.length > 0 && <Section title="Tiếp theo">
-        <FlatRows>{next.map((d) => <DateRow key={d} date={d} today={today} visit={visitsOn(d).length > 0} {...nextRow(d)} />)}</FlatRows>
+        <FlatRows>{next.map((d) => <DateRow key={d} date={d} today={today} onPress={() => setPicked(d)} {...nextRow(d)} />)}</FlatRows>
       </Section>}
-      {upcoming.length > 0 && <Muted>Ngày tái khám là dự kiến. Hãy gọi bác sĩ để hẹn giờ.</Muted>}
     </View>
 
     <FlatRows>
@@ -153,7 +150,7 @@ export function PatientSchedule() {
       {courses.map(({ w, plan }) => {
         const pr = courseProgress(plan!, sessionsForWound(sessions, w.id), today, recon);
         return <FlatRow key={w.id} testID={`dot-dieu-tri-${w.code}`} icon="document-text-outline" title={courses.length > 1 ? `Phác đồ, ${woundDisplayName(w, data.wounds)}` : 'Phác đồ'}
-          sub={`Đã làm ${pr.done}/${pr.total} buổi${plan!.status === 'active' ? '' : `, ${PLAN_STATUS[plan!.status].label.toLowerCase()}`}`}
+          sub={plan!.status === 'active' ? undefined : PLAN_STATUS[plan!.status].label} value={`${pr.done}/${pr.total} buổi`} accessibilityLabel={`Phác đồ, đã làm ${pr.done}/${pr.total} buổi`}
           onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } })} />;
       })}
       <View>

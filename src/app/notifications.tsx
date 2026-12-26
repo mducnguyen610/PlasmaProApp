@@ -79,16 +79,16 @@ function DoctorNotifications() {
   return <Screen rememberScroll={group === 'reports' ? 'notifications-reports' : 'notifications'} header={<Header back help="notifications" title="Thông báo" />}>
     {!t.total && <Empty icon="notifications-off-outline" text="Không có việc cần xử lý." />}
     {!!alerts.length && <Section title={`Cần kiểm tra (${alerts.length})`}>
-      <ListCard>{alerts}</ListCard>
+      <ListCard flat>{alerts}</ListCard>
     </Section>}
     {!!(t.retakes.length || t.unlabeled.length) && <Section title="Cần hoàn thành">
-      <ListCard>
+      <ListCard flat>
         {groupRow('chup-lai')}
         {groupRow('chua-nhan')}
       </ListCard>
     </Section>}
     {!!t.awaitingAck.length && <Section title="Đang chờ">
-      <ListCard>{groupRow('cho-xac-nhan')}</ListCard>
+      <ListCard flat>{groupRow('cho-xac-nhan')}</ListCard>
     </Section>}
     {selected && !!groups[selected].count && <Sheet visible testID="danh-sach-thong-bao" onClose={close}
       title={selected === 'cho-xac-nhan' ? 'Phác đồ chờ bệnh nhân xác nhận' : groups[selected].title}>

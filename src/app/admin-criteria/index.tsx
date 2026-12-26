@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
 import { MoreMenu } from '@/components/MoreMenu';
+import { FlatRows } from '@/components/Lead';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, Segmented } from '@/components/ui';
 import { canConfigureCatalog, catalogList, catalogName, CRITERIA_GROUPS, currentCatalog, preparedCatalog, groupCriteria, KIND_LABEL, LINK_LABEL, type CatalogCriterion } from '@/lib/criteriaCatalog';
@@ -61,10 +62,10 @@ export default function AdminCriteria() {
       </Notice>{prep && !locked ? <Button label="Phát hành bản chuẩn bị" icon="checkmark-done-outline" onPress={() => void run(() => publishPreparedCatalog(), 'Đã phát hành')} /> : null}</View> : null}
       <Segmented value={view} onChange={setView} options={[{ value: 'list', label: 'Tiêu chí' }, { value: 'preview', label: 'Xem trước' }, { value: 'versions', label: 'Phiên bản' }]} />
       {view === 'list' ? <>
-        <Muted>Chỉ lưu trên điện thoại này. Phiếu và bản nháp cũ giữ nguyên phiên bản.</Muted>
+        <FlatRows>
         {CRITERIA_GROUPS.map((g, gi) => {
           const items = groupCriteria(cat, g.code, true);
-          return <Card key={g.code} testID={`nhom-qt-${gi + 1}`} style={{ gap: 0, paddingVertical: 6 }}>
+          return <View key={g.code} testID={`nhom-qt-${gi + 1}`}>
             <Disclosure title={`${gi + 1}. ${g.title}`} summary={`${items.filter(c => c.active).length}/${items.length} tiêu chí đang dùng`}>
               {items.map((c, i) => row(c, i, items.length))}
               <Pressable testID={`them-${g.code}`} accessibilityRole="button" accessibilityLabel={`Thêm tiêu chí vào nhóm ${g.title}`} onPress={() => router.push({ pathname: '/admin-criteria/[id]', params: { id: 'moi', nhom: g.code } })}
@@ -73,16 +74,18 @@ export default function AdminCriteria() {
                 <Text style={{ color: C.primary, fontWeight: '700' }}>Thêm tiêu chí</Text>
               </Pressable>
             </Disclosure>
-          </Card>;
+          </View>;
         })}
-        <Card style={{ gap: 0, paddingVertical: space.xs }}><Disclosure icon="information-circle-outline" title="Quy tắc chỉnh sửa">
+        <Disclosure title="Quy tắc chỉnh sửa">
           <Muted>Mỗi lần lưu tạo một phiên bản mới. Phiếu mới dùng phiên bản hiện hành.</Muted>
           <Muted>Biểu tượng khóa là tiêu chí lấy số đo hoặc vùng mô từ ảnh. Bạn sửa được tên, mô tả, thứ tự và yêu cầu bắt buộc.</Muted>
           <Muted>Tiêu chí này không xóa được và không đổi được kiểu dữ liệu, đơn vị, nguồn lấy.</Muted>
-        </Disclosure></Card>
+          <Muted>Danh mục chỉ lưu trên điện thoại này. Phiếu và bản nháp cũ giữ nguyên phiên bản.</Muted>
+        </Disclosure>
+        </FlatRows>
       </> : view === 'preview' ? <>
         <Muted>Bác sĩ sẽ thấy các tiêu chí sau trên phiếu đánh giá.</Muted>
-        {CRITERIA_GROUPS.map((g, gi) => <Card key={g.code} testID={`xem-truoc-${gi + 1}`} style={{ gap: 6 }}>
+        <FlatRows>{CRITERIA_GROUPS.map((g, gi) => <View key={g.code} testID={`xem-truoc-${gi + 1}`}>
           <Disclosure title={`${gi + 1}. ${g.title}`} summary={`${groupCriteria(cat, g.code).length} tiêu chí`}>
             {groupCriteria(cat, g.code).map((c) => <View key={c.id} style={{ gap: 4, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
               <Text style={{ color: C.text, fontWeight: '700' }}>{`${c.name}${c.required ? '' : ' (không bắt buộc)'}`}</Text>
@@ -96,7 +99,7 @@ export default function AdminCriteria() {
               {c.applyIf ? <Text style={{ color: C.textBody, fontSize: T.small }}>{`Chỉ áp dụng khi ${cat.criteria.find((x) => x.id === c.applyIf!.criterionId)?.name.toLowerCase()} có giá trị phù hợp`}</Text> : null}
             </View>)}
           </Disclosure>
-        </Card>)}
+        </View>)}</FlatRows>
       </> : <>
         {versions.map((v) => <Card key={v.version} testID={`phien-ban-${v.version}`} style={{ gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

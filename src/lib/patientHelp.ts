@@ -16,7 +16,7 @@ export const lessons = {
     steps: [
       'Đọc cảnh báo ở đầu trang, nếu có.',
       'Đọc khối đầu tiên để biết việc của hôm nay hoặc buổi tiếp theo. Chạm nút trong khối để bắt đầu.',
-      'Chạm “Xem lịch” để xem các buổi của tuần này hoặc cả tháng.',
+      'Chạm thẻ buổi điều trị tiếp theo để xem các buổi của tuần này hoặc cả tháng.',
       'Hoàn thành các mục trong “Việc cần làm”, chẳng hạn đọc phác đồ mới.',
       'Chọn “Lịch”, “Máy” hoặc “Hồ sơ” ở thanh dưới khi cần xem thêm.',
     ],
@@ -26,7 +26,7 @@ export const lessons = {
   schedule: {
     title: 'Lịch điều trị',
     quick: [
-      'Lịch mở ra ở tuần này. Chạm “Xem cả tháng” để mở rộng.',
+      'Lịch mở ra ở tuần này. Chạm “Cả tháng” để mở rộng.',
       'Chạm một ngày để xem việc của ngày đó ngay bên dưới.',
       'Mở “Các buổi đã làm” để xem lại.',
     ],
@@ -34,7 +34,7 @@ export const lessons = {
     steps: [
       'Xem dấu trên lịch: dấu tích là đã làm, chấm là có buổi điều trị, hình tờ lịch là ngày tái khám.',
       'Đọc khối dưới lịch để biết việc của ngày đang chọn. Nếu hôm nay có buổi điều trị, chạm nút trong khối để bắt đầu.',
-      'Chạm “Xem cả tháng” hoặc mũi tên hai bên để xem các ngày khác.',
+      'Chạm “Cả tháng” hoặc hai mũi tên để xem các ngày khác.',
       'Mở “Các buổi đã làm” để xem kết quả hoặc ghi cảm giác.',
     ],
     result: 'Bạn biết ngày điều trị tiếp theo và những buổi đã làm.',
