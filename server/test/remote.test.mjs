@@ -8,7 +8,7 @@ import { ID } from '../db/seed.mjs';
 import { createAccount } from '../db/create-account.mjs';
 import { databaseUrl } from '../db/config.mjs';
 import { localDay } from '../../src/lib/course.ts';
-import { loadBlocker } from '../../src/lib/planVersion.ts';
+import { inEffectVersion, loadBlocker, openProtocolId } from '../../src/lib/planVersion.ts';
 import { startBlocker } from '../../src/lib/patientFlow.ts';
 import { openApp, now } from './app-helper.mjs';
 import { startServer } from './helper.mjs';
@@ -115,7 +115,11 @@ test('xóa phác đồ chưa dùng: không còn hiện ở đâu, dòng vẫn c�
   await phone.workspace.refresh();
   assert.equal(phone.data().plans.some((p) => p.id === made.id), false);
   assert.equal((await server.db.query('SELECT status FROM treatment_plan WHERE id = $1', [made.id])).rows[0].status, 'deleted');
-  await newPlan();
+  // Phác đồ mới đếm lại phiên bản từ 1: vẫn phải được chọn thay cho phác đồ đã kết thúc.
+  const next = await newPlan();
+  await phone.workspace.refresh();
+  assert.equal(inEffectVersion(phone.data().plans, patientId, woundId, { patientView: true }).id, next.id);
+  assert.equal(openProtocolId(phone.data().plans, patientId, woundId), next.planKey);
 });
 
 test('tạo tài khoản bác sĩ không qua dữ liệu mô phỏng', async () => {
