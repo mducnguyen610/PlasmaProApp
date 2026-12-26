@@ -27,7 +27,8 @@ export function useDraftState(kind: DraftKind, id: string | null | undefined) {
 
 /** Nháp đã đồng bộ thì không nhắc. Nháp đang giữ trên điện thoại thì không mất, nhưng phải đăng nhập lại mới gửi tiếp. */
 export function useDraftLogoutWarning() {
-  const { atRiskCount, onDeviceCount } = useStore().getDraftSummary();
+  const { getDraftSummary, getDraftsOnDevice } = useStore();
+  const { atRiskCount } = getDraftSummary(), onDeviceCount = getDraftsOnDevice();
   return [
     atRiskCount ? `Đăng xuất sẽ làm mất ${atRiskCount} bản nháp chưa gửi lên máy chủ. Chọn “Hủy” để quay lại hoàn tất.` : '',
     onDeviceCount ? `${onDeviceCount} bản nháp chưa gửi vẫn được giữ trên điện thoại này. Đăng nhập lại tài khoản này để gửi tiếp.` : '',

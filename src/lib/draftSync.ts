@@ -18,8 +18,8 @@ export type DraftKind = 'capture' | 'evaluation' | 'plan';
 export type DraftSyncState = 'sessionOnly' | 'saving' | 'synced' | 'failed' | 'conflict';
 /** onDevice: bản mới nhất đang được giữ trên máy này, tắt ứng dụng không mất. closed: máy chủ báo nháp đã lưu thành hồ sơ hoặc đã bỏ. */
 export interface DraftSyncInfo { kind: DraftKind; id: string; state: DraftSyncState; savedAt?: string; error?: string; onDevice?: boolean; closed?: boolean }
-/** atRiskCount: số công việc sẽ mất thay đổi nếu rời phiên lúc này. onDeviceCount: chưa lên đủ máy chủ nhưng đang giữ trên máy này. */
-export interface DraftSummary { atRiskCount: number; onDeviceCount: number; savingCount: number; syncedCount: number }
+/** atRiskCount: số công việc sẽ mất thay đổi nếu rời phiên lúc này. Không gồm phần đang giữ trên máy (draftsOnDevice). */
+export interface DraftSummary { atRiskCount: number; savingCount: number; syncedCount: number }
 
 export type LocalDrafts = Pick<AppData, 'evaluationDrafts' | 'planDrafts' | 'captureDrafts'>;
 export type DraftSyncMap = Record<string, DraftSyncInfo>;
@@ -72,19 +72,25 @@ export const draftSyncInfo = (state: DraftsState, kind: DraftKind, id: string): 
 /** Câu báo khi nháp chưa an toàn trên máy chủ vì mất mạng hoặc máy khác sửa. Các trạng thái khác không cần báo. */
 export const draftProblem = ({ state, error, onDevice }: Pick<DraftSyncInfo, 'state' | 'error' | 'onDevice'>): string | null =>
   state === 'failed' ? `Chưa gửi được nháp lên máy chủ. ${onDevice ? 'Nháp đang lưu trên điện thoại này.' : 'Đừng đóng ứng dụng.'} Nháp tự gửi lại khi có mạng.` : state === 'conflict' ? error ?? 'Máy khác đã sửa nháp này.' : null;
-export function draftSummary(state: DraftsState): DraftSummary {
-  const jobs = new Map<string, Pick<DraftSyncInfo, 'state' | 'onDevice'>[]>();
+type Job = Pick<DraftSyncInfo, 'state' | 'onDevice'>[];
+const synced = (job: Job) => job.every((d) => d.state === 'synced');
+const safe = (job: Job) => job.every((d) => d.state === 'synced' || d.onDevice);
+function jobsOf(state: DraftsState): Job[] {
+  const jobs = new Map<string, Job>();
   for (const kind of KINDS) {
     for (const record of listOf(state.drafts, kind)) {
       const job = `${kind}|${scopeOf(kind, record)}`;
       jobs.set(job, [...(jobs.get(job) ?? []), draftSyncInfo(state, kind, record.id) ?? { state: 'sessionOnly' }]);
     }
   }
-  type Job = Pick<DraftSyncInfo, 'state' | 'onDevice'>[];
-  const count = (match: (job: Job) => boolean) => [...jobs.values()].filter(match).length;
-  const synced = (job: Job) => job.every((d) => d.state === 'synced');
-  const safe = (job: Job) => job.every((d) => d.state === 'synced' || d.onDevice);
-  return { atRiskCount: count((j) => !safe(j)), onDeviceCount: count((j) => safe(j) && !synced(j)), savingCount: count((j) => j.some((d) => d.state === 'saving')), syncedCount: count(synced) };
+  return [...jobs.values()];
+}
+/** Số công việc chưa lên đủ máy chủ nhưng đang giữ trên máy này. */
+export const draftsOnDevice = (state: DraftsState) => jobsOf(state).filter((j) => safe(j) && !synced(j)).length;
+export function draftSummary(state: DraftsState): DraftSummary {
+  const jobs = jobsOf(state);
+  const count = (match: (job: Job) => boolean) => jobs.filter(match).length;
+  return { atRiskCount: count((j) => !safe(j)), savingCount: count((j) => j.some((d) => d.state === 'saving')), syncedCount: count(synced) };
 }
 
 /**
