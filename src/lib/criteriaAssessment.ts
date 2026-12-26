@@ -740,7 +740,7 @@ export function reuseDescription(c: CatalogCriterion, prior: CriterionResult, ve
 }
 
 type ReportValue = Pick<CriterionResult, 'criterionId' | 'name' | 'status' | 'value' | 'unit' | 'source'>;
-export interface ReportData { areaMethod?: string; catalogVersion: number; results: ReportValue[] }
+export interface ReportData { areaMethod?: string; tissueCoverage?: number | null; catalogVersion: number; results: ReportValue[] }
 
 /** Dùng chung phép tính trước và khi lưu. Bản xem lại chưa có thông tin xác nhận. */
 export function reviewValues(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext): ReportValue[] {

@@ -14,6 +14,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Modal, Pressable, ScrollView, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 
 
+import { TissueDonut } from '@/components/TissueDonut';
+import { slicesOfComposition } from '@/lib/tissueChart';
 import { ReportPhoto, ReportResults } from '@/components/assessment/AssessmentReport';
 import { AssessPhoto, CriterionField, PercentInput, SelectField, StepBar, type StepMark } from '@/components/assessment/CriteriaParts';
 import { cardBox, ChoiceGrid, CriterionCard, QuestionCard } from '@/components/assessment/QuestionCard';
@@ -499,7 +501,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       <View testID="nhap-chi-xem"><Notice tone="gray" icon="lock-closed-outline">Ảnh đã được thay hoặc bị loại. Phiếu này chỉ để xem lại.</Notice></View>
       {image && (image.uri || image.demoAsset != null) ? <ReportPhoto image={image} /> : null}
       {record && !record.criteria ? <Muted>Phiếu dùng mẫu revPWAT cũ.</Muted> :
-        <ReportResults data={data} a={{ catalogVersion: cat.version, results: reviewValues(cat, cd, ctx) }} />}
+        <ReportResults data={data} a={{ catalogVersion: cat.version, tissueCoverage: comp?.coverage, results: reviewValues(cat, cd, ctx) }} />}
     </Screen>;
   }
 
@@ -1023,9 +1025,11 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     if (!image || sectioned) return null;
     const st = tissueState(image.tissue);
     const missing = pending && st === 'none' && comp;
+    const slices = slicesOfComposition(comp);
     const need = missing && warn && !cd.tissueReason?.trim();
     return <View style={{ gap: space.xs }}>
       {ackBanner('tissue')}
+      {slices ? <TissueDonut slices={slices} note={st === 'confirmed' ? undefined : 'Tạm tính, vùng mô chưa xác nhận'} /> : null}
       {comp && comp.overlap > 0 ? <Text testID="vung-chong-lan" style={{ color: C.textBody, fontSize: T.small }}>{`${comma(comp.overlap)}% diện tích có hai loại mô chồng nhau, nên chưa ghi tỷ lệ.`}</Text> : null}
       {comp && comp.outside > 0 ? <Text testID="vung-ngoai-bao" style={{ color: C.textBody, fontSize: T.small }}>{`${comma(comp.outside)}% vùng mô nằm ngoài bờ vết, nên chưa ghi tỷ lệ.`}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l }}>
@@ -1177,7 +1181,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </View>}
       {intakeSummary}
       {imgId && !image?.uri && image?.demoAsset == null ? <Muted>Ảnh đại diện không khả dụng.</Muted> : null}
-      {!filtered && <ReportResults data={data} preview={image && (image.uri || image.demoAsset != null) ? image : undefined} a={{ catalogVersion: cat.version, results }} edit={group => {
+      {!filtered && <ReportResults data={data} preview={image && (image.uri || image.demoAsset != null) ? image : undefined} a={{ catalogVersion: cat.version, tissueCoverage: comp?.coverage, results }} edit={group => {
         const miss = problems.filter(x => pages[pageOf(group)].groups.includes(x.group));
         return {
           warning: miss.length ? `Còn ${miss.length} mục cần bổ sung` : undefined,

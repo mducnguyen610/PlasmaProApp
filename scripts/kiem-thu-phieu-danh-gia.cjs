@@ -34,6 +34,9 @@ async function dien({ p, go, rec }) {
   rec('PD-01', 'Màn 1: tên màn, vị trí vết và kết quả lần trước', /Vết thương/.test(man1) && /Lần trước: Mô hạt, Giả mạc/.test(man1) && /Lần trước: Cuộn, dày/.test(man1), man1);
   rec('PD-02', 'Kết quả lần trước không điền sẵn', (await p.locator('[data-testid^="tc-"][aria-checked="true"]').count()) === 0);
   rec('PD-03', 'Loại mô hiện tỷ lệ của vùng đã vẽ', /Mô hạt \d+%/.test(man1) && /Giả mạc \d+%/.test(man1), man1);
+  const mo = async () => (await id(p, 'bieu-do-mo').getAttribute('aria-label')) ?? '';
+  const mo1 = await mo();
+  rec('PD-16', 'Biểu đồ tròn tỷ lệ mô ở màn 1, đọc được bằng trình đọc màn hình', /Mô hạt \d+%, Giả mạc \d+%/.test(mo1), mo1);
   await anh(p, 'man-1');
   await tap(p, 'tc-bed-tissue-granulation'); await tap(p, 'tc-bed-tissue-slough');
   await tap(p, 'tc-size-edge-rolled'); await tap(p, 'tc-size-undermining-none'); await tap(p, 'tc-size-depth-class-superficial');
@@ -67,8 +70,13 @@ async function dien({ p, go, rec }) {
   rec('PD-13', 'Phiếu chính thức: loại mô, độ sâu, tỷ lệ mô theo vùng', r('bed-tissue').value.join() === 'granulation,slough' && r('size-depth').value === 0.8 && r('bed-gran-pct').source === 'region_estimate' && r('bed-gran-pct').value > 30 && !r('bed-necrotic-pct')?.value, JSON.stringify(e.criteria.results));
   rec('PD-15', 'Màn "Đã lưu đánh giá": không ghi mục có câu trả lời như cũ là thay đổi', await id(p, 'da-luu-phieu').isVisible() && !/([^\n]+)\s*\n\s*\S?\s*\n?\1\s*$/m.test(await id(p, 'thay-doi-phieu').innerText()), await id(p, 'thay-doi-phieu').innerText());
   await id(p, 'xem-ca-phieu').click(); await wait(p, 900);
-  rec('PD-14', 'Xem phiếu đã lưu', /1\. Vết thương/.test(await body(p)) && /Mô hoại tử Không thấy/.test((await body(p)).replace(/\u00a0/g, ' ')), await body(p));
+  rec('PD-14', 'Xem phiếu đã lưu', /1\. Vết thương/.test(await body(p)) && /Mô hoại tử: không thấy/.test((await body(p)).replace(/\u00a0/g, ' ')), await body(p));
+  const so = (t) => (t.match(/\d+%/g) ?? []).map(Number.parseFloat).join();
+  rec('PD-17', 'Biểu đồ trong phiếu đã lưu trùng số lúc nhập', so(await mo()) === so(mo1), (await mo()) + ' / ' + mo1);
   await anh(p, 'da-luu');
+  await seed(p, `const im = d.images.find(x => x.id === 'IMG-MOI'); im.tissue.regions = im.tissue.regions.slice(0, 1);`);
+  await go('/evaluations/' + e.id, 1300);
+  rec('PD-18', 'Sửa vùng mô trên ảnh sau khi lưu: biểu đồ của phiếu không đổi', so(await mo()) === so(mo1), await mo());
 }
 
 async function boCuc({ p, go, rec }) {
