@@ -323,7 +323,7 @@ export const lessons = {
       `Hai mặt. ${stampRule.planes}`,
       'Với vết mới, điền nguyên nhân và ngày xuất hiện ở đầu phiếu sau khi chụp. Chọn “Tính lùi” để kiểm tra ngày theo số ngày, tuần hoặc tháng đã qua.',
       'Ứng dụng tự tìm tem trên cả 5 ảnh. Giữ tem trong khung ở mọi góc chụp.',
-      'Chụp chính diện trước. Tiếp theo dịch máy sang trái, sang phải, lên trên và xuống dưới so với vị trí ban đầu. Hướng ống kính vào tâm. Nếu thấy “Xác nhận góc chụp” cạnh nút chụp, hãy kiểm tra góc rồi nhấn. Mỗi góc cần xác nhận riêng trước khi tự chụp.',
+      'Chụp từ trái và từ phải trước để kiểm tra ánh sáng, tem và khung. Ảnh 3 là ảnh chính diện, dùng để đo và gán nhãn: chỉnh theo nhắc nhở rồi giữ máy song song với mặt vết. Sau đó chụp từ trên và từ dưới. Khi đổi góc, luôn hướng ống kính vào tâm. Nếu thấy “Xác nhận góc chụp” cạnh nút chụp, hãy kiểm tra góc rồi nhấn. Mỗi góc cần xác nhận riêng trước khi tự chụp.',
       'Khi chụp hai mặt, chụp 1 ảnh toàn cảnh, rồi mỗi mặt 1 ảnh thẳng để đo và 1 ảnh nghiêng để xem bờ. Chọn “Xác nhận góc chụp” khi máy đã đúng mặt.',
       'Khi chụp từng phần, chọn hướng di chuyển từ đầu. Giữ cùng một chi tiết trong dải ảnh mờ và khung mới. Nếu cần, chọn “Tạm dừng”, “Đổi hướng” rồi “Tự chụp”.',
       'Viền đỏ khóa nút chụp. Viền cam cho phép chụp tay sau khi kiểm tra. Viền xanh cho biết đủ điều kiện. Nếu bật tự chụp, giữ yên 3 giây. Khi mất tín hiệu, máy đếm lại từ đầu.',
@@ -338,7 +338,7 @@ export const lessons = {
   set: {
     title: 'Chọn ảnh đại diện',
     quick: [
-      'Ảnh đầu tiên được chọn sẵn. Chỉ đổi nếu cần đo trên ảnh khác.',
+      'Ảnh chính diện được chọn sẵn. Chỉ đổi nếu cần đo trên ảnh khác.',
       'Với ảnh từng phần, kiểm tra vùng chung của các cặp ảnh ở cuối phiếu.',
       'Ưu tiên ảnh chính diện. Chọn “Dùng ảnh này” để tiếp tục.',
     ],

@@ -59,6 +59,7 @@ Mỗi dòng một ảnh đã được bác sĩ xác nhận nhãn. Khóa: `image_
 | `device_platform` | chữ |  | Hệ điều hành máy chụp. |
 | `device_model` | chữ |  | Dòng máy chụp. |
 | `device_os_version` | chữ |  | Phiên bản hệ điều hành. |
+| `shot_view` | chữ |  | Góc chụp trong bộ ảnh. Chính diện, Từ trái, Từ phải, Từ trên, Từ dưới; bộ hai mặt ghi Toàn cảnh, Mặt 1, Mặt 2. Trống khi không xác định. Không suy từ số thứ tự ảnh. |
 
 ## patients.csv: Người bệnh
 
