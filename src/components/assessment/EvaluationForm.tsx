@@ -7,7 +7,7 @@ import { WoundContextLine, usePairHeading } from './WoundContextLine';
 import { ExpandBadge, WoundPhotoPreview } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ServerDraftNotice } from '@/components/server/ServerDrafts';
+import { ServerDraftNotice, useDraftState } from '@/components/server/ServerDrafts';
 import { OverlayPhoto } from '@/components/OverlayPhoto';
 import { FullWoundPhoto } from '@/components/PhotoGallery';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
@@ -79,6 +79,8 @@ function savedLabel(at: string, now = new Date().toISOString()): string {
 }
 
 export interface PendingAssessment {
+  /** Nháp bộ ảnh đang giữ phiếu này. */
+  draftId?: string;
   preview: import('@/lib/captureRecord').CaptureRecordResult;
   criteria?: CriteriaDraft;
   ready: boolean;
@@ -250,6 +252,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   } : original;
   const comp = useTissueComposition(original);
   // 16/12/2026 (review PR 101): phiếu đang chỉnh sửa (bản chính thức của bộ ảnh), nguồn ảnh còn hợp lệ không.
+  // Trong lúc chụp, phiếu nằm trong nháp bộ ảnh.
+  const syncKind = pending ? 'capture' : 'evaluation', syncId = pending ? pending.draftId : draftId;
+  const sync = useDraftState(syncKind, syncId);
   const record = data.evaluationDrafts?.find(r => r.id === draftId);
   const boundSetId = record?.captureSetId ?? image?.captureSetId;
   const historical = isHistoricalSource(data, record ?? { imageId: imgId, captureSetId: boundSetId });
@@ -1250,7 +1255,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             <StepBar current={step} marks={marks} onJump={i=>void goTo(i)} items={pages}/>
           </View>}
           {dirty ? <Text testID="nhap-chua-luu" style={{color:C.amber,fontSize:T.caption}}>{pending || narrow ? 'Chưa lưu' : 'Chưa lưu thay đổi'}</Text>
-            : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{color:C.textSoft,fontSize:T.caption},numeric]} accessibilityLabel={server ? 'Đã lưu tạm, sẽ mất khi đóng ứng dụng' : savedLabel(savedAt,nowIso)}>{server ? 'Đã lưu tạm' : narrow || pending ? 'Đã lưu nháp' : savedLabel(savedAt,nowIso)}</Text> : null}
+            : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{color:C.textSoft,fontSize:T.caption},numeric]} accessibilityLabel={server ? sync?.label ?? 'Đã lưu tạm' : savedLabel(savedAt,nowIso)}>{server ? 'Đã lưu tạm' : narrow || pending ? 'Đã lưu nháp' : savedLabel(savedAt,nowIso)}</Text> : null}
           {image && page && !page.groups.includes('size') && <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={()=>setPhotoOpen(true)}
             style={{width:size.touch,height:size.touch,alignItems:'center',justifyContent:'center'}}>
             <Ionicons name="images-outline" size={23} color={C.primary}/>
@@ -1274,7 +1279,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button variant="secondary" label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
       </View> : null}
       {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}. Phiếu nháp này vẫn dùng phiên bản ${cd.version}.`}</Notice></View> : null}
-      {step === 0 && <ServerDraftNotice />}
+      {step === 0 && <ServerDraftNotice kind={syncKind} id={syncId} />}
       {step===0 && intake && <Card>
         {!intakeError && !editIntake ? intakeSummary : <>
           <CausePicker value={intake.cause} onChange={cause=>setCd({...cd,newWound:{...intake,cause}})}/>
@@ -1294,11 +1299,11 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />
       </Sheet>
       <Sheet visible={menu} title="Tùy chọn phiếu" testID="bang-menu" onClose={() => setMenu(false)}>
-        {cards && <Text testID="trang-thai-nhap" style={[{color:dirty?C.amber:C.textBody,fontSize:T.small},numeric]}>{dirty ? 'Chưa lưu thay đổi' : savedAt ? server ? 'Đã lưu tạm, sẽ mất khi đóng ứng dụng' : savedLabel(savedAt,nowIso) : 'Chưa nhập nội dung'}</Text>}
+        {cards && <Text testID="trang-thai-nhap" style={[{color:dirty?C.amber:C.textBody,fontSize:T.small},numeric]}>{dirty ? 'Chưa lưu thay đổi' : savedAt ? server ? sync?.label ?? 'Đã lưu tạm' : savedLabel(savedAt,nowIso) : 'Chưa nhập nội dung'}</Text>}
         {cards && <Button label="Xem hướng dẫn" icon="help-circle-outline" variant="secondary" onPress={() => { setMenu(false); setGuide(true); }} />}
         {cards && image && page && <Button label="Xem ảnh" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPhotoOpen(true); }} />}
         {cards && !pending && <Button label="Lưu nháp" icon="save-outline" variant="secondary" disabled={busy} onPress={() => { setMenu(false); void saveDraftOnly(); }} />}
-        <ServerDraftNotice />
+        <ServerDraftNotice kind={syncKind} id={syncId} />
         {pending ? <>
           <Muted>Bộ ảnh và phiếu vẫn là bản nháp. Có thể mở lại trong mục “Đang thực hiện”.</Muted>
           <Button label={sectioned ? 'Về bộ ảnh' : 'Về bước gán vùng mô'} variant="secondary" disabled={busy} onPress={() => { setMenu(false); void openTool('tissue'); }} />
