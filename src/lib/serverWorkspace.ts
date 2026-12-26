@@ -289,7 +289,7 @@ const SERVER_ROUTES = new Set([
   // Phiếu đánh giá
   'evaluate/[woundId]', 'evaluations/[id]', 'new-evaluation/[woundId]', 'wound-assessments/[woundId]',
   // Phác đồ và thiết bị
-  'plan/[patientId]', 'plan-detail/[protocolId]', 'devices/index', 'devices/[id]',
+  'wound-plan/[woundId]', 'plan/[patientId]', 'plan-detail/[protocolId]', 'devices/index', 'devices/[id]',
   // Câu hỏi lâm sàng và phiên
   'clinical-form', 'session-detail/[id]',
 ]);

@@ -703,15 +703,28 @@ export function resultText(r: Pick<CriterionResult, 'status' | 'value' | 'unit'>
   return r.unit ? (r.unit === '%' ? `${n}%` : `${n} ${r.unit}`) : n;
 }
 // So theo mã, bỏ qua thứ tự các lựa chọn. Không suy diễn thay đổi từ câu còn trống.
-export function compareCriterion(c: CatalogCriterion, current: Effective, prior: CriterionResult | undefined, version: number) {
+export function compareCriterion(c: CatalogCriterion, current: Pick<Effective, 'status' | 'value' | 'unit' | 'source'> & { auto?: Effective['auto'] }, prior: CriterionResult | undefined, version: number) {
   if (!prior || prior.criterionId !== c.id || prior.catalogVersion !== version ||
       current.auto === 'condition' || current.auto === 'first' || current.unit !== prior.unit) return null;
   if (c.link?.startsWith('tissue.') && current.source !== prior.source) return null;
-  const answered = (r: Effective | CriterionResult) => r.status === 'no_sign' ||
+  const answered = (r: Pick<Effective, 'status' | 'value'>) => r.status === 'no_sign' ||
     (r.status === 'assessed' && r.value !== null);
   if (!answered(prior) || !answered(current)) return null;
   const normalize = (v: CriterionValue) => Array.isArray(v) ? JSON.stringify([...v].sort()) : v;
   return current.status === prior.status && normalize(current.value) === normalize(prior.value) ? 'same' : 'changed';
+}
+
+/** Các mục khác nhau giữa hai phiếu đã lưu. null khi hai phiếu không cùng phiên bản tiêu chí nên không so được. Diện tích đã có dòng riêng; nhận định diễn biến chỉ đọc trong phiếu. */
+export function changedResults(cat: { criteria: CatalogCriterion[] } | undefined, current: CriteriaAssessment, prior: CriteriaAssessment | undefined): { id: string; label: string; before: string; after: string }[] | null {
+  if (!cat || !prior || prior.catalogVersion !== current.catalogVersion) return null;
+  return current.results.flatMap(r => {
+    const c = cat.criteria.find(x => x.id === r.criterionId);
+    const old = prior.results.find(x => x.criterionId === r.criterionId);
+    if (!c || c.id === 'size-area' || c.id === 'course-progress' || compareCriterion(c, r, old, current.catalogVersion) !== 'changed') return [];
+    const before = resultText(old!, c), after = resultText(r, c);
+    // "Không" ghi bằng hai trạng thái khác nhau vẫn đọc như nhau thì không phải thay đổi.
+    return before === after ? [] : [{ id: c.id, label: r.name || c.name, before, after }];
+  });
 }
 
 const reusable = new Set(['size-edge', 'size-undermining', 'size-depth-class', 'exu-amount', 'exu-type', 'peri-skin', 'bed-necrotic-type', 'bed-gran-quality']);

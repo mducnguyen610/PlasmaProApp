@@ -654,18 +654,20 @@ export function Choices<T extends string>({ value, options, onChange }: { value:
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   const inApp = useContext(AppPage);
-  if (inApp) return (
+  const K = useInk();
+  const dark = useSurface() === 'stage';
+  if (inApp || dark) return (
     <View testID="tab-noi-dung" accessibilityRole="tablist"
-      style={{ flexDirection: 'row', borderRadius: radius.m, borderWidth: 1, borderColor: C.border, backgroundColor: C.card }}>
+      style={{ flexDirection: 'row', borderRadius: radius.m, borderWidth: 1, borderColor: K.border, backgroundColor: K.card }}>
       {options.map(o => {
         const selected = value === o.value;
         return <Pressable key={o.value} accessibilityRole="tab" accessibilityLabel={o.label}
           accessibilityState={{ selected }} aria-selected={selected} onPress={() => onChange(o.value)}
           style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, padding: space.xs,
             justifyContent: 'center', alignItems: 'center', borderRadius: radius.m,
-            backgroundColor: selected ? C.primarySoft : pressed ? C.neutralSoft : C.card })}>
+            backgroundColor: selected ? K.primarySoft : pressed ? K.neutralSoft : K.card })}>
           <Text style={{ fontSize: options.length > 2 ? T.small : T.body, textAlign: 'center',
-            color: selected ? C.primary : C.textSoft, fontWeight: selected ? '700' : '500' }}>{o.label}</Text>
+            color: selected ? K.primary : K.textSoft, fontWeight: selected ? '700' : '500' }}>{o.label}</Text>
         </Pressable>;
       })}
     </View>
@@ -781,6 +783,7 @@ export function Notice({ children, tone = 'amber', icon = 'alert-circle-outline'
  * nhãn bên trái, mô tả tùy chọn, công tắc bên phải. Công tắc trần chỉ khoảng 40 × 24.
  */
 export function SwitchRow({ label, detail, value, onChange, disabled, muted }: { label: string; detail?: ReactNode; value: boolean; onChange: (v: boolean) => void; disabled?: boolean; muted?: boolean }) {
+  const K = useInk();
   return (
     <Pressable
       onPress={() => !disabled && onChange(!value)}
@@ -788,10 +791,10 @@ export function SwitchRow({ label, detail, value, onChange, disabled, muted }: {
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: value, disabled }}
-      style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: 6, paddingHorizontal: muted ? 12 : 8, marginHorizontal: muted ? 0 : -8, borderRadius: radius.m, backgroundColor: pressed ? C.neutralSoft : muted ? C.surfaceMuted : 'transparent' })}>
+      style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: 6, paddingHorizontal: muted ? 12 : 8, marginHorizontal: muted ? 0 : -8, borderRadius: radius.m, backgroundColor: pressed ? K.neutralSoft : muted ? K.surfaceMuted : 'transparent' })}>
       <View style={{ flex: 1, gap: space.xxs }}>
-        <Text style={{ color: C.text, fontWeight: detail ? '600' : '400' }}>{label}</Text>
-        {detail ? <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 22 }}>{detail}</Text> : null}
+        <Text style={{ color: K.text, fontWeight: detail ? '600' : '400' }}>{label}</Text>
+        {detail ? <Text style={{ color: K.textSoft, fontSize: T.small, lineHeight: 22 }}>{detail}</Text> : null}
       </View>
       {/* P2-08 (A29): công tắc trần 40 × 20 chỉ để nhìn; vùng chạm và trình đọc màn hình dùng cả dòng (cao tối thiểu 48), không có đích phụ. */}
       <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>

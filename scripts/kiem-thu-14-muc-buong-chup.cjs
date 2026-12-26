@@ -517,7 +517,7 @@ const CA = {
     const bo = d.captureSets.at(-1), dd = d.images.find((x) => x.id === bo.representativeImageId), pd = d.evaluations.find((x) => x.id === bo.assessmentId);
     ok(JSON.stringify(dd).includes('"methodValidated":false') && !JSON.stringify(d).includes('"methodValidated":true'), 'cờ kiểm chứng bị đổi');
     await p.reload(); await wait(p, 1200); await xem('kết quả sau tải trang'); ok(cungSo(await body(p)), 'kết quả đổi giá trị ' + so + ' thành ' + (await body(p)).match(/[^\n]{0,30}cm²/g));
-    for (const [noi, u] of [['hồ sơ vết', '/wounds/kt-d'], ['đánh giá của vết', '/wounds/kt-d?the=danh-gia'], ['ảnh', '/images/' + dd.id]]) {
+    for (const [noi, u] of [['hồ sơ vết', '/wounds/kt-d'], ['một lần khám', '/visits/' + bo.id + '?patientId=' + bo.patientId + '&woundId=kt-d'], ['ảnh', '/images/' + dd.id]]) {
       await go(u, 1300); const t = await body(p); if (/cm²/.test(t)) await xem(noi, t); else s.do(noi + ': không hiện diện tích');
     }
     await go('/wound-history/kt-d', 1300); const t = await body(p); ok(!nhanSai(t), 'lịch sử còn nhãn cũ');

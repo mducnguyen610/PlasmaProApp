@@ -1184,7 +1184,7 @@ export default function CaptureFlow() {
       });
       allowLeave(); setSaveFailed(false);
       setSaved(true);
-      // Lưu xong về đúng ảnh vừa gán nhãn (tab Ảnh của hồ sơ vết).
+      // Lưu xong về đúng ảnh vừa gán nhãn (màn một lần khám).
       if (router.canGoBack()) router.back();
       else router.replace({ pathname: '/wounds/[id]', params: { id: editIm.woundId, anh: editIm.id } });
     } catch (e) {

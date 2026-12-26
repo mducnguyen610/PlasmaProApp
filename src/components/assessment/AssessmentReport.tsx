@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Card, Chip, Disclosure, InfoRow, Muted, SectionTitle, TextLink } from '@/components/ui';
+import { Card, Disclosure, InfoRow, Muted, SectionTitle, TextLink } from '@/components/ui';
 import { areaMethodText } from '@/lib/areaLabel';
 import { assessmentPages, catalogAt, catalogName, isV1, type GroupCode } from '@/lib/criteriaCatalog';
 import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment, type ReportData } from '@/lib/criteriaAssessment';
@@ -19,7 +19,7 @@ export function ReportPhoto({ image, compact = false }: { image: WoundImage; com
 type Group = ReturnType<typeof savedGroups>[number];
 
 type EditGroup = (group: GroupCode) => { onPress: () => void; warning?: string };
-function ResultGroup({ group, rows, index, badge, edit }: Group & { index: number; badge?: React.ReactNode; edit?: EditGroup }) {
+function ResultGroup({ group, rows, index, edit }: Group & { index: number; edit?: EditGroup }) {
   const [expanded, setExpanded] = useState(false);
   const [sources, setSources] = useState(false);
   const action = edit?.(group.code);
@@ -28,8 +28,7 @@ function ResultGroup({ group, rows, index, badge, edit }: Group & { index: numbe
   return <Card testID={'nhom-ket-qua-' + index} style={{ paddingVertical: 5 }}>
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
       <View style={{ flex: 1 }}>
-        <Disclosure open={expanded} onToggle={setExpanded} title={index + '. ' + group.title} right={action ? undefined : badge}
-          below={action ? badge : undefined} summary={action?.warning} summaryTone={C.amber}>{null}</Disclosure>
+        <Disclosure open={expanded} onToggle={setExpanded} title={index + '. ' + group.title} summary={action?.warning} summaryTone={C.amber}>{null}</Disclosure>
       </View>
       {action && <Pressable testID={'sua-nhom-' + index} accessibilityRole="button" accessibilityLabel={'Sửa ' + group.title}
         onPress={action.onPress} style={{ minHeight: 48, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -71,8 +70,6 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
     group: { code: page.groups[0], title: page.title },
     rows: groups.filter(g => page.groups.includes(g.group.code)).flatMap(g => g.rows),
   })) : groups;
-  const progress = find('course-progress');
-  const badge = progress ? <Chip label={'Diễn biến · ' + value('course-progress')} tone={progress.value === 'improving' ? 'green' : progress.value === 'deteriorating' ? 'amber' : 'gray'} /> : null;
   // Khi có ảnh thu nhỏ, dành riêng hàng đầu cho diện tích và ảnh.
   const areaMethod = a.areaMethod ?? (preview ? methodOfArea(preview) : undefined);
   const metrics = [[['Diện tích', value('size-area')]]];
@@ -89,7 +86,6 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
     <Card testID="ket-qua-chinh" style={{ gap: 0 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingBottom: 6 }}>
         <Text style={{ fontSize: T.titleM, fontWeight: '700', color: C.text }}>Kết quả chính</Text>
-        {badge}
       </View>
       {metrics.map((pair, i) => {
         const photo = i === 0 ? preview : undefined;
@@ -107,8 +103,7 @@ export function ReportResults({ data, a, edit, preview }: { data: AppData; a: Re
     </Card>
     <View testID="ket-qua-danh-muc" style={{ gap: 10 }}>
       <SectionTitle right={<Muted>{cat ? catalogName(cat) : 'Phiên bản ' + a.catalogVersion}</Muted>}>Chi tiết đánh giá</SectionTitle>
-      {sections.map((g, i) => <ResultGroup key={g.group.code} {...g} index={i+1} edit={edit}
-        badge={g.group.code === 'course' ? badge : null} />)}
+      {sections.map((g, i) => <ResultGroup key={g.group.code} {...g} index={i+1} edit={edit} />)}
     </View>
   </>;
 }

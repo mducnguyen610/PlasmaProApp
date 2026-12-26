@@ -10,12 +10,12 @@ import {
   dayDiff, excludedText, inRange, noPointsText, methodLabel, progressInput, progressSummary, rangeOptions, RANGE_LABEL, rangeStart, splitByMethod, summaryText,
   type AreaPoint, type RangeKey,
 } from '@/lib/areaProgress';
-import { fmtDate, fmtDateTime, TREND } from '@/lib/format';
+import { fmtDate, fmtDateTime } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { Evaluation, WoundImage } from '@/lib/types';
 import { C, T } from '@/theme';
-import { SOURCE, TREND_ROLE } from '@/theme.status';
+import { SOURCE } from '@/theme.status';
 import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
 import { stampArea } from '@/lib/stampArea';
 
@@ -52,7 +52,6 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
   const sel = drawn.find((p) => p.imageId === selected) ?? null;
   const mine = images.filter((i) => i.woundId === woundId);
   const demo = shown.some((p) => p.source === 'demo');
-  const ev = !isDoctor ? evaluations.filter((e) => e.woundId === woundId && e.visibleToPatient).sort((a, b) => b.date.localeCompare(a.date))[0] : undefined;
   const newestUnmeasured = mine.filter((i) => i.status === 'unlabeled' && stampArea(i) === null).sort((a, b) => b.captureDate.localeCompare(a.captureDate) || b.id.localeCompare(a.id))[0];
 
   const setRange = (v: RangeKey) => { setRangeState(v); keep(v, others); if (selected && !inRange(input.points, v, today).some((p) => p.imageId === selected)) setSelected(null); };
@@ -96,15 +95,9 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
             <Muted>{[fmtDate(latest.date), isStampMethod(latest.method) ? 'Số ước tính' : ''].filter(Boolean).join(' · ')}</Muted>
           </View>
         </>}
-        {text.headline && <Text style={{ color: isDoctor ? C.primary : C.text, fontWeight: '700', fontSize: T.cardTitle }}>{text.headline}</Text>}
-        {text.detail && <Text style={{ color: C.text }}>{text.detail}</Text>}
+        {isDoctor && text.headline && <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.cardTitle }}>{text.headline}</Text>}
+        {(isDoctor || !text.headline) && text.detail && <Text style={{ color: C.text }}>{text.detail}</Text>}
       </View>
-      {ev && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <StatusChip status={TREND_ROLE[ev.trend]} label={TREND[ev.trend].label} />
-          <Muted>{`Bác sĩ đánh giá ngày ${fmtDate(ev.date).slice(0, 5)}`}</Muted>
-        </View>
-      )}
       {!isDoctor && <Muted>{CAVEAT}</Muted>}
 
       {/* QĐ-P2-1 = C: nhóm phương pháp khác không giấu im lặng. */}

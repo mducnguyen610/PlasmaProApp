@@ -55,7 +55,7 @@ const DATA = `
     await shot(p, '02-trang-chu');
 
     const screens = { 'trang-chu': '/doctor', 'benh-nhan': '/doctor/patients', 'hinh-anh': '/doctor/images', 'danh-gia': '/doctor/evaluations', 'du-lieu': '/doctor/dataset', 'cai-dat': '/doctor/account',
-      'ho-so': '/patients/p-t', 'vet': '/wounds/w-t', 'vet-phac-do': '/wounds/w-t?the=phac-do', 'vet-danh-gia': '/wounds/w-t?the=danh-gia', 'lich-su': '/wound-history/w-t', 'anh': '/images/IMG0001', 'chup': '/guided-capture?woundId=w-t', 'phieu-danh-gia': '/evaluate/w-t', 'sua-vet': '/wound-edit/w-t', 'nguyen-nhan': '/wound-cause/w-t', 'yeu-to': '/clinical-form?kind=patient&id=p-t', 'phan-loai-vet': '/clinical-form?kind=wound&id=w-t', 'so-sanh': '/compare/w-t', 'them-benh-nhan': '/patients/new', 'khao-sat': '/criteria-survey', 'thong-bao': '/notifications', 'dieu-khoan': '/terms' };
+      'ho-so': '/patients/p-t', 'vet': '/wounds/w-t', 'vet-phac-do': '/wounds/w-t?the=phac-do', 'mot-lan-kham': '/wounds/w-t?the=anh', 'lich-su': '/wound-history/w-t', 'anh': '/images/IMG0001', 'chup': '/guided-capture?woundId=w-t', 'phieu-danh-gia': '/evaluate/w-t', 'sua-vet': '/wound-edit/w-t', 'nguyen-nhan': '/wound-cause/w-t', 'yeu-to': '/clinical-form?kind=patient&id=p-t', 'phan-loai-vet': '/clinical-form?kind=wound&id=w-t', 'so-sanh': '/compare/w-t', 'them-benh-nhan': '/patients/new', 'khao-sat': '/criteria-survey', 'thong-bao': '/notifications', 'dieu-khoan': '/terms' };
     const leaks = [], exposed = [];
     const checkPatientCode = async name => {
       const surface = await p.evaluate(() => [document.body.innerText,
@@ -72,7 +72,7 @@ const DATA = `
     }
     rec('TT-07', `${Object.keys(screens).length} màn không có chữ về phác đồ, thiết bị, dữ liệu mẫu`, !leaks.length, leaks.join(' || '));
 
-    const blocked = ['/doctor/devices', '/devices', '/devices/d-1', '/connect-device', '/session-monitor', '/device-diagnostics', '/plan/p-t', '/patient', '/patient/schedule', '/admin', '/admin/dataset', '/admin/accounts', '/report', '/schedule', '/patient-photo', '/onboarding', '/wound-history/w-t/dot-dieu-tri'];
+    const blocked = ['/doctor/devices', '/devices', '/devices/d-1', '/connect-device', '/session-monitor', '/wound-plan/w-t', '/device-diagnostics', '/plan/p-t', '/patient', '/patient/schedule', '/admin', '/admin/dataset', '/admin/accounts', '/report', '/schedule', '/patient-photo', '/onboarding', '/wound-history/w-t/dot-dieu-tri'];
     const bad = [];
     for (const u of blocked) { await go(u); if (new URL(p.url()).pathname !== '/doctor') bad.push(u + ' -> ' + new URL(p.url()).pathname); }
     rec('TT-08', `${blocked.length} đường dẫn ngoài phạm vi đều về Trang chủ`, !bad.length, bad.join(', '));
