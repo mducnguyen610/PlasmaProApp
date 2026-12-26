@@ -208,8 +208,8 @@ const CA = {
       if (bai === 'hoc-chup-0') await s.anh(cho.replace(/\W+/g, '-') + '-tem');
       await vis(p.getByRole('button', { name: /^(Tiếp tục|Thử ảnh \d|Đưa tem vào khung|Xong)$/ })).last().click(); await wait(p, 350); } };
     await go('/guided-capture?woundId=kt-d'); await qua('học lần đầu'); // bản chưa có BC06 dạy trước khi chọn chế độ
-    await doc('bước chuẩn bị', [MOT, HAI]); await s.anh('chuan-bi');
-    await btn(p, 'Chụp từng phần').click(); await wait(p, 600); await qua('học từng phần');
+    await doc('bước chuẩn bị', [/Dán 1 tem/, /Dán từ 2 tem/, /Mỗi mặt dán 1 tem/]); await s.anh('chuan-bi');
+    await btn(p, 'Vết lớn').click(); await btn(p, 'Không thấy trọn').click(); await wait(p, 600); await qua('học từng phần');
     await id(p, 'huong-quet-0').click(); await id(p, 'khung-camera').waitFor(); await wait(p, 900);
     await doc('camera từng phần', []); ok(/[≥2]|2 tem/.test(gon(await moiChu(p))), 'camera từng phần không nêu số tem');
     await chupBo(s, { den: 2, canhBo: PHAN });
@@ -221,7 +221,7 @@ const CA = {
     await camera.waitFor();
     ok(await hoi(p, async () => await soAnh(p) === 2), 'ôn giữa bộ làm mất ảnh: ' + await soAnh(p));
     // Đổi sang toàn vết, một tem là đủ.
-    await go('/guided-capture?woundId=kt-v17'); await btn(p, 'Chụp toàn vết').click(); await wait(p, 600); await qua('học toàn vết'); await id(p, 'khung-camera').waitFor(); await wait(p, 900);
+    await go('/guided-capture?woundId=kt-v17'); await btn(p, 'Vừa khung').click(); await wait(p, 600); await qua('học toàn vết'); await id(p, 'khung-camera').waitFor(); await wait(p, 900);
     await doc('camera toàn vết', []); ok(!/≥\s?2 tem|cần 2 tem|đủ 2 tem/.test(gon(await moiChu(p))), 'camera toàn vết đòi hai tem');
     await chup(p, 1); ok(await soAnh(p) === 1, 'một tem rõ mà không chụp được toàn vết');
     await go('/doctor'); await id(p, 'mo-huong-dan').click(); await wait(p, 600); await doc('trợ giúp', []);

@@ -24,7 +24,6 @@ import { compareArea, compareText, visitPhoto, confirmedArea, indepArea, methodO
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
 import { C, numeric, radius, space, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
-import { ANGLES } from '@/lib/capture/protocol';
 import { angleName } from '@/lib/photoShape';
 
 // B08 So sánh ảnh trước và sau của cùng một vết thương (đặc tả mục 8). Giai đoạn 4 giao diện theo tác vụ: tác vụ toàn màn.
@@ -144,7 +143,7 @@ export default function Compare() {
   const rotation = align && rot ? rot : 0;
   // Cùng góc: chỉ đổi ảnh đang xem sang ảnh cùng vị trí trong hai bộ. Số đo vẫn là của ảnh đại diện.
   const mates = (im: typeof A) => im.captureSetId ? allImages.filter(i => i.captureSetId === im.captureSetId && i.status !== 'excluded' && !i.replacedBy && angleName(i)) : [];
-  const sharedSeqs = byVisit && !same ? mates(A).map(i => i.setSeq!).filter(seq => mates(B).some(j => j.setSeq === seq)).sort((a, b) => a - b) : [];
+  const sharedSeqs = byVisit && !same ? mates(A).map(i => i.setSeq!).filter(seq => mates(B).some(j => j.setSeq === seq && angleName(j) === angleName(mates(A).find(i => i.setSeq === seq)!))).sort((a, b) => a - b) : [];
   const seq = angle !== null && sharedSeqs.includes(angle) ? angle : null;
   const shown = (im: typeof A) => (seq === null ? im : mates(im).find(i => i.setSeq === seq) ?? im);
   const [photoA, photoB] = [shown(A), shown(B)];
@@ -189,7 +188,7 @@ export default function Compare() {
         <Muted>{align ? `Ảnh "Sau" đang xoay ${rot}° cho cùng hướng đầu với ảnh "Trước".` : 'Hai ảnh hiển thị theo chiều gốc.'}</Muted>
       </View> : null}
       {sharedSeqs.length > 1 && <View testID="chon-goc-chup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {sharedSeqs.map(n => <Button key={n} style={{ flexGrow: 1, flexBasis: '30%' }} variant={(seq ?? A.setSeq) === n ? 'primary' : 'secondary'} label={ANGLES[n - 1]} onPress={() => setAngle(n)} />)}
+        {sharedSeqs.map(n => <Button key={n} style={{ flexGrow: 1, flexBasis: '30%' }} variant={(seq ?? A.setSeq) === n ? 'primary' : 'secondary'} label={angleName(mates(A).find(i => i.setSeq === n)!) ?? `Ảnh ${n}`} onPress={() => setAngle(n)} />)}
       </View>}
       {!same && angleA && angleB && angleA !== angleB && <Notice icon="camera-outline">{`Hai ảnh khác góc chụp: ${angleA.toLowerCase()} và ${angleB.toLowerCase()}.`}</Notice>}
       {doctor && (hasOverlay(photoA) || hasOverlay(photoB)) ? <SwitchRow label="Hiện lớp nhãn (đường viền, vùng mô)" value={overlay} onChange={setOverlay} /> : null}

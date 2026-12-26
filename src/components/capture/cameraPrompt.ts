@@ -51,8 +51,8 @@ export function cameraPrompt(c: CaptureController): Prompt {
   if (reference.holding) return neutral('Đang xem ảnh trước', g.message);
 
   if (stamps.missing) {
-    return attention(stamps.count === 0 ? 'Đưa tem vào khung' : 'Đưa thêm tem vào khung',
-      stamps.count === 0 ? 'Chưa thấy tem' : 'Chưa thấy tem thứ hai');
+    if (stamps.count === 0) return attention('Đưa tem vào khung', 'Chưa thấy tem');
+    return attention(g.mode === 'planes' ? 'Lấy tem của cả hai mặt' : g.mode === 'large' ? 'Lấy cả tem ở phía đối diện' : 'Đưa thêm tem vào khung', 'Chưa thấy tem thứ hai');
   }
   if (g.correction) return attention(g.correction);
   if (stamps.status === 'review') {
@@ -88,7 +88,7 @@ export function cameraPrompt(c: CaptureController): Prompt {
     }
   }
   if (stamps.status === 'unknown') return neutral('Kiểm tra tem trong khung', 'Chưa có dữ liệu tem');
-  if (g.index && g.mode==='standard' && c.useAr && !(pose?.status==='tracked' && pose.source==='ar'))
+  if (g.index && (g.mode==='standard' || g.mode==='large') && c.useAr && !(pose?.status==='tracked' && pose.source==='ar'))
     return attention('Kiểm tra góc trước khi chụp tay', 'Chưa xác định hướng máy');
   if (!stamps.overlay || !g.quality) return neutral(g.tip, 'Đang kiểm tra tem');
   if (stamps.overlay.markers.filter(m=>m.valid && !m.issues.length).length < stamps.required)

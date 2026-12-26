@@ -1,4 +1,5 @@
-import { ANGLES } from './capture/protocol';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { ANGLES, PLANE_VIEWS } from './capture/protocol.ts';
 
 type ShapeImg = {
   captureSetId?: string;
@@ -13,11 +14,11 @@ export function photoRatio(im: ShapeImg, fallback = 3 / 4): number {
 }
 
 /**
- * Tên góc chụp của ảnh trong bộ 5 ảnh toàn vết (vị trí trong buồng chụp). Chụp từng phần, ảnh thư viện,
+ * Tên góc chụp của ảnh trong bộ 5 ảnh toàn vết hoặc hai mặt (vị trí trong buồng chụp). Chụp từng phần, ảnh thư viện,
  * ảnh ngoài bộ thì không có tên: không đoán.
  */
 export function angleName(im: ShapeImg): string | undefined {
   const c = im.capture;
   if (!im.captureSetId || !im.setSeq || !c?.framing || c.framing.mode === 'sections' || c.sourceDateKnown === false) return undefined;
-  return ANGLES[im.setSeq - 1];
+  return (c.framing.mode === 'planes' ? PLANE_VIEWS : ANGLES)[im.setSeq - 1];
 }

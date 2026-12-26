@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import Svg, { G, Circle, Polygon, Text as NumberLabel } from 'react-native-svg';
 import { BottomActionBar, Button, Muted, SectionTitle } from '@/components/ui';
@@ -10,8 +10,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { readColorStamps } from '@/lib/capture/readStamp';
 import { fitSamples } from '@/lib/capture/stampColor';
 
+import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
 import type { CaptureShot } from '@/lib/types';
-import { distinct, quickFrame, requiredStamps, stampRule } from '@/lib/capture/protocol';
+import { distinct, quickFrame, requiredStamps, type Mode } from '@/lib/capture/protocol';
 import type { Framing } from '@/lib/capture/types';
 import type { Point } from '@/lib/photoMarks';
 import { type Quad } from '@/lib/stampCalibration';
@@ -20,42 +21,55 @@ import { stage, radius, space, T } from '@/theme';
 
 import { Placement } from './ShotGuide';
 
-export function PreparePhoto({ start }: { start: (mode: Framing['mode']) => void }) {
+type Kind = 'standard' | 'large' | 'planes';
+const KINDS: { kind: Kind; label: string; when: string }[] = [
+  { kind: 'standard', label: 'Vừa khung', when: 'Một mặt phẳng, thấy trọn trong một ảnh. Dán 1 tem.' },
+  { kind: 'large', label: 'Vết lớn', when: 'Một mặt phẳng, vết dài hoặc rộng. Dán từ 2 tem.' },
+  { kind: 'planes', label: 'Hai mặt', when: 'Vết vòng qua cạnh bàn chân, gót hoặc quanh chi. Mỗi mặt dán 1 tem.' },
+];
 
+function ModeCard({ label, text, onPress, children }: { label: string; text: string; onPress: () => void; children?: ReactNode }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={text} onPress={onPress}
+    style={{gap:space.s,padding:space.s,borderRadius:radius.card,borderWidth:1,backgroundColor:stage.surface,borderColor:stage.border}}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
+      <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
+      <Ionicons name="chevron-forward" color={stage.accent} size={22}/>
+    </View>
+    <Muted>{text}</Muted>
+    {children}
+  </Pressable>;
+}
+
+/** Chọn loại vết trước khi chụp. Số tem và số ảnh suy ra từ loại vết, bác sĩ không phải tự chọn. */
+export function PreparePhoto({ large, setLarge, start }: { large: boolean; setLarge: (value: boolean) => void; start: (mode: Mode) => void }) {
   const small = useWindowDimensions().height<680;
-  return <>
-    <ScrollView contentContainerStyle={{gap:small?space.xs:space.m,paddingBottom:space.m}}>
-      <SectionTitle>Có thể chụp trọn vết trong một ảnh không?</SectionTitle>
-      {(['standard','sections'] as const).map(m => {
-        const split = m === 'sections';
-        const label = split ? 'Chụp từng phần' : 'Chụp toàn vết';
-        return <View key={m} style={{gap:space.xs,padding:space.s,borderRadius:radius.card,borderWidth:1,
-          backgroundColor:stage.surface,borderColor:stage.border}}>
-          <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={stampRule[m]}
-            style={{gap:space.s}} onPress={()=>start(m)}>
-            <View style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
-              <Ionicons name="camera-outline" color={stage.accent} size={22}/>
-              <Text style={{flex:1,color:stage.text,fontWeight:'700'}}>{label}</Text>
-            </View>
-            <Muted>{(split ? 'Không. Chụp 5 phần có vùng chung. ' : 'Có. Chụp 5 góc. ') + stampRule[m]}</Muted>
-            <Placement small={small} split={split} index={split?1:0}/>
-          </Pressable>
-
-        </View>;
-      })}
-    </ScrollView>
-
-  </>;
+  return <ScrollView key={String(large)} contentContainerStyle={{gap:small?space.s:space.m,paddingBottom:space.m}}>
+    {large ? <>
+      <SectionTitle>{`Giữ máy cách ${CAPTURE_DISTANCE}, có thấy trọn vết không?`}</SectionTitle>
+      <ModeCard label="Thấy trọn vết" text="Chụp 5 góc. Dán 2 tem ở hai phía đối diện của vết." onPress={()=>start('large')}>
+        <Placement kind="large" index={0} small={small}/>
+      </ModeCard>
+      <ModeCard label="Không thấy trọn" text="Chụp 5 phần nối tiếp. Mỗi phần có ít nhất 2 tem và có vùng chung với phần trước." onPress={()=>start('sections')}>
+        <Placement kind="sections" index={1} small={small}/>
+      </ModeCard>
+    </> : <>
+      <SectionTitle>Vết thương thuộc loại nào?</SectionTitle>
+      {KINDS.map(({kind,label,when})=><ModeCard key={kind} label={label} text={when} onPress={()=>kind==='large'?setLarge(true):start(kind)}>
+        <Placement kind={kind} index={0} small={small}/>
+      </ModeCard>)}
+    </>}
+  </ScrollView>;
 }
 
 const center = (q: Quad): Point => [0,1].map(i => q.reduce((a,p) => a+p[i],0)/4) as Point;
 
 export function StampRetry({shot,mode,initial,accept,retake,position}: {
-  shot: CaptureShot; mode: Framing['mode']; initial: StampReading[]; position:number;
+  shot: CaptureShot; mode: Mode; initial: StampReading[]; position:number;
   accept: (framing: Framing) => void; retake: () => void;
 }) {
   const {uri,width,height} = shot;
-  const [known,keep] = useState(() => mode==='sections' && initial.length===1 ? initial : []);
+  const required = requiredStamps(mode,position);
+  const [known,keep] = useState(() => required>1 && initial.length===1 ? initial : []);
   const [searching,findManually] = useState(false);
   const [reading,setReading] = useState(false);
   const [error,setError] = useState('');
@@ -79,16 +93,16 @@ export function StampRetry({shot,mode,initial,accept,retake,position}: {
         return;
       }
       const readings=[...known,...fresh];
-      if(mode==='sections' && readings.length===1) { keep(readings); return; }
-      const frame=quickFrame(shot.capture,mode,readings.map(r=>r.corners));
+      if(required>1 && readings.length===1) { keep(readings); return; }
+      const frame=quickFrame(shot.capture,mode,readings.map(r=>r.corners),position);
       if(!frame) { setError('Kiểm tra đủ bốn góc của từng tem hoặc chụp lại.');return; }
       accept({...frame,readings,color:fitSamples(readings)});
     } catch { if(active.current) setError('Không đọc được ảnh. Thử lại hoặc chụp lại.'); }
     finally { lock.current=false; if(active.current) setReading(false); }
   };
   return <ScrollView contentContainerStyle={{gap:space.s,paddingBottom:space.m}}>
-    <SectionTitle>{`Đã chụp · Còn thiếu ${requiredStamps(mode)-known.length} tem`}</SectionTitle>
-    <Muted>{`Ảnh ${position+1}/5 · Đã nhận ${known.length}/${requiredStamps(mode)} tem`}</Muted>
+    <SectionTitle>{`Đã chụp · Còn thiếu ${required-known.length} tem`}</SectionTitle>
+    <Muted>{`Ảnh ${position+1}/5 · Đã nhận ${known.length}/${required} tem`}</Muted>
     {!searching ? <>
       <Muted>Nếu tem nằm ngoài ảnh, hãy chụp lại. Nếu đã thấy đủ tem, chọn tìm tem trong ảnh.</Muted>
       <StampView uri={uri} ratio={width/height} quads={known.map(r=>r.corners)} compact/>
@@ -169,12 +183,12 @@ function StampView({uri,ratio,quads,focus,compact}:{compact?:boolean;uri:string;
 }
 
 // The numbers use the same coordinates as the measured outline.
-export function StampLabels({quads,size}:{quads:Point[][];size:{w:number;h:number}}) {
+export function StampLabels({quads,size,main=0}:{main?:number;quads:Point[][];size:{w:number;h:number}}) {
   return <Svg testID="vi-tri-cac-tem" width={size.w} height={size.h} pointerEvents="none" style={{position:'absolute'}}>
     {quads.map((q,i)=>{
       if (q.length!==4) return null;
       const xs=q.map(p=>p[0]*size.w), ys=q.map(p=>p[1]*size.h);
-      const color=i===0?stage.guide:stage.marker;
+      const color=i===main?stage.guide:stage.marker;
       const x=Math.min(size.w-13,Math.max(13,(Math.min(...xs)+Math.max(...xs))/2));
       const top=Math.min(...ys), bottom=Math.max(...ys);
       const y=top>=27?top-14:Math.min(size.h-13,bottom+14);
