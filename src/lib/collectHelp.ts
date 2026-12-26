@@ -10,8 +10,8 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
       'Mở hồ sơ và kiểm tra lại trước khi chọn vết thương.'],
   },
   notifications: {
-    quick: ['Mở nhóm ảnh cần chụp lại hoặc chưa đủ nhãn.', 'Chạm từng dòng để xem chi tiết.', 'Quay lại danh sách sau khi xử lý.'],
-    steps: ['Kiểm tra vị trí vết và thời điểm trước khi mở.', 'Mở nhóm ảnh cần chụp lại hoặc ảnh chưa đủ nhãn.', 'Sau khi xử lý, quay lại danh sách để kiểm tra.'],
+    quick: ['Mở “Trang chủ” để xem “Việc cần làm”.', 'Chạm một dòng để mở đúng chỗ đang dở.', 'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.'],
+    steps: ['Danh sách gồm lần khám chưa hoàn tất, ảnh cần chụp lại, bộ ảnh thiếu phiếu và ảnh chưa đủ nhãn. Nhóm không có việc thì không hiện.', 'Kiểm tra vị trí vết và thời điểm trước khi làm.', 'Xong việc, quay lại danh sách để kiểm tra.'],
   },
   start: {
     quick: ['Khai họ tên bác sĩ trong lần mở đầu tiên.', 'Mở hồ sơ rồi ghi nhận phiếu đồng ý.', 'Chụp ảnh, gán nhãn rồi xuất dữ liệu.'],
@@ -20,7 +20,7 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
       'Mở hồ sơ trong danh sách bệnh nhân phụ trách. Trên điện thoại hỗ trợ quét, quét mã bệnh viện để mở hoặc tạo hồ sơ. Ghi nhận phiếu đồng ý đã ký trong hồ sơ bệnh nhân.',
       'Chọn vết thương đang theo dõi hoặc thêm vết thương mới. Kiểm tra bên cơ thể.',
       'Chụp một bộ ảnh, chọn một ảnh đại diện để đo và gán nhãn. Kiểm tra lại đường viền do ứng dụng gợi ý.',
-      'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để tiếp tục bản nháp, mở mục “Đang thực hiện” trên Trang chủ.',
+      'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để làm tiếp lần khám đang dở, mở “Trang chủ”.',
       'Mở “Dữ liệu” để xem ảnh đủ điều kiện và xuất tệp ZIP.',
     ],
     note: 'Dữ liệu chỉ lưu trên điện thoại này. Đặt khóa màn hình để người khác không mở được hồ sơ.',
@@ -29,12 +29,21 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
     quick: ['Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Xuất dữ liệu thường xuyên để có bản ngoài điện thoại.', 'Không gỡ ứng dụng khi chưa xuất dữ liệu.'],
   },
   position: { result: 'Ảnh và phiếu đánh giá được lưu riêng cho từng vết thương.' },
+  patient: {
+    steps: [
+      'Xem các vết thương đang theo dõi. Thẻ ghi rõ nếu lần khám chưa hoàn tất hoặc còn thiếu phiếu.',
+      'Chạm “Bệnh nền và thuốc” để ghi thông tin của bệnh nhân.',
+      'Chọn “Chụp lần khám mới”. Nếu có nhiều vết, chọn vết ở bảng “Chụp vết nào?”. Với tổn thương mới, chọn “Vết thương mới”.',
+      'Trong “Lần khám trước”, chạm một lần để xem ảnh và phiếu.',
+    ],
+    result: 'Ảnh và phiếu đánh giá được lưu riêng cho từng vết thương.',
+  },
   wound: {
     quick: ['Đối chiếu hồ sơ đang mở, vị trí và mô tả của vết.', 'Đối chiếu ảnh lần đầu với ảnh gần nhất. Chạm phần trăm thay đổi để mở biểu đồ.', 'Chạm một lần khám để xem ảnh và phiếu.'],
     steps: [
       'Kiểm tra vị trí, bên cơ thể và mô tả vết trong hồ sơ đang mở.',
       'Trong danh sách lần khám, chạm một lần để xem bộ ảnh, số đo và phiếu.',
-      'Nút ở cuối màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã liền, kết thúc hoặc mở lại theo dõi.',
+      'Nút ở đầu màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã liền, kết thúc hoặc mở lại theo dõi.',
     ],
   },
 };

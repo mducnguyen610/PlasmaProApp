@@ -5,7 +5,7 @@ import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import type { FrameFit } from '@/lib/photoMarks';
-import { T, radius } from '@/theme';
+import { T, radius, space } from '@/theme';
 
 /** Hình minh họa nhỏ: khung ảnh (chữ nhật nét đứt) và vết thương. */
 function Illustration({ fit }: { fit: FrameFit }) {
@@ -20,15 +20,15 @@ function Illustration({ fit }: { fit: FrameFit }) {
 export function FrameFitCards({ value, onChange, error }: { value: FrameFit | null; onChange: (v: FrameFit) => void; error?: string }) {
   // 14/12/2026: màu theo bề mặt (thẻ tối trong buồng chụp nền tối).
   const C = useInk();
-  return <View accessibilityRole="radiogroup" style={{ gap: 10 }} testID="phan-loai-khung">
+  return <View accessibilityRole="radiogroup" style={{ gap: space.s }} testID="phan-loai-khung">
     {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: T.small, fontWeight: '600' }}>{error}</Text> : null}
     <Text style={{ color: C.text, fontWeight: '700' }}>Vết thương có nằm trọn trong ảnh?</Text>
-    <View style={{ flexDirection: 'row', gap: 10 }}>
+    <View style={{ flexDirection: 'row', gap: space.s }}>
       {(['within', 'beyond'] as const).map((f) => {
         const on = value === f;
         const label = f === 'within' ? 'Nằm trọn trong ảnh' : 'Chỉ thấy một phần';
         return <Pressable key={f} testID={`khung-${f}`} accessibilityRole="radio" aria-checked={on} accessibilityLabel={label} onPress={() => onChange(f)}
-          style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderRadius: radius.m, borderWidth: 2, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : C.card }}>
+          style={{ flex: 1, alignItems: 'center', gap: space.s, paddingVertical: space.m, paddingHorizontal: space.xs, borderRadius: radius.m, borderWidth: 2, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : C.card }}>
           <Illustration fit={f} />
           {on ? <Ionicons name="checkmark-circle" style={{ position: 'absolute', top: 4, right: 4 }} size={20} color={C.primary} /> : null}
           <Text style={{ color: C.text, fontSize: T.small, fontWeight: '600', textAlign: 'center' }}>{label}</Text>

@@ -10,7 +10,7 @@ import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import type { WoundImage } from '@/lib/types';
 import { photoName } from '@/lib/photoShape';
-import { C, T, radius } from '@/theme';
+import { C, T, radius, space } from '@/theme';
 
 /**
  * Giai đoạn B (CN3 P1, P3; AU-06): kiểm tra điều kiện trước khi lập phác đồ mới. Liệt kê ảnh hợp lệ của vết chụp hôm nay,
@@ -19,7 +19,7 @@ import { C, T, radius } from '@/theme';
 export function PlanEligibility({ woundId, candidates, value, onChange }: { woundId: string; candidates: WoundImage[]; value: string; onChange: (id: string) => void }) {
   if (!candidates.length) {
     return (
-      <Card testID="dieu-kien-phac-do" style={{ gap: 10 }}>
+      <Card flat testID="dieu-kien-phac-do" style={{ gap: space.s }}>
         <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
         <Notice tone="blue" icon="camera-outline">Cần một ảnh chụp hôm nay, chất lượng Đạt và không bị đánh dấu “Không sử dụng”.</Notice>
         <Button label="Chụp ảnh vết thương" icon="camera" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId } })} />
@@ -28,17 +28,17 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
     );
   }
   return (
-    <Card testID="dieu-kien-phac-do" style={{ gap: 10 }}>
+    <Card flat testID="dieu-kien-phac-do" style={{ gap: space.s }}>
       <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
       <Muted>{`Hôm nay có ${candidates.length} ảnh đạt. Ứng dụng chọn sẵn ảnh mới nhất, có thể đổi.`}</Muted>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {candidates.map((im, i) => {
           const on = im.id === value;
           return (
             <Pressable key={im.id} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} accessibilityLabel={`Ảnh lập phác đồ ${im.id}${i === 0 ? ', đề xuất' : ''}`}
-              onPress={() => onChange(im.id)} style={{ width: 120, gap: 4, borderRadius: radius.m, borderWidth: 2, borderColor: on ? C.primary : 'transparent', padding: 2 }}>
+              onPress={() => onChange(im.id)} style={{ width: 120, gap: space.xs, borderRadius: radius.m, borderWidth: 2, borderColor: on ? C.primary : 'transparent', padding: space.xxs }}>
               <WoundPhoto full image={im} fit="contain" style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.m }} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
                 <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={16} color={on ? C.primary : C.textSoft} />
                 <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600' }}>{photoName(im)}</Text>
               </View>
@@ -59,13 +59,13 @@ export function SessionHistoryCard({ woundId }: { woundId: string }) {
   const shown = all ? list : list.slice(0, 10);
   const STATUS = { completed: 'Hoàn tất', interrupted: 'Gián đoạn', over_limit: 'Vượt giới hạn', unknown: 'Chưa đủ dữ liệu' } as const;
   return (
-    <Card testID="lich-su-phien" style={{ gap: 6 }}>
+    <Card flat testID="lich-su-phien" style={{ gap: space.s }}>
       <SectionTitle icon="pulse-outline" caption="Dấu gạch là phiên cũ chưa ghi phiên bản phác đồ.">{`Lịch sử phiên (${list.length})`}</SectionTitle>
       {list.length === 0 && <Muted>Chưa có phiên điều trị nào của vết này.</Muted>}
       {shown.map((s) => {
         const pl = s.planId ? data.plans.find((x) => x.id === s.planId) : undefined;
         return (
-          <View key={s.sessionId} accessible style={{ gap: 2, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.border }}>
+          <View key={s.sessionId} accessible style={{ gap: space.xxs, paddingVertical: space.s, borderTopWidth: 1, borderTopColor: C.border }}>
             <Text style={{ fontSize: T.small, fontWeight: '600', color: C.text }}>{`${fmtDateTime(s.start)} · ${STATUS[s.status]}`}</Text>
             <InfoRow label="Thực tế" value={`${s.durationMin} phút`} />
             <InfoRow label="Dự kiến" value={pl?.durationSec != null ? fmtDuration(pl.durationSec) : '—'} />

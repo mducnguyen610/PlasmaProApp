@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { TabActions } from '@/components/TabActions';
 import { MONO, Text } from '@/components/Text';
-import { Button, Card, Chip, Choices, Disclosure, Header, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, ListCard, Chip, Choices, Disclosure, Header, Muted, Screen, SectionTitle } from '@/components/ui';
 import { referenceArea, selectedName, type DatasetMode } from '@/lib/datasetNames';
 import { colorSets } from '@/lib/colorDataset';
 import { buildCsv, exportColorSets, exportDataset } from '@/lib/export';
@@ -95,7 +95,7 @@ export default function TechnicalDataset() {
       {allowed && <View style={{ flexDirection: 'row' }}><Chip label="Tài khoản có quyền xuất" tone="green" icon="checkmark" /></View>}
       {color && <Muted>Mỗi bộ gồm 5 ảnh chưa chỉnh màu. Mỗi ảnh có dữ liệu tem riêng, kể cả ảnh bổ sung và ảnh chụp từng phần.</Muted>}
     </Card>
-    <Card style={{ paddingVertical: space.xs, gap: 0 }}>
+    <ListCard flat>
       <Disclosure icon="shield-checkmark-outline" title="Điều kiện và bảo vệ dữ liệu">
         {color ? <Muted>Chỉ xuất bộ ảnh của bệnh nhân đã đồng ý nghiên cứu. Cả bộ bị bỏ nếu thiếu ảnh, thiếu tem, hoặc có ảnh bị loại, không đạt, đang chờ chụp lại. Không cần nhãn mô.</Muted> :
           <Muted>Chỉ xuất ảnh đã xác nhận nhãn, chất lượng Đạt, còn sử dụng và có đồng ý của bệnh nhân.</Muted>}
@@ -113,11 +113,11 @@ export default function TechnicalDataset() {
         </ScrollView>
         <View style={{ height: space.s }} />
       </Disclosure>}
-    </Card>
+    </ListCard>
     {shown.length > 0 && <SectionTitle right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${shown.length} ảnh`}</Text>}>Ảnh sẽ xuất</SectionTitle>}
     {/* Lưới 2 cột ảnh vuông như danh sách ảnh của bác sĩ (V25); tên tệp đầy đủ vẫn chọn sao chép được. */}
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-      {shown.map(im => <Card key={im.id} style={{ flexBasis: '45%', flexGrow: 1, maxWidth: 360, padding: 10, gap: 6 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
+      {shown.map(im => <Card flat key={im.id} style={{ flexBasis: '45%', flexGrow: 1, maxWidth: 360, padding: space.s, gap: space.s }}>
         <PhotoPreview compact="grid" source={photoSource(researchPhoto(im))} title="Ảnh nghiên cứu"
           label={`Phóng to ảnh nghiên cứu ${titleOf(im)}`} testID="anh-nghien-cuu" />
         <Text style={{ fontSize: T.label, fontWeight: '700', color: C.text }}>{data.patients.find(p => p.id === im.patientId)!.researchCode!}</Text>

@@ -83,7 +83,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
       </EvaluationFrame> : <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>
         <WoundPhoto image={image} fit="contain" style={{ width: width - 6, height: (width - 6) * 4 / 3, borderRadius: radius.m - 2 }} />
         {selecting && (
-          <View style={{ position: 'absolute', top: 6, right: 6, backgroundColor: checked ? C.primary : C.card, borderRadius: 14, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderWidth: 1, borderColor: checked ? C.primary : C.border }}>
+          <View style={{ position: 'absolute', top: 6, right: 6, backgroundColor: checked ? C.primary : C.card, borderRadius: 14, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s, borderWidth: 1, borderColor: checked ? C.primary : C.border }}>
             {checked ? <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{pick}</Text> : <Ionicons name="ellipse-outline" size={16} color={C.textSoft} />}
           </View>
         )}

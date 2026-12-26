@@ -1,4 +1,4 @@
-import { patientTitle } from '@/lib/patientIdentity';
+import { patientTitle, patientTraits } from '@/lib/patientIdentity';
 import { NavCircle } from '@/components/NavCircle';
 import { HelpButton } from '@/components/HelpGuide';
 // Bộ thành phần giao diện Stage 9A, hướng "Clinical Precision" (PLASMA_PRO_STAGE_9A_DESIGN_SYSTEM.md):
@@ -16,9 +16,9 @@ import { useInk, useSurface } from '@/components/surface';
 import { BoxTextContext, MONO, PrimaryActionWeightContext, Text, TextInput } from '@/components/Text';
 import { hasHelp, type HelpTopic } from '@/lib/help';
 import { usePhotoSource } from '@/lib/photoFiles';
-import { useStore } from '@/lib/store';
+import { todayIso, useStore } from '@/lib/store';
 import type { Patient, Role, WoundImage } from '@/lib/types';
-import { navigation, bar, C, groupCard, cardShape, stage, type Ink, raised, footerEdge, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, T, type Tone, typeScale, space } from '@/theme';
+import { navigation, bar, C, GROUP_GAP, groupCard, cardShape, stage, type Ink, raised, footerEdge, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, T, type Tone, typeScale, space } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -28,11 +28,13 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
 
 /** Không tính vùng an toàn vào chiều cao hàng điều hướng. */
 export function Header({
-  help, title, subtitle, back, right, children, titleTestID, subtitleTestID, rightInline, onBack,
+  help, title, subtitle, back, right, children, titleTestID, subtitleTestID, rightInline, rightWidth, onBack,
   backTestID, backLabel = 'Quay lại', disabled, identity, context, titleLabel,
 }: {
   title: string; subtitle?: string; back?: boolean; right?: ReactNode; children?: ReactNode;
   help?: HelpTopic; titleTestID?: string; subtitleTestID?: string;
+  /** Có nút lùi mà bên phải nhiều hơn một nút: bề rộng thật của cụm nút, để tiêu đề không bị đè. */
+  rightWidth?: number;
   rightInline?: boolean; onBack?: () => void; backTestID?: string; backLabel?: string; disabled?: boolean;
   identity?: { patient: Patient | undefined; wound?: string; location?: string };
   /** Dòng ngữ cảnh ngay dưới tiêu đề, cùng khối với nút lùi (màn chụp cần nhường chiều cao cho camera). */
@@ -54,7 +56,7 @@ export function Header({
   const side = navigation.touch * (showHelp && inline ? 2 : 1);
   // Giữ tâm màn hình nếu đủ chỗ. Thu khoảng trống bên trái trước khi phải ngắt tên dài.
   const inset = back && width < 360 ? 0 : space.xs;
-  const titleWidth = Math.max(0, width - side - navigation.touch - 2 * inset);
+  const titleWidth = Math.max(0, width - (rightWidth ?? side) - navigation.touch - 2 * inset);
   const goBack = () => onBack ? onBack() : router.canGoBack() ? router.back() : router.replace('/');
   const heading = <Text testID={titleTestID} accessibilityRole="header"
     accessibilityLabel={me ? `${titleLabel ?? title}. Vai trò: ${ROLE_BADGE[me.role].label}` : titleLabel ?? title}
@@ -66,30 +68,34 @@ export function Header({
         <StatusBar style={dark ? 'light' : 'dark'} />
         <View testID="thanh-tieu-de" style={{ minHeight: navigation.height, flexDirection: 'row', alignItems: 'center',
           flexWrap: wrapActions ? 'wrap' : 'nowrap', paddingHorizontal: inset, paddingLeft: back || wrapActions ? inset : space.l }}>
-          {back && <View style={{ width: side, minWidth: navigation.touch, flexShrink: 1 }}>
+          {back && <View style={{ width: rightWidth ? navigation.touch : side, minWidth: navigation.touch, flexShrink: 1 }}>
             <NavCircle action="back" dark={dark} testID={backTestID} disabled={disabled} label={backLabel} onPress={goBack} />
           </View>}
           {context ? <View style={{ flexGrow: 1, maxWidth: titleWidth, minWidth: 0, paddingVertical: space.xs }}>{heading}{context}</View> : heading}
-          <View style={{ width: back ? side : undefined, marginLeft: wrapActions ? 'auto' : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
+          <View style={{ width: back ? rightWidth ?? side : undefined, marginLeft: wrapActions ? 'auto' : undefined, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }}>
             {showHelp && <HelpButton topic={help} dark={dark} color={dark ? ink : C.primary} />}
             {inline && right}
           </View>
         </View>
         {/* Bệnh nhân chỉ xem hồ sơ của mình: dòng nhận diện là vị trí vết, không có mã hồ sơ và mã vết. */}
-        {identity && me?.role !== 'patient' && <View testID={subtitleTestID} style={s.identity}>
-          <View style={s.identityItem}><Ionicons name="person-outline" color={C.primary} size={19} />
-            <Text style={s.identityText} accessibilityLabel={me?.role === 'doctor' ? record : `Bệnh nhân ${record}`}>{record}</Text></View>
-          {me?.role !== 'doctor' && identity.wound && <><View style={{ width: 1, height: 20, backgroundColor: C.border }} />
-          <View style={s.identityItem}><Ionicons name="bandage-outline" color={C.primary} size={19} />
-            <Text style={s.identityText} accessibilityLabel={`Vết thương ${identity.wound}`}>{identity.wound}</Text></View></>}
-        </View>}
+        {identity && me?.role !== 'patient' && <IdentityLine testID={subtitleTestID}
+          text={me?.role === 'doctor' ? [identity.patient && patientTraits(identity.patient, todayIso()), record].filter(Boolean).join(' · ') : [record, identity.wound].filter(Boolean).join(' · ')} />}
         {subtitle || identity?.location ? <Text testID={identity && me?.role !== 'patient' ? undefined : subtitleTestID}
-          style={{ paddingHorizontal: space.l, paddingBottom: space.s, fontSize: T.small, fontWeight: inApp && !back ? '600' : '400', color: inApp && !back ? C.text : dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
+          style={{ paddingHorizontal: space.l, paddingBottom: space.s, textAlign: back ? 'center' : 'left', fontSize: T.small, fontWeight: inApp && !back ? '600' : '400', color: inApp && !back ? C.text : dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
         {right && !inline ? <View style={{ flexDirection: 'row', paddingHorizontal: space.l, paddingBottom: space.s }}>{right}</View> : null}
         {children}
       </View>
     </HeaderToneContext.Provider>
   );
+}
+
+/** Dòng nhận diện ngay dưới tiêu đề của mọi màn chi tiết: người bệnh đậm, vị trí vết ở dòng nhạt kế tiếp. Không khung, không nền màu. */
+export function IdentityLine({ text, detail, testID, label }: { text: string; detail?: string; testID?: string; /** Lời đọc thay cho cả hai dòng. */ label?: string }) {
+  const K = useInk();
+  return <View testID={testID} accessible={label ? true : undefined} accessibilityLabel={label} style={{ paddingHorizontal: space.l, paddingBottom: space.xxs }}>
+    <Text accessibilityLabel={`Bệnh nhân ${text}`} style={[{ textAlign: 'center', color: K.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{text}</Text>
+    {detail ? <Text style={{ textAlign: 'center', color: K.textSoft, fontSize: T.small }}>{detail}</Text> : null}
+  </View>;
 }
 
 const ROLE_BADGE: Record<Role, { label: string; icon: IconName }> = {
@@ -109,7 +115,7 @@ export function HeaderButton({ icon, label, onPress }: { icon: IconName; label?:
 }
 
 /** Chiều cao thanh tab (không kể vùng an toàn). Dùng chung với RoleTabs. */
-export const TAB_BAR_HEIGHT = 62;
+export const TAB_BAR_HEIGHT = 56;
 export const TabBarHeight = createContext(TAB_BAR_HEIGHT);
 
 /** Vai trò có thanh tab nổi ở đáy (RoleTabs); màn hình trong các nhóm này cần chừa chỗ cho thanh tab. */
@@ -119,7 +125,7 @@ const NO_TAB_BAR = ['doctor/account', 'doctor/dataset', 'patient/account', 'admi
 
 /**
  * Màn có thanh tiêu đề và vùng cuộn. `footer` (tùy chọn, giao diện theo tác vụ GĐ-0): vùng nút cố định ở đáy, ngoài vùng cuộn.
- * Màn không truyền `footer` hiển thị như trước. Chỉ dùng `footer` ở màn không có thanh tab; màn có ô nhập cần thêm xử lý bàn phím trước khi dùng.
+ * Màn không truyền `footer` hiển thị như trước. Màn có thanh tab thì footer nằm ngay trên thanh; màn có ô nhập cần thêm xử lý bàn phím trước khi dùng.
  */
 /** Bề rộng cửa sổ theo bậc bố cục Stage 9A: phone dưới 768, tablet 768 đến 1023, desktop từ 1024 (có thanh bên). */
 export function useLayoutTier() {
@@ -184,7 +190,11 @@ const AppPage = createContext(false);
 /** Chiều cao các thông báo nằm trên màn. KeyboardAvoidingView tính theo khung cha nên cần cộng thêm, nếu không bàn phím che nút cuối màn. */
 export const TopNoticeHeight = createContext(0);
 
-export function Screen({ children, header, padded = true, scrollRef, footer, renderList, rememberScroll, scrollTools }: { scrollTools?: { onScroll: (y: number) => void; overlay: ReactNode }; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
+/**
+ * `topAction` (27/12/2026): nút bắt đầu việc, cố định ngay dưới tiêu đề. Dùng ở màn vào và màn tra cứu, nơi nút không phụ thuộc phần đọc bên dưới.
+ * `footer`: nút kết thúc bước (tiếp tục, lưu, xác nhận), dùng khi phải đọc hoặc điền xong mới bấm.
+ */
+export function Screen({ children, header, padded = true, scrollRef, footer, topAction, renderList, rememberScroll, scrollTools }: { scrollTools?: { onScroll: (y: number) => void; overlay: ReactNode }; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; topAction?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
   const insets = useSafeAreaInsets();
   const actionLock = useActionLock();
   const savedScroll = useRef(new Map<string, number>());
@@ -228,17 +238,22 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
         if (rememberScroll && activeKey.current === rememberScroll) savedScroll.current.set(rememberScroll, y);
         scrollTools?.onScroll(y);
       } : undefined}
-      contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: inApp ? space.xl : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
+      contentContainerStyle={[padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? space.m : space.xl, gap: inApp ? GROUP_GAP : tier === 'phone' ? space.m : space.l }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }]} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>;
   return (
     <AppPage.Provider value={inApp}>
     <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: onStage ? stage.bg : C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
       {header ? <View testID="khung-tieu-de" style={{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }}>{header}</View> : null}
+      {topAction ? (
+        <View testID="screen-top-action" style={{ zIndex: 2, backgroundColor: C.bg, paddingTop: space.xs, paddingBottom: space.s, paddingHorizontal: gutter }}>
+          <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}><ActionLock.Provider value={actionLock}>{topAction}</ActionLock.Provider></View>
+        </View>
+      ) : null}
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
       {scrollTools ? <View style={{ flex: 1 }}>{body}{scrollTools.overlay}</View> : body}
       {footer ? (
-        <View testID="screen-footer" style={[s.footer, onStage && s.footerStage, { paddingBottom: footerEdge.bottom(insets.bottom, screenHeight), paddingHorizontal: gutter }]}>
+        <View testID="screen-footer" style={[s.footer, onStage && s.footerStage, { paddingBottom: hasTabBar ? tabBarHeight + insets.bottom + space.m : footerEdge.bottom(insets.bottom, screenHeight), paddingHorizontal: gutter }]}>
           <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}><ActionLock.Provider value={actionLock}>{footer}</ActionLock.Provider></View>
         </View>
       ) : null}
@@ -250,10 +265,24 @@ export function Screen({ children, header, padded = true, scrollRef, footer, ren
 /**
  * Thẻ. 10/12/2026 (nền trắng): mọi thẻ bao ngoài có bóng nhẹ và viền rất mảnh, thẻ lồng phẳng; `hero` giữ để mã cũ biên dịch, không còn khác biệt.
  */
-export function Card(props: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; accessibilityLabel?: string; testID?: string }) {
+export function Card({ flat, ...props }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; /** Mức 3: nội dung nằm thẳng trên nền, không khung, không bóng (DESIGN_SYSTEM.md 3.4). */ flat?: boolean; accessibilityLabel?: string; testID?: string }) {
   // 10/12/2026 (nền trắng): thẻ bao ngoài có bóng nhẹ và viền rất mảnh; thẻ nằm trong thẻ khác phẳng, chỉ viền mảnh, không đổ bóng.
   const nested = useContext(CardDepthContext);
+  const onStage = useSurface() === 'stage';
+  if (flat && !nested && !onStage) return <FlatBlock {...props} />;
   return <CardDepthContext.Provider value><CardInner {...props} nested={nested} /></CardDepthContext.Provider>;
+}
+
+/** Khối phẳng: cùng lề với tiêu đề nhóm. Có viền riêng (câu thiếu, câu lỗi) thì giữ đệm để viền không dính chữ. */
+function FlatBlock({ children, style, onPress, accessibilityLabel, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; accessibilityLabel?: string; testID?: string }) {
+  const own = StyleSheet.flatten(style) as ViewStyle | undefined;
+  const framed = !!own?.borderWidth;
+  const box: StyleProp<ViewStyle> = framed ? [s.card, { borderRadius: radius.card }, own]
+    : [{ gap: space.s }, own, { padding: 0, paddingHorizontal: 0, paddingVertical: 0, paddingTop: 0, paddingBottom: 0 }];
+  // Khối nằm trong khối phẳng vẫn là phần con: chỉ viền mảnh, không đổ bóng.
+  return <CardDepthContext.Provider value>{onPress
+    ? <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [box, pressed && { opacity: 0.7 }]}>{children}</Pressable>
+    : <View testID={testID} style={box}>{children}</View>}</CardDepthContext.Provider>;
 }
 
 /** true khi phần tử nằm trong một Card: thẻ lồng không đổ bóng. */
@@ -340,7 +369,7 @@ export function SectionHeader({ children, icon, meta, caption, action, actionLab
       {meta ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{meta}</Text> : null}
       {right}
       {action && onAction ? (
-        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" accessibilityLabel={actionLabel ?? action} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingLeft: 4 }}>
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" accessibilityLabel={actionLabel ?? action} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingLeft: space.xs }}>
           <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{action}</Text>
           <Ionicons name="chevron-forward" size={14} color={C.primary} />
         </Pressable>
@@ -390,7 +419,7 @@ export function SectionTitle({ children, right, action, actionLabel, onAction, c
       <View style={{ flex: 1 }} />
       {right}
       {action && (
-        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" accessibilityLabel={actionLabel ?? action} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: 4 }}>
+        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button" accessibilityLabel={actionLabel ?? action} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingHorizontal: space.xs }}>
           <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{action}</Text>
           <Ionicons name="chevron-forward" size={14} color={C.primary} />
         </Pressable>
@@ -399,7 +428,7 @@ export function SectionTitle({ children, right, action, actionLabel, onAction, c
   );
   if (!caption) return row;
   return (
-    <View style={{ marginTop: 8, marginBottom: -6 }}>
+    <View style={{ marginTop: space.s, marginBottom: -6 }}>
       {row}
       <Text style={{ color: K.textSoft, fontSize: T.caption, lineHeight: 21 }}>{caption}</Text>
     </View>
@@ -500,7 +529,7 @@ export function Button({
         </View>
       ) : (
         // Nút chính là nền đặc màu action (navy); trong buồng chụp nền tối là primary, không gradient và không bóng màu; nút phụ nền trắng viền xám xanh.
-        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, onStage && variant === 'ghost' && { paddingHorizontal: 8 }, { backgroundColor: variant === 'primary' ? (onStage ? C.primary : C.action) : variant === 'outline' ? (onStage ? 'transparent' : C.card) : variant === 'danger' ? K.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, neutral && { backgroundColor: onStage ? stage.surfaceHi : C.neutralSoft }, !neutral && variant === 'outline' && { borderWidth: onStage ? 1 : 1.5, borderColor: onStage ? stage.border : C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && !inBox && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, onStage && variant === 'ghost' && { paddingHorizontal: space.s }, { backgroundColor: variant === 'primary' ? (onStage ? C.primary : C.action) : variant === 'outline' ? (onStage ? 'transparent' : C.card) : variant === 'danger' ? K.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, neutral && { backgroundColor: onStage ? stage.surfaceHi : C.neutralSoft }, !neutral && variant === 'outline' && { borderWidth: onStage ? 1 : 1.5, borderColor: onStage ? stage.border : C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && !inBox && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       )}
@@ -508,7 +537,7 @@ export function Button({
   );
   if (!reason) return btn;
   return (
-    <View style={[{ gap: 6 }, style]}>
+    <View style={[{ gap: space.s }, style]}>
       {btn}
       {off ? <Text style={s.hint}>{reason}</Text> : null}
     </View>
@@ -528,7 +557,7 @@ const NO_OUTLINE = (Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) as un
 export function SearchField({ label, inputRef, ...props }: TextInputProps & { label: string; inputRef?: React.Ref<import('react-native').TextInputInstance> }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[s.input, { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: 0 }, focused && { borderColor: interaction.inputBorder.focus, borderWidth: 2, paddingHorizontal: 13 }]}>
+    <View style={[s.input, { flexDirection: 'row', alignItems: 'center', gap: space.s, paddingVertical: 0 }, focused && { borderColor: interaction.inputBorder.focus, borderWidth: 2, paddingHorizontal: space.m }]}>
       <Ionicons name="search" size={size.icon.s} color={C.textSoft} />
       <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={C.textFaint} autoCorrect={false} {...props}
         onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
@@ -544,12 +573,12 @@ export function Field({ label, hint, error, optional, ...props }: TextInputProps
   const K = useInk();
   const onStage = useSurface() === 'stage';
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: space.s }}>
       <Text style={[s.label, { color: K.textBody }]}>{label}{optional ? <Text style={{ color: K.textSoft, fontWeight: '400' }}> (không bắt buộc)</Text> : null}</Text>
       <TextInput accessibilityLabel={optional ? `${label}, không bắt buộc` : label} placeholderTextColor={K.textFaint} {...props}
         onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
-        style={[s.input, onStage && s.inputStage, props.multiline && { minHeight: 80, textAlignVertical: 'top' }, focused && { borderColor: interaction.inputBorder.focus, borderWidth: 2, paddingHorizontal: 13, paddingVertical: 11 }, error ? { borderColor: interaction.inputBorder.error } : null, props.style]} />
+        style={[s.input, onStage && s.inputStage, props.multiline && { minHeight: 80, textAlignVertical: 'top' }, focused && { borderColor: interaction.inputBorder.focus, borderWidth: 2, paddingHorizontal: space.m, paddingVertical: space.m }, error ? { borderColor: interaction.inputBorder.error } : null, props.style]} />
       {error ? <Text style={[s.error, { color: K.red }]} accessibilityLiveRegion="polite">{error}</Text> : hint ? <Text style={[s.hint, { color: K.textFaint }]}>{hint}</Text> : null}
     </View>
   );
@@ -614,7 +643,7 @@ export function InfoRow({ label, value, mono, stack }: { label: string; value: R
   const stacked = stack ?? (isText && (String(value).length > 24 || label.length + String(value).length > 38));
   if (stacked) {
     return (
-      <View style={{ gap: space.xxs, paddingVertical: 4 }}>
+      <View style={{ gap: space.xxs, paddingVertical: space.xs }}>
         <Text style={[s.infoLabel, { color: K.textSoft }]}>{label}</Text>
         {isText ? <Text style={[{ color: K.text, fontSize: T.body, fontWeight: '500' }, mono && { fontFamily: MONO, fontSize: T.caption }]} selectable>{value}</Text> : value}
       </View>
@@ -636,11 +665,11 @@ export function Stat({ value, label, tone = 'blue', unit }: { value: string | nu
   return (
     <View accessible accessibilityLabel={`${label}: ${value}${unit ? ' ' + unit : ''}`} style={{ flex: 1, flexDirection: 'row', gap: space.s }}>
       <View style={{ width: 3, borderRadius: 2, backgroundColor: TONE_BAR[tone] }} />
-      <View style={{ paddingVertical: 2, flex: 1, minWidth: 0 }}>
+      <View style={{ paddingVertical: space.xxs, flex: 1, minWidth: 0 }}>
         <Text style={{ color: C.textSoft, fontWeight: '500', fontSize: T.small }}>{label}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.xs }}>
           <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleL }, numeric]}>{value}</Text>
-          {unit ? <Text style={{ color: C.textSoft, fontSize: T.caption, marginBottom: 3 }}>{unit}</Text> : null}
+          {unit ? <Text style={{ color: C.textSoft, fontSize: T.caption, marginBottom: space.xs }}>{unit}</Text> : null}
         </View>
       </View>
     </View>
@@ -652,7 +681,7 @@ export function Empty({ icon = 'file-tray-outline', text }: { icon?: AppIconName
   const inApp = useContext(AppPage);
   if (inApp && height < 480) return <Text style={{ color: C.textSoft, textAlign: 'center', fontSize: T.small }}>{text}</Text>;
   return (
-    <View style={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16, gap: space.m }}>
+    <View style={{ alignItems: 'center', paddingVertical: space.xl, paddingHorizontal: space.l, gap: space.m }}>
       <View style={{ width: 48, height: 48, borderRadius: radius.card, backgroundColor: C.neutralSoft, alignItems: 'center', justifyContent: 'center' }}>
         <AppIcon name={icon} size={24} color={C.textSoft} />
       </View>
@@ -677,7 +706,7 @@ export function Notice({ children, tone = 'amber', icon = 'alert-circle-outline'
   const box = useContext(BoxTextContext);
   const [bg, fg] = tonesOf(K)[tone];
   return (
-    <View accessible accessibilityRole="alert" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 12, paddingRight: 12, paddingLeft: 11, borderRadius: radius.s, borderLeftWidth: 3, borderLeftColor: tone === 'gray' ? K.cardBorder : TONE_BAR[tone], backgroundColor: bg }}>
+    <View accessible accessibilityRole="alert" style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start', paddingVertical: space.m, paddingRight: space.m, paddingLeft: space.m, borderRadius: radius.s, borderLeftWidth: 3, borderLeftColor: tone === 'gray' ? K.cardBorder : TONE_BAR[tone], backgroundColor: bg }}>
       <View style={{ marginTop: 1 }}><AppIcon name={icon} size={20} color={fg} /></View>
       <Text style={[{ flex: 1, color: K.text, fontSize: T.small, lineHeight: 22 }, box && boxText.body]}>{children}</Text>
     </View>
@@ -697,7 +726,7 @@ export function SwitchRow({ label, detail, value, onChange, disabled, muted }: {
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: value, disabled }}
-      style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: 6, paddingHorizontal: muted ? 12 : 8, marginHorizontal: muted ? 0 : -8, borderRadius: radius.m, backgroundColor: pressed ? K.neutralSoft : muted ? K.surfaceMuted : 'transparent' })}>
+      style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, paddingHorizontal: muted ? 12 : 8, marginHorizontal: muted ? 0 : -8, borderRadius: radius.m, backgroundColor: pressed ? K.neutralSoft : muted ? K.surfaceMuted : 'transparent' })}>
       <View style={{ flex: 1, gap: space.xxs }}>
         <Text style={{ color: K.text, fontWeight: detail ? '600' : '400' }}>{label}</Text>
         {detail ? <Text style={{ color: K.textSoft, fontSize: T.small, lineHeight: 22 }}>{detail}</Text> : null}
@@ -737,7 +766,7 @@ export function Disclosure({ title, expandedTitle, compact, testID, summary, ico
           <Text style={compact ? { color: K.primary, fontSize: T.small, fontWeight: '600' } : { color: K.text, fontWeight: '700' }}>{label}</Text>
           {summary ? <Text style={{ color: summaryTone ?? K.textSoft, fontSize: T.small }}>{summary}</Text> : null}
           {/* below: chip trạng thái nằm dưới tiêu đề khi đặt bên phải sẽ ép tiêu đề xuống dòng (A09). */}
-          {below ? <View style={{ flexDirection: 'row', marginTop: 2 }}>{below}</View> : null}
+          {below ? <View style={{ flexDirection: 'row', marginTop: space.xxs }}>{below}</View> : null}
         </View>
         {right}
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={size.icon.m} color={compact ? K.primary : K.textSoft} />
@@ -773,7 +802,7 @@ export function TextLink({ label, onPress, tone: toneProp, accessibilityLabel }:
  */
 export function StepRow({ steps, step, onStep, marks, compact }: { compact?: boolean; steps: string[]; step: number; onStep?: (step: number) => void; marks?: ('ok' | 'missing' | null)[] }) {
   return (
-    <View accessibilityRole={onStep ? 'tablist' : 'progressbar'} accessibilityLabel={`Bước ${step} trên ${steps.length}: ${steps[step - 1]}`} style={{ flexDirection: 'row', gap: 6 }}>
+    <View accessibilityRole={onStep ? 'tablist' : 'progressbar'} accessibilityLabel={`Bước ${step} trên ${steps.length}: ${steps[step - 1]}`} style={{ flexDirection: 'row', gap: space.s }}>
       {steps.map((label, i) => {
         const n = i + 1;
         const mark = marks?.[i];
@@ -803,7 +832,7 @@ export function StepRow({ steps, step, onStep, marks, compact }: { compact?: boo
 }
 
 export function Divider() {
-  return <View style={{ height: 1, backgroundColor: C.divider, marginVertical: 4 }} />;
+  return <View style={{ height: 1, backgroundColor: C.divider, marginVertical: space.xs }} />;
 }
 
 /** Một thẻ chứa cả danh sách: các mục cùng loại xếp thành dòng, tách bằng đường kẻ (kiểu inset grouped). */
@@ -829,7 +858,7 @@ export function ListCard({ children, flat }: { children: ReactNode; flat?: boole
           {c}
         </View>
       ));
-  return flat ? <FlatListContext.Provider value><View>{rows}</View></FlatListContext.Provider> : <Card style={{ gap: 0, paddingVertical: 2 }}>{rows}</Card>;
+  return flat ? <FlatListContext.Provider value><View>{rows}</View></FlatListContext.Provider> : <Card style={{ gap: 0, paddingVertical: space.xxs }}>{rows}</Card>;
 }
 
 /**
@@ -840,12 +869,12 @@ export function LinkRow({ icon, tone, title, sub, right, below, onPress, accessi
   const inApp = useContext(AppPage);
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel} testID={testID}
-      style={({ pressed }) => ({ minHeight: 52, paddingVertical: inApp ? space.s : 0, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 52, paddingVertical: inApp ? space.s : 0, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
       <IconBadge icon={icon} tone={tone} size={36} />
       <View style={{ flex: 1 }}>
         <Text style={{ fontWeight: inApp ? '600' : '700', color: C.text }}>{title}</Text>
         {sub ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text> : null}
-        {below ? <View style={{ flexDirection: 'row', marginTop: 4 }}>{below}</View> : null}
+        {below ? <View style={{ flexDirection: 'row', marginTop: space.xs }}>{below}</View> : null}
       </View>
       {right}
       {onPress ? <Ionicons name="chevron-forward" size={18} color={C.textFaint} /> : null}
@@ -862,9 +891,9 @@ export function NumberTile({ value, label, tone = 'blue', icon, onPress }: { val
   const isCode = typeof value === 'string' && /^[A-Za-z]{1,4}-\d+$/.test(value);
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${value} ${label}`}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', minHeight: 88, paddingVertical: 12, paddingRight: 12, paddingLeft: 14, gap: space.xs, borderRadius: radius.m, backgroundColor: pressed ? C.surfaceMuted : C.card, borderWidth: 1, borderColor: C.border, overflow: 'hidden' })}>
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', minHeight: 88, paddingVertical: space.m, paddingRight: space.m, paddingLeft: space.m, gap: space.xs, borderRadius: radius.m, backgroundColor: pressed ? C.surfaceMuted : C.card, borderWidth: 1, borderColor: C.border, overflow: 'hidden' })}>
       <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: TONE_BAR[tone] }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
         {/* Giá trị là mã thiết bị (dạng TB-001) thì dùng cỡ nhỏ hơn và không bẻ dòng: mã bị bẻ giữa chừng khó đọc (A09). */}
         <Text numberOfLines={isCode ? 1 : undefined} style={[{ fontSize: isCode ? T.cardTitle + 2 : typeScale.stat.size, lineHeight: typeScale.stat.line, fontWeight: '700', color: tone === 'gray' ? C.text : fg, flexShrink: 1 }, numeric]}>{value}</Text>
         {icon ? <Ionicons name={icon} size={18} color={tone === 'gray' ? C.textSoft : fg} /> : null}
@@ -904,11 +933,7 @@ export const s = StyleSheet.create({
   // Màn chi tiết: thanh trắng phẳng, viền mảnh dưới, không bo góc (Stage 9A).
   navAction: { width: navigation.touch, height: navigation.touch, alignItems: 'center', justifyContent: 'center' },
 
-  identity: { marginHorizontal: space.l, marginBottom: space.s, minHeight: navigation.circle, borderRadius: radius.m,
-    backgroundColor: C.primarySoft, flexDirection: 'row', alignItems: 'center', paddingVertical: space.xs },
-  identityItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, paddingHorizontal: space.xs },
-  identityText: { fontSize: T.label, color: C.text, fontWeight: '600', flexShrink: 1 },
-  headerBtn: { flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: C.primarySoft, paddingHorizontal: 12, paddingVertical: 8, minHeight: 44, borderRadius: radius.m },
+  headerBtn: { flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: C.primarySoft, paddingHorizontal: space.m, paddingVertical: space.s, minHeight: 44, borderRadius: radius.m },
   headerBtnDark: { backgroundColor: C.onNavyTint },
   headerBtnText: { color: C.primary, fontWeight: '600', fontSize: T.small },
   card: { backgroundColor: C.card, paddingHorizontal: space.l, paddingVertical: space.m, gap: space.s },
@@ -917,31 +942,31 @@ export const s = StyleSheet.create({
   cardStage: { backgroundColor: stage.surface, borderWidth: 1, borderColor: stage.hairline },
   cardFramed: { backgroundColor: C.card, overflow: 'hidden' },
   cardSection: { borderColor: C.sectionBorder },
-  cardBody: { padding: 16, gap: 10 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: C.sectionHeaderBg, borderBottomWidth: 1, borderBottomColor: C.sectionBorder },
+  cardBody: { padding: space.l, gap: space.s },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 48, paddingHorizontal: space.l, paddingVertical: space.s, backgroundColor: C.sectionHeaderBg, borderBottomWidth: 1, borderBottomColor: C.sectionBorder },
   sectionHeaderAlone: { borderRadius: radius.card, borderWidth: 1, borderColor: C.sectionBorder },
   sectionHeaderTitle: { color: C.navy, fontSize: typeScale.sectionTitle.size, lineHeight: typeScale.sectionTitle.line, fontWeight: '600', flexShrink: 1 },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', gap: space.s, marginTop: space.s },
   sectionTitle: { color: C.text, fontSize: typeScale.sectionTitle.size, lineHeight: typeScale.sectionTitle.line, fontWeight: '700', flexShrink: 1 },
-  chip: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.s, alignSelf: 'flex-start' },
+  chip: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.s, paddingVertical: space.xs, borderRadius: radius.s, alignSelf: 'flex-start' },
   chipText: { flexShrink: 1, fontSize: T.caption, fontWeight: '600' },
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, minHeight: size.button, paddingVertical: 10, paddingHorizontal: 18, borderRadius: radiusExtra.button },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, minHeight: size.button, paddingVertical: space.s, paddingHorizontal: space.l, borderRadius: radiusExtra.button },
   btnShadow: {},
   btnText: { flexShrink: 1, textAlign: 'center', lineHeight: 22, fontSize: T.body, fontWeight: '600' },
   label: { color: C.textBody, fontSize: T.label, fontWeight: '600' },
   // outlineStyle none: tắt vòng focus mặc định của trình duyệt; trạng thái focus do viền 2 px màu primary đảm nhận (A07).
-  input: { backgroundColor: C.card, borderWidth: 1, borderColor: interaction.inputBorder.rest, borderRadius: radiusExtra.input, minHeight: size.input, paddingHorizontal: 14, paddingVertical: 12, fontSize: T.body, color: C.text, ...NO_OUTLINE },
+  input: { backgroundColor: C.card, borderWidth: 1, borderColor: interaction.inputBorder.rest, borderRadius: radiusExtra.input, minHeight: size.input, paddingHorizontal: space.m, paddingVertical: space.m, fontSize: T.body, color: C.text, ...NO_OUTLINE },
   inputStage: { backgroundColor: stage.surface, borderColor: stage.border, color: stage.text },
   hint: { color: C.textFaint, fontSize: T.caption, lineHeight: 21 },
   error: { color: C.red, fontSize: T.small, fontWeight: '600' },
-  choice: { maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 8, minHeight: size.touch, minWidth: size.touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card },
+  choice: { maxWidth: '100%', paddingHorizontal: space.m, paddingVertical: space.s, minHeight: size.touch, minWidth: size.touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.card },
   footer: { backgroundColor: C.bg, paddingTop: space.m },
   footerStage: { backgroundColor: stage.bg },
-  seg: { flexWrap: 'wrap', flexDirection: 'row', backgroundColor: C.neutralSoft, borderRadius: radius.m, padding: 3, gap: 2 },
-  segItem: { flexGrow: 1, flexBasis: 0, paddingHorizontal: 6, paddingVertical: 8, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2 },
-  segItemOn: { backgroundColor: C.card, shadowColor: C.navy, shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  seg: { flexWrap: 'wrap', flexDirection: 'row', backgroundColor: C.neutralSoft, borderRadius: radius.m, padding: space.xs, gap: space.xxs },
+  segItem: { flexGrow: 1, flexBasis: 0, paddingHorizontal: space.s, paddingVertical: space.s, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.s + 2 },
+  segItemOn: { backgroundColor: C.card, boxShadow: '0px 1px 3px rgba(23, 50, 77, 0.16)' },
   segText: { color: C.textSoft, fontSize: T.small, fontWeight: '500', textAlign: 'center' },
-  infoRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: 5 },
+  infoRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.m, paddingVertical: space.xs },
   infoLabel: { color: C.textSoft, fontSize: T.small },
   infoValue: { color: C.text, fontSize: T.label, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
 });

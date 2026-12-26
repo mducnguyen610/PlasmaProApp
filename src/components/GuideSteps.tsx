@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { Text } from './Text';
 import { displayText } from '@/lib/typography';
-import { inkFor, T } from '@/theme';
+import { inkFor, T, space } from '@/theme';
 
 export const reading = { fontSize: T.titleM, lineHeight: 28 } as const;
 
@@ -12,7 +12,7 @@ export function GuideSteps({ lines, dark, box }: { lines: readonly string[]; dar
   const K = inkFor(dark ? 'stage' : 'light');
   return <View testID="cac-buoc-huong-dan" style={{ gap: box ? 12 : 18 }}>
     {lines.map((line, i) => (
-      <View key={line} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+      <View key={line} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
         <View style={{ minWidth: 30, minHeight: 30, borderRadius: 15, alignItems: 'center',
           justifyContent: 'center', backgroundColor: K.primarySoft }}>
           <Text style={{ fontSize: T.titleM, color: K.primary, fontWeight: '600' }}>{i + 1}</Text>

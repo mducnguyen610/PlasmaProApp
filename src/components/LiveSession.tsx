@@ -1,37 +1,20 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { useContext, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import { AppIcon } from '@/components/AppIcon';
 import { FontScaleContext, Text } from '@/components/Text';
-import { Card } from '@/components/ui';
+import { Button, Card, Header } from '@/components/ui';
 import type { LiveTone } from '@/lib/liveSessionView';
-import { C, orb, T } from '@/theme';
+import { C, orb, T, space } from '@/theme';
 
 /**
  * 14/12/2026: các khối của màn "Đang điều trị" (bệnh nhân, theo ảnh mẫu Plasma Pro).
  * Chỉ trình bày: số liệu lấy từ bản tin máy và thông số đợt, không gửi lệnh nào. Nút Dừng gọi đúng hàm dừng của màn theo dõi.
  */
 
-/** Đầu màn: nút quay lại, biểu tượng máy Plasma, "Plasma Pro" và vết thương của phiên. */
+/** Đầu màn, cùng thanh tiêu đề với các màn khác: tên việc đang diễn ra và vết thương của phiên. */
 export function LiveHeader({ woundText }: { woundText: string | null }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View testID="dau-man-phien" style={{ paddingTop: insets.top + 8, paddingHorizontal: 12, paddingBottom: 8, backgroundColor: C.bg, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Pressable hitSlop={12} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} accessibilityRole="button" accessibilityLabel="Quay lại"
-        style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-        <Ionicons name="chevron-back" size={24} color={C.text} />
-      </Pressable>
-      <AppIcon name="plasma-device" size={28} color={C.primary} />
-      <View style={{ flex: 1 }} accessible accessibilityRole="header" accessibilityLabel={`Plasma Pro${woundText ? `, ${woundText}` : ''}`}>
-        <Text style={{ fontSize: T.titleM, fontWeight: '800', color: C.navy }} numberOfLines={1}>Plasma Pro</Text>
-        {woundText ? <Text style={{ fontSize: T.small, color: C.textSoft }}>{woundText}</Text> : null}
-      </View>
-    </View>
-  );
+  return <View testID="dau-man-phien"><Header back title="Đang điều trị" subtitle={woundText ?? undefined} /></View>;
 }
 
 /** Điểm trên đường tròn theo phần đã đi (0 ở đỉnh, theo chiều kim đồng hồ). */
@@ -86,7 +69,7 @@ export function SessionOrb({ size, caption, clock, progress, label }: { size: nu
       </Svg>
       <View style={{ alignItems: 'center', maxWidth: ring * 1.6 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <Text style={{ color: C.onPrimary, fontSize: captionPx, fontWeight: '600', textAlign: 'center', opacity: 0.92 }} numberOfLines={2}>{caption}</Text>
-        <Text testID="dong-ho-phien" style={{ color: C.onPrimary, fontSize: clockPx, lineHeight: Math.round(clockPx * 1.18), fontWeight: '800', fontVariant: ['tabular-nums'] }}>{clock}</Text>
+        <Text testID="dong-ho-phien" style={{ color: C.onPrimary, fontSize: clockPx, lineHeight: Math.round(clockPx * 1.18), fontWeight: '700', fontVariant: ['tabular-nums'] }}>{clock}</Text>
       </View>
     </View>
   );
@@ -97,10 +80,10 @@ const TONE_DOT: Record<LiveTone, string> = { running: C.primary, stopping: C.amb
 /** Trạng thái phiên ngay dưới vòng tròn, kèm một dòng hướng dẫn khi cần. */
 export function LiveStatus({ tone, status, hint }: { tone: LiveTone; status: string; hint?: string | null }) {
   return (
-    <View testID="trang-thai-phien" accessible accessibilityRole="text" accessibilityLiveRegion="polite" accessibilityLabel={hint ? `${status}. ${hint}` : status} style={{ alignItems: 'center', gap: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View testID="trang-thai-phien" accessible accessibilityRole="text" accessibilityLiveRegion="polite" accessibilityLabel={hint ? `${status}. ${hint}` : status} style={{ alignItems: 'center', gap: space.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: TONE_DOT[tone] }} />
-        <Text style={{ fontSize: T.titleM, fontWeight: '800', color: C.navy }}>{status}</Text>
+        <Text style={{ fontSize: T.titleM, fontWeight: '700', color: C.text }}>{status}</Text>
       </View>
       {hint ? <Text style={{ fontSize: T.small, color: C.textSoft, textAlign: 'center' }}>{hint}</Text> : null}
     </View>
@@ -113,26 +96,20 @@ export function LiveParams({ items }: { items: { label: string; value: string }[
   items.forEach((it, i) => {
     if (i > 0) cols.push(<View key={`d${i}`} style={{ width: 1, alignSelf: 'stretch', backgroundColor: C.hairline }} />);
     cols.push(
-      <View key={it.label} style={{ flex: 1, alignItems: 'center', gap: 2 }} accessible accessibilityLabel={`${it.label}: ${it.value}`}>
+      <View key={it.label} style={{ flex: 1, alignItems: 'center', gap: space.xxs }} accessible accessibilityLabel={`${it.label}: ${it.value}`}>
         <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={1}>{it.label}</Text>
-        <Text style={{ fontSize: T.titleM, fontWeight: '800', color: C.navy }} numberOfLines={1}>{it.value}</Text>
+        <Text style={{ fontSize: T.titleM, fontWeight: '700', color: C.text }} numberOfLines={1}>{it.value}</Text>
       </View>,
     );
   });
   return (
-    <Card testID="thong-so-phien" style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 8, gap: 0 }}>
+    <Card testID="thong-so-phien" style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.m, paddingHorizontal: space.s, gap: 0 }}>
       {cols}
     </Card>
   );
 }
 
-/** Nút "Dừng điều trị" màu navy. Khi đã gửi yêu cầu, nút khóa và ghi "Đang yêu cầu dừng" cho tới khi máy trả lời. */
+/** Nút "Dừng điều trị", nút chính của màn. Khi đã gửi yêu cầu, nút khóa và ghi "Đang yêu cầu dừng" cho tới khi máy trả lời. */
 export function StopPill({ busy, onPress }: { busy: boolean; onPress: () => void }) {
-  return (
-    <Pressable testID="dung-phien" onPress={busy ? undefined : onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={busy ? 'Đang yêu cầu dừng' : 'Dừng điều trị'} accessibilityState={{ disabled: busy, busy }}
-      style={({ pressed }) => ({ minHeight: 56, borderRadius: 999, backgroundColor: C.navy, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 20, opacity: busy ? 0.72 : pressed ? 0.85 : 1 })}>
-      {busy ? <ActivityIndicator color={C.onPrimary} /> : <View style={{ width: 16, height: 16, borderRadius: 3, backgroundColor: C.onPrimary }} />}
-      <Text style={{ color: C.onPrimary, fontSize: T.body, fontWeight: '800' }}>{busy ? 'Đang yêu cầu dừng' : 'Dừng điều trị'}</Text>
-    </Pressable>
-  );
+  return <View testID="dung-phien"><Button label={busy ? 'Đang yêu cầu dừng' : 'Dừng điều trị'} icon="stop" loading={busy} disabled={busy} onPress={onPress} /></View>;
 }

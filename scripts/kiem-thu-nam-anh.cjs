@@ -137,10 +137,10 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
        await shot('second');
        if(process.env.DRAFT){
          await p.getByTestId('lui-buoc-chup').click();
-         await btn('Lưu nháp và thoát').waitFor();
+         await btn('Thoát lần khám').waitFor();
          await p.waitForTimeout(400);
          await shot('draft');
-         await click('Lưu nháp và thoát');
+         await click('Thoát lần khám');
          await go('/guided-capture?woundId=w-1');
          await p.getByTestId('o-anh-1').waitFor();
          await btn('Tiếp tục tự chụp').waitFor();
@@ -612,7 +612,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      assert.equal(data.wounds.at(-1).locationCode.side,'left');
    }
    assert.equal(await p.getByTestId('survey-after-save').count(),0);
-   assert.match(await p.getByTestId('da-luu-phieu').innerText(),/Đã lưu ảnh và phiếu đánh\s+giá/);
+   assert.match(await p.getByTestId('da-luu-phieu').innerText(),/Đã lưu đánh\s+giá/);
    await shot('saved');
    const set=data.captureSets.at(-1);
    assert.equal(set.imageIds.length,5);

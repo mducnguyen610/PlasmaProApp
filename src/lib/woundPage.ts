@@ -59,7 +59,7 @@ export function shortChange(current: Visit, previous: Visit | undefined): { text
 export type VisitState = 'reconfirm' | 'draft' | 'done' | 'todo';
 export const VISIT_STATE: Record<VisitState, { label: string; tone: 'amber' | 'gray' | 'green' }> = {
   reconfirm: { label: 'Cần xác nhận lại', tone: 'amber' },
-  draft: { label: 'Bản nháp', tone: 'amber' },
+  draft: { label: 'Chưa hoàn tất', tone: 'amber' },
   todo: { label: 'Chưa đánh giá', tone: 'amber' },
   done: { label: 'Đã đánh giá', tone: 'gray' },
 };

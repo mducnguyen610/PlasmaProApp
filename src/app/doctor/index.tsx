@@ -1,68 +1,38 @@
-import { canScanPatient } from '@/lib/barcodeVault';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AppIcon } from '@/components/AppIcon';
+import { useActivityDay } from '@/components/ActivityHeading';
+import { DoctorAlert, DoctorTodoRows } from '@/components/DoctorTodoList';
 import { HomeBar } from '@/components/HomeShell';
-import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
+import { FlatRow, FlatRows } from '@/components/Lead';
 import { StuckDrafts } from '@/components/server/ServerDrafts';
 import { TabActions } from '@/components/TabActions';
-import { Text } from '@/components/Text';
-import { Button, Screen, Choices, TextLink, ListCard, LinkRow, SectionTitle } from '@/components/ui';
+import { Button, Empty, Screen, SectionTitle } from '@/components/ui';
+import { canScanPatient } from '@/lib/barcodeVault';
 import { doctorSurveyState, surveyReminder } from '@/lib/criteriaSurvey';
-import { doctorTasks } from '@/lib/doctorTasks';
-import { doctorInProgress } from '@/lib/inProgress';
-import { localDay } from '@/lib/course';
+import { doctorTodo } from '@/lib/doctorTodo';
 import { useStore } from '@/lib/store';
-import { C, primaryActionWeight, radius, space, T } from '@/theme';
+import { features } from '@/lib/variant';
+import { space } from '@/theme';
 
-import { DoctorPatientCard } from '@/components/items';
-import { activityLabel, activityStamp, patientActivity } from '@/lib/activityGroups';
-import { useActivityDay } from '@/components/ActivityHeading';
+/** Số việc hiện ngay ở "Trang chủ". Nhiều hơn thì mở "Việc cần làm" để giữ màn này trong một màn hình. */
+const SHOWN = 4;
 
-const openFaults = () => router.navigate({ pathname: '/doctor/devices', params: { loc: 'fault', request: String(Date.now()) } });
-
+/** "Trang chủ": nút quét đứng đầu vì đó là điểm bắt đầu của mỗi lần khám, rồi việc phải làm trước và danh sách việc. */
 export default function DoctorHome() {
   const { data, me, server } = useStore();
-  const canScan = canScanPatient && !server;
-  const tasks = doctorTasks(data, me?.id);
-  // Việc gấp nhất lên khối đầu màn, các việc còn lại thành dòng phẳng ngay dưới.
-  const [urgent, ...others] = [
-    ...(tasks.reports.length ? [{ testID: 'canh-bao-bao-cao', icon: 'warning-outline' as const, title: `${tasks.reports.length} báo cáo bất thường chưa xử lý`,
-      onPress: () => router.push({ pathname: '/notifications', params: { group: 'reports' } }) }] : []),
-    ...(tasks.faults.length ? [{ testID: 'may-bao-loi', icon: 'plasma-device' as const, title: `${tasks.faults.length} máy báo lỗi`,
-      onPress: openFaults }] : []),
-    ...(tasks.retakes.length ? [{ testID: 'canh-bao-chup-lai', icon: 'camera-reverse-outline' as const, title: `${tasks.retakes.length} ảnh cần chụp lại`,
-      onPress: () => router.push({ pathname: '/notifications', params: { group: 'retakes' } }) }] : []),
-  ];
-  const tasksInProgress = doctorInProgress(data, me?.id, localDay());
-  const [filter, setFilter] = useState('all');
-  const groups = [
-    ['all', 'Tất cả'], ['capture_draft','Chụp ảnh'], ['evaluation_draft','Phiếu'],
-    ['label_draft','Gán nhãn'], ['open_visit','Lần khám'],
-  ].map(([value, label]) => {
-    const count = tasksInProgress.filter(d => value === 'all' || d.kind === value).length;
-    return { value, label: label + ' (' + count + ')', count };
-  }).filter(g => g.count > 0);
-  const active = groups.length > 2 && groups.some(g => g.value === filter) ? filter : 'all';
-  const doing = tasksInProgress.filter(d => active === 'all' || d.kind === active);
   const today = useActivityDay();
-  const recent = useMemo(() => {
-    const stamps = patientActivity(data, me?.id ?? '');
-    return data.patients.filter(p => me && p.doctorId === me.id && !p.archivedAt)
-      .map(patient => ({ patient, stamp: stamps.get(patient.id) }))
-      .filter(x => x.stamp?.time)
-      .sort((a,b) => b.stamp!.time - a.stamp!.time).slice(0,3);
-  }, [data, me]);
-  const [expanded, setExpanded] = useState(false);
+  const canScan = canScanPatient && !server;
+  const { alerts, rows } = doctorTodo(data, me?.id, today, features.plan);
   const survey = me && !server ? doctorSurveyState(data, me.id) : null;
   const ux = data.experienceResponses?.filter(x => x.accountId === me?.id).at(-1);
-  const name = (me?.name ?? '').replace(/^BS\.?\s+/i, '');
+  const all = () => router.push('/notifications');
   return (
-    <Screen rememberScroll="home" header={
-      <HomeBar subtitle={name ? 'BS. ' + name : 'Bác sĩ'} right={
-        <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên Trang chủ"
+    <Screen rememberScroll="home" topAction={canScan
+      ? <Button testID="quet-ma-bn" label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push('/patients/new')} />
+      : <Button testID="tim-benh-nhan" label="Chọn bệnh nhân" icon="people-outline" onPress={() => router.navigate('/doctor/patients')} />} header={
+      <HomeBar subtitle={me?.name} right={
+        <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác ở Trang chủ"
           items={[
             { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
             ...(server ? [] : [{ label: 'Khảo sát trải nghiệm', icon: 'chatbox-ellipses-outline', testID: 'survey-ux', onPress: () => router.push('/experience-survey') } as const,
@@ -70,48 +40,14 @@ export default function DoctorHome() {
           ]} />
       } />
     }>
-      {urgent && <LeadBlock tone={urgent.icon === 'plasma-device' ? 'danger' : 'attention'} icon={urgent.icon} eyebrow="Cần xử lý" title={urgent.title} testID={urgent.testID} onPress={urgent.onPress} />}
-      {others.length > 0 && <FlatRows>{others.map((x) => <FlatRow key={x.testID} testID={x.testID} icon={x.icon} title={x.title} onPress={x.onPress} />)}</FlatRows>}
-      {canScan && <Button testID="quet-ma-bn" label="Quét mã bệnh nhân" icon="barcode-outline" variant={urgent ? 'secondary' : 'primary'}
-        onPress={() => router.push({ pathname: '/patients/new', params: { from: 'capture' } })} />}
+      {alerts && <DoctorAlert alerts={alerts} />}
       <StuckDrafts />
-      {doing.length > 0 && <View testID="dang-thuc-hien" style={{ gap: space.s }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Đang thực hiện</Text>
-          {doing.length > 3 && <TextLink label={expanded ? 'Thu gọn' : `Xem tất cả (${doing.length})`} onPress={() => setExpanded(!expanded)} />}
-        </View>
-        {groups.length > 2 && <Choices value={active} options={groups}
-          onChange={value => { setFilter(value); setExpanded(false); }} />}
-        <ListCard>{(expanded ? doing : doing.slice(0, 3)).map(d => (
-          <Pressable accessibilityRole="button" key={d.key} testID={'dang-lam-' + d.key} style={({ pressed }) => ({ paddingVertical: space.m, opacity: pressed ? 0.7 : 1 })}
-            accessibilityLabel={[d.title, d.context, d.step, d.kind === 'capture_draft' ? activityLabel(activityStamp(d.at),today).full : null, 'Chạm để tiếp tục'].filter(Boolean).join('. ')}
-            onPress={() => router.push(d.href as never)}>
-            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <View style={{ width: 44, height: 44, borderRadius: radius.m, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                <AppIcon name={d.kind === 'capture_draft' ? 'camera-outline' : d.kind === 'evaluation_draft' ? 'assessment-list' : d.kind === 'label_draft' ? 'pricetag-outline' : 'time-outline'} size={24} color={C.primary} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: C.text, fontWeight: '700' }}>{d.identity}</Text>
-                <Text style={{ color: C.textSoft, fontSize: T.small }}>{d.detail}</Text>
-                <Text style={{color:C.textSoft,fontSize:T.caption}}>{d.kind === 'open_visit' ? 'Mở lần khám' : 'Lưu nháp'} · {activityLabel(activityStamp(d.at),today).text}</Text>
-                <Text style={{ color: C.primary, fontSize: T.small }}>{[d.kind === 'label_draft' ? 'Đang gán nhãn' : d.kind === 'evaluation_draft' ? 'Phiếu đánh giá nháp' : d.title, d.step].filter(Boolean).join(' · ')}</Text>
-              </View>
-              <Text style={{color:C.primary,fontWeight:primaryActionWeight.doctor,fontSize:T.small}}>Tiếp tục</Text>
-            </View>
-          </Pressable>
-        ))}</ListCard>
-      </View>}
-      <View style={{ gap: space.s }}>
-        {recent.length > 0 && <>
-          <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:space.s}}>
-            <SectionTitle>Vừa cập nhật</SectionTitle>
-            <TextLink label="Xem tất cả" onPress={() => router.navigate('/doctor/patients')} />
-          </View>
-          <ListCard flat>{recent.map(({patient,stamp}) => <DoctorPatientCard key={patient.id} patient={patient} activity={stamp} />)}</ListCard>
-        </>}
-      </View>
-      {survey && surveyReminder(survey) ? <LinkRow tone="blue" icon="assessment-list" title="Khảo sát bộ tiêu chí" onPress={() => router.push('/criteria-survey')} />
-        : ux && !ux.submittedAt ? <LinkRow tone="blue" icon="chatbox-ellipses-outline" title="Tiếp tục góp ý" onPress={() => router.push('/experience-survey')} /> : null}
+      {rows.length > 0 ? <View style={{ gap: space.xs }}>
+        <SectionTitle action={rows.length > SHOWN ? `Xem tất cả (${rows.length})` : undefined} onAction={all}>Việc cần làm</SectionTitle>
+        <DoctorTodoRows rows={rows.slice(0, SHOWN)} />
+      </View> : !alerts && <Empty icon="checkmark-circle-outline" text={canScan ? 'Không có việc nào đang chờ. Quét mã bệnh nhân để bắt đầu lần khám.' : 'Không có việc nào đang chờ. Chọn bệnh nhân để bắt đầu lần khám.'} />}
+      {survey && surveyReminder(survey) ? <FlatRows><FlatRow icon="document-text-outline" title="Khảo sát bộ tiêu chí" sub="Góp ý về phiếu vừa dùng" onPress={() => router.push('/criteria-survey')} /></FlatRows>
+        : ux && !ux.submittedAt ? <FlatRows><FlatRow icon="chatbox-ellipses-outline" title="Tiếp tục góp ý" sub="Khảo sát trải nghiệm chưa gửi" onPress={() => router.push('/experience-survey')} /></FlatRows> : null}
     </Screen>
   );
 }
