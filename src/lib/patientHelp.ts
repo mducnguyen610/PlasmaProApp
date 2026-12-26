@@ -128,7 +128,7 @@ export const lessons = {
     title: 'Phác đồ',
     quick: [
       'Đọc lịch và ghi chú của bác sĩ.',
-      'Chạm nút xác nhận đã đọc nếu có phiên bản mới.',
+      'Chạm nút xác nhận đã đọc nếu bác sĩ đã đổi phác đồ.',
       'Hỏi bác sĩ nếu có điều chưa rõ.',
     ],
     purpose: 'Xem kế hoạch điều trị bác sĩ đã xác nhận cho vết thương của bạn.',

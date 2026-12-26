@@ -33,11 +33,11 @@ export function PhaseList({ plan, current }: { plan: TreatmentPlan; current?: nu
 }
 
 /** Liều theo y lệnh. Thiết bị tại nhà bị khóa ở các thông số này (slide 24). */
-export function DoseRows({ plan }: { plan: TreatmentPlan }) {
+export function DoseRows({ plan, hideMode }: { plan: TreatmentPlan; hideMode?: boolean }) {
   return (
     <>
       <InfoRow label="Mức năng lượng" value={plan.doseLevel != null ? `Mức ${plan.doseLevel}` : 'Chưa đặt'} />
-      {plan.treatmentMode ? <InfoRow label="Chế độ điều trị" value={modeLabel(plan.treatmentMode)} /> : null}
+      {plan.treatmentMode && !hideMode ? <InfoRow label="Chế độ điều trị" value={modeLabel(plan.treatmentMode)} /> : null}
       <InfoRow label="Thời gian mỗi lần điều trị" value={fmtDuration(plan.durationSec)} />
       <InfoRow label="Số lần mỗi buổi" value={String(plan.sessionsPerDay ?? 1)} />
     </>
