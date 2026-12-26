@@ -41,7 +41,7 @@ import { NavCircle } from '@/components/NavCircle';
 import { CompactTextContext, FontScaleContext, Text } from '@/components/Text';
 import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink } from '@/components/ui';
 import EvaluationForm, { type PendingAssessment } from '@/components/assessment/EvaluationForm';
-import { previewCapture, readIndependent } from '@/lib/captureAssessment';
+import { captureSaveIds, previewCapture, readIndependent, withoutHalfSaved } from '@/lib/captureAssessment';
 import type { CaptureRecordInput } from '@/lib/captureRecord';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { aiOffAfterCaptureForTest, getRecognizer, recognizeAt, recognizePhoto, TAP_ID, V5_ID, type RecognitionResult } from '@/lib/ai';
@@ -239,7 +239,7 @@ export default function CaptureFlow() {
   const [draftMenu, setDraftMenu] = useState(false);
   const dark = true;
   const K = inkFor(dark ? 'stage' : 'light');
-  const { data, me, saveCaptureRecord, saveImageMarks, setLabelDraft, saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft } = useStore();
+  const { data, me, server, saveCaptureRecord, saveImageMarks, setLabelDraft, saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft } = useStore();
   // 09/12/2026: ảnh đã có cần gán nhãn (đúng vết). Nạp một lần lúc mở; bản nháp làm dở hỏi trước khi dùng.
   const editIm = anh ? data.images.find((i) => i.id === anh && i.woundId === woundId) : undefined;
   const editing = !!anh;
@@ -1269,7 +1269,8 @@ export default function CaptureFlow() {
         },
         ...(setInput ? { set: setInput } : {}),
       };
-      const preview = previewCapture(data, input, me, new Date().toISOString(), today);
+      // Lần trước máy chủ đã nhận bộ ảnh mà chưa nhận phiếu: vẫn mở được phiếu để lưu nốt.
+      const preview = previewCapture(server && shotSet ? withoutHalfSaved(data, captureSaveIds(shotSet.id)) : data, input, me, new Date().toISOString(), today);
       const criteria = criteriaForMarks(shotSet?.annotation);
       setAssessment({ input, preview, criteria });
     } catch (e) {
