@@ -32,9 +32,9 @@ export default function PatientHistory() {
     <Screen rememberScroll="history" header={<Header title="Hồ sơ và lịch sử" subtitle={ownName(p)} rightInline right={
       <TabActions topic="records" title="Hồ sơ và lịch sử" label="Thao tác khác trong mục Hồ sơ" testID="menu-ho-so" items={[
         { label: 'Báo bất thường', icon: 'warning-outline', testID: 'menu-bao-bat-thuong', onPress: () => router.push({ pathname: '/report', params: { kind: 'symptom' } }) },
-        { label: 'Lưu ảnh sau điều trị', icon: 'camera-outline', testID: 'menu-anh-sau-phien', onPress: () => router.push('/patient-photo') },
+        { label: 'Chụp ảnh sau điều trị', icon: 'camera-outline', testID: 'menu-anh-sau-phien', onPress: () => router.push('/patient-photo') },
       ]} />} />}>
-      <Segmented<Part> value={part} onChange={setPart} options={[{ value: 'wounds', label: 'Vết thương' }, { value: 'sessions', label: 'Phiên điều trị' }]} />
+      <Segmented<Part> value={part} onChange={setPart} options={[{ value: 'wounds', label: 'Vết thương' }, { value: 'sessions', label: 'Lần điều trị' }]} />
       <View testID="ho-so-vet-thuong" style={{ display: part === 'wounds' ? 'flex' : 'none', gap: space.m }}>
         {wounds.length ? wounds.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} />)
           : <Empty icon="bandage-outline" text="Chưa có vết thương nào trong hồ sơ." />}
@@ -47,13 +47,13 @@ export default function PatientHistory() {
               <InfoRow label="Bác sĩ phụ trách" value={doctor ?? 'Chưa có'} />
               <InfoRow label="Dùng ảnh cho nghiên cứu" value={p.researchConsent ? `Đồng ý (${fmtDate(p.consentDate)})` : 'Không'} />
             </View>
-            <Muted>Nếu thông tin chưa đúng, hãy báo bác sĩ phụ trách. Có thể đổi quyền dùng ảnh trong Cài đặt.</Muted>
+            <Muted>Nếu thông tin chưa đúng, hãy báo bác sĩ phụ trách. Bạn đổi quyền dùng ảnh trong Cài đặt.</Muted>
           </Disclosure>
         </Card>
       </View>
       <View style={{ display: part === 'sessions' ? 'flex' : 'none' }}>
         <SessionHistory sessions={sessionsOfPatient(p.id)} wounds={wounds} today={today}
-          emptyText={p.deviceId ? 'Chưa có phiên điều trị nào được ghi.' : 'Chưa có phiên điều trị nào được ghi. Bạn chưa được giao máy.'} />
+          emptyText={p.deviceId ? 'Chưa ghi được lần điều trị nào.' : 'Chưa ghi được lần điều trị nào. Bạn chưa được giao máy.'} />
       </View>
     </Screen>
   );

@@ -90,7 +90,7 @@ async function doctor(K, { page: p, go }, P, W, treat) {
   await box.getByRole('textbox').first().fill('Bệnh nhân quay lại'); await box.getByRole('button', { name: 'Mở lại theo dõi' }).last().click(); await wait(p, 1000);
   rec(K + '-15', 'Mở lại: vết theo dõi tiếp, nút chính trở lại', (await store(p)).wounds.find((w) => w.id === W).status === 'active' && await btn(p, 'Đánh giá vết thương').isVisible(), await body(p));
   await menu('menu-da-lanh'); await id(p, 'dialog-confirm').getByRole('button').last().click(); await wait(p, 1000);
-  rec(K + '-16', 'Đánh dấu đã lành: vết chuyển sang chờ xác nhận lần hai', (await store(p)).wounds.find((w) => w.id === W).status === 'awaiting_closure' && await count(p, 'lien-thuong') === 1 && !TREATMENT.test(await body(p)), await body(p));
+  rec(K + '-16', 'Đánh dấu đã liền: vết chuyển sang chờ xác nhận lần hai', (await store(p)).wounds.find((w) => w.id === W).status === 'awaiting_closure' && await count(p, 'lien-thuong') === 1 && !TREATMENT.test(await body(p)), await body(p));
 }
 
 (async () => {

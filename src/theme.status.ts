@@ -34,10 +34,10 @@ export const USB_LINK: Record<LinkState, StatusStyle> = {
  */
 export type CloudState = 'online' | 'stale' | 'offline' | 'never';
 export const CLOUD_LINK: Record<CloudState, StatusStyle & { label: string }> = {
-  online: { role: 'success', icon: 'cloud-done-outline', label: 'Trực tuyến' },
+  online: { role: 'success', icon: 'cloud-done-outline', label: 'Có mạng' },
   /** Có đồng bộ nhưng quá ngưỡng (CLOUD_STALE_HOURS). */
   stale: { role: 'warning', icon: 'cloud-outline', label: 'Lâu chưa đồng bộ' },
-  offline: { role: 'warning', icon: 'cloud-offline-outline', label: 'Ngoại tuyến' },
+  offline: { role: 'warning', icon: 'cloud-offline-outline', label: 'Mất mạng' },
   never: { role: 'neutral', icon: 'cloud-outline', label: 'Chưa đồng bộ lần nào' },
 };
 /** Giá trị đề xuất, chưa có nguồn; cần nhóm phần cứng và bác sĩ chốt. */
@@ -161,6 +161,6 @@ export const LABEL: Record<LabelStatus, StatusStyle> = {
 export type EvaluationTodo = 'none' | 'draft' | 'reconfirm';
 export const EVALUATION_TODO: Record<EvaluationTodo, StatusStyle & { label: string; color: string; line: string; border?: 'dashed' | 'solid' }> = {
   none: { role: 'neutral', icon: 'ellipse-outline', label: 'Chưa đánh giá', color: '#526173', line: '#526173' },
-  draft: { role: 'info', icon: 'pencil', label: 'Bản nháp', color: '#2470AD', line: '#2470AD', border: 'dashed' },
+  draft: { role: 'info', icon: 'pencil', label: 'Bản nháp', color: '#1F67A3', line: '#1F67A3', border: 'dashed' },
   reconfirm: { role: 'warning', icon: 'alert', label: 'Xác nhận lại', color: '#9A5A12', line: '#C77B27', border: 'solid' },
 };

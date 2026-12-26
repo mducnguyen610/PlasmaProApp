@@ -24,7 +24,7 @@ async function check(browser, width, height) {
       const patient = d.patients.find(x => x.code === 'BN001');
       patient.demographics = [{ age: 65, sex: 'Nam', date: '2026-12-01', by: patient.doctorId }];
       const device = d.devices.find(x => x.id === patient.deviceId);
-      device.fault = { at: '2026-12-23T01:00:00Z', message: 'Lỗi thiết bị mô phỏng' };
+      device.fault = { at: '2026-12-23T01:00:00Z', message: 'Lỗi máy mô phỏng' };
       const plan = d.plans.find(x => x.patientId === patient.id);
       plan.confirmed = true;
       plan.status = 'active';
@@ -41,7 +41,7 @@ async function check(browser, width, height) {
     assert.match(await read(summary), /Nam · 65\s+tuổi/);
     assert.match(await read(summary), /Ghi nhận tuổi ngày 01\/12\/2026/);
     await id('xem-loi-thiet-bi').click();
-    assert.match(await read(id('chi-tiet-thiet-bi')), /Lỗi thiết bị mô phỏng/);
+    assert.match(await read(id('chi-tiet-thiet-bi')), /Lỗi máy mô phỏng/);
     await close(id('chi-tiet-ho-so'));
     await id('xem-ghi-chu').click();
     assert.match(await read(id('chi-tiet-ho-so')), /Theo dõi gần đây/);

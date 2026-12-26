@@ -464,7 +464,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       const repeat = () => { setLeaving(true); setTimeout(() => repeatRef.current?.(), 0); };
       if (stepBack) { void goTo(step === REVIEW ? returnStep ?? REVIEW - 1 : step - 1); return; }
       if (pending) { void openTool('outline'); return; }
-      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được phiếu nháp', 'Dữ liệu vừa nhập sẽ mất nếu rời màn này.', repeat, 'Rời màn', 'Ở lại'));
+      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được phiếu nháp', 'Dữ liệu vừa nhập sẽ mất nếu rời đi.', repeat, 'Rời đi', 'Ở lại'));
     }, 0);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -958,15 +958,15 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           <SetThumbnail image={image} representative />
         </Pressable>
         <View style={{ flex: 1 }}>{body}</View>
-      </View> : compact ? <Pressable accessibilityRole="button" accessibilityLabel={`Ảnh nguồn đánh giá · ${list.length} ảnh. Xem bộ ảnh`} onPress={() => setViewer(Math.max(0, list.findIndex(x => x.representative)))}
+      </View> : compact ? <Pressable accessibilityRole="button" accessibilityLabel={`Ảnh đại diện · ${list.length} ảnh. Xem bộ ảnh`} onPress={() => setViewer(Math.max(0, list.findIndex(x => x.representative)))}
         style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
         <View style={{ width: 54 }}><SetThumbnail image={image} representative /></View>
-        <Text style={{flex:1, color:C.text, fontWeight:'700'}}>{`Ảnh nguồn đánh giá · ${list.length} ảnh`}</Text>
+        <Text style={{flex:1, color:C.text, fontWeight:'700'}}>{`Ảnh đại diện · ${list.length} ảnh`}</Text>
         <Text style={{color:C.primary, fontWeight:'600'}}>Xem</Text>
         <Ionicons name="chevron-forward" size={18} color={C.primary} />
       </Pressable> : <>
 
-      <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Ảnh nguồn đánh giá · ${list.length} ảnh`}</Text>
+      <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Ảnh đại diện · ${list.length} ảnh`}</Text>
       <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
         {list.map(({ image: im, seq, representative }) => <Pressable key={im.id} testID={`bo-anh-phieu-${seq}`} accessibilityRole="imagebutton"
           accessibilityLabel={`Ảnh ${seq}${representative ? ', ảnh đại diện' : ', ảnh hỗ trợ'}, xem ảnh tham khảo`} onPress={() => setViewer(list.findIndex((x) => x.image.id === im.id))}
@@ -1187,7 +1187,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           measureCoverage={height=>{ cardY.current.coverageHeight=height; }} />
       </View>}
       {intakeSummary}
-      {imgId && !image?.uri && image?.demoAsset == null ? <Muted>Ảnh đại diện không khả dụng.</Muted> : null}
+      {imgId && !image?.uri && image?.demoAsset == null ? <Muted>Không còn ảnh đại diện.</Muted> : null}
       {!filtered && <ReportResults data={data} preview={image && (image.uri || image.demoAsset != null) ? image : undefined} a={{ catalogVersion: cat.version, tissueCoverage: comp?.coverage, results }} edit={group => {
         const miss = problems.filter(x => pages[pageOf(group)].groups.includes(x.group));
         return {
@@ -1247,7 +1247,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             <StepBar current={step} marks={marks} onJump={i=>void goTo(i)} items={pages}/>
           </View>}
           {dirty ? <Text testID="nhap-chua-luu" style={{color:C.amber,fontSize:T.caption}}>{pending || narrow ? 'Chưa lưu' : 'Chưa lưu thay đổi'}</Text>
-            : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{color:C.textSoft,fontSize:T.caption},numeric]} accessibilityLabel={server ? 'Đã lưu tạm trong phiên này' : savedLabel(savedAt,nowIso)}>{server ? 'Đã lưu tạm' : narrow || pending ? 'Đã lưu nháp' : savedLabel(savedAt,nowIso)}</Text> : null}
+            : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{color:C.textSoft,fontSize:T.caption},numeric]} accessibilityLabel={server ? 'Đã lưu tạm, sẽ mất khi đóng ứng dụng' : savedLabel(savedAt,nowIso)}>{server ? 'Đã lưu tạm' : narrow || pending ? 'Đã lưu nháp' : savedLabel(savedAt,nowIso)}</Text> : null}
           {image && page && !page.groups.includes('size') && <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={()=>setPhotoOpen(true)}
             style={{width:size.touch,height:size.touch,alignItems:'center',justifyContent:'center'}}>
             <Ionicons name="images-outline" size={23} color={C.primary}/>
@@ -1270,7 +1270,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <Notice icon="alert-circle-outline">{srcProblem}</Notice>
         {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button variant="secondary" label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
       </View> : null}
-      {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}; phiếu nháp này giữ phiên bản ${cd.version}.`}</Notice></View> : null}
+      {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}. Phiếu nháp này vẫn dùng phiên bản ${cd.version}.`}</Notice></View> : null}
       {step === 0 && <ServerDraftNotice />}
       {step===0 && intake && <Card>
         {!intakeError && !editIntake ? intakeSummary : <>
@@ -1291,7 +1291,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />
       </Sheet>
       <Sheet visible={menu} title="Tùy chọn phiếu" testID="bang-menu" onClose={() => setMenu(false)}>
-        {cards && <Text testID="trang-thai-nhap" style={[{color:dirty?C.amber:C.textBody,fontSize:T.small},numeric]}>{dirty ? 'Chưa lưu thay đổi' : savedAt ? server ? 'Đã lưu tạm trong phiên này' : savedLabel(savedAt,nowIso) : 'Chưa nhập nội dung'}</Text>}
+        {cards && <Text testID="trang-thai-nhap" style={[{color:dirty?C.amber:C.textBody,fontSize:T.small},numeric]}>{dirty ? 'Chưa lưu thay đổi' : savedAt ? server ? 'Đã lưu tạm, sẽ mất khi đóng ứng dụng' : savedLabel(savedAt,nowIso) : 'Chưa nhập nội dung'}</Text>}
         {cards && <Button label="Xem hướng dẫn" icon="help-circle-outline" variant="secondary" onPress={() => { setMenu(false); setGuide(true); }} />}
         {cards && image && page && <Button label="Xem ảnh" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPhotoOpen(true); }} />}
         {cards && !pending && <Button label="Lưu nháp" icon="save-outline" variant="secondary" disabled={busy} onPress={() => { setMenu(false); void saveDraftOnly(); }} />}

@@ -64,7 +64,7 @@ export function saveExperience(data: AppData, actor: Account | null, form: Exper
     const valid = questions.slice(10).every((_, i) => ['NA', 1, 2, 3, 4, 5].includes(row.answers[i + 10]));
     if (score === null || !valid || !row.issues.length || row.issues.some(i => !difficulties[i]) ||
         (row.issues.includes(0) && row.issues.length > 1) ||
-        (row.issues.includes(difficulties.length - 1) && !row.other.trim())) throw Error('Vui lòng hoàn thành các câu bắt buộc.');
+        (row.issues.includes(difficulties.length - 1) && !row.other.trim())) throw Error('Hãy trả lời hết các câu bắt buộc.');
     row.sus = score;
     row.submittedAt = now;
   }

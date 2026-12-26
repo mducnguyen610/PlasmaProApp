@@ -89,7 +89,7 @@ export default function EvaluationDetail() {
   </>;
   const actions = <>
       {canEdit && set?.needsReconfirm && reconfirmReasons(data, set).includes('measure')
-        ? <Button label="Đo lại ảnh nguồn đánh giá" icon="create-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: set.representativeImageId } })} />
+        ? <Button label="Đo lại ảnh đại diện" icon="create-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: set.representativeImageId } })} />
         : canEdit ? <View testID="sua-danh-gia"><Button label={set!.needsReconfirm ? 'Xác nhận lại đánh giá' : 'Chỉnh sửa đánh giá'} icon="create-outline" variant={set!.needsReconfirm ? 'primary' : 'secondary'}
         onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, sua: e.id, imageId: set!.representativeImageId, visitId: set!.visitId } })} /></View> : null}
       {versions.length > 1 ? <Card testID="lich-su-phien-ban" style={{ gap: 2 }}>
@@ -98,7 +98,7 @@ export default function EvaluationDetail() {
           <Text style={[{ color: i === 0 ? C.primary : C.text, fontWeight: '700' }, numeric]}>{`Phiên bản ${v.revision ?? 1}${i === 0 ? ' · đang hiệu lực' : ''}`}</Text>
           <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDateTime(v.updatedAt ?? v.evaluatedAt ?? v.date)} · ${account(v.updatedBy ?? v.doctorId)?.name ?? v.updatedBy ?? v.doctorId} · ảnh ${v.imageId ?? 'không gắn'} · ${v.areaCm2 != null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`}</Text>
         </View>)}
-        <Muted>Bản cũ chỉ dùng để tra cứu. Bản này không được đưa vào thống kê.</Muted>
+        <Muted>Bản cũ chỉ để xem lại, không tính vào thống kê.</Muted>
       </Card> : null}
   </>;
   const when = evaluationWhen(data, e, today);
@@ -115,7 +115,7 @@ export default function EvaluationDetail() {
           <Text style={{ color: C.textBody, fontSize: T.small }}>{account(e.doctorId)?.name ?? e.doctorId}</Text>
         </View>
         {warning}
-        {img && (img.uri || img.demoAsset != null) ? <ReportPhoto image={img} /> : photoId ? <Muted>Ảnh nguồn đánh giá không khả dụng.</Muted> : null}
+        {img && (img.uri || img.demoAsset != null) ? <ReportPhoto image={img} /> : photoId ? <Muted>Không còn ảnh của phiếu này.</Muted> : null}
         <AssessmentReport key={e.id} data={data} a={a} />
         <Button label="Xem lịch sử vết thương"  icon="time-outline" variant="secondary"
           onPress={() => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id } })} />
@@ -136,7 +136,7 @@ export default function EvaluationDetail() {
       </View> : <Card>
         <SectionTitle>Nhãn đánh giá</SectionTitle>
         <>
-          <Muted>Phiếu này có trước danh mục hiện tại. Nội dung gốc được giữ nguyên, không chuyển sang nhãn mới.</Muted>
+          <Muted>Phiếu này lập trước danh mục hiện tại. Nội dung gốc được giữ nguyên.</Muted>
           <InfoRow label="Mức độ" value={e.severity ? labelOf(SEVERITY_LEVELS, e.severity) : 'Chưa ghi'} />
           <InfoRow label="Diễn biến" value={TREND[e.trend].label} />
           {e.characteristics ? <InfoRow label="Đặc điểm" value={e.characteristics} /> : null}

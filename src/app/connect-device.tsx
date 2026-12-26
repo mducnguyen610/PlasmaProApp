@@ -34,7 +34,7 @@ export default function ConnectDevice() {
   // 27/11/2026 (FR6, FR7): woundId, planId là vết và phiên bản bệnh nhân đã chọn ở lịch (mục lịch = mã phác đồ + ngày).
   const params = useLocalSearchParams<{ patientId?: string; woundId?: string; planId?: string; date?: string }>();
   const { data, me, recordDeviceLink, loadBlockerNow, server, refreshServer } = useStore();
-  const { patient, woundsOf, coursePlan, device, wound } = useLookups();
+  const { patient, woundsOf, coursePlan, device } = useLookups();
   const p = patient(me?.role === 'patient' ? me.patientId : params.patientId);
   const canView = useCanView(p);
   const link = useDeviceLink();
@@ -58,7 +58,6 @@ export default function ConnectDevice() {
   );
   // Vào từ một mục lịch: giữ đúng vết đó, không thay bằng vết khác kể cả khi chỉ còn một vết đủ điều kiện.
   // Vào thẳng (tab Thiết bị): một vết thì chọn sẵn, nhiều vết thì bệnh nhân phải chọn rõ trước khi nạp.
-  const fixedWound = params.woundId ? wound(params.woundId) : undefined;
   const selected = params.woundId ? courses.find((c) => c.wound.id === params.woundId) : courses.length === 1 ? courses[0] : courses.find((c) => c.wound.id === chosen);
 
   const reading = useAckPlan(selected?.plan);
@@ -114,7 +113,7 @@ export default function ConnectDevice() {
         capsSource: link.capsSource,
       });
       setOutcome({ key, result: r, at, linkId });
-      if (logError) notify('Chưa ghi được nhật ký nạp', logError instanceof Error ? logError.message : String(logError));
+      if (logError) notify('Chưa lưu được lần nạp', logError instanceof Error ? logError.message : String(logError));
       if (r.kind === 'acked' && navigation.isFocused()) openMonitor(linkId);
     } finally {
       setSending(false);
@@ -128,7 +127,7 @@ export default function ConnectDevice() {
   const noRetry = command.noRetry;
   const deviceCode = p.deviceId ? device(p.deviceId)?.code ?? p.deviceId : null;
   const noCourseText = hasExpiredPlan(data.plans, p.id) ? EXPIRED_TEXT : 'Bác sĩ chưa xác nhận phác đồ nào cho bạn.';
-  const reasonText = !courses.length ? noCourseText : !selected ? 'Chưa chọn vết thương. Hãy chọn vết thương ở trên.' : ackMissing ? 'Hãy đọc và xác nhận phác đồ trước khi nạp.' : link.state !== 'connected' ? 'Kết nối máy bằng cáp USB trước.' : !cfg || errors.length > 0 ? 'Phác đồ chưa sẵn sàng. Xem thông báo ở trên.' : 'Máy chưa sẵn sàng nhận phác đồ. Xem thông báo ở trên.';
+  const reasonText = !courses.length ? noCourseText : !selected ? 'Chưa chọn vết thương. Hãy chọn vết thương ở trên.' : ackMissing ? 'Hãy đọc và xác nhận phác đồ trước khi nạp.' : link.state !== 'connected' ? 'Kết nối máy bằng cáp USB trước.' : !cfg || errors.length > 0 ? 'Phác đồ chưa sẵn sàng để nạp. Xem thông báo ở trên.' : 'Máy chưa sẵn sàng nhận phác đồ. Xem thông báo ở trên.';
   const openMonitor = (linkId = sendOutcome?.linkId) => router.push({ pathname: '/session-monitor', params: { patientId: p.id, ...(selected ? { woundId: selected.wound.id } : {}), ...(linkId ? { linkId } : {}) } });
 
   // Thông báo trạng thái gửi đi cùng nút trong chân màn (GĐ-9): bấm nạp là thấy phản hồi ngay, không phải cuộn.
@@ -143,7 +142,7 @@ export default function ConnectDevice() {
         </Notice>
       )}
       {acked && link.state !== 'connected' && (
-        <Notice tone={semantic.warning.tone} icon="unlink-outline">Đã mất kết nối sau khi máy nhận phác đồ. Cắm lại cáp và chạm “Kết nối” trước khi theo dõi phiên.</Notice>
+        <Notice tone={semantic.warning.tone} icon="unlink-outline">Máy đã nhận phác đồ nhưng cáp vừa mất kết nối. Cắm lại cáp, rồi chạm “Kết nối”.</Notice>
       )}
     </>
   );
@@ -151,7 +150,7 @@ export default function ConnectDevice() {
   // Một nút chính mỗi bước (V04), đặt ở chân màn. Điều kiện bật, tắt và hàm gọi giữ nguyên bản trước Stage 7.
   const connect = (
     <>
-      {link.state === 'error' && <Notice tone={semantic.danger.tone} icon="alert-circle-outline">Chưa kết nối được máy. Kiểm tra máy đã bật và cáp đã cắm chặt, rồi chạm “Kết nối”.</Notice>}
+      {link.state === 'error' && <Notice tone={semantic.danger.tone} icon="alert-circle-outline">Chưa kết nối được với máy. Kiểm tra máy đã bật và cáp đã cắm chặt, rồi chạm “Kết nối”.</Notice>}
       <Button key="ket-noi" label="Kết nối" icon="link-outline" onPress={link.connect} loading={link.state === 'connecting'} />
     </>
   );
@@ -163,7 +162,7 @@ export default function ConnectDevice() {
       ) : acked ? (
         <>
           {link.state !== 'connected' && connect}
-          <Button key="theo-doi" label="Theo dõi phiên điều trị" icon="pulse-outline" variant={link.state === 'connected' ? 'primary' : 'secondary'} onPress={() => openMonitor()} armAfterMs={ARM_AFTER_MS} />
+          <Button key="theo-doi" label="Theo dõi điều trị" icon="pulse-outline" variant={link.state === 'connected' ? 'primary' : 'secondary'} onPress={() => openMonitor()} armAfterMs={ARM_AFTER_MS} />
         </>
       ) : link.state !== 'connected' ? connect : (
         <>
@@ -172,11 +171,11 @@ export default function ConnectDevice() {
           {result && canSend && !noRetry && <Button label="Gửi lại" variant="secondary" icon="refresh-outline" onPress={send} />}
         </>
       )}
-      {noRetry && <Button label="Báo sự cố thiết bị" variant="secondary" icon="chatbubble-ellipses-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })} />}
+      {noRetry && <Button label="Báo sự cố máy" variant="secondary" icon="chatbubble-ellipses-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })} />}
     </View>
   );
 
-  const simulated = link.kind === 'simulated' ? <Muted style={{ textAlign: 'center' }}>Thiết bị giả lập</Muted> : null;
+  const simulated = link.kind === 'simulated' ? <Muted style={{ textAlign: 'center' }}>Máy giả lập</Muted> : null;
   const body = courses.length === 0 ? (
     <Card>
       <Muted>{noCourseText}</Muted>
@@ -191,8 +190,8 @@ export default function ConnectDevice() {
       )}
       {!selected ? (
         params.woundId
-          ? <Notice tone="amber">{`Vết thương ${fixedWound?.code ?? ''} hiện không có phác đồ đang áp dụng nên chưa nạp được. Hãy xem Lịch điều trị hoặc báo bác sĩ.`}</Notice>
-          : <Muted>Bạn có nhiều vết thương đang điều trị. Hãy chọn vết thương của phiên này.</Muted>
+          ? <Notice tone="amber">{`Vết thương này hiện không có phác đồ đang áp dụng nên chưa nạp được. Hãy gọi cho bác sĩ.`}</Notice>
+          : <Muted>Bạn có nhiều vết thương đang điều trị. Hãy chọn vết thương cần điều trị lần này.</Muted>
       ) : ackMissing && plan ? (
         <>
           <Card><PlanAckCard plan={plan} wound={selected.wound} footerAction /></Card>
@@ -206,7 +205,7 @@ export default function ConnectDevice() {
           {canSend && <TextLink label="Nạp lại phác đồ" onPress={send} />}
         </Card>
       ) : prepared && 'missing' in prepared ? (
-        <Notice tone="red">{`Phác đồ còn thiếu ${prepared.missing.map((m) => PATIENT_MISSING_LABEL[m]).join(', ')}. Hãy báo bác sĩ để cập nhật.`}</Notice>
+        <Notice tone="red">{`Phác đồ còn thiếu ${prepared.missing.map((m) => PATIENT_MISSING_LABEL[m]).join(', ')}. Hãy gọi bác sĩ để bổ sung.`}</Notice>
       ) : (
         <>
           <Card testID="may-va-cap">
@@ -231,12 +230,12 @@ export default function ConnectDevice() {
         <Header back help="prepare" title={PATIENT_STEPS[patientStep - 1]}
           subtitle={selected ? woundShortName(selected.wound) : 'Chưa chọn vết thương'}
           rightInline={link.state === 'connected'}
-          right={link.state === 'connected' ? <MoreMenu title="Thiết bị" testID="menu-nap" items={[{ label: 'Ngắt kết nối', icon: 'close-circle-outline', onPress: link.disconnect, testID: 'menu-ngat-ket-noi' }]} /> : undefined}>
+          right={link.state === 'connected' ? <MoreMenu title="Máy" testID="menu-nap" items={[{ label: 'Ngắt kết nối', icon: 'close-circle-outline', onPress: link.disconnect, testID: 'menu-ngat-ket-noi' }]} /> : undefined}>
           <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}><StepRow compact steps={PATIENT_STEPS} step={patientStep} /></View>
         </Header>
       }
       footer={footer}>
-      {noDevice && <Notice tone="red">Hồ sơ của bạn chưa có máy. Hãy liên hệ bác sĩ phụ trách để được giao máy.</Notice>}
+      {noDevice && <Notice tone="red">Hồ sơ của bạn chưa có máy. Hãy gọi bác sĩ phụ trách để được giao máy.</Notice>}
       {unidentified && <Notice tone="red">{PATIENT_UNIDENTIFIED}</Notice>}
       {versionMismatch && idInfo && <Notice tone="red">{patientIncompatible(idInfo.protocolVersion, PROTOCOL.protocolVersion)}</Notice>}
       {body}

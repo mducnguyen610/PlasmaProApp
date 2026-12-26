@@ -22,9 +22,9 @@ type IconName = keyof typeof Ionicons.glyphMap;
 // Giai đoạn 4 giao diện theo tác vụ: thành phần dùng chung cho Lịch sử vết thương (wound-history), chi tiết bản ghi, so sánh ảnh.
 
 export const KIND_META: Record<RecordKind, { label: string; icon: IconName; tone: Tone }> = {
-  'danh-gia': { label: 'Đánh giá', icon: 'clipboard-outline', tone: 'violet' },
+  'danh-gia': { label: 'Đánh giá', icon: 'clipboard-outline', tone: 'teal' },
   anh: { label: 'Ảnh chụp', icon: 'image-outline', tone: 'teal' },
-  dot: { label: 'Phác đồ', icon: 'flash-outline', tone: 'violet' },
+  dot: { label: 'Phác đồ', icon: 'flash-outline', tone: 'teal' },
   buoi: { label: 'Phiên điều trị', icon: 'time-outline', tone: 'teal' },
 };
 
@@ -101,4 +101,4 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
 
 // Cùng nhãn với màn thiết bị (DeviceView); chuyển từ B05 qua giai đoạn 1.
 export const SESSION_STATUS = { completed: 'Hoàn tất', interrupted: 'Bị ngắt', over_limit: 'Ngắt do vượt ngưỡng', unknown: 'Chưa đủ dữ liệu' } as const;
-export const SESSION_SOURCE = { device: 'Thiết bị gửi', manual: 'Nhập tay', simulated: 'Mô phỏng' } as const;
+export const SESSION_SOURCE = { device: 'Máy gửi', manual: 'Nhập tay', simulated: 'Mô phỏng' } as const;

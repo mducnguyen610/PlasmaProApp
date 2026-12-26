@@ -210,7 +210,7 @@ export function tissueInputProblem(t: CaptureRecordInput['tissue'], frameFit: Fr
 /** Kiểm số đo độc lập kèm ảnh một phần. */
 export function independentAreaProblem(v: CaptureRecordInput['independentArea'], frameFit: FrameFit | undefined): string | null {
   if (!v) return null;
-  if (frameFit !== 'beyond') return 'Số đo độc lập chỉ ghi kèm ảnh của vết thương quá lớn; ảnh toàn cảnh ghi diện tích ở Kiểm chứng.';
+  if (frameFit !== 'beyond') return 'Số đo độc lập chỉ ghi cho ảnh vết thương quá lớn. Ảnh thấy trọn vết ghi diện tích ở bước Kiểm chứng.';
   if (!Number.isFinite(v.areaCm2) || v.areaCm2 <= 0) return 'Diện tích phải lớn hơn 0.';
   if (!v.method || !(MEASURE_METHODS as readonly string[]).includes(v.method)) return 'Chọn phương pháp đo.';
   if (!v.confirmed) return 'Xác nhận đây là kết quả đo độc lập toàn vết.';
@@ -586,7 +586,7 @@ export function recordReference(im: WoundImage, area: number | null, method: str
   if (area !== null) {
     if (!Number.isFinite(area) || area < 0) throw new Error('Diện tích không hợp lệ.');
     if (im.frameFit && im.frameFit !== 'within') throw new Error('Ảnh này không dùng để đo diện tích toàn vết.');
-    if (im.capture && !m) throw new Error('Hãy ghi phương pháp đo để truy xuất số đo tham chiếu.');
+    if (im.capture && !m) throw new Error('Hãy ghi phương pháp đo.');
   }
   const next: WoundImage = { ...im, filename, areaCm2: area, measureMethod: m ?? undefined,
     status: im.status === 'excluded' ? 'excluded' : area === null ? 'unlabeled' : 'labeled',

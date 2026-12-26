@@ -105,7 +105,7 @@ export default function ServerScreen() {
   return (
     <Screen header={<Header back title="Máy chủ (bản thử)" />}
       footer={session ? undefined : <Button label={busy ? 'Đang đăng nhập' : activating ? 'Đặt mật khẩu và đăng nhập' : 'Đăng nhập'} icon="log-in-outline" disabled={busy || !ready} onPress={login} />}>
-      <Notice>Chỉ nhập dữ liệu mô phỏng. Hồ sơ ở đây nằm trên máy chủ, tách khỏi hồ sơ trên máy này.</Notice>
+      <Notice tone="blue" icon="information-circle-outline">Chỉ nhập dữ liệu mô phỏng. Hồ sơ ở đây nằm trên máy chủ, tách khỏi hồ sơ trên điện thoại này.</Notice>
       {error ? <Notice tone="red">{error}</Notice> : null}
       {done ? <Notice tone="green" icon="checkmark-circle-outline">{done}</Notice> : null}
       {!session ? (
@@ -116,7 +116,7 @@ export default function ServerScreen() {
           <Field label={activating ? 'Mật khẩu mới' : 'Mật khẩu'} hint={activating ? 'Ít nhất 8 ký tự' : undefined} value={password} onChangeText={setPassword} secureTextEntry />
           {activating && <Field label="Nhập lại mật khẩu" value={repeat} onChangeText={setRepeat} secureTextEntry error={repeat && repeat !== password ? 'Chưa giống mật khẩu mới.' : null} />}
           <TextLink label={activating ? 'Quay lại đăng nhập' : 'Tôi có mã kích hoạt'} onPress={() => { setActivating(!activating); setPassword(''); setRepeat(''); setCode(''); setError(''); }} />
-          {!activating && <Muted>Quên mật khẩu: bác sĩ xin mã từ quản trị, bệnh nhân xin mã từ bác sĩ phụ trách, rồi chọn “Tôi có mã kích hoạt”.</Muted>}
+          {!activating && <Muted>Quên mật khẩu: bác sĩ xin mã từ quản trị viên, bệnh nhân xin mã từ bác sĩ phụ trách, rồi chọn “Tôi có mã kích hoạt”.</Muted>}
         </Card>
       ) : (
         <>

@@ -169,7 +169,7 @@ export function birthShort(p: Pick<Patient, 'birthDate' | 'birthYear'>): string 
 
 /** Ngữ cảnh để nhận ra hồ sơ. Không dùng ngày tạo để tìm, ghép hay xác minh bệnh nhân. */
 export function patientTitle(p?: Pick<Patient, 'createdAt'>): string {
-  if (!p) return 'Hồ sơ không khả dụng';
+  if (!p) return 'Không mở được hồ sơ';
   const at = p.createdAt;
   if (!at || !Number.isFinite(Date.parse(at))) return 'Hồ sơ bệnh nhân';
   return 'Hồ sơ tạo ' + (at.includes('T') ? fmtDateTime(at) : fmtDate(at));

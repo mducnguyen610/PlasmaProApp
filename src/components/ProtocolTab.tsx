@@ -100,7 +100,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
     const newDate = ask.change === 'postpone' ? fromVnDate(date) : null;
     const why = slotChangeBlocker(ask.slot, ask.change, reason, newDate, today);
     if (why) return setErr(why);
-    return run(() => changeSessionSlot({ protocolId: ask.view.protocolId, date: ask.slot.date, kind: ask.change, newDate: newDate ?? undefined, reason }), ask.change === 'postpone' ? 'Đã hoãn phiên' : 'Đã hủy phiên');
+    return run(() => changeSessionSlot({ protocolId: ask.view.protocolId, date: ask.slot.date, kind: ask.change, newDate: newDate ?? undefined, reason }), ask.change === 'postpone' ? 'Đã hoãn buổi' : 'Đã hủy buổi');
   };
 
   // M23: vết chưa từng có phác đồ. 30/11/2026: bỏ khối Tổng quan (lặp diện tích và số ảnh của phần đầu trang); các bước tạo phác đồ
@@ -116,7 +116,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
         <Button label={eligible ? draft ? 'Tiếp tục thiết lập' : 'Tạo phác đồ' : 'Chụp ảnh'} onPress={eligible ? openNew : capture} />
           <Disclosure title="Điều kiện tạo phác đồ" icon="list-outline">
             <View style={{ gap: 6, paddingBottom: 8 }}>
-              {['Chụp ảnh căn cứ của vết trong ngày, chất lượng Đạt.', 'Đặt thông số, lịch và khung giờ thực hiện.', 'Bệnh nhân xác nhận đã đọc phác đồ trước phiên đầu tiên.'].map((t, i) => (
+              {['Có ảnh vết thương chụp hôm nay, chất lượng Đạt.', 'Đặt thông số, lịch và khung giờ.', 'Bệnh nhân xác nhận đã đọc trước buổi đầu tiên.'].map((t, i) => (
                 <View key={t} style={{ flexDirection: 'row', gap: 10 }}>
                   <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{i + 1}.</Text>
                   <Text style={{ flex: 1, color: C.text }}>{t}</Text>
@@ -161,7 +161,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
           <InfoRow label="Lịch áp dụng" value={sched} />
           <InfoRow label="Khung giờ" value={window.replace(/^Khung giờ /, '')} />
           </Disclosure>
-          {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không chạy được phiên. Gia hạn để tiếp tục điều trị, hoặc kết thúc phác đồ.`}</Notice>}
+          {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không điều trị được. Hãy gia hạn hoặc kết thúc phác đồ.`}</Notice>}
           {openView.pending && <Notice tone="blue" icon="time-outline">{`Phiên bản ${openView.pending.version} chờ áp dụng từ ${fmtDate(openView.pending.effectiveFrom)}.`}</Notice>}
           <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: openView.protocolId } })} />
           {canEdit && (expired ? <Button label="Gia hạn" onPress={() => setAsk({ kind: 'extend', view: openView })} />
@@ -210,13 +210,13 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
         title={askTitle(ask)}>
         {ask?.kind === 'extend' && <>
           <Muted>{`Ngày kết thúc hiện tại là ${fmtDate(ask.view.current.endDate)}. Gia hạn không tạo phiên bản mới.`}</Muted>
-          <Muted>Bệnh nhân cần xác nhận đã đọc ngày mới thì mới chạy được các phiên sau ngày kết thúc cũ.</Muted>
+          <Muted>Bệnh nhân cần xác nhận đã đọc để điều trị tiếp sau ngày kết thúc cũ.</Muted>
         </>}
-        {ask?.kind === 'pause' && <Muted>{ask.view.current.status === 'active' ? 'Các phiên sắp tới sẽ không chạy được. Ứng dụng không gửi lệnh dừng xuống máy.' : 'Bệnh nhân sẽ điều trị lại theo phiên bản đang áp dụng.'}</Muted>}
+        {ask?.kind === 'pause' && <Muted>{ask.view.current.status === 'active' ? 'Bệnh nhân không điều trị được các buổi sắp tới. Nếu máy đang chạy, máy không tự dừng.' : 'Bệnh nhân sẽ điều trị lại theo phiên bản đang áp dụng.'}</Muted>}
         {(ask?.kind === 'end' || ask?.kind === 'endThenNew') && <Muted>{ask.kind === 'endThenNew'
           ? `Mỗi vết chỉ có một phác đồ đang hoạt động. ${ask.view.title} sẽ kết thúc, phác đồ mới được sao chép từ phác đồ này để chỉnh sửa.`
-          : `${ask.view.title} sẽ chuyển xuống Lịch sử phác đồ, các phiên đã ghi giữ nguyên. Kết thúc phác đồ không tự dừng thiết bị.`}</Muted>}
-        {ask?.kind === 'slot' && <Muted>{ask.change === 'postpone' ? 'Chuyển buổi sang ngày khác. Bệnh nhân chỉ thấy kết quả.' : 'Bệnh nhân không cần thực hiện phiên này nữa. Phiên đã hủy vẫn hiện trong lịch.'}</Muted>}
+          : `${ask.view.title} sẽ chuyển xuống Lịch sử phác đồ, các phiên đã ghi giữ nguyên. Nếu máy đang chạy, máy không tự dừng.`}</Muted>}
+        {ask?.kind === 'slot' && <Muted>{ask.change === 'postpone' ? 'Chuyển buổi sang ngày khác. Bệnh nhân thấy ngày mới, không thấy lý do.' : 'Bệnh nhân không cần điều trị buổi này. Buổi đã hủy vẫn hiện trong lịch.'}</Muted>}
         {(ask?.kind === 'extend' || (ask?.kind === 'slot' && ask.change === 'postpone')) && (
           <Field label={ask.kind === 'extend' ? 'Ngày kết thúc mới' : 'Ngày mới'} value={date} onChangeText={(v) => setDate(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" />
         )}
@@ -245,7 +245,7 @@ function askButton(ask: Ask | null): string {
   return { extend: 'Gia hạn', end: 'Kết thúc sớm', endThenNew: 'Kết thúc và tạo mới' }[ask.kind];
 }
 
-const SLOT_TONE = { gray: 'gray', blue: 'blue', teal: 'teal', green: 'green', amber: 'amber', red: 'red', violet: 'violet' } as const;
+const SLOT_TONE = { gray: 'gray', blue: 'blue', teal: 'teal', green: 'green', amber: 'amber', red: 'red' } as const;
 
 /** Danh sách phiên dự kiến: ngày, giờ, chip trạng thái; phiên có dữ liệu máy mở chi tiết phiên (M28). */
 export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slots: Slot[]; plan?: TreatmentPlan; canChange: boolean; onChange: (s: Slot, kind: 'postpone' | 'cancel') => void; limit?: number }) {
@@ -265,7 +265,7 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
         return (
           <View key={`${s.date}-${s.originDate ?? ''}`} testID={`phien-${s.date}`} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider, gap: 4 }}>
             <Pressable disabled={!s.sessions[0]} onPress={open} accessibilityRole={s.sessions[0] ? 'button' : undefined}
-              accessibilityLabel={`Phiên ${fmtDate(s.date)}, ${time}, ${st.label}${s.originDate ? `, hoãn từ ${fmtDate(s.originDate)}` : ''}`}
+              accessibilityLabel={`Buổi ${fmtDate(s.date)}, ${time}, ${st.label}${s.originDate ? `, hoãn từ ${fmtDate(s.originDate)}` : ''}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ flex: 1 }}>
                 <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{fmtDate(s.date)}</Text>
@@ -298,7 +298,7 @@ const SLOT_MARK: Record<SlotState, { icon: keyof typeof Ionicons.glyphMap; color
   running: { icon: 'play-circle', color: bar.teal },
   due_today: { icon: 'radio-button-on', color: bar.blue },
   upcoming: { icon: 'ellipse-outline', color: bar.blue },
-  postponed: { icon: 'arrow-redo-circle-outline', color: bar.violet },
+  postponed: { icon: 'arrow-redo-circle-outline', color: C.textSoft },
   cancelled: { icon: 'close-circle-outline', color: C.textSoft },
   missed: { icon: 'remove-circle', color: bar.amber },
   interrupted: { icon: 'pause-circle', color: bar.amber },
@@ -335,7 +335,7 @@ function PlanProgress({ slots, today, expanded }: { expanded: boolean; slots: Sl
           <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${sum.completed}/${sum.planned} buổi · ${pct}%`}</Text>
         </View>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: C.neutralSoft, overflow: 'hidden' }}>
-          <View style={{ width: `${pct}%`, height: 8, borderRadius: 4, backgroundColor: bar.green }} />
+          <View style={{ width: `${pct}%`, height: 8, borderRadius: 4, backgroundColor: pct >= 100 ? bar.green : bar.blue }} />
         </View>
       </View> : null}
       {/* 15/12/2026 (duyệt PR 98): mỗi trạng thái buổi một biểu tượng và màu riêng (SLOT_MARK), có chú giải; chạm một ngày để xem chi tiết. */}

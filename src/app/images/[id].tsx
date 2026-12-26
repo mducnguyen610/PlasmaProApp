@@ -205,9 +205,9 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
 
   const save = () => {
     if (!preview || newArea === null) return;
-    if (im.capture && !method.trim()) { notify('Thiếu phương pháp đo', 'Ghi cách bác sĩ lấy số đo tham chiếu trước khi lưu.'); return; }
+    if (im.capture && !method.trim()) { notify('Thiếu phương pháp đo', 'Hãy ghi cách đo trước khi lưu.'); return; }
     if (needsZero) {
-      confirm('Lưu diện tích bằng 0?', 'Giá trị 0 là số đo thật, không dùng thay cho dữ liệu thiếu. Hãy kiểm tra lại trước khi lưu.', doSave, 'Lưu giá trị 0');
+      confirm('Lưu diện tích bằng 0?', 'Chỉ lưu 0 khi đã đo và diện tích đúng bằng 0. Nếu chưa đo, hãy để trống.', doSave, 'Lưu giá trị 0');
       return;
     }
     if (warning) {
@@ -298,7 +298,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       ) : compare}>
       {patientChanged && <Notice tone="amber" icon="swap-horizontal">Đã chuyển sang bệnh nhân khác</Notice>}
       {/* 09/12/2026: nhãn nguồn riêng cho ảnh ngoài lượt khám: bệnh nhân gửi từ nhà, ảnh cũ chưa xác định lượt. */}
-      {im.source === 'patient' ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh bệnh nhân chụp tại nhà" tone="violet" icon="home-outline" /></View>
+      {im.source === 'patient' ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh bệnh nhân chụp tại nhà" tone="gray" icon="home-outline" /></View>
         : !im.visitId && woundLooseImages(im.woundId, imagesOf(im.woundId), data.evaluations, data.visits ?? []).unassigned.some((x) => x.id === im.id) ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh cũ · chưa rõ thời điểm" tone="gray" icon="help-circle-outline" /></View> : null}
       {isDoctor && markProblem ? <Notice tone="gray">{markProblem}</Notice> : null}
       {retry && measuring && (
@@ -347,7 +347,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           <Field label="Yêu cầu chụp lại" value={retakeNote} onChangeText={setRetakeNote} placeholder="Ảnh mờ / sai vị trí / thiếu sáng…" />
           <Button label="Lưu yêu cầu chụp lại" icon="refresh" variant="secondary" disabled={!retakeNote.trim()} onPress={() => persist(() => requestRetake(im.id, retakeNote.trim()), () => {
             setRetakeNote(''); setAsking(null);
-            success('Đã lưu yêu cầu', 'Yêu cầu chỉ hiện ở trang chủ của bệnh nhân trên thiết bị này.');
+            success('Đã lưu yêu cầu', 'Yêu cầu hiện trên Trang chủ của bệnh nhân, chỉ trên điện thoại này.');
           })} />
           <TextLink label="Hủy" onPress={() => { setRetakeNote(''); setAsking(null); }} />
         </>}
@@ -369,7 +369,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         <ImageLabelCard im={im} patient={p} canEdit={canEditImg} onDirty={onLabelDirty}
           editing={openEditor} onEditing={setOpenEditor} onStepChange={() => requestAnimationFrame(() => goToLabel())}
           onEditArea={canEditImg && !partialPhoto ? () => startEdit() : undefined}
-          onRetake={(reason) => confirm('Yêu cầu chụp lại?', `Bệnh nhân sẽ thấy yêu cầu chụp lại ảnh này trên thiết bị này.${reason ? `\nLý do: ${reason}.` : ''}`, () => persist(() => requestRetake(im.id, `Ảnh không đạt${reason ? `: ${reason}` : ''}`)), 'Lưu yêu cầu')} />
+          onRetake={(reason) => confirm('Yêu cầu chụp lại?', `Yêu cầu sẽ hiện trên Trang chủ của bệnh nhân, chỉ trên điện thoại này.${reason ? `\nLý do: ${reason}.` : ''}`, () => persist(() => requestRetake(im.id, `Ảnh không đạt${reason ? `: ${reason}` : ''}`)), 'Lưu yêu cầu')} />
       </Card></View>}
 
       {/* Biểu mẫu đo, chỉ hiện khi đang nhập hoặc sửa số đo; gợi ý AI ngay dưới ô nhập (R-06). */}
@@ -402,7 +402,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
               </>
             ) : (
               <>
-                <Field label="Phần tên ảnh" value={fullName} onChangeText={setFullName} autoCapitalize="none" autoCorrect={false} autoFocus error={error} hint="Chỉ sửa phần số sau area_; mã và đuôi tệp phải giữ nguyên." />
+                <Field label="Phần tên ảnh" value={fullName} onChangeText={setFullName} autoCapitalize="none" autoCorrect={false} autoFocus error={error} hint="Chỉ sửa phần số sau area_. Giữ nguyên mã và đuôi tệp." />
                 <TextLink label="Quay về nhập diện tích" onPress={() => setMode('area')} />
               </>
             )}
@@ -428,13 +428,13 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
               )}
             </View>
             {/* Hủy, Lưu chuyển xuống chân màn (giai đoạn 3); lý do nút Lưu đang khóa hiện ở đây. */}
-            {!preview ? <Muted>Nhập diện tích hợp lệ để bật nút Lưu.</Muted> : null}
+            {!preview ? <Muted>Nhập diện tích để lưu.</Muted> : null}
             {im.areaCm2 !== null && (
               <Pressable
                 accessibilityRole="button"
                 style={{ minHeight: 44, justifyContent: 'center' }}
                 onPress={() =>
-                  confirmDanger('Gỡ nhãn diện tích?', 'Ảnh trở về trạng thái “Chưa có nhãn diện tích”. Diện tích không bị đặt thành 0.', () => {
+                  confirmDanger('Gỡ nhãn diện tích?', 'Ảnh trở về trạng thái “Chưa có nhãn diện tích”. Diện tích để trống, không ghi là 0.', () => {
                     persist(() => labelImage(im.id, null, undefined, 'Gỡ nhãn'), () => {
                       setEditing(false);
                       setJustSaved(false);
@@ -466,7 +466,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       {/* 27/11/2026 (FR14, UR18): duyệt ảnh cho bệnh nhân xem, tách khỏi xác nhận nhãn nghiên cứu và đồng ý dùng ảnh cho nghiên cứu. */}
       {isDoctor && !measuring && <View style={row}>
         <SwitchRow label="Hiện cho bệnh nhân" disabled={!canEditImg || im.status === 'excluded'}
-          detail={im.status === 'excluded' ? 'Ảnh "Không sử dụng" không hiện cho bệnh nhân.' : im.sharedWithPatientAt ? `Đã duyệt ${fmtDateTime(im.sharedWithPatientAt)}${im.sharedWithPatientBy ? ` · ${account(im.sharedWithPatientBy)?.name ?? ''}` : ''}` : 'Bệnh nhân chưa thấy ảnh này (ảnh, số đo và so sánh).'}
+          detail={im.status === 'excluded' ? 'Ảnh "Không sử dụng" không hiện cho bệnh nhân.' : im.sharedWithPatientAt ? `Đã duyệt ${fmtDateTime(im.sharedWithPatientAt)}${im.sharedWithPatientBy ? ` · ${account(im.sharedWithPatientBy)?.name ?? ''}` : ''}` : 'Bệnh nhân chưa thấy ảnh này, số đo và phần so sánh.'}
           value={!!im.sharedWithPatientAt && im.status !== 'excluded'}
           onChange={(v) => persist(() => setImageSharedWithPatient(im.id, v))} />
       </View>}
@@ -527,7 +527,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           {im.capture && <>
             <InfoRow label="Cách lấy ảnh" value={im.capture.imageSource === 'gallery' ? 'Thư viện ảnh' : 'Camera có hướng dẫn'} />
             <InfoRow label="Cách chụp" value={im.capture.shutter?.trigger === 'steady_auto' ? 'Tự chụp sau khi giữ yên 3 giây' : im.capture.imageSource === 'gallery' ? 'Chọn ảnh có sẵn' : 'Bác sĩ chụp thủ công'} />
-            <InfoRow label="Phiên AR" value={im.capture.ar ? (im.capture.ar.framework === 'arkit' ? 'ARKit' : 'ARCore') + ' · theo dõi ổn định lúc chụp' : 'Không có'} />
+            <InfoRow label="Phiên AR" value={im.capture.ar ? (im.capture.ar.framework === 'arkit' ? 'ARKit' : 'ARCore') + ' · ổn định lúc chụp' : 'Không có'} />
             {im.capture.ar ? <>
               <InfoRow label="Khoảng cách tới tâm khung" value={im.capture.distance.valueM !== null ? `${Math.round(im.capture.distance.valueM * 100)} cm (ước lượng)` : 'Chưa nhận được bề mặt'} />
               <InfoRow label="Bản đồ chiều sâu" value={im.capture.ar.depth ? `${im.capture.ar.depth.width}×${im.capture.ar.depth.height}` : 'Không có'} />
@@ -535,7 +535,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
             </> : null}
             <InfoRow label="Vết thương được khoanh" value={im.capture.wound ? `Có · ${(im.capture.wound.areaFraction * 100).toFixed(1).replace('.', ',')}% ảnh` : 'Không'} />
             <InfoRow label="Đã kiểm tra bằng mắt" value={[im.capture.visualReview.framing && 'Bố cục', im.capture.visualReview.lighting && 'Ánh sáng', im.capture.visualReview.sharpness && 'Độ nét'].filter(Boolean).join(' · ') || 'Chưa xác nhận'} />
-            <Muted>{im.capture.ar ? 'Ảnh gốc được giữ nguyên cùng dữ liệu AR của đúng frame đã chụp. Diện tích bác sĩ nhập là số đo tham chiếu; dữ liệu AR không ghi đè số này.' : 'Ảnh gốc được giữ nguyên. Ảnh này không có dữ liệu AR để quy đổi pixel thành cm².'}</Muted>
+            <Muted>{im.capture.ar ? 'Ảnh gốc và dữ liệu AR lúc chụp được giữ nguyên. Số đo AR không thay số đo bác sĩ đã nhập.' : 'Ảnh gốc được giữ nguyên. Ảnh này không có dữ liệu AR nên không tự tính được cm².'}</Muted>
             <CaptureQualityCard quality={im.capture.quality} />
           </>}
           <Text style={{ color: C.textSoft, fontSize: T.caption }}>{isDoctor ? 'Phần tên ảnh' : 'Tên tệp hiện tại'}</Text>
@@ -571,10 +571,10 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   );
 }
 
-// Gợi ý của AI nằm trong thẻ diện tích, nền tím riêng, luôn ghi nguồn và "chưa kiểm chứng" (V06, R-06).
+// Gợi ý của AI nằm trong thẻ diện tích, nền xám riêng, luôn ghi nguồn và "chưa kiểm chứng" (V06, R-06).
 // Chỉ hiển thị: không điền vào ô, không ghi đè số đo (QĐ-1).
 function AiBlock({ wound, arArea }: { wound: { detector: string; modelVersion?: string; confidence?: number | null; areaCm2?: number | null; areaFraction: number } | undefined; arArea: number | null }) {
-  const box = { gap: 6, backgroundColor: C.violetSoft, borderRadius: radius.m, padding: 10 } as const;
+  const box = { gap: 6, backgroundColor: C.surfaceMuted, borderRadius: radius.m, padding: 10 } as const;
   if (!wound) {
     return (
       <View style={box} accessible accessibilityLabel={`Gợi ý của AI. Ước lượng AR ${formatAreaDisplay(arArea)}, chưa kiểm chứng.`}>

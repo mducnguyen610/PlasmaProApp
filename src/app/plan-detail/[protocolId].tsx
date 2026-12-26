@@ -60,7 +60,7 @@ export default function PlanDetail() {
   const unread = cur.confirmed && !cur.patientAckAt;
   // Chỉ nêu nhóm có số khác 0. "Chưa đủ dữ liệu" không phải bỏ lỡ.
   const gaps = [
-    [sum.missed, 'bỏ lỡ'], [sum.failedOrInterrupted, 'thất bại hoặc gián đoạn'], [sum.noData, 'chưa đủ dữ liệu'],
+    [sum.missed, 'bỏ lỡ'], [sum.failedOrInterrupted, 'không thành công hoặc gián đoạn'], [sum.noData, 'chưa đủ dữ liệu'],
   ].filter(([n]) => n).map(([n, label]) => `${n} ${label}`);
   const openPlan = () => router.push({ pathname: '/wound-plan/[woundId]', params: { woundId: w.id } });
 
@@ -90,7 +90,7 @@ export default function PlanDetail() {
           {cur.minIntervalMin != null ? <InfoRow label="Giãn cách giữa các lần" value={`${cur.minIntervalMin} phút`} /> : null}
         </Disclosure>
         <Disclosure title="Kết quả từng buổi" summary={gaps.join(' · ') || `${slots.length} buổi`}>
-          {sum.noData ? <Muted>Chưa đủ dữ liệu là chưa đối soát với máy, không tính bỏ lỡ.</Muted> : null}
+          {sum.noData ? <Muted>“Chưa đủ dữ liệu” là buổi chưa nhận được kết quả từ máy, không tính là bỏ lỡ.</Muted> : null}
           <SlotList slots={slots} plan={cur} canChange={false} onChange={() => {}} limit={14} />
         </Disclosure>
         <Disclosure title="Lịch sử thay đổi" summary={`${history.length} lần`}>

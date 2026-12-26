@@ -8,7 +8,7 @@ const tabs = [
   ['Bệnh nhân', 'menu-ho-so-bn', 'Danh sách bệnh nhân'],
   ['Hình ảnh', 'menu-album', 'Album ảnh'],
   ['Đánh giá', 'menu-danh-gia', 'Đánh giá vết thương'],
-  ['Thiết bị', 'menu-thiet-bi', 'Tìm và kiểm tra thiết bị'],
+  ['Máy', 'menu-thiet-bi', 'Tìm và kiểm tra máy'],
 ];
 
 async function run() {
@@ -68,7 +68,7 @@ async function run() {
       }
       await visible('menu-thiet-bi').click();
       await visible('loc-may-loi').click();
-      await page.getByRole('button', { name: /Lọc thiết bị/ }).last().waitFor();
+      await page.getByRole('button', { name: /Lọc máy/ }).last().waitFor();
       assert.equal(await page.locator('[data-testid^="nhom-may-"]:visible:not([data-testid="nhom-may-fault"])').count(), 0);
       await visible('menu-thiet-bi').click();
       await visible('tat-ca-thiet-bi').click();

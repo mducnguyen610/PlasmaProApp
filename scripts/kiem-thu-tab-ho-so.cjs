@@ -28,7 +28,7 @@ async function run() {
         if (out) await page.screenshot({ path: out+'/'+name+'-'+width+'.png' });
       };
       for (const [route,name,first,next] of [
-        ['patients/p-3','benh-nhan','Vết thương','Lịch sử ghi nhận'],
+        ['patients/p-3','benh-nhan','Vết thương','Lịch sử khám'],
         ['doctor/evaluations','danh-gia',/^Cần đánh giá \(\d+\)$/,/^Đã đánh giá \(\d+\)$/],
         ['devices/d-1','may','Tổng quan','Nhật ký'],
         ['devices/d-3','chua-giao','Tổng quan','Nhật ký'],
@@ -41,7 +41,7 @@ async function run() {
         if (name === 'may' || name === 'chua-giao') {
           await page.getByTestId('lich-su-may').waitFor();
           assert(!await page.getByTestId('quan-ly-may').isVisible());
-          if (name === 'chua-giao') await page.getByText(/Thiết bị chưa được giao/).waitFor();
+          if (name === 'chua-giao') await page.getByText(/Máy chưa được giao/).waitFor();
         }
         await snap(name+'-2');
         await choose(first);

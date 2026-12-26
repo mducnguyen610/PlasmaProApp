@@ -11,7 +11,7 @@ export function StorageNote() {
   return (
     <View testID="noi-luu-ho-so" accessible style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.l, paddingBottom: space.s }}>
       <Ionicons name={server ? 'cloud-outline' : 'phone-portrait-outline'} size={16} color={C.textSoft} />
-      <Text style={{ flex: 1, color: C.textSoft, fontSize: T.small }}>{server ? 'Hồ sơ lưu trên máy chủ' : 'Hồ sơ chỉ lưu trên thiết bị này'}</Text>
+      <Text style={{ flex: 1, color: C.textSoft, fontSize: T.small }}>{server ? 'Hồ sơ lưu trên máy chủ' : 'Hồ sơ chỉ lưu trên điện thoại này'}</Text>
     </View>
   );
 }

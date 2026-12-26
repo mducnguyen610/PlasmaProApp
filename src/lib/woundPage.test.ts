@@ -24,7 +24,7 @@ test('thiếu số đo hoặc khác cách đo: không có phần trăm', () => {
     changeLine(visit('2026-12-22', 8), visit('2026-11-23', null)), changeLine(visit('2026-12-22', 8, 'Nhập từ phần mềm'), first)]) {
     assert.equal(line.number, false); assert.equal(line.arrow, null); assert.doesNotMatch(line.main + line.sub, /%/);
   }
-  assert.match(changeLine(visit('2026-12-22', 8, 'Nhập từ phần mềm'), first).sub, /khác cách/);
+  assert.match(changeLine(visit('2026-12-22', 8, 'Nhập từ phần mềm'), first).sub, /cách khác/);
 });
 
 test('thay đổi ngắn chỉ có khi so được với lần liền trước', () => {

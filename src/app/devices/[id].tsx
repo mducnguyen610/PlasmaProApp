@@ -29,8 +29,8 @@ export default function DeviceScreen() {
   const doctor = me.role === 'doctor';
   return (
     <Screen rememberScroll={d.id + tab} header={
-      <Header back title="Thiết bị và nhật ký" subtitle={d.code} help="deviceLog" rightInline={!doctor}
-        right={doctor ? undefined : <MoreMenu title="Thiết bị" label="Thao tác khác với thiết bị" testID="menu-may" items={[
+      <Header back title="Máy và nhật ký" subtitle={d.code} help="deviceLog" rightInline={!doctor}
+        right={doctor ? undefined : <MoreMenu title="Máy" label="Thao tác khác với máy" testID="menu-may" items={[
           { label: 'Sửa thông tin máy', icon: 'create-outline', testID: 'sua-may', onPress: () => setEdit(true) },
         ]} />} />
     }>
@@ -44,7 +44,7 @@ export default function DeviceScreen() {
           .sort((a, b) => Number(!!a.handled) - Number(!!b.handled) || b.date.localeCompare(a.date));
         if (!list.length) return null;
         return <>
-          <SectionTitle icon="warning-outline">Báo cáo sự cố thiết bị</SectionTitle>
+          <SectionTitle icon="warning-outline">Báo cáo sự cố máy</SectionTitle>
           <Card>
             {list.map((r) => <InfoRow key={r.id} stack label={`${fmtDateTime(r.date)}${r.handled ? ' · Đã xử lý' : ' · Chưa xử lý'}`} value={`${doctor ? doctorReportText(r, data.wounds) : r.content}${owner && r.patientId !== owner.id ? ' (người giữ máy trước)' : ''}`} />)}
           </Card>

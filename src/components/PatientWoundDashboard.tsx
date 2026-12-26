@@ -69,18 +69,18 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
       identity={{ patient: p, wound: w.code, location: view ? [title, location].filter(Boolean).join(' · ') : location }} />}
       footer={view ? undefined : <Button testID="bao-bat-thuong" label="Báo bất thường" icon="warning-outline" variant="secondary" onPress={report} />}>
       {!view && <>
-        <LeadBlock testID="nhan-xet-gan-nhat" tone="next" long eyebrow="Lời dặn của bác sĩ" title={evals[0] ? evals[0].instructions || evals[0].characteristics || 'Bác sĩ đã khám, chưa ghi lời dặn.' : NO_DOCTOR_EVALUATION}
+        <LeadBlock testID="nhan-xet-gan-nhat" tone="next" icon="chatbox-ellipses-outline" long eyebrow="Lời dặn của bác sĩ" title={evals[0] ? evals[0].instructions || evals[0].characteristics || 'Bác sĩ chưa ghi lời dặn.' : NO_DOCTOR_EVALUATION}
           lines={evals[0] ? [`${doctorName(evals[0].doctorId) ?? 'Bác sĩ'}, ${dayPast(evals[0].date, today)}`] : []} onPress={evals[0] ? () => openEvaluation(evals[0]) : undefined} />
         <PatientPlanCard patient={p} wound={w} review={evals[0]?.nextReview} />
         {photos.length > 0 && <PairCard wound={w} photos={photos} evaluations={data.evaluations} today={today} onOpen={(id) => open('anh', id)} onMeasure={openMeasure} />}
         <FlatRows>
           {photos.length > 0 && <FlatRow title="Tất cả ảnh" value={String(photos.length)} onPress={() => open('anh')} />}
-          <FlatRow title="Diễn biến số đo" onPress={openMeasure} />
+          <FlatRow title="Số đo qua các lần khám" onPress={openMeasure} />
           {evals.length > 1 && <FlatRow title="Các nhận xét trước" value={String(evals.length - 1)} onPress={() => open('nhan-xet')} />}
         <View testID="the-lich-su" style={{ paddingVertical: space.xs }}>
           <Disclosure title="Lịch sử theo dõi">
             <WoundTimeline limit={5} today={today} onPhoto={(id) => open('anh', id)} images={photos} evaluations={evals} sessions={sessionsForWound(mine, w.id)} doctorName={doctorName} />
-            {unlinked > 0 && <Muted>{`${unlinked} phiên chưa xác định được vết thương nên không có trong danh sách này. Bác sĩ sẽ kiểm tra lại.`}</Muted>}
+            {unlinked > 0 && <Muted>{`${unlinked} lần điều trị chưa rõ của vết thương nào nên không có trong danh sách này. Bác sĩ sẽ kiểm tra lại.`}</Muted>}
           </Disclosure>
         </View>
         </FlatRows>
@@ -160,7 +160,7 @@ function PhotoTab({ photos, initial, wound: w, today, onCompare }: { photos: Wou
         <InfoRow label="Diện tích" value={area === null ? 'Chưa đo' : stampArea(im) !== null ? shortAreaStatus(formatAreaDisplay(area), STAMP_METHOD) : formatAreaDisplay(area)} />
       </View>
       {im.status === 'excluded' && <Muted>Bác sĩ không dùng ảnh này để theo dõi.</Muted>}
-      {im.retakeRequested && <Notice icon="camera-outline">{`Cần hẹn bác sĩ chụp lại. ${im.retakeRequested}`}</Notice>}
+      {im.retakeRequested && <Notice icon="camera-outline">{`Bác sĩ cần chụp lại ảnh này khi bạn tái khám. ${im.retakeRequested}`}</Notice>}
     </Card>
     {photos.length >= 2 && <Button label="So sánh hai ảnh" variant="secondary" icon="images-outline" onPress={onCompare} />}
   </>;

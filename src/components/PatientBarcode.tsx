@@ -30,7 +30,7 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
     try {
       const bytes = await readBarcode(patient.id);
       if (start === version.current) setPreview('data:image/jpeg;base64,' + bytes);
-    } catch { notify('Không đọc được ảnh đối chiếu', 'Kiểm tra ảnh đã lưu trên thiết bị.', view); }
+    } catch { notify('Không đọc được ảnh đối chiếu', 'Kiểm tra ảnh đã lưu trên điện thoại.', view); }
     finally { setBusy(false); }
   };
   if (demoBarcodeMode) {
@@ -42,7 +42,7 @@ export function PatientBarcode({ patient, onScan }: { patient: Patient; onScan: 
         {preview && <Image style={{ width: '100%', height: 180 }} resizeMode="contain" source={{ uri: preview }} accessibilityLabel="Ảnh mã đối chiếu" />}
         <Button label={preview ? 'Ẩn ảnh mã' : 'Xem ảnh mã'} variant="secondary" disabled={busy} onPress={() => void view()} />
       </>}
-      <Muted>Chỉ dùng mã thử nghiệm. Ảnh được lưu cục bộ trên thiết bị.</Muted>
+      <Muted>Chỉ dùng mã thử nghiệm. Ảnh chỉ lưu trên điện thoại này.</Muted>
       {!patient.archivedAt && <Button disabled={busy} label={demo?.fileId ? 'Thay ảnh mã' : demo ? 'Bổ sung ảnh mã' : 'Liên kết mã thử nghiệm'} onPress={scan} />}
     </View>;
   }

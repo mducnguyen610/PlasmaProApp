@@ -46,7 +46,7 @@ export function changeLine(current: Visit, base: Visit | undefined): ChangeLine 
   const gap = gapText(base.date, current.date);
   if (c.kind === 'down' || c.kind === 'up') return { main: pctText(c), arrow: c.kind, number: true, sub: gap };
   if (c.kind === 'same') return { main: 'Không đổi', arrow: null, number: true, sub: gap };
-  return text('Chưa so được', c.kind === 'insufficient' && c.methodMismatch ? 'Hai lần đo khác cách hoặc chưa rõ cách đo' : 'Số đo lần đầu không dùng để so được');
+  return text('Chưa so được', c.kind === 'insufficient' && c.methodMismatch ? 'Hai lần đo bằng cách khác nhau hoặc chưa rõ cách đo' : 'Không so được với số đo lần đầu');
 }
 
 /** Thay đổi ngắn cạnh số đo trong danh sách: chỉ khi so được với lần khám liền trước. */

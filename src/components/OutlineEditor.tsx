@@ -239,7 +239,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
       </View> : null}
       {!readOnly && minWarn ? <Text testID="it-nhat-3-diem" accessibilityRole="alert" style={{ color: C.amber, fontWeight: '700', fontSize: T.small }}>Vẽ một đường viền khép kín quanh vùng cần đo.</Text> : null}
       {!onMode ? <Text style={{ color: C.textSoft, fontSize: T.caption }}>
-        {before !== undefined ? `Viền xám nét đứt: hình trước khi sửa${before && before.length >= 3 ? '' : ' (trước đó chưa có viền)'}. Viền xanh: hình sau khi sửa` : readOnly ? 'Viền xanh: vùng vết bác sĩ đã chốt' : 'Kéo các điểm tròn vào đúng bờ vết. Viền xanh là vùng vết sẽ lưu'}{aiHull && aiHull.length >= 3 ? '; viền cam nét đứt là viền AI gốc (giữ nguyên, chỉ để đối chiếu).' : '.'}
+        {before !== undefined ? `Viền xám nét đứt: hình trước khi sửa${before && before.length >= 3 ? '' : ', trước đó chưa có viền'}. Viền xanh: hình sau khi sửa` : readOnly ? 'Viền xanh: vùng vết bác sĩ đã xác nhận' : 'Kéo các điểm tròn vào đúng bờ vết. Viền xanh là vùng vết sẽ lưu'}{aiHull && aiHull.length >= 3 ? '. Viền cam nét đứt là viền AI gốc, chỉ để đối chiếu.' : '.'}
       </Text> : null}
     </View>
   );

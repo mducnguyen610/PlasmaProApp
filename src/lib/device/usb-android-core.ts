@@ -65,7 +65,7 @@ export function createUsbAndroidTransport(native: UsbNative, spec: ProtocolSpec,
   async function doOpen() {
     setState('connecting');
     const m = matchUsbDevice(await native.listDevices(), spec.usb);
-    if (m.kind === 'none') return fail('Chưa thấy thiết bị USB nào. Hãy cắm cáp OTG vào máy Plasma Pro.');
+    if (m.kind === 'none') return fail('Chưa thấy máy qua cổng USB. Hãy cắm cáp OTG vào máy Plasma Pro.');
     if (m.kind === 'unknown') return fail(describeUnknown(m.seen));
     if (!m.device.hasPermission) {
       setState('connecting', 'Chờ cho phép truy cập USB');

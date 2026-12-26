@@ -20,7 +20,7 @@ import type { SymptomReport } from './types.ts';
   assert.equal(reportTitle({ kind: 'symptom', painLevel: 7 }), 'Bệnh nhân báo đau nhiều (7/10)');
   assert.equal(reportTitle({ kind: 'symptom', painLevel: 3 }), 'Bệnh nhân báo triệu chứng, đau 3/10');
   assert.equal(reportTitle({ kind: 'symptom' }), 'Bệnh nhân báo triệu chứng');
-  assert.equal(reportTitle({ kind: 'device' }), 'Bệnh nhân báo sự cố thiết bị');
+  assert.equal(reportTitle({ kind: 'device' }), 'Bệnh nhân báo sự cố máy');
   console.log('ok QL-BC-01 tên báo cáo theo loại và mức đau, không suy diễn xu hướng');
 }
 

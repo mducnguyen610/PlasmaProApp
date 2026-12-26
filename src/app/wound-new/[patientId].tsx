@@ -47,7 +47,7 @@ export default function WoundLocationScreen() {
   if (isNew) return <Redirect href="/patients/new?from=capture" />;
   if (!p) return <NoAccess notFound />;
   if (!canManage) return <NoAccess />;
-  if (p?.archivedAt) return <Screen header={<Header back title="Vị trí vết thương" />}><Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được.</Notice></Screen>;
+  if (p?.archivedAt) return <Screen header={<Header back title="Vị trí vết thương" />}><Notice tone="gray" icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được.</Notice></Screen>;
 
   const problem = siteDraftProblem(draft);
   const on = readOnset(onset, todayIso(),unknown);

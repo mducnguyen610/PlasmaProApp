@@ -10,7 +10,6 @@ import { StatusBar } from 'expo-status-bar';
 import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View, type GestureResponderEvent, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { useInk, useSurface } from '@/components/surface';
@@ -369,25 +368,6 @@ export function SectionHeader({ children, icon, meta, caption, action, actionLab
   return <View testID={testID} style={box}>{inner}</View>;
 }
 
-/** Vòng tiến độ như MediterraneanDietView (viền xanh và cung gradient). */
-export function Ring({ value, max, label, sub, size = 108, color = C.accent }: { value: number; max: number; label: string; sub: string; size?: number; color?: string }) {
-  const r = size / 2 - 6;
-  const circ = 2 * Math.PI * r;
-  const pct = max > 0 ? Math.min(1, value / max) : 0;
-  return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={`${label} ${sub}`} accessibilityValue={{ min: 0, max: Math.max(max, 0), now: Math.min(value, max) }} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={[StyleSheet.absoluteFill, { transform: [{ rotate: '-90deg' }] }]}>
-        <Svg width={size} height={size}>
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke={C.neutralSoft} strokeWidth={7} fill={C.card} />
-          <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={7} strokeLinecap="round" fill="none" strokeDasharray={`${circ * pct} ${circ}`} />
-        </Svg>
-      </View>
-      <Text maxFontSizeMultiplier={1.3} style={[{ fontWeight: '700', fontSize: T.stat, color: C.text, letterSpacing: 0 }, numeric]}>{label}</Text>
-      <Text maxFontSizeMultiplier={1.3} style={{ fontSize: T.caption, color: C.textSoft, fontWeight: '500' }}>{sub}</Text>
-    </View>
-  );
-}
-
 /** TitleView của mẫu: tiêu đề xám, bên phải chữ xanh kèm mũi tên. */
 /**
  * Tiêu đề nhóm nội dung. Stage 9A: 18 pt đậm màu navy, liên kết hành động nhỏ có mũi tên;
@@ -431,7 +411,6 @@ const tonesOf = (K: Ink): Record<Tone, [string, string]> => ({
   green: [K.greenSoft, K.green],
   amber: [K.amberSoft, K.amber],
   red: [K.redSoft, K.red],
-  violet: [K.violetSoft, K.violet],
   teal: [K.tealSoft, K.teal],
   gray: [K.neutralSoft, K.textSoft],
 });
@@ -469,8 +448,8 @@ export function IconBadge({ icon, tone = 'blue', size = 40 }: { icon: AppIconNam
 export function Button({
   label, testID, accessibilityLabel, onPress, icon, variant: variantProp = 'primary', disabled, loading, style, reason, armAfterMs,
 }: {
-  /** light: nút trên khối navy (LeadBlock). dangerSolid: hành động dừng hoặc nguy hiểm cần thấy ngay (Dừng chiếu ở T02), nền đỏ đặc, cao size.buttonDanger. */
-  label: string; testID?: string; accessibilityLabel?: string; onPress: () => void; icon?: AppIconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost' | 'light';
+  /** dangerSolid: hành động dừng hoặc nguy hiểm cần thấy ngay (Dừng chiếu ở T02), nền đỏ đặc, cao size.buttonDanger. */
+  label: string; testID?: string; accessibilityLabel?: string; onPress: () => void; icon?: AppIconName; variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'dangerSolid' | 'ghost';
   disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>;
   /** Lý do nút đang khóa, hiện ngay dưới nút (V20). Chỉ hiện khi disabled. */
   reason?: string;
@@ -497,7 +476,7 @@ export function Button({
   // 14/12/2026: buồng chụp nền tối: nút chính giữ nền C.primary; nút phụ nền trong suốt viền mảnh chữ trắng (ít nổi hơn nút chính).
   const onStage = useSurface() === 'stage';
   const K = useInk();
-  const fg = neutral && !off ? K.text : off ? (onStage ? stage.textSoft : interaction.disabled.fg) : { primary: C.onPrimary, secondary: K.primary, outline: onStage ? stage.text : C.primary, danger: K.red, dangerSolid: C.onPrimary, ghost: K.primary, light: C.action }[variant];
+  const fg = neutral && !off ? K.text : off ? (onStage ? stage.textSoft : interaction.disabled.fg) : { primary: C.onPrimary, secondary: K.primary, outline: onStage ? stage.text : C.primary, danger: K.red, dangerSolid: C.onPrimary, ghost: K.primary }[variant];
   const inner = (
     <>
       {loading ? <ActivityIndicator color={fg} /> : icon ? <AppIcon name={icon} size={18} color={fg} /> : null}
@@ -521,7 +500,7 @@ export function Button({
         </View>
       ) : (
         // Nút chính là nền đặc màu action (navy); trong buồng chụp nền tối là primary, không gradient và không bóng màu; nút phụ nền trắng viền xám xanh.
-        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, onStage && variant === 'ghost' && { paddingHorizontal: 8 }, { backgroundColor: variant === 'primary' ? (onStage ? C.primary : C.action) : variant === 'outline' ? (onStage ? 'transparent' : C.card) : variant === 'danger' ? K.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : variant === 'light' ? C.onPrimary : 'transparent' }, neutral && { backgroundColor: onStage ? stage.surfaceHi : C.neutralSoft }, !neutral && variant === 'outline' && { borderWidth: onStage ? 1 : 1.5, borderColor: onStage ? stage.border : C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && !inBox && { minHeight: size.buttonDanger }]}>
+        <View style={[s.btn, inFooter && { paddingHorizontal: space.s }, onStage && variant === 'ghost' && { paddingHorizontal: 8 }, { backgroundColor: variant === 'primary' ? (onStage ? C.primary : C.action) : variant === 'outline' ? (onStage ? 'transparent' : C.card) : variant === 'danger' ? K.redSoft : variant === 'dangerSolid' ? semantic.danger.solid! : 'transparent' }, neutral && { backgroundColor: onStage ? stage.surfaceHi : C.neutralSoft }, !neutral && variant === 'outline' && { borderWidth: onStage ? 1 : 1.5, borderColor: onStage ? stage.border : C.primary }, variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder }, variant === 'dangerSolid' && !inBox && { minHeight: size.buttonDanger }]}>
           {inner}
         </View>
       )}
