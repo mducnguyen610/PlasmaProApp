@@ -35,7 +35,7 @@ export function useAckPlan(plan: TreatmentPlan | undefined) {
  * Giai đoạn B (AU-04): bệnh nhân đọc và xác nhận phiên bản đợt điều trị bác sĩ vừa áp dụng. Chưa xác nhận thì không nạp
  * phác đồ xuống máy được. Chỉ hiển thị giá trị bác sĩ đã lưu; không đổi nội dung phác đồ.
  * 26/12/2026: không hiện "Lý do thay đổi" hay "Lý do gia hạn" cho bệnh nhân: chữ bác sĩ ghi có thể chứa nhận định vết tốt lên hay xấu đi.
- * `footerAction`: màn gọi đã đặt nút xác nhận ở chân màn, thẻ chỉ trình bày ba ô liều và lịch.
+ * `footerAction`: màn gọi đã đặt nút xác nhận ở chân màn, thẻ chỉ trình bày hai ô liều và lịch.
  */
 export function PlanAckCard({ plan, wound, showDetailLink = true, footerAction = false }: { plan: TreatmentPlan; wound?: Wound; showDetailLink?: boolean; footerAction?: boolean }) {
   const { ext, ack, busy, label } = useAckPlan(plan);
@@ -55,7 +55,7 @@ export function PlanAckCard({ plan, wound, showDetailLink = true, footerAction =
     <View style={{ gap: space.m }} testID="xac-nhan-phien-ban">
       <View style={{ gap: space.xs }}>
         <Text accessibilityRole="header" style={title}>{`Phác đồ mới${wound ? ` cho ${woundInline(wound)}` : ''}`}</Text>
-        <Text style={{ color: C.textSoft, fontSize: T.small }}>{`Phiên bản ${plan.version} · cập nhật ${fmtDateTime(plan.editedAt)}`}</Text>
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>{`Cập nhật ${fmtDateTime(plan.editedAt)}`}</Text>
       </View>
       {footerAction ? (
         <>
@@ -66,7 +66,7 @@ export function PlanAckCard({ plan, wound, showDetailLink = true, footerAction =
             <InfoRow label="Đến ngày" value={fmtDate(plan.endDate)} />
           </View>
         </>
-      ) : <View><DoseRows plan={plan} /></View>}
+      ) : <View><DoseRows plan={plan} hideMode /></View>}
       {showDetailLink && <TextLink label="Xem đầy đủ phác đồ" onPress={openPlan} />}
       {!footerAction && <Button label={label} icon="checkmark-done-outline" loading={busy} onPress={ack} />}
     </View>

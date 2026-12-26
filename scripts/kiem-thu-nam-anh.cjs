@@ -586,11 +586,15 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await p.waitForTimeout(500);
    }
    await click('Lưu ảnh và phiếu');
-   if (flagged) {
+   // Hộp cảnh báo chỉ hiện khi còn ảnh có cảnh báo mà bác sĩ chưa xem lúc chụp hay ở bước này.
+   await p.getByTestId('hoi-anh-dat').or(btn('Xem lại ảnh')).first().waitFor();
+   if (await btn('Xem lại ảnh').count()) {
+     assert.ok(flagged);
      await click('Xem lại ảnh');
      await click('Lưu ảnh và phiếu');
      await click('Đã xem, lưu phiếu');
    }
+   await click('Đạt');
    await p.waitForURL(/\/evaluations\//); await p.waitForTimeout(900);
    const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    if(process.env.NEW) {

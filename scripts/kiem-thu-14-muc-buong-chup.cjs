@@ -465,15 +465,18 @@ const CA = {
     await s.canh({ dx: PHAN[3].dx - 760 }); await wait(p, 1300); await chup(p, 0);
     await dungLai(/^Phần 5 khó thấy vùng chung với phần 4/, 'thieu-vung-chung', 'Tiếp tục kiểm tra độ phủ', 'Chụp lại phần 5');
   }],
-  'BC07-B': ['Tiếp tục rồi thử lưu: cảnh báo còn hiện; chụp lại ảnh 5 đạt thì mất, vẫn 5 ảnh', {}, async (s, ok) => {
+  'BC07-B': ['Tiếp tục rồi thử lưu: cảnh báo còn hiện nhưng không hỏi lại; chụp lại ảnh 5 đạt thì mất, vẫn 5 ảnh', {}, async (s, ok) => {
     const { p } = s;
     await vao(s, 'kt-d'); await wait(p, 700); await chupBo(s, { den: 4 }); await chup(p, 0); await wait(p, 600);
     await btn(p, 'Tiếp tục đo').click(); await xacNhanVien(p); await dienPhieu(p);
     ok(await mot(p, 'canh-bao-anh-5'), 'Kiểm chứng mất cảnh báo ảnh 5');
     await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 700);
-    ok(/gần trùng ảnh 4/i.test((await body(p)).replace(/\u00a0/g, ' ')) && !/\/evaluations\//.test(p.url()), 'lưu không nhắc cảnh báo còn hiệu lực');
-    await s.anh('nhac-khi-luu');
-    await btn(p, 'Xem lại ảnh').click(); await wait(p, 700);
+    // Đã chọn "Tiếp tục đo" sau cảnh báo ảnh 5 nên không hỏi lại; chỉ hỏi chất lượng ảnh đo.
+    ok(await mot(p, 'hoi-anh-dat') && !await btn(p, 'Đã xem, lưu phiếu').count() && !/\/evaluations\//.test(p.url()), 'lưu hỏi lại cảnh báo đã xem, hoặc không hỏi chất lượng ảnh đo');
+    await s.anh('hoi-anh-dat');
+    await btn(p, 'Chưa đạt').click(); await wait(p, 400);
+    ok((await btn(p, 'Lưu ảnh chưa đạt').getAttribute('aria-disabled')) === 'true', 'lưu ảnh chưa đạt khi chưa chọn lý do');
+    await vis(p.getByTestId('hoi-anh-dat').getByRole('button', { name: 'Đóng', exact: true })).last().click(); await wait(p, 700);
     if (await btn(p, 'Xem ảnh 5').count()) await btn(p, 'Xem ảnh 5').click(); else await vis(p.getByRole('button', { name: /^Xem ảnh 5/ })).last().click();
     await wait(p, 400); await btn(p, 'Chụp lại ảnh này').click(); await wait(p, 900);
     await s.canh(GOC[4]); await wait(p, 1300); await dungTuChup(p); await id(p, 'nut-chup-bo').click();
@@ -481,6 +484,7 @@ const CA = {
     ok(!await mot(p, 'canh-bao-anh-5'), 'cảnh báo cũ còn sau khi chụp lại');
     ok((await anhNhap(p, 'kt-d')).length === 5, 'bộ không còn đúng 5 ảnh');
     const d = await luuPhieu(p); ok(d.captureSets.at(-1).imageIds.length === 5 && d.images.filter((x) => x.woundId === 'kt-d').length === 5, 'lưu khác 5 ảnh');
+    ok(d.images.filter((x) => x.woundId === 'kt-d' && x.label?.quality === 'pass').length === 1, 'câu trả lời Đạt không ghi vào đúng một ảnh đo');
   }],
   'BC07-C': ['Thay ảnh 2 bằng ảnh có cảnh báo: báo ảnh 2, giữ ảnh đại diện; bộ sạch đi thẳng', {}, async (s, ok) => {
     const { p } = s;

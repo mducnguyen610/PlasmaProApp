@@ -90,7 +90,7 @@ const ELAPSED = 42;
       const st = await liveStatus(p);
       rec('DT-01', 'Đang chạy: vòng đếm ngược "Còn lại" theo bản tin máy, trạng thái "Đang điều trị"', !!c1 && c0 && c1.sec === c0.sec - ELAPSED && st.startsWith('Đang điều trị') && (await p.getByText('Còn lại', { exact: true }).count()) > 0, `${c0 && c0.text} → ${c1 && c1.text}; ${st}`);
       const params = await p.locator('[data-testid="thong-so-phien"]:visible').innerText();
-      rec('DT-02', 'Thẻ ba cột Chế độ, Mức, Thời lượng (chỉ đọc, không có nút)', /Chế độ[\s\S]*Mức[\s\S]*Thời lượng/.test(params) && (await p.locator('[data-testid="thong-so-phien"] [role="button"]').count()) === 0, params.replace(/\n/g, ' | '));
+      rec('DT-02', 'Thẻ hai cột Mức, Thời lượng (chỉ đọc, không có nút), không có tên chế độ', /Mức[\s\S]*Thời lượng/.test(params) && !/Chế độ/.test(params) && (await p.locator('[data-testid="thong-so-phien"] [role="button"]').count()) === 0, params.replace(/\n/g, ' | '));
       const head = await p.locator('[data-testid="dau-man-phien"]:visible').innerText();
       rec('DT-03', 'Đầu màn: "Plasma Pro" và "vị trí · mã vết" của phiên', /Plasma Pro/.test(head) && /· VT\d+/.test(head), head.replace(/\n/g, ' | '));
       rec('DT-04', 'Vòng tròn chỉ hiển thị: không phải nút', (await p.locator('[data-testid="vong-dem-nguoc"]').getAttribute('role')) !== 'button' && (await p.locator('[data-testid="vong-dem-nguoc"] [role="button"]').count()) === 0, '');

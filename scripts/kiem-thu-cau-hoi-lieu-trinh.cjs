@@ -35,7 +35,7 @@ async function benhNhan({ p, go, rec }) {
   rec('BN-09', 'Sửa: thêm bản ghi mới, giữ bản cũ', all.length === 2 && all[0].answers.mobility === 'walking' && all[1].answers.mobility === 'wheelchair', JSON.stringify(all));
   // Bước Xem lại của phác đồ nhắc máy điện cấy lấy từ hồ sơ.
   await done(p); await seed(p, photo); await go('/plan/p-3?woundId=w-3'); await btn(p, 'Tiếp tục').click(); await wait(p, 700); await truocKhiKe(p); await pick(p, 'caution-tumor');
-  for (let i = 0; i < 3; i++) { await btn(p, 'Tiếp tục').click(); await wait(p, 700); }
+  for (let i = 0; i < 2; i++) { await btn(p, 'Tiếp tục').click(); await wait(p, 700); }
   const t = await body(p);
   rec('BN-10', 'Phác đồ nhắc điều cần thận trọng, không đặt sẵn liều', /Cần thận trọng: u tại vết, có máy tạo nhịp hoặc máy điện cấy/.test(t) && /Mức năng lượng —/.test(t), t);
 }

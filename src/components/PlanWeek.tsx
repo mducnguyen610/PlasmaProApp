@@ -6,7 +6,6 @@ import { Text } from '@/components/Text';
 import { Button, Card } from '@/components/ui';
 import { dayLong } from '@/lib/patientDate';
 import { fmtDuration } from '@/lib/course';
-import { modeLabel } from '@/lib/device/capabilities';
 import type { WeekDay } from '@/lib/planWeek';
 import type { TreatmentPlan } from '@/lib/types';
 import { C, numeric, radius, space, T } from '@/theme';
@@ -17,12 +16,11 @@ export function doseLine(plan: Pick<TreatmentPlan, 'durationSec' | 'doseLevel' |
     .filter(Boolean).join(' · ');
 }
 
-/** Ba ô liều chính để đối chiếu trước khi nạp. Không có thẻ riêng: đặt trong thẻ của màn gọi. */
-export function DoseGrid({ plan }: { plan: Pick<TreatmentPlan, 'durationSec' | 'doseLevel' | 'treatmentMode'> }) {
+/** Hai ô liều chính để bệnh nhân đối chiếu trước khi nạp. Tên chế độ của máy là từ kỹ thuật, chỉ hiện ở mục Thông số điều trị. Không có thẻ riêng: đặt trong thẻ của màn gọi. */
+export function DoseGrid({ plan }: { plan: Pick<TreatmentPlan, 'durationSec' | 'doseLevel'> }) {
   const items = [
     { label: 'Thời gian', value: plan.durationSec != null ? fmtDuration(plan.durationSec) : 'Chưa đặt' },
     { label: 'Mức', value: plan.doseLevel != null ? String(plan.doseLevel) : 'Chưa đặt' },
-    ...(plan.treatmentMode ? [{ label: 'Chế độ', value: modeLabel(plan.treatmentMode) }] : []),
   ];
   return (
     <View testID="o-lieu" style={{ flexDirection: 'row', alignItems: 'stretch' }}>
