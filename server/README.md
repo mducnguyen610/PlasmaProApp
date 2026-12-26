@@ -80,6 +80,7 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `GET /wounds/:id/evaluations` | Bác sĩ; bệnh nhân chỉ phiếu đã công bố |
 | `POST /wounds/:id/evaluations`, `PATCH /evaluations/:id` | Bác sĩ phụ trách |
 | `GET /evaluations/:id/revisions` | Bác sĩ |
+| `GET`, `POST /patients/:id/clinical-forms` | Bác sĩ xem; bác sĩ phụ trách ghi |
 | `GET`, `POST /patients/:id/consents` | Bệnh nhân tự đồng ý hoặc rút; bác sĩ phụ trách ghi phiếu giấy; mọi bác sĩ xem |
 | `GET`, `POST /images/:id/annotations` | Bác sĩ xem; bác sĩ phụ trách gán nhãn |
 | `GET`, `POST /datasets`, `GET /datasets/eligibility`, `GET /datasets/:id/export` | Bác sĩ được cấp quyền dữ liệu nghiên cứu |
@@ -91,13 +92,20 @@ Trước khi chạy máy chủ thật: đặt `NODE_ENV=production`, dùng `.env
 
 ## Bảng
 
+Tên và nghĩa từng cột của gói xuất nằm ở [từ điển dữ liệu](../docs/tu-dien-du-lieu.md). Kiểm thử báo lỗi khi mục này thiếu bảng hoặc nhắc tới bảng không có.
+
+**Tài khoản, hồ sơ, vết thương và ảnh**
+
 ```mermaid
 erDiagram
+  department |o--o{ account : "khoa"
   account ||--o{ auth_session : "đăng nhập"
   account ||--o{ account_activation : "kích hoạt"
   account ||--o{ patient : "bác sĩ phụ trách"
   patient |o--o| account : "tài khoản bệnh nhân"
+  patient ||--o{ patient_demographic : "bản sửa"
   patient ||--o{ research_consent : "đồng ý, rút lại"
+  patient ||--o{ tracking_event : "mốc theo dõi"
   patient ||--o{ wound : ""
   patient ||--o{ visit : ""
   wound ||--o{ wound_cause : ""
@@ -105,27 +113,60 @@ erDiagram
   visit |o--o{ capture_set : ""
   capture_set |o--o{ wound_image : "tối đa 5 ảnh"
   wound ||--o{ wound_image : ""
-  wound_image ||--o{ ai_result : ""
-  wound_image ||--o{ image_label : "phiên bản"
-  wound_image ||--o{ tissue_label : "phiên bản"
-  wound_image ||--o{ measurement : ""
+  wound_image ||--o{ image_label : "phiên bản nhãn"
+  wound_image ||--o{ ai_result : "chưa ghi"
+  wound_image ||--o{ tissue_label : "chưa ghi"
+  wound_image ||--o{ measurement : "chưa ghi"
   wound ||--o{ evaluation : ""
   capture_set |o--o| evaluation : "một phiếu hiệu lực"
   evaluation ||--o{ evaluation_revision : "bản cũ"
 ```
 
-Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log` và `schema_migration`.
+**Điều trị và câu hỏi lâm sàng**
+
+```mermaid
+erDiagram
+  patient ||--o{ treatment_plan : "phiên bản phác đồ"
+  wound ||--o{ treatment_plan : ""
+  device ||--o{ device_assignment : "giao, thu hồi"
+  patient ||--o{ device_assignment : ""
+  device ||--o{ device_link_log : "quét mã"
+  treatment_plan |o--o{ treatment_session : ""
+  device |o--o{ treatment_session : "máy ghi"
+  treatment_session ||--o| session_note : "ghi chú"
+  treatment_session ||--o{ session_note_revision : "bản cũ"
+  patient ||--o{ symptom_report : "báo cáo"
+  patient ||--o{ clinical_form : "mỗi lần lưu một dòng"
+  wound |o--o{ clinical_form : ""
+  treatment_session |o--o{ clinical_form : ""
+```
+
+**Nghiên cứu, nháp và vận hành**
+
+```mermaid
+erDiagram
+  dataset ||--o{ dataset_item : "ảnh đã đóng băng"
+  dataset_item }o--|| image_label : "đúng phiên bản nhãn"
+  dataset ||--o{ dataset_export : "mỗi lần xuất"
+  account ||--o{ draft : "nháp của bác sĩ"
+  draft ||--o{ draft_file : "ảnh nháp"
+  patient |o--o{ sync_change : "thay đổi để đồng bộ"
+  account |o--o{ audit_log : "nhật ký"
+```
+
+`schema_migration` ghi các tệp SQL đã chạy. Số đo, vùng mô và kết quả AI hiện nằm trong `wound_image.marks` và `wound_image.capture`; ba bảng `measurement`, `tissue_label`, `ai_result` chưa có API ghi. Câu hỏi trước khi kê nằm trong `treatment_plan.extra.checks`.
 
 ## Cơ sở dữ liệu tự bảo đảm
 
 - Ảnh, bộ ảnh, lượt khám, phiếu và vết thương luôn cùng một bệnh nhân.
 - Bộ ảnh có đúng một ảnh đại diện thuộc chính bộ đó, và tối đa 5 ảnh. Bộ ảnh cùng các ảnh lưu trong một giao dịch.
 - Phiếu mới chỉ gắn ảnh đại diện của bộ ảnh đang dùng. Mỗi bộ ảnh có một phiếu, sửa phiếu thì bản cũ được giữ lại.
-- Kết quả AI, nhãn, số đo, đồng ý nghiên cứu và nhật ký chỉ được thêm. Tệp ảnh gốc không thay được.
+- Kết quả AI, nhãn, số đo, câu hỏi lâm sàng, đồng ý nghiên cứu và nhật ký chỉ được thêm. Tệp ảnh gốc không thay được.
 - Server đăng nhập bằng vai trò `plasma_app`: không xóa được dòng nào, không đổi được bảng, chỉ sửa được các bảng được cấp `UPDATE` trong migration 007. Migration và sao lưu dùng tài khoản chủ `plasma`. Bảng mới muốn server sửa được thì migration phải cấp `UPDATE` (009 cấp cho `draft`, `draft_file`).
 - Hồ sơ, vết thương, lượt khám, ảnh, phiếu, phác đồ, báo cáo không xóa được, kể cả bằng tài khoản chủ khi chưa gỡ trigger.
 - Ảnh đã lưu không đổi được tệp, người bệnh, vết thương, nguồn, người tải và thời điểm.
 - Sửa ghi chú sau phiên thì bản trước nằm trong `session_note_revision`.
+- Ảnh tối đa 20000 điểm ảnh mỗi chiều. Thời điểm chụp và đánh giá từ 2020, không muộn hơn lúc lưu quá 10 phút. Diện tích của phiếu tối đa 100000 cm² (migration 010). Bản đang có dòng cũ sai thì dòng đó được giữ, chỉ dòng mới và lần sửa sau bị chặn; lệnh migrate không báo lỗi.
 - Cột `version` tăng ở mỗi lần sửa. API cập nhật kèm điều kiện `version` cũ để hai người không ghi đè nhau.
 
 ## Gửi lại và sửa đồng thời
@@ -137,16 +178,27 @@ Ngoài ra có `department`, `patient_demographic`, `tracking_event`, `audit_log`
 
 ## API ghi dữ liệu phải tự kiểm
 
-- Bộ ảnh mới đủ 5 ảnh. Ứng dụng đang yêu cầu đủ 5, nhưng bộ ảnh cũ có thể ít hơn nên cơ sở dữ liệu chỉ chặn quá 5.
-- Mã vị trí, nguyên nhân, tiêu chí đúng danh mục. Các danh mục còn thay đổi nên chưa khóa trong bảng.
-- Trùng hồ sơ theo họ tên, ngày sinh, số điện thoại.
+Quy tắc dùng chung với ứng dụng nằm ở [`src/lib/recordRules.ts`](../src/lib/recordRules.ts), nạp qua `src/shared.ts`. Dữ liệu ứng dụng không cho lưu thì gọi API trực tiếp cũng bị từ chối bằng mã 400. API ghi mới phải gọi các hàm này trước khi `INSERT` hoặc `UPDATE`; quy tắc mới viết ở `recordRules.ts`, không viết riêng trong server.
+
+| Dữ liệu | Được kiểm |
+|---|---|
+| Bộ ảnh | Đủ 5 ảnh, đúng quy trình chụp như nút lưu ở buồng chụp, không có hai tệp giống hệt |
+| Mọi ảnh | Kích thước khai báo khớp tệp, thời điểm chụp, số đo không âm và trong giới hạn |
+| Phiếu | Đúng phiên bản danh mục, đủ mục bắt buộc, giá trị thuộc danh mục, diện tích và tiến triển khớp nội dung |
+| Vết thương | Mã vị trí, nguyên nhân thuộc danh mục |
+| Câu hỏi lâm sàng, câu trước khi kê | Đúng phiên bản bộ câu, đủ câu của đúng ngữ cảnh, câu trả lời thuộc lựa chọn |
+| Hồ sơ | Trùng họ tên, ngày sinh, số điện thoại |
+
+- Các quy tắc này kiểm tính hợp lệ, không chứng minh số đo đúng với thực tế.
+- Dòng ghi trước khi có quy tắc không được kiểm lại.
+- Server nạp thẳng tệp `.ts` của `src/lib`, nên cần Node từ 22.18 và thư mục `src/` nằm cạnh `server/` (Docker Compose gắn sẵn `../src`). Đổi `src/lib` thì khởi động lại `api`.
 
 ## Chưa có
 
 - Mẫu đánh giá của khoa.
 - Chuyển dữ liệu cũ từ điện thoại. Mã cũ như `IMG0001` có thể trùng giữa hai máy nên lưu ở `client_ref`, khóa chính là UUID.
 - Loại ảnh, yêu cầu chụp lại, sửa diện tích tay hoặc đường viền trên ảnh đã lưu, gia hạn và xóa phác đồ từ ứng dụng.
-- API cho vùng mô, số đo, kết quả AI, xác nhận liền thương, xóa vết nhập sai, thay bộ ảnh chụp lại, loại ảnh.
+- API riêng cho vùng mô, số đo, kết quả AI, xác nhận liền thương, xóa vết nhập sai, thay bộ ảnh chụp lại, loại ảnh.
 
 ## Đổi bảng
 
@@ -164,11 +216,12 @@ Mọi API nằm dưới `/api/v1`, ví dụ `POST /api/v1/auth/login`. Trang `/d
 - Mất mạng thì xem được bản đã tải, không ghi được. Bấm lại cùng nội dung không tạo bản ghi thứ hai.
 - Kết quả lưu và lỗi tải lại luôn hiện, kể cả khi ảnh đang tải nền hoặc nháp vừa sửa. Kết quả về sau khi đã đóng phiên bị bỏ; việc còn đợi của phiên đó không gửi nữa.
 - Ảnh, phiếu đánh giá, phác đồ và thiết bị cũng đọc, ghi trên máy chủ: chụp bộ 5 ảnh kèm phiếu, sửa phiếu, gán nhãn chất lượng ảnh, cho bệnh nhân xem ảnh, tạo phác đồ và phiên bản mới, tạm dừng, chạy tiếp, kết thúc, giao và thu hồi máy, ghi đã khử khuẩn. Bác sĩ nay ghi được trạng thái khử khuẩn và sẵn sàng của máy (trước đó chỉ quản trị).
+- Câu hỏi về người bệnh, vết thương, phiên và kết cục đọc, ghi bảng `clinical_form`. Mỗi lần lưu là một bản mới, bản cuối có hiệu lực. Máy khác đã lưu trước thì nhận mã 409.
 - Phiếu nháp, phác đồ nháp và bộ ảnh đang chụp được gửi lên máy chủ ở nền (xem **Nháp**). Phần chưa gửi xong chỉ ở bộ nhớ: đăng xuất hoặc đóng ứng dụng là mất. Hồ sơ phải có trước khi chụp.
 - Nhãn ảnh gán ở màn chính được ghi vào `marks` và thành phiên bản trong `image_label` ở cùng một giao dịch. Lý do tạm dừng phác đồ không hiện lại sau khi tải lại.
 - Ảnh được tải toàn bộ về bộ nhớ, chỉ hợp với lượng dữ liệu thử.
 - Chưa nối: loại ảnh, yêu cầu chụp lại, sửa diện tích tay, sửa đường viền ảnh đã lưu, gia hạn và xóa phác đồ, hoãn và hủy phiên, xác nhận liền thương, đăng ký và chăm sóc máy, báo cáo của bệnh nhân, tệp độ sâu. Ứng dụng báo rõ và không ghi.
-- Ứng dụng và máy chủ phải cập nhật cùng lúc (migration 008).
+- Ứng dụng và máy chủ phải cập nhật cùng lúc (migration 010, bộ câu hỏi và danh mục tiêu chí đúng phiên bản).
 
 ### Nháp
 
@@ -195,7 +248,10 @@ Màn **Tài khoản > Máy chủ (bản thử)** của bản đầy đủ. Bác 
 - Đối soát nhãn cũ: xem số `label_unsynced`. Không tự chuyển. Bác sĩ mở ảnh, kiểm tra và bấm xác nhận lại thì mới có phiên bản đã xác nhận.
 - `POST /datasets` đóng băng mọi ảnh đang đủ điều kiện cùng phiên bản nhãn: nhãn mới nhất đã xác nhận, chất lượng Đạt, ảnh không bị loại, bệnh nhân còn đồng ý. Ảnh mô phỏng không có tệp nên không vào bộ.
 - Mỗi lần xuất xét lại đồng ý: người đã rút thì ảnh bị bỏ khỏi tệp mới. Tệp đã tải về trước đó không thu hồi được; bảng `dataset_export` ghi ảnh nào đã ra ngoài.
-- Tệp ZIP chỉ có ảnh đã gỡ siêu dữ liệu và `labels.json`, dùng mã người bệnh riêng của bộ. Không có họ tên, mã hồ sơ, ngày thật hay ghi chú tự do. Khuôn mặt hoặc chữ nằm trong ảnh thì không tự che.
+- Tệp ZIP cùng cấu trúc với gói xuất từ ứng dụng: `images/`, `labels.csv`, `labels.json`, `patients.csv`, `wounds.csv`, `plans.csv`, `sessions.csv`, các bảng mã `*-codes.json`, `README.txt`, `SHA256SUMS.txt` và từ điển `datapackage.json`. Nghĩa từng cột: [docs/tu-dien-du-lieu.md](../docs/tu-dien-du-lieu.md).
+- Nhãn lấy đúng phiên bản đã đóng băng. Số đo, vùng mô, phiếu, câu hỏi lâm sàng, phác đồ và phiên lấy tại lúc xuất, nên hai lần xuất cùng một bộ có thể khác nhau ở phần này.
+- Gói dùng mã người bệnh riêng của bộ và số thứ tự ảnh. Không có họ tên, mã hồ sơ, mã trong cơ sở dữ liệu, ngày thật hay ghi chú tự do. Ảnh đã gỡ siêu dữ liệu, nhưng khuôn mặt hoặc chữ nằm trong ảnh thì không tự che.
+- Bên nhận kiểm gói: `sha256sum -c SHA256SUMS.txt`, rồi `frictionless validate datapackage.json` (cài bằng `pip install "frictionless[json]"`).
 
 ## Sao lưu và khôi phục
 

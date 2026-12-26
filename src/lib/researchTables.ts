@@ -7,7 +7,7 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { confirmedArea } from './assessmentMeasurement.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { ALL_QUESTIONS, latestForm, sessionEnding, type Answers, type QuestionSet } from './clinicalQuestions.ts';
+import { ALL_QUESTIONS, dateColumn, latestForm, sessionEnding, type Answers, type QuestionSet } from './clinicalQuestions.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { sessionsOfPatient } from './patientSessions.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -21,11 +21,10 @@ const ids = (set: QuestionSet) => ALL_QUESTIONS[set].map((q) => q.id);
 function answerCells(set: QuestionSet, a: Answers | undefined, startDate?: string): Record<string, Cell> {
   return Object.fromEntries(ALL_QUESTIONS[set].map((q) => {
     const v = a?.[q.id];
-    if (q.kind === 'date') return [dayKey(q.id), v === undefined || !startDate ? null : v === 'unable' ? 'unable' : days(startDate, String(v))];
+    if (q.kind === 'date') return [dateColumn(q.id), v === undefined || !startDate ? null : v === 'unable' ? 'unable' : days(startDate, String(v))];
     return [q.id, Array.isArray(v) ? v.join('|') : v];
   }));
 }
-const dayKey = (id: string) => id.replace(/_date$/, '_day');
 const days = (from: string, to: string | undefined | null) => {
   if (!to || !/^\d{4}-\d{2}-\d{2}/.test(to)) return null;
   const n = dayIndex(to) - dayIndex(from);
@@ -42,7 +41,7 @@ const perCm2 = (seconds: number | null | undefined, area: number | undefined) =>
 
 export const PATIENT_COLUMNS = ['subject_code', 'age_group', 'sex', ...ids('patient')];
 export const WOUND_COLUMNS = ['subject_code', 'wound_code', 'cause_group', 'cause_subtype', 'body_region', 'body_site', 'body_side', 'onset_day', 'status', 'closure_first_day', 'closure_confirmed_day',
-  ...ids('wound').map(dayKey), ...ids('outcome').map(dayKey)];
+  ...ids('wound').map(dateColumn), ...ids('outcome').map(dateColumn)];
 export const PLAN_COLUMNS = ['subject_code', 'wound_code', 'plan_version', 'effective_day', 'end_day', 'status', 'energy_level', 'treatment_mode', 'duration_sec', 'sessions_per_visit', 'phases',
   'area_cm2', 'area_day', 'area_image_id', 'seconds_per_cm2', ...ids('plan')];
 export const SESSION_COLUMNS = ['subject_code', 'wound_code', 'session_order', 'session_day', 'source', 'device_status', 'plan_version', 'energy_level', 'treatment_mode', 'duration_sec',
@@ -89,7 +88,7 @@ export function researchTables(data: AppData, images: WoundImage[]) {
   return {
     'patients.csv': csv(patientRows, PATIENT_COLUMNS), 'wounds.csv': csv(woundRows, WOUND_COLUMNS), 'plans.csv': csv(planRows, PLAN_COLUMNS), 'sessions.csv': csv(sessionRows, SESSION_COLUMNS),
     'clinical-codes.json': JSON.stringify({ version: 1, unable: 'Không thể đánh giá',
-      tables: Object.fromEntries(Object.entries(ALL_QUESTIONS).map(([set, list]) => [set, list.map((q) => ({ column: q.kind === 'date' ? dayKey(q.id) : q.id, label: q.label, kind: q.kind, unit: q.unit, min: q.min, max: q.max,
+      tables: Object.fromEntries(Object.entries(ALL_QUESTIONS).map(([set, list]) => [set, list.map((q) => ({ column: q.kind === 'date' ? dateColumn(q.id) : q.id, label: q.label, kind: q.kind, unit: q.unit, min: q.min, max: q.max,
         options: q.options ? Object.fromEntries(q.options.map((x) => [x.code, x.label])) : undefined }))])) }, null, 2),
   };
 }
