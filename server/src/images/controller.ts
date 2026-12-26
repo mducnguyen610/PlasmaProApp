@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, StreamableFile, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, StreamableFile, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiProperty, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsInt, IsObject, IsOptional, ValidateNested } from 'class-validator';
 import { createReadStream } from 'node:fs';
@@ -12,6 +12,7 @@ import { CreateAnnotation } from '../research/dto.js';
 import { CaptureSetMeta, ImageMeta, parseMeta } from './dto.js';
 import { ImagesService } from './service.js';
 import { storagePath } from './storage.js';
+import { thumbnail } from './thumbs.js';
 
 class Share {
   @ApiProperty() @IsBoolean() shared!: boolean;
@@ -60,11 +61,14 @@ export class ImagesController {
   }
 
   @Roles('doctor', 'patient') @Get('images/:id/file')
-  async file(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
-    const image = await this.images.file(user, id);
+  @ApiQuery({ name: 'size', required: false, enum: ['thumb'], description: 'thumb: ảnh thu nhỏ JPEG cho danh sách' })
+  async file(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Query('size') size?: string) {
+    const image = await this.images.file(user, id, size === 'thumb');
     const path = storagePath(image.storage_key);
     // Dữ liệu mô phỏng chỉ có thông tin ảnh, không có tệp.
     if (!(await stat(path).catch(() => null))) throw notFound();
+    const small = size === 'thumb' ? await thumbnail(image.storage_key) : null;
+    if (small) return new StreamableFile(small, { type: 'image/jpeg' });
     return new StreamableFile(createReadStream(path), { type: image.mime });
   }
 

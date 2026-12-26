@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Ip, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
 import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
@@ -31,8 +31,8 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Public() @Post('login') @HttpCode(200)
-  login(@Body() body: Login) {
-    return this.auth.login(body.username, body.password, body.deviceName);
+  login(@Body() body: Login, @Ip() address: string) {
+    return this.auth.login(body.username, body.password, body.deviceName, address);
   }
 
   @Public() @Post('refresh') @HttpCode(200)

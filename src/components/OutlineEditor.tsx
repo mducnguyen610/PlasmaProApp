@@ -10,7 +10,7 @@ import { useMarkInk } from '@/components/capture/StepMarkers';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { clamp01, traceOutline, type Point } from '@/lib/imageLabel';
-import { DEMO_ASSETS } from '@/lib/seed';
+import { usePhotoSource } from '@/lib/photoFiles';
 import type { WoundImage } from '@/lib/types';
 import { C as LIGHT, T, radius } from '@/theme';
 
@@ -56,7 +56,8 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [selection, setSelected] = useState<number | null>(null);
   const [minWarn, setMinWarn] = useState(false);
-  const source = 'photoSource' in image ? image.photoSource : image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
+  const stored = usePhotoSource('photoSource' in image ? undefined : image);
+  const source = 'photoSource' in image ? image.photoSource : stored;
   const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
   const handle = 48;
   const [dragging, setDragging] = useState<Point | null>(null);

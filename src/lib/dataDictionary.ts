@@ -22,7 +22,7 @@ import { PWAT_FIELDS, PWAT_VERSION, pwatItem } from './pwat.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { LABEL_COLUMNS } from './research.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { PATIENT_COLUMNS, PLAN_COLUMNS, SESSION_COLUMNS, WOUND_COLUMNS } from './researchTables.ts';
+import { PATIENT_COLUMNS, PLAN_COLUMNS, REPORT_COLUMNS, SESSION_COLUMNS, WOUND_COLUMNS } from './researchTables.ts';
 
 type FieldType = 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
 export interface Field {
@@ -118,6 +118,14 @@ const SESSIONS: Record<string, Spec> = {
   patient_burning: flag('Bệnh nhân tự báo: nóng rát'), patient_stinging: flag('Bệnh nhân tự báo: châm chích'),
   patient_redness_next_day: flag('Bệnh nhân tự báo: đỏ da hôm sau'), patient_swelling_next_day: flag('Bệnh nhân tự báo: sưng hôm sau'),
 };
+const REPORTS: Record<string, Spec> = {
+  wound_code: { ...SHARED.wound_code, description: 'Trống khi báo cáo không gắn vết nào có trong gói.' },
+  report_order: int('Thứ tự báo cáo của người bệnh'),
+  report_day: { ...day('Ngày gửi báo cáo'), description: 'Số ngày so với ngày bắt đầu theo dõi vết. wound_code trống thì tính theo vết bắt đầu sớm nhất của người bệnh trong gói.' },
+  report_kind: code('Loại báo cáo', { symptom: 'Triệu chứng', device: 'Sự cố máy' }),
+  pain_level: { ...int('Mức đau bệnh nhân tự báo', 'điểm'), constraints: { minimum: 0, maximum: 10 } },
+  handled: flag('Bác sĩ đã đánh dấu xử lý'),
+};
 
 /** Câu hỏi lâm sàng: ô trống là chưa ghi, "unable" là bác sĩ đã xem nhưng không đánh giá được. */
 function questionSpec(q: Question): Spec {
@@ -146,6 +154,7 @@ export const dataTables = (): Table[] => [
   { path: 'wounds.csv', title: 'Vết thương', description: 'Mỗi dòng một vết có ảnh trong gói, kèm kết cục đến lúc xuất.', primaryKey: ['subject_code', 'wound_code'], foreignKeys: [toPatient], fields: fields(WOUND_COLUMNS, WOUNDS, answers('wound', 'outcome')) },
   { path: 'plans.csv', title: 'Phác đồ', description: 'Mỗi dòng một phiên bản phác đồ bác sĩ đã xác nhận.', primaryKey: [], foreignKeys: [toWound], fields: fields(PLAN_COLUMNS, PLANS, answers('plan')) },
   { path: 'sessions.csv', title: 'Phiên điều trị', description: 'Mỗi dòng một phiên.', primaryKey: ['subject_code', 'wound_code', 'session_order'], foreignKeys: [toWound], fields: fields(SESSION_COLUMNS, SESSIONS, answers('session')) },
+  { path: 'reports.csv', title: 'Báo cáo của người bệnh', description: 'Mỗi dòng một báo cáo triệu chứng hoặc sự cố máy do người bệnh gửi. Nội dung chữ không xuất.', primaryKey: ['subject_code', 'report_order'], foreignKeys: [toPatient], fields: fields(REPORT_COLUMNS, REPORTS) },
 ];
 
 /** Trường của labels.json. Trường trùng tên với labels.csv giữ nguyên nghĩa. Tọa độ là 0..1 theo ảnh. */

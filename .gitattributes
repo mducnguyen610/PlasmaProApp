@@ -1,0 +1,2 @@
+# Chạy trong container Linux: bản lấy về Windows không được đổi xuống dòng.
+*.sh text eol=lf

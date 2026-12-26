@@ -3,13 +3,13 @@
  * Dùng chung cho màn vết thương của bác sĩ và bệnh nhân, màn sau khi lưu phiếu và màn Phác đồ.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
+import { Image, type ImageProps } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 
-import { photoSource } from '@/components/PhotoViewer';
 import { Text } from '@/components/Text';
+import { usePhotoSource } from '@/lib/photoFiles';
 import type { ChangeLine } from '@/lib/woundPage';
 import type { WoundImage } from '@/lib/types';
 import type { Visit } from '@/lib/visits';
@@ -20,6 +20,9 @@ export type PairItem = { image: WoundImage; label: string; area?: string; onPres
 const MAX_HEIGHT = 420;
 /** Ảnh thấp hơn 1:2 hoặc cao hơn 3:4 vẫn nằm trọn trong khung, phần thừa là nền tối. */
 const clampRatio = (r: number) => Math.min(2, Math.max(3 / 4, r));
+
+const PairPhoto = ({ image, onLoad }: { image: WoundImage; onLoad: ImageProps['onLoad'] }) =>
+  <Image source={usePhotoSource(image, true)} style={{ width: '100%', height: '100%' }} contentFit="contain" onLoad={onLoad} />;
 
 /** Ảnh không bị cắt: khung lấy tỉ lệ của ảnh cao hơn, ảnh còn lại nằm trọn bên trong. */
 export function PhotoPair({ items, testID = 'cap-anh' }: { items: PairItem[]; testID?: string }) {
@@ -32,8 +35,7 @@ export function PhotoPair({ items, testID = 'cap-anh' }: { items: PairItem[]; te
     {width > 0 && items.map((item, i) => <Pressable key={i} testID={`${testID}-${i + 1}`} accessibilityRole="imagebutton" onPress={item.onPress}
       accessibilityLabel={[item.label, item.area, 'Mở ảnh'].filter(Boolean).join(', ')}
       style={({ pressed }) => ({ width: each, height: Math.min(MAX_HEIGHT, each / ratio), backgroundColor: stage.bg, opacity: pressed ? 0.85 : 1 })}>
-      <Image source={photoSource(item.image)} style={{ width: '100%', height: '100%' }} contentFit="contain"
-        onLoad={({ source: s }) => { if (s.width && s.height && !loaded[item.image.id]) setLoaded(old => ({ ...old, [item.image.id]: s.width / s.height })); }} />
+      <PairPhoto image={item.image} onLoad={({ source: s }) => { if (s.width && s.height && !loaded[item.image.id]) setLoaded(old => ({ ...old, [item.image.id]: s.width / s.height })); }} />
       <View pointerEvents="none" style={{ position: 'absolute', left: space.s, bottom: space.s, maxWidth: each - space.l, backgroundColor: stage.messageBg, borderRadius: radius.s, paddingHorizontal: space.s, paddingVertical: space.xs }}>
         <Text style={[{ color: stage.text, fontSize: T.caption }, numeric]}>{item.label}</Text>
         {item.area ? <Text style={[{ color: stage.text, fontSize: T.body, fontWeight: '700' }, numeric]}>{item.area}</Text> : null}

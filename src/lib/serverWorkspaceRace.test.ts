@@ -16,6 +16,7 @@ const record = (extra: Partial<ServerRecord> = {}): ServerRecord => ({
   demographics: [], tracking: [], wounds: [wound()], images: [{ id: 'i1' }], ...extra,
 });
 
+const LIST = '/patients/mine?view=summary', P1 = '/patients/p1/record';
 interface Call { path: string; method: string; body: any; resolve: (value: unknown) => void; reject: (e: Error) => void }
 const tick = () => new Promise<void>((resolve) => { setTimeout(resolve); });
 
@@ -28,7 +29,7 @@ async function opened() {
   const ws = createServerWorkspace({
     current: () => session, logout: async () => undefined,
     request: async (path, method, body) => (path === '/devices' || path.startsWith('/drafts') ? [] : ask(path, method, body)),
-    image: (id) => ask(`image:${id}`),
+    image: (id, thumb) => ask(`${thumb ? 'thumb' : 'image'}:${id}`),
   }, () => `new${++n}`);
   /** Yêu cầu đang chờ đầu tiên của một đường dẫn. */
   const take = (path: string) => {
@@ -40,10 +41,12 @@ async function opened() {
     session = { url, user: { id, name: id, username: id, role: 'doctor' } };
     const done = ws.open();
     await tick();
-    take('/patients/mine').resolve(records);
+    take(LIST).resolve(records);
     await done;
   };
   await login('u1');
+  // Màn hình đang xem ảnh gốc i1.
+  ws.needPhoto('i1', false);
   return { ws, calls, take, login, expire: () => { session = null; }, ids: () => ws.state()!.records.map((r) => r.id) };
 }
 
@@ -92,12 +95,12 @@ await scenario('Tải lại lỗi trong lúc ảnh tải xong: báo lỗi, giữ
   await tick();
   take('image:i1').resolve('data:1');
   await tick();
-  take('/patients/mine').reject(new ServerError('mất mạng'));
+  take(LIST).reject(new ServerError('mất mạng'));
   await reload;
   assert.deepEqual([ws.state()!.error, ids(), ws.state()!.files.i1], ['mất mạng', ['p1'], 'data:1']);
   const again = ws.refresh();
   await tick();
-  take('/patients/mine').resolve([record(), record({ id: 'p2', images: [] })]);
+  take(LIST).resolve([record(), record({ id: 'p2', images: [] })]);
   await again;
   assert.deepEqual([ws.state()!.error, ids(), ws.state()!.files.i1], [null, ['p1', 'p2'], 'data:1']);
 });
@@ -109,7 +112,7 @@ await scenario('Hết phiên trong cùng tình huống: báo cần đăng nhập
   await tick();
   ws.setDrafts({ planDrafts: [] });
   expire();
-  take('/patients/mine').reject(new ServerError('hết hạn', 401));
+  take(LIST).reject(new ServerError('hết hạn', 401));
   await reload;
   assert.match(ws.state()!.error!, /Phiên đăng nhập máy chủ đã hết/);
 });
@@ -123,7 +126,7 @@ await scenario('Xung đột phiên bản, rồi tải lại cũng lỗi: ngườ
   await tick();
   take('image:i1').resolve('data:1');
   await tick();
-  take('/patients/mine').reject(new ServerError('mất mạng'));
+  take(P1).reject(new ServerError('mất mạng'));
   await assert.rejects(saved, /người khác sửa/);
   assert.equal(ws.state()!.error, 'mất mạng');
 });
@@ -155,7 +158,7 @@ await scenario('Tải lại của phiên trước lỗi sau khi đã mở phiên
   const { ws, take, login } = await opened();
   const reload = ws.refresh();
   await tick();
-  const old = take('/patients/mine');
+  const old = take(LIST);
   ws.close();
   const reopened = login('u1');
   old.reject(new ServerError('mất mạng'));
@@ -169,7 +172,7 @@ await scenario('Đóng khi đang mở hồ sơ: không tự mở lại', async (
   const reopen = ws.open();
   await tick();
   ws.close();
-  take('/patients/mine').resolve([record()]);
+  take(LIST).resolve([record()]);
   await assert.rejects(reopen, /Phiên máy chủ đã đóng/);
   assert.equal(ws.state(), null);
 });
@@ -194,7 +197,7 @@ await scenario('Thao tác nhiều bước: đóng phiên giữa chừng thì bư
   await tick();
   take('/c').reject(new ServerError('mất mạng'));
   await tick();
-  take('/patients/mine').resolve([record()]);
+  take(LIST).resolve([record()]);
   await failedCheck;
   assert.equal(ws.state()!.drafts.planDrafts!.length, 1);
   const ok = ws.send(({ request }) => request('/c', 'POST'), drop);
@@ -202,7 +205,7 @@ await scenario('Thao tác nhiều bước: đóng phiên giữa chừng thì bư
   ws.setDrafts({ planDrafts: [{ id: 'd1' } as never, { id: 'd2' } as never] });
   take('/c').resolve({});
   await tick();
-  take('/patients/mine').resolve([record()]);
+  take(LIST).resolve([record()]);
   await ok;
   assert.deepEqual(ws.state()!.drafts.planDrafts!.map((d) => d.id), ['d2']);
 });
@@ -235,6 +238,125 @@ await scenario('Mất phản hồi: gửi lại dùng cùng mã, kể cả khi �
   second.resolve(record({ id: second.body.id, images: [] }));
   await again;
   assert.deepEqual(ids(), ['p1', first.body.id]);
+});
+
+const brief = (id = 'p1', extra: Partial<ServerRecord> = {}) => record({ id, summary: true, wounds: [wound({ id: `w-${id}`, patientId: id })], images: [{ id: `i-${id}` }], ...extra });
+const full = (id = 'p1', extra: Partial<ServerRecord> = {}) => ({ ...brief(id, extra), summary: undefined });
+
+// Danh sách chỉ có bản gọn. Mở hồ sơ thì tải đúng hồ sơ đó, một lần. Lưu xong chỉ tải lại hồ sơ vừa sửa.
+await scenario('Mở, lưu và tải lại chỉ đụng hồ sơ liên quan', async () => {
+  const { ws, calls, take, login } = await opened();
+  ws.close();
+  calls.length = 0;
+  await login('u1', 'http://x', [brief('p1'), brief('p2')]);
+  assert.deepEqual(calls.map((c) => c.path), []);
+  const release = ws.hold('p1');
+  const open = ws.openRecord('p1'), twice = ws.openRecord('p1');
+  await tick();
+  take(P1).resolve(full('p1'));
+  await Promise.all([open, twice]);
+  assert.deepEqual([ws.state()!.records.map((r) => !!r.summary), calls.length], [[false, true], 0]);
+  // Màn vừa mở gọi tải lại ngay: bỏ qua vì vừa tải xong.
+  await ws.refreshRecord('p1');
+  assert.equal(calls.length, 0);
+  const saved = ws.send(({ request }) => request('/x', 'POST'), undefined, 'p1');
+  await tick();
+  take('/x').resolve({});
+  await tick();
+  assert.deepEqual(calls.map((c) => c.path), [P1]);
+  take(P1).resolve(full('p1', { code: 'BN-mới' }));
+  await saved;
+  assert.deepEqual(ws.state()!.records.map((r) => r.code), ['BN-mới', 'BN001']);
+  // Tải lại danh sách: hồ sơ đang mở vẫn đủ nội dung, hồ sơ khác nhận bản gọn mới.
+  const again = ws.refresh();
+  await tick();
+  take(LIST).resolve([brief('p1'), brief('p2'), brief('p3')]);
+  take(P1).resolve(full('p1'));
+  await again;
+  assert.deepEqual(ws.state()!.records.map((r) => !!r.summary), [false, true, true]);
+  release();
+});
+
+// Mất mạng khi mở: báo lỗi cho màn đang mở, danh sách không đổi, thử lại được. Hồ sơ đã mở vẫn xem được.
+await scenario('Mất mạng khi mở hồ sơ', async () => {
+  const { ws, take, login } = await opened();
+  ws.close();
+  await login('u1', 'http://x', [brief('p1')]);
+  const failed = assert.rejects(ws.openRecord('p1'), /mất mạng/);
+  await tick();
+  take(P1).reject(new ServerError('mất mạng'));
+  await failed;
+  assert.deepEqual([ws.state()!.records[0].summary, ws.state()!.error], [true, null]);
+  const open = ws.openRecord('p1');
+  await tick();
+  take(P1).resolve(full('p1'));
+  await open;
+  const reload = ws.refresh();
+  await tick();
+  take(LIST).reject(new ServerError('mất mạng'));
+  take(P1).reject(new ServerError('mất mạng'));
+  await reload;
+  assert.deepEqual([!!ws.state()!.records[0].summary, ws.state()!.error], [false, 'mất mạng']);
+  await ws.openRecord('p1');
+});
+
+// Lưu xong mà tải lại hồ sơ lỗi: báo lỗi, tải lại được thì hết báo.
+await scenario('Lưu xong, tải lại hồ sơ lỗi', async () => {
+  const { ws, take } = await opened();
+  const saved = ws.send(({ request }) => request('/x', 'POST'), undefined, 'p1');
+  await tick();
+  take('/x').resolve({});
+  await tick();
+  take(P1).reject(new ServerError('mất mạng'));
+  await saved;
+  assert.equal(ws.state()!.error, 'mất mạng');
+  const reload = ws.refreshRecord('p1');
+  await tick();
+  take(P1).resolve(record());
+  await reload;
+  assert.equal(ws.state()!.error, null);
+});
+
+// Mở nhiều hồ sơ: giữ hồ sơ đang mở trên màn, bỏ ảnh gốc của hồ sơ lâu không dùng, lần tải danh sách sau chỉ tải đủ các hồ sơ còn giữ.
+await scenario('Mở nhiều hồ sơ', async () => {
+  const { ws, calls, take, login } = await opened();
+  const ids = Array.from({ length: 11 }, (_, i) => `h${i}`);
+  ws.close();
+  calls.length = 0;
+  await login('u1', 'http://x', ids.map((id) => brief(id)));
+  ws.hold('h0');
+  for (const id of ids) {
+    const open = ws.openRecord(id);
+    await tick();
+    take(`/patients/${id}/record`).resolve(full(id));
+    await open;
+    ws.needPhoto(`i-${id}`, false);
+    await tick();
+    take(`image:i-${id}`).resolve(`data:${id}`);
+    await tick();
+  }
+  assert.deepEqual([['i-h0', 'i-h1', 'i-h10'].map((k) => k in ws.state()!.files)], [[true, false, true]]);
+  void ws.refresh();
+  await tick();
+  assert.deepEqual(calls.map((c) => c.path).filter((p) => p !== LIST).sort(), ['h0', 'h10', 'h4', 'h5', 'h6', 'h7', 'h8', 'h9'].map((id) => `/patients/${id}/record`));
+});
+
+// Ảnh thu nhỏ và ảnh gốc tách nhau. Không bao giờ trả ảnh thu nhỏ hay ảnh giữ chỗ khi cần ảnh gốc.
+await scenario('Ảnh thu nhỏ không thay ảnh gốc', async () => {
+  const { ws, calls, take } = await opened();
+  take('image:i1').reject(new ServerError('mất mạng'));
+  ws.needPhoto('i1', true);
+  ws.needPhoto('i1', true);
+  await tick();
+  take('thumb:i1').resolve('data:nhỏ');
+  await tick();
+  assert.deepEqual([ws.state()!.files, ws.state()!.thumbs, calls.length], [{}, { i1: 'data:nhỏ' }, 0]);
+  const lost = assert.rejects(ws.originalPhoto('i1'), /không còn trên máy chủ/);
+  take('image:i1').resolve(null);
+  await lost;
+  const got = ws.originalPhoto('i1');
+  take('image:i1').resolve('data:gốc');
+  assert.deepEqual([await got, ws.state()!.files.i1], ['data:gốc', 'data:gốc']);
 });
 
 // Đăng xuất chậm: đăng nhập lại trong lúc chờ thì phiên mới không bị xóa.

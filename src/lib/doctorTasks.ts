@@ -5,9 +5,12 @@
  * 09/12/2026 (tab Quản lý): thêm loại thứ năm, báo cáo bất thường chưa xử lý (triệu chứng, sự cố máy) của hồ sơ mình phụ trách,
  * vì nhóm báo cáo đã rời tab Quản lý. Tính cả hồ sơ đã lưu trữ: bệnh nhân của hồ sơ đó vẫn gửi được báo cáo, không để sót.
  */
-import { needsLabel } from './imageLabel';
-import { needsPatientAck } from './planVersion';
-import { openReportsFor } from './reportView';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { needsLabel } from './imageLabel.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { needsPatientAck } from './planVersion.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { openReportsFor } from './reportView.ts';
 import type { AppData, Device, SymptomReport, TreatmentPlan, WoundImage } from './types';
 
 export interface DoctorTasks {

@@ -6,9 +6,10 @@ import { ArrayMaxSize, IsArray, IsIn, IsObject, IsUUID, ValidateNested } from 'c
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
 import { AckPlan, CreateLink, CreatePlan, CreateReport, CreateSession, PushSessionNote } from '../care/dto.js';
-import { CareService, LINK, NOTE, PLAN, REPORT, SESSION, settlePlans } from '../care/service.js';
+import { CareService, LINK, NOTE, PLAN, REPORT, SESSION, settleDue } from '../care/service.js';
 import { Db, type Queryable } from '../db.js';
 import { isDenied, logDenied } from '../errors.js';
+import { logView } from '../views.js';
 
 const OPS = {
   'plan.create': [CreatePlan, 'createPlan'],
@@ -88,10 +89,8 @@ export class SyncController {
   async pull(@CurrentUser() user: User, @Query('since', new DefaultValuePipe(0), ParseIntPipe) since: number) {
     const scope = user.role === 'patient' ? 'pt.id = $1' : 'pt.doctor_id = $1';
     const owner = user.role === 'patient' ? user.patientId : user.id;
-    // Chuyển trạng thái tới hạn trước, mỗi hồ sơ một giao dịch để không giữ khóa của nhiều hồ sơ cùng lúc.
-    for (const p of await this.db.query(`SELECT pt.id FROM patient pt WHERE ${scope}`, [owner])) {
-      await this.db.transaction((tx) => settlePlans(tx, p.id));
-    }
+    await settleDue(this.db, scope, owner);
+    await logView(this.db, user, 'record_list');
     return this.db.transaction(async (tx) => {
       const { rows } = await tx.query(
         `SELECT c.seq::int, c.entity, c.entity_id AS id FROM sync_change c JOIN patient pt ON pt.id = c.patient_id

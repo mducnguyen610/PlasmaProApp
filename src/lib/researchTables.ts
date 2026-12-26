@@ -1,6 +1,7 @@
 /**
- * 26/12/2026: bốn bảng đi kèm ảnh trong gói nghiên cứu, nối với labels.csv bằng subject_code và wound_code:
- * patients.csv, wounds.csv, plans.csv (đầu vào và liều bác sĩ kê), sessions.csv (liều đã chiếu, dung nạp).
+ * 26/12/2026: năm bảng đi kèm ảnh trong gói nghiên cứu, nối với labels.csv bằng subject_code và wound_code:
+ * patients.csv, wounds.csv, plans.csv (đầu vào và liều bác sĩ kê), sessions.csv (liều đã chiếu, dung nạp),
+ * reports.csv (báo cáo triệu chứng, sự cố máy do bệnh nhân gửi; không kèm nội dung chữ).
  * Chỉ lấy bệnh nhân đã đồng ý và có ảnh trong gói. Không có tên, điện thoại, năm sinh, ngày tuyệt đối, mã máy, mã tài khoản hay chữ tự do.
  * Mọi mốc là số ngày so với ngày bắt đầu theo dõi vết. Ô trống là chưa ghi, "unable" là bác sĩ không đánh giá được.
  */
@@ -46,6 +47,7 @@ export const PLAN_COLUMNS = ['subject_code', 'wound_code', 'plan_version', 'effe
   'area_cm2', 'area_day', 'area_image_id', 'seconds_per_cm2', ...ids('plan')];
 export const SESSION_COLUMNS = ['subject_code', 'wound_code', 'session_order', 'session_day', 'source', 'device_status', 'plan_version', 'energy_level', 'treatment_mode', 'duration_sec',
   'area_cm2', 'seconds_per_cm2', ...ids('session'), 'patient_pain_before', 'patient_pain_after', 'patient_burning', 'patient_stinging', 'patient_redness_next_day', 'patient_swelling_next_day'];
+export const REPORT_COLUMNS = ['subject_code', 'wound_code', 'report_order', 'report_day', 'report_kind', 'pain_level', 'handled'];
 
 export function researchTables(data: AppData, images: WoundImage[]) {
   const patientIds = new Set(images.map((i) => i.patientId)), woundIds = new Set(images.map((i) => i.woundId));
@@ -85,8 +87,17 @@ export function researchTables(data: AppData, images: WoundImage[]) {
       patient_pain_before: note?.painBefore, patient_pain_after: note?.painAfter, patient_burning: flag(note?.burning), patient_stinging: flag(note?.stinging),
       patient_redness_next_day: flag(note?.rednessNextDay), patient_swelling_next_day: flag(note?.swellingNextDay) };
   }));
+  // Báo cáo không gắn vết nào trong gói vẫn được ghi, để thiếu dòng không bị hiểu là không có biến cố. Mốc ngày lấy theo vết đầu tiên.
+  const reportRows = patients.flatMap((p) => {
+    const own = wounds.filter((x) => x.p.id === p.id).map((x) => x.w).sort((a, b) => a.startDate.localeCompare(b.startDate));
+    return data.reports.filter((r) => r.patientId === p.id).sort((a, b) => a.date.localeCompare(b.date)).map((r, i) => {
+      const w = own.find((x) => x.id === r.woundId);
+      return { subject_code: p.researchCode, wound_code: w?.code, report_order: i + 1, report_day: days((w ?? own[0]).startDate, r.date), report_kind: r.kind, pain_level: r.painLevel, handled: r.handled ? 1 : 0 };
+    });
+  });
   return {
     'patients.csv': csv(patientRows, PATIENT_COLUMNS), 'wounds.csv': csv(woundRows, WOUND_COLUMNS), 'plans.csv': csv(planRows, PLAN_COLUMNS), 'sessions.csv': csv(sessionRows, SESSION_COLUMNS),
+    'reports.csv': csv(reportRows, REPORT_COLUMNS),
     'clinical-codes.json': JSON.stringify({ version: 1, unable: 'Không thể đánh giá',
       tables: Object.fromEntries(Object.entries(ALL_QUESTIONS).map(([set, list]) => [set, list.map((q) => ({ column: q.kind === 'date' ? dateColumn(q.id) : q.id, label: q.label, kind: q.kind, unit: q.unit, min: q.min, max: q.max,
         options: q.options ? Object.fromEntries(q.options.map((x) => [x.code, x.label])) : undefined }))])) }, null, 2),

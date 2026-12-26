@@ -27,7 +27,7 @@ import { fmtDate, fmtDateTime, imageCode } from '@/lib/format';
 import { buildFilename, checkFullFilename, formatAreaDisplay, formatAreaForName, parseArea, type AreaUnit } from '@/lib/naming';
 import { areaWarning, previousArea } from '@/lib/plausibility';
 import { MEASURE_METHODS, previousMethod } from '@/lib/measureMethod';
-import { DEMO_ASSETS } from '@/lib/seed';
+import { usePhotoSource } from '@/lib/photoFiles';
 import { useLookups, useStore } from '@/lib/store';
 import { woundLooseImages } from '@/lib/visits';
 import { C, numeric, T, radius } from '@/theme';
@@ -75,6 +75,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const { data, me, labelImage, setExcluded, requestRetake, setImageSharedWithPatient } = useStore();
   const { patient, wound, account, imagesOf } = useLookups();
   const im = data.images.find((x) => x.id === id);
+  const source = usePhotoSource(im);
   const p = patient(im?.patientId);
   const w = wound(im?.woundId);
   const canView = useCanView(p);
@@ -216,7 +217,6 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
     doSave();
   };
 
-  const source = im.uri ? { uri: im.uri } : DEMO_ASSETS[im.demoAsset ?? 1];
   const arArea = im.capture?.automaticMeasurement.areaCm2 ?? null;
 
   // UX-17: hàng đợi ảnh chưa đo của bác sĩ, cùng bộ lọc và thứ tự với B12 (mới chụp trước). Chỉ để mở ảnh kế tiếp.

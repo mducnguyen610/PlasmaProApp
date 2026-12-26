@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import { AuthService } from '../auth/service.js';
 import type { User } from '../auth/user.js';
@@ -18,8 +18,14 @@ export class PatientsController {
   }
 
   @Roles('doctor') @Get('mine')
-  mine(@CurrentUser() user: User) {
-    return this.patients.mine(user);
+  @ApiQuery({ name: 'view', required: false, enum: ['summary'] })
+  mine(@CurrentUser() user: User, @Query('view') view?: string) {
+    return this.patients.mine(user, view === 'summary');
+  }
+
+  @Roles('doctor') @Get(':id/record')
+  record(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.patients.record(user, id);
   }
 
   /** Hồ sơ của chính bệnh nhân đang đăng nhập. */

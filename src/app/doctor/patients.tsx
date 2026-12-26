@@ -122,7 +122,7 @@ export default function PatientList() {
     <DoctorQuickTabs value={quick} options={[{value:'all',label:'Tất cả'},
       ...(features.plan ? [{value:'revisit',label:'Tái khám'}] : []),
       ...(!server ? [{value:'unfinished',label:'Còn việc'}] : []),
-      ...(features.roles && !server ? [{value:'report',label:'Có báo cáo'}] : [])]}
+      ...(features.roles ? [{value:'report',label:'Có báo cáo'}] : [])]}
       onChange={v => { if (v !== quick) { setQuick(v); changePage(1); } }} />,
     filterLabel, quick !== 'all' || countActive > 0, () => setSheet(true),
   );
