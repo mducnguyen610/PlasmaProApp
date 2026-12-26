@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: mỗi câu hỏi của phiếu là một khối phẳng, lựa chọn xếp lưới đều cột.
+ * 27/12/2026: mỗi câu hỏi của phiếu là một thẻ bóng thu gọn được, lựa chọn xếp lưới đều cột.
  * - ChoiceGrid: 2, 3 hoặc 4 cột bằng nhau. Mục cuối kéo hết hàng nên không có hàng lồi thụt. Lựa chọn loại trừ ("Không có") chiếm cả hàng đầu
  *   khi danh sách dài. Chữ lớn hoặc màn hẹp thì giảm số cột, không cắt chữ.
  * - Trả lời xong chỉ thêm dấu tích cạnh tên câu hỏi, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ "Chưa chọn".
@@ -11,16 +11,15 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { NumberInput } from '@/components/assessment/CriteriaParts';
 import { Text } from '@/components/Text';
-import { entryFor, STATUS_LABEL, toggleOption, type CriterionValue, type DraftEntry, type Effective } from '@/lib/criteriaAssessment';
+import { Card } from '@/components/ui';
+import { entryFor, resultText, STATUS_LABEL, toggleOption, type CriterionValue, type DraftEntry, type Effective } from '@/lib/criteriaAssessment';
 import { activeOptions, type CatalogCriterion } from '@/lib/criteriaCatalog';
 import { gridRows } from '@/lib/typography';
 import { C, numeric, radius, size, space, T } from '@/theme';
 
-/** Mỗi câu một khối phẳng, chữ và ô chọn cùng lề trang với tiêu đề và nút chính, tách nhau bằng đường mảnh như các danh sách khác. */
-export const cardBox = { backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider } as const;
-/** Câu còn thiếu: viền đỏ quanh câu, nới ra ngoài lề để chữ và ô chọn không xê dịch. */
-export const cardError = { borderWidth: 2, borderColor: C.red, borderBottomWidth: 2, borderBottomColor: C.red, borderRadius: radius.m, marginHorizontal: -space.s, paddingHorizontal: space.s - 2 } as const;
-const CARD_EDGE = space.l;
+/** Câu còn thiếu: viền đỏ quanh thẻ câu hỏi. */
+export const cardError = { borderWidth: 2, borderColor: C.red } as const;
+const CARD_EDGE = space.l + space.m;
 const GAP = 6;
 
 export interface Choice { code: string; label: string; dot?: string; note?: string }
@@ -61,27 +60,33 @@ export function ChoiceGrid({ items, value, onPick, multi, wide, columns, testID,
   </View>;
 }
 
-export function QuestionCard({ title, answered, optional, action, note, previous, error, children, testID }: {
+export function QuestionCard({ title, answered, optional, action, note, previous, error, summary, children, testID }: {
   title: string; answered?: boolean; optional?: boolean; action?: ReactNode; note?: string | null;
-  previous?: string | null; error?: string | null; children?: ReactNode; testID?: string;
+  previous?: string | null; error?: string | null; /** Câu trả lời đang chọn, hiện khi thẻ đã thu. */ summary?: string | null; children?: ReactNode; testID?: string;
 }) {
-  return <View testID={testID} style={[cardBox, { paddingTop: space.xs, paddingBottom: space.s }, error ? cardError : null]}>
+  // 27/12/2026: mỗi câu một thẻ, mở sẵn, chỉ thu khi bác sĩ tự chạm. Câu còn thiếu luôn mở.
+  const [shut, setShut] = useState(false);
+  const open = !shut || !!error;
+  return <Card testID={testID} style={[{ gap: space.xs, paddingVertical: space.s, paddingHorizontal: space.m }, error ? cardError : null]}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, minHeight: 36 }}>
-      <View style={{ flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-        <Text accessibilityRole="header" accessibilityLabel={`${title}${answered ? ', đã trả lời' : ''}`} style={{ flexShrink: 1, color: C.text, fontWeight: '700', fontSize: T.label }}>
+      <Pressable testID={testID ? `thu-${testID}` : undefined} onPress={() => setShut(open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
+        accessibilityLabel={`${title}${answered ? ', đã trả lời' : ''}`} style={{ flexGrow: 1, flexShrink: 1, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+        <Text accessibilityRole="header" style={{ flexShrink: 1, color: C.text, fontWeight: '700', fontSize: T.label }}>
           {title}{optional ? <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text> : null}
         </Text>
         {answered ? <Ionicons name="checkmark" size={18} color={C.primary} /> : null}
-      </View>
-      {action}
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.textSoft} />
+      </Pressable>
+      {open ? action : null}
     </View>
+    {!open && summary ? <Text style={[{ color: C.text, fontSize: T.small }, numeric]}>{summary}</Text> : null}
     {error || previous ? <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: C.red, fontWeight: '700' }}>{error}</Text> : null}
       {error && previous ? ' · ' : ''}{previous}
     </Text> : null}
-    {note ? <Text style={{ color: C.textBody, fontSize: T.small }}>{note}</Text> : null}
-    {children}
-  </View>;
+    {open && note ? <Text style={{ color: C.textBody, fontSize: T.small }}>{note}</Text> : null}
+    {open ? children : null}
+  </Card>;
 }
 
 /** Liên kết ở hàng tiêu đề, bật tắt được ("Không thể đánh giá"). */
@@ -134,7 +139,9 @@ export function CriterionCard({ c, ef, onChange, previous, error, note, decorate
     }
   };
   const empty = ef.status === 'empty' || (Array.isArray(value) && !value.length);
-  return <QuestionCard testID={`tieu-chi-${c.id}`} title={c.name} answered={!empty && !error} optional={!c.required} action={links}
+  const summary = ef.status === 'unable' || ef.status === 'not_applicable' ? STATUS_LABEL[ef.status]
+    : value === null ? null : resultText({ status: ef.status, value: ef.value, unit: ef.unit }, c);
+  return <QuestionCard summary={summary} testID={`tieu-chi-${c.id}`} title={c.name} answered={!empty && !error} optional={!c.required} action={links}
     error={error ? (empty ? (c.kind === 'number' ? 'Chưa nhập' : 'Chưa chọn') : error) : null} note={note} previous={previous ? `Lần trước: ${previous}` : null}>
     {answer()}
     {children}

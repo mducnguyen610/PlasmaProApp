@@ -39,7 +39,7 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
     result: 'Ảnh và phiếu đánh giá được lưu riêng cho từng vết thương.',
   },
   wound: {
-    quick: ['Đối chiếu hồ sơ đang mở, vị trí và mô tả của vết.', 'Đối chiếu ảnh lần đầu với ảnh gần nhất. Chạm phần trăm thay đổi để mở biểu đồ.', 'Chạm một lần khám để xem ảnh và phiếu.'],
+    quick: ['Đối chiếu hồ sơ đang mở, vị trí và mô tả của vết.', 'Đối chiếu ảnh lần đầu với ảnh gần nhất. Chạm phần trăm thay đổi để thu hoặc mở biểu đồ.', 'Chạm một lần khám để xem ảnh và phiếu.'],
     steps: [
       'Kiểm tra vị trí, bên cơ thể và mô tả vết trong hồ sơ đang mở.',
       'Trong danh sách lần khám, chạm một lần để xem bộ ảnh, số đo và phiếu.',

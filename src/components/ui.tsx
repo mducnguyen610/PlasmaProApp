@@ -849,7 +849,10 @@ export function LookupRow({ children, onPress, accessibilityLabel, testID, foote
   return footer ? <View style={divider}>{row}{footer}</View> : row;
 }
 
-export function ListCard({ children, flat }: { children: ReactNode; flat?: boolean }) {
+export function ListCard({ children }: { children: ReactNode }) {
+  // 27/12/2026: nhóm hàng chạm được nằm trong một thẻ bóng (DESIGN_SYSTEM.md 3.4). Đã ở trong thẻ hoặc khối khác thì chỉ còn đường mảnh.
+  const nested = useContext(CardDepthContext);
+  const onStage = useSurface() === 'stage';
   const items = Children.toArray(children).filter(Boolean);
   if (!items.length) return null;
   const rows = items.map((c, i) => (
@@ -858,7 +861,54 @@ export function ListCard({ children, flat }: { children: ReactNode; flat?: boole
           {c}
         </View>
       ));
-  return flat ? <FlatListContext.Provider value><View>{rows}</View></FlatListContext.Provider> : <Card style={{ gap: 0, paddingVertical: space.xxs }}>{rows}</Card>;
+  return <FlatListContext.Provider value>{nested || onStage ? <View>{rows}</View> : <Card style={{ gap: 0, paddingVertical: space.xxs }}>{rows}</Card>}</FlatListContext.Provider>;
+}
+
+/**
+ * Thẻ mức 1: đối tượng chính của màn (ảnh vết, hồ sơ vết). Mỗi màn tối đa một, không thu gọn được.
+ * Phân biệt với thẻ chi tiết bằng kích thước: ảnh tràn hết chiều ngang, bo lớn hơn, đệm rộng hơn.
+ */
+export function MainCard({ photo, children, onPress, accessibilityLabel, testID }: { photo?: ReactNode; children: ReactNode; onPress?: () => void; accessibilityLabel?: string; testID?: string }) {
+  const nested = useContext(CardDepthContext);
+  const body = <View style={{ borderRadius: radiusExtra.main, overflow: 'hidden', backgroundColor: C.card }}>
+    {photo}
+    <View style={{ padding: space.l, gap: space.m }}>{children}</View>
+  </View>;
+  const frame = [nested ? { borderWidth: 1, borderColor: C.border } : raised, { borderRadius: radiusExtra.main, backgroundColor: C.card }];
+  return <CardDepthContext.Provider value>{onPress
+    ? <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [frame, pressed && { opacity: 0.85 }]}>{body}</Pressable>
+    : <View testID={testID} style={frame}>{body}</View>}</CardDepthContext.Provider>;
+}
+
+/**
+ * Thẻ chi tiết thu gọn được (mức 2). Cả hàng tiêu đề bấm được. Đã thu vẫn còn dòng tóm tắt.
+ * alwaysVisible là phần không bao giờ ẩn: cảnh báo, lỗi, câu còn thiếu.
+ */
+export function FoldCard({ title, summary, note, alwaysVisible, initiallyOpen = true, open: openProp, onToggle, testID, children }: {
+  title: string; summary?: string; note?: string; alwaysVisible?: ReactNode; initiallyOpen?: boolean; open?: boolean; onToggle?: (next: boolean) => void; testID?: string; children: ReactNode;
+}) {
+  const [own, setOwn] = useState(initiallyOpen);
+  const open = openProp ?? own;
+  const toggle = () => { if (openProp === undefined) setOwn(!open); onToggle?.(!open); };
+  return <Card testID={testID} style={{ gap: space.s, paddingVertical: space.xs }}>
+    <Pressable testID={testID ? `thu-${testID}` : undefined} onPress={toggle} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
+      accessibilityLabel={[title, note, !open && summary].filter(Boolean).join(', ')}
+      style={{ minHeight: size.touch, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+      <View style={{ flex: 1, gap: space.xxs }}>
+        <Text style={{ color: C.text, fontWeight: '700' }}>{title}</Text>
+        {!open && summary ? <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{summary}</Text> : null}
+      </View>
+      {note ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{note}</Text> : null}
+      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={size.icon.m} color={C.textSoft} />
+    </Pressable>
+    {alwaysVisible}
+    {open ? <View style={{ gap: space.s, paddingBottom: space.s }}>{children}</View> : null}
+  </Card>;
+}
+
+/** Các thẻ chi tiết cùng nhóm nằm sát nhau, cách 12. */
+export function CardStack({ children, testID }: { children: ReactNode; testID?: string }) {
+  return <View testID={testID} style={{ gap: space.m }}>{children}</View>;
 }
 
 /**

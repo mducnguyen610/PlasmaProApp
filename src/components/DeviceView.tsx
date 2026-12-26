@@ -116,7 +116,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
           {techRows}
         </Disclosure>
       </FlatRows>}
-      {tech && tab === 'care' && <Section title="Chăm sóc máy"><Card flat>
+      {tech && tab === 'care' && <Section title="Chăm sóc máy"><Card>
         {care.map((c) => {
           const pct = Math.max(0, Math.min(1, c.remaining / c.item.everySessions));
           const color = c.due ? bar.red : pct < 0.5 ? bar.amber : bar.green;

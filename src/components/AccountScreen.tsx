@@ -9,7 +9,7 @@ import { useDraftLogoutWarning } from '@/components/server/ServerDrafts';
 import { Sheet } from '@/components/Sheet';
 import { FlatRows } from '@/components/Lead';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Notice, Screen, SwitchRow, type IconName } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Notice, Screen, SwitchRow, type IconName, ListCard } from '@/components/ui';
 import { adminTasks } from '@/lib/adminTasks';
 import { ROLE_LABEL } from '@/lib/adminView';
 import { localDay } from '@/lib/course';
@@ -72,6 +72,7 @@ export function AccountScreen() {
         {doctor && !server && <Row last icon="clipboard-outline" title="Khảo sát trải nghiệm" onPress={() => router.push('/experience-survey')} />}
         {doctor && !server && <Row last icon="list-outline" title="Khảo sát bộ tiêu chí" onPress={() => router.push('/criteria-survey')} />}
       </FlatRows>
+      <ListCard>
       {own && <View testID="dong-y-nghien-cuu">
         <SwitchRow label="Dùng ảnh cho nghiên cứu" detail={consent ? 'Đang cho phép' : 'Không cho phép'} value={consent} onChange={setConsent} />
         <Disclosure title="Ảnh được dùng như thế nào?">
@@ -98,6 +99,7 @@ export function AccountScreen() {
           <View style={{ height: space.s }} />
         </Disclosure>
       </View>}
+      </ListCard>
       <Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => setAskLogout(true)} />
       {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
       <View style={{ height: 12 }} />

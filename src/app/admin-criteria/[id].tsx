@@ -138,7 +138,7 @@ export default function AdminCriterion() {
         <SwitchRow label="Bắt buộc" detail="Bác sĩ phải ghi kết quả trước khi xác nhận phiếu." value={f.required} onChange={(v) => set({ required: v })} />
         {!linked ? <SwitchRow label="Cho phép “Không áp dụng”" value={f.allowNA} onChange={(v) => set({ allowNA: v })} /> : null}
       </Card>
-      {!linked ? <Card flat testID="dieu-kien" style={{ gap: 0, paddingVertical: space.xs }}>
+      {!linked ? <Card testID="dieu-kien" style={{ gap: 0, paddingVertical: space.xs }}>
         <Disclosure title="Điều kiện áp dụng" summary={src ? `Khi “${src.name}” có giá trị phù hợp` : 'Luôn áp dụng'} initiallyOpen={!!f.applyIf}>
         <Muted>Nếu không đúng điều kiện, phiếu tự ghi “Không áp dụng”.</Muted>
         <Choices value={f.applyIf?.criterionId ?? ''} options={[{ value: '', label: 'Luôn áp dụng' }, ...others.map((c) => ({ value: c.id, label: c.name }))]}

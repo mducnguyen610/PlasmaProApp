@@ -116,7 +116,7 @@ export default function WoundHistory() {
         <>
           <Segmented value={measureView} options={[{ value: 'bieu-do' as const, label: 'Biểu đồ' }, { value: 'danh-sach' as const, label: 'Kết quả đã lưu' }]} onChange={(v) => router.setParams({ xem: v })} />
           {measureView === 'bieu-do' ? (
-            <Card flat>
+            <Card>
               <SectionTitle icon="stats-chart-outline" right={images.length >= 2 ? <TextLink label="So sánh" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id } })} /> : null}>
                 Diện tích qua các lần đo
               </SectionTitle>

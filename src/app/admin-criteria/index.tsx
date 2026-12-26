@@ -101,7 +101,7 @@ export default function AdminCriteria() {
           </Disclosure>
         </View>)}</FlatRows>
       </> : <>
-        {versions.map((v) => <Card flat key={v.version} testID={`phien-ban-${v.version}`} style={{ gap: space.xxs }}>
+        {versions.map((v) => <Card key={v.version} testID={`phien-ban-${v.version}`} style={{ gap: space.xxs }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <Text style={[{ flex: 1, color: C.text, fontWeight: '700' }, numeric]}>{v.label ? `${v.label} (phiên bản ${v.version})` : `Phiên bản ${v.version}`}</Text>
             {v.version === live.version ? <Chip label="Hiện hành" tone="green" /> : v.prepared ? <Chip label="Đang chuẩn bị" tone="amber" /> : null}
@@ -109,7 +109,7 @@ export default function AdminCriteria() {
           <Text style={{ color: C.textBody }}>{v.note}</Text>
           <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDateTime(v.publishedAt)} · ${v.publishedBy === 'he-thong' ? 'Mặc định' : account(v.publishedBy)?.name ?? v.publishedBy} · ${v.criteria.filter((c) => c.active).length} tiêu chí đang dùng`}</Text>
         </Card>)}
-        <Card flat style={{ gap: 0, paddingVertical: space.xs }}><Disclosure icon="document-text-outline" title="Phiếu dùng từng phiên bản">
+        <Card style={{ gap: 0, paddingVertical: space.xs }}><Disclosure icon="document-text-outline" title="Phiếu dùng từng phiên bản">
           {versions.map((v) => <Muted key={v.version}>{`Phiên bản ${v.version}: ${data.evaluations.filter((e) => e.criteria?.catalogVersion === v.version).length} phiếu đã lưu, ${(data.evaluationDrafts ?? []).filter((x) => x.criteria?.version === v.version).length} phiếu nháp`}</Muted>)}
         </Disclosure></Card>
       </>}
