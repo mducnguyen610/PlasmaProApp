@@ -37,6 +37,8 @@ async function dien({ p, go, rec }) {
   const mo = async () => (await id(p, 'bieu-do-mo').getAttribute('aria-label')) ?? '';
   const mo1 = await mo();
   rec('PD-16', 'Biểu đồ tròn tỷ lệ mô ở màn 1, đọc được bằng trình đọc màn hình', /Mô hạt \d+%, Giả mạc \d+%/.test(mo1), mo1);
+  const chu = (await id(p, 'tieu-chi-bed-tissue').innerText()).replace(/\u00a0/g, ' ');
+  rec('PD-19', 'Màu và tỷ lệ của mỗi loại mô chỉ ghi một lần khi nhập', (chu.match(/Mô hạt/g) ?? []).length === 2 && (chu.match(/\d+%/g) ?? []).length === 3 && /Chưa phân loại/.test(chu), chu);
   await anh(p, 'man-1');
   await tap(p, 'tc-bed-tissue-granulation'); await tap(p, 'tc-bed-tissue-slough');
   await tap(p, 'tc-size-edge-rolled'); await tap(p, 'tc-size-undermining-none'); await tap(p, 'tc-size-depth-class-superficial');

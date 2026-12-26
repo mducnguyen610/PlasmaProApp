@@ -11,7 +11,8 @@ import { C, numeric, radius, size, space, T } from '@/theme';
 
 const BOX = 100, R = 36, WIDTH = 20, ROUND = 2 * Math.PI * R;
 
-export function TissueDonut({ slices, note, testID = 'bieu-do-mo' }: { slices: TissueSlice[]; note?: string; testID?: string }) {
+/** labelled: loại mô đã có tên, màu và số ngay phía trên biểu đồ, nên không ghi lại. Trình đọc màn hình vẫn đọc đủ. */
+export function TissueDonut({ slices, note, labelled = [], testID = 'bieu-do-mo' }: { slices: TissueSlice[]; note?: string; labelled?: readonly string[]; testID?: string }) {
   const { width, fontScale } = useWindowDimensions();
   const stacked = width / fontScale < 300;
   const total = slices.reduce((t, s) => t + s.pct, 0);
@@ -30,7 +31,7 @@ export function TissueDonut({ slices, note, testID = 'bieu-do-mo' }: { slices: T
       })}
     </Svg>
     <View style={{ flex: stacked ? undefined : 1, minWidth: 0, alignSelf: stacked ? 'stretch' : 'center', gap: space.xs }}>
-      {slices.map(s => <View key={s.code} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+      {slices.filter(s => !labelled.includes(s.code)).map(s => <View key={s.code} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <View style={{ width: size.icon.s, height: size.icon.s, borderRadius: radius.s, borderWidth: 1, borderColor: C.textSoft, backgroundColor: s.color }} />
         <Text style={{ flex: 1, minWidth: 0, color: C.textBody, fontSize: T.small }}>{s.label}</Text>
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.small }, numeric]}>{pctLabel(s.pct)}</Text>

@@ -1029,7 +1029,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const need = missing && warn && !cd.tissueReason?.trim();
     return <View style={{ gap: space.xs }}>
       {ackBanner('tissue')}
-      {slices ? <TissueDonut slices={slices} note={st === 'confirmed' ? undefined : 'Tạm tính, vùng mô chưa xác nhận'} /> : null}
+      {slices ? <TissueDonut slices={slices} labelled={REGION_TISSUES.map(t => t.code)} note={st === 'confirmed' ? undefined : 'Tạm tính, vùng mô chưa xác nhận'} /> : null}
       {comp && comp.overlap > 0 ? <Text testID="vung-chong-lan" style={{ color: C.textBody, fontSize: T.small }}>{`${comma(comp.overlap)}% diện tích có hai loại mô chồng nhau, nên chưa ghi tỷ lệ.`}</Text> : null}
       {comp && comp.outside > 0 ? <Text testID="vung-ngoai-bao" style={{ color: C.textBody, fontSize: T.small }}>{`${comma(comp.outside)}% vùng mô nằm ngoài bờ vết, nên chưa ghi tỷ lệ.`}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l }}>
