@@ -128,11 +128,12 @@ async function doctor(browser, base) {
 
 async function lesson(p, variant) {
   await button(p, 'Vừa khung').click();
-  const one = id(p, 'quy-tac-toan-vet'), two = id(p, 'quy-tac-tung-phan');
+  const one = id(p, 'quy-tac-toan-vet');
   assert.match(await text(one), /trọn vết thương và ít nhất 1 tem rõ/);
-  assert.match(await text(two), /ít nhất 2 tem riêng biệt/);
+  // Chọn Vừa khung thì bài học không nói về ba kiểu chụp còn lại.
+  for (const other of ['quy-tac-vet-lon', 'quy-tac-tung-phan', 'quy-tac-hai-mat']) assert.equal(await p.getByTestId(other).count(), 0);
   assert.match(await text(id(p,'hoc-chup-0')), /4 góc của tem/);
-  assert.ok(await bottom(two) < (await button(p,'Tiếp tục').boundingBox()).y);
+  assert.ok(await bottom(one) < (await button(p,'Tiếp tục').boundingBox()).y);
   await shot(p, 'tem-' + variant);
 }
 

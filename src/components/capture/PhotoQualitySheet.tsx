@@ -1,0 +1,37 @@
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { Sheet } from '@/components/Sheet';
+import { Button, Choices, Muted, TextLink } from '@/components/ui';
+import { QUALITY_REASONS } from '@/lib/imageLabel';
+import { radius, space } from '@/theme';
+
+export type PhotoAnswer = { quality: 'pass' } | { quality: 'fail'; reason: string };
+
+/**
+ * Hỏi bác sĩ về ảnh đo ngay lúc lưu. Không chọn sẵn và không suy ra từ kiểm tra tự động: chỉ ảnh bác sĩ trả lời Đạt mới lập được phác đồ.
+ * Chưa đạt thì chọn một lý do (cùng danh sách với thẻ Nhãn ảnh) hoặc chụp lại.
+ */
+export function PhotoQualitySheet({ uri, hint, close, answer, retake }: {
+  uri: string; hint?: string; close: () => void; answer: (value: PhotoAnswer) => void; retake: () => void;
+}) {
+  const [failed, setFailed] = useState(false);
+  const [reason, setReason] = useState('');
+  return <Sheet centered visible title={failed ? 'Ảnh chưa đạt vì sao?' : 'Ảnh đo có đạt chất lượng không?'} testID="hoi-anh-dat" onClose={close}
+    footer={failed ? <View style={{ gap: space.s }}>
+      <Button label="Lưu ảnh chưa đạt" disabled={!reason} reason="Chọn một lý do." onPress={() => answer({ quality: 'fail', reason })} />
+      <Button label="Chụp lại ảnh đo" icon="camera-reverse-outline" variant="secondary" onPress={retake} />
+    </View> : <View style={{ flexDirection: 'row', gap: space.s }}>
+      <View style={{ flex: 1 }}><Button label="Chưa đạt" variant="secondary" onPress={() => setFailed(true)} /></View>
+      <View style={{ flex: 1 }}><Button label="Đạt" onPress={() => answer({ quality: 'pass' })} /></View>
+    </View>}>
+    {failed ? <>
+      <Choices<string> value={reason} onChange={setReason} options={QUALITY_REASONS.map((r) => ({ value: r, label: r }))} />
+      <TextLink label="Quay lại" onPress={() => setFailed(false)} />
+    </> : <>
+      <Image source={{ uri }} style={{ width: '100%', height: 200, borderRadius: radius.m }} contentFit="contain" accessibilityLabel="Ảnh dùng để đo" />
+      {hint ? <Muted>{hint}</Muted> : null}
+    </>}
+  </Sheet>;
+}

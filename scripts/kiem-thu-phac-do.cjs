@@ -36,10 +36,10 @@ async function lapMoi({ p, go, rec }) {
   await seed(p, photo('pass')); await go(url);
   rec('LM-04', 'Ảnh đạt hôm nay: mở biểu mẫu, đề xuất đúng ảnh', /1 ảnh hợp lệ hôm nay/.test(await body(p)) && /22\/12\/2026 Đề xuất/.test(await body(p)), await body(p));
 
-  await next(p, 4); await btn(p, 'Lưu phác đồ').click(); await wait(p);
+  await next(p, 3); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   const errors = await body(p);
-  rec('LM-05', 'Lưu khi còn trống: về bước 1, báo số lỗi của từng bước, chưa tạo phác đồ', /Bước 1\/5/.test(errors) && /Bước Trước khi kê còn 1 lỗi/.test(errors) && /Bước Thông số còn 2 lỗi/.test(errors) && /Bước Xem lại còn 1 lỗi/.test(errors) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), errors);
-  await field(p, 'Ngày kết thúc').fill('20122026'); await next(p, 4); await btn(p, 'Lưu phác đồ').click(); await wait(p);
+  rec('LM-05', 'Lưu khi còn trống: về bước 1, báo số lỗi của từng bước, chưa tạo phác đồ', /Bước 1\/4/.test(errors) && /Bước Trước khi kê còn 1 lỗi/.test(errors) && /Bước Thông số còn 2 lỗi/.test(errors) && /Bước Xem lại còn 1 lỗi/.test(errors) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), errors);
+  await field(p, 'Ngày kết thúc').fill('20122026'); await next(p, 3); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   rec('LM-06', 'Ngày kết thúc trước ngày bắt đầu bị từ chối', /Ngày kết thúc phải sau ngày bắt đầu/.test(await body(p)), await body(p));
   await field(p, 'Ngày kết thúc').fill('10012027'); await next(p);
   rec('LM-06a', 'Đã thử lưu: sáu câu trước khi kê viền đỏ, ghi Chưa chọn', ((await body(p)).match(/Chưa chọn/g) ?? []).length === 6, await body(p));
@@ -54,7 +54,7 @@ async function lapMoi({ p, go, rec }) {
   await next(p);
   rec('LM-07', 'Lưu nháp, mở lại: giữ thời gian đã nhập, chưa thành phác đồ', await field(p, 'Thời gian mỗi lần điều trị (giây)').inputValue() === '120' && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), await body(p));
 
-  await next(p, 2); await btn(p, 'Lưu phác đồ').click(); await wait(p);
+  await next(p); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   rec('LM-08', 'Chưa đánh dấu xác nhận: không lưu được', /Bác sĩ cần xác nhận thông số và lịch/.test(await body(p)) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), await body(p));
   await tick(p).click(); await btn(p, 'Lưu phác đồ').dblclick(); await wait(p, 1200); // Lần bấm thứ hai có thể đóng luôn hộp báo thành công.
   const plans = (await store(p)).plans.filter((x) => x.woundId === 'w-3'), a = plans[0];
@@ -63,10 +63,10 @@ async function lapMoi({ p, go, rec }) {
 
 async function phienBan({ p, go, rec }) {
   await go('/plan/p-1?woundId=w-1');
-  await next(p); await truocKhiKe(p); await next(p, 3); await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await wait(p);
+  await next(p); await truocKhiKe(p); await next(p, 2); await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await wait(p);
   rec('PB-01', 'Thiếu lý do đổi thông số: không tạo phiên bản', /Nhập lý do đổi thông số/.test(await body(p)) && (await w1(p)).length === 1, await body(p));
   await field(p, 'Lý do đổi thông số').fill('Giảm mức năng lượng'); await next(p, 2);
-  await vis(p.getByRole('radio', { name: '3', exact: true })).last().click(); await next(p, 2);
+  await vis(p.getByRole('radio', { name: '3', exact: true })).last().click(); await next(p);
   rec('PB-02', 'Đổi liều sau khi đã xác nhận: bỏ dấu xác nhận', (await tick(p).getAttribute('aria-checked')) !== 'true', await body(p));
   await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await btn(p, 'Xong').click(); await wait(p);
   const all = await w1(p), v2 = all.find((x) => x.version === 2), v3 = all.find((x) => x.version === 3);
@@ -75,7 +75,7 @@ async function phienBan({ p, go, rec }) {
   await doiVaiTro(p, go, 'bacsi', 'benhnhan');
   rec('PB-04', 'Bệnh nhân chưa xác nhận đã đọc: không nạp được phác đồ', !(await napDuoc(p, go)) && await id(p, 'xac-nhan-phien-ban').isVisible(), await body(p));
   const card = await id(p, 'xac-nhan-phien-ban').innerText();
-  rec('PB-05', 'Thẻ xác nhận nêu mức mới, không hiện lý do sửa cho bệnh nhân', /Mức\s*3/.test(card) && !/Giảm mức năng lượng|Lý do/.test(card), card);
+  rec('PB-05', 'Thẻ xác nhận nêu mức mới, không hiện lý do sửa, tên chế độ hay số phiên bản', /Mức\s*3/.test(card) && !/Cold|Phiên bản/.test(card) && !/Giảm mức năng lượng|Lý do/.test(card), card);
   await btn(p, 'Tôi đã đọc').click(); await wait(p, 900);
   await btn(p, 'Kết nối').click(); await wait(p, 2500);
   rec('PB-06', 'Xác nhận đã đọc: ghi thời điểm và mở khóa nạp phác đồ', !!(await active(p)).patientAckAt && !(await locked(btn(p, 'Nạp phác đồ vào máy'))), await body(p));
