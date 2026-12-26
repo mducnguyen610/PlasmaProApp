@@ -34,7 +34,7 @@ async function run() {
         return { family, size, fits };
       });
       console.log(name, actual.family, actual.size);
-      assert.ok(actual.family.includes('GoogleSansFlex-' + weight), name);
+      assert.ok(actual.family.includes('PlasmaProSans-' + weight), name);
       assert.equal(actual.size, size, name);
       assert.ok(actual.fits, name + ' bị tràn khi tăng cỡ chữ');
     };

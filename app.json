@@ -31,7 +31,7 @@
         {
           "backgroundColor": "#17324D",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 132
         }
       ],
       "expo-sharing",
