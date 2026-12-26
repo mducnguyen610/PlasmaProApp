@@ -25,7 +25,7 @@ export function useActivityDay() {
   return day;
 }
 
-export function ActivityHeading({ label, count, first }: { label: Period | 'Hôm nay'; count: number; first: boolean }) {
+export function ActivityHeading({ label, count, first }: { label: Period | 'Hôm nay' | 'Chờ từ trước'; count: number; first: boolean }) {
   return <Text accessibilityRole="header" testID="nhom-thoi-gian"
     style={{ color: C.navy, fontSize: T.titleM, fontWeight: '700', marginTop: first ? 0 : space.xl, marginBottom: space.s }}>
     {label}<Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '500' }}>{` (${count})`}</Text>
