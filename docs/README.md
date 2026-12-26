@@ -7,6 +7,7 @@
 | Tài liệu | Nội dung |
 | --- | --- |
 | [Hồ sơ thiết kế phần mềm](thiet-ke/README.md) | Hồ sơ thiết kế theo quy trình 15 bước, đề xuất thiết kế máy chủ và cơ sở dữ liệu, đặc tả giao tiếp USB/UART |
+| [Từ điển dữ liệu](tu-dien-du-lieu.md) | Tên, đơn vị, mã và giới hạn của từng cột trong gói xuất. Sinh từ mã nguồn |
 | [Yêu cầu tổng thể](YEU_CAU_TONG_THE_PLASMA_PRO.md) | Đặc tả yêu cầu của ứng dụng và thiết bị. Có bản Word cùng tên |
 | [Đánh giá chức năng chụp ảnh](CAMERA_AR_REVIEW.md) | Chụp ảnh với công nghệ thực tế tăng cường (AR), xác định đường viền và gán nhãn diện tích |
 

@@ -1,7 +1,7 @@
 import type { AppData, WoundImage } from './types';
 import type { CriterionResult } from './criteriaAssessment';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { confirmedArea, measureVersionOf, tissueVersionOf } from './assessmentMeasurement.ts';
+import { confirmedArea, sameMeasure, tissueVersionOf } from './assessmentMeasurement.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { buildFilename } from './naming.ts';
 
@@ -66,7 +66,7 @@ export function activeCriteria(data: AppData, im: WoundImage) {
     (!e.visitId || e.visitId === im.visitId) && (!set || e.id === set.assessmentId)).sort((a,b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0];
   const a = ev?.criteria;
   if (!a?.confirmedAt || a.imageId !== im.id || (a.captureSetId ?? null) !== (im.captureSetId ?? null) ||
-    a.measureVersion !== measureVersionOf(im) || a.tissueVersion !== tissueVersionOf(im)) return;
+    !sameMeasure(a.measureVersion, im) || a.tissueVersion !== tissueVersionOf(im)) return;
   return a;
 }
 

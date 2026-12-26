@@ -6,13 +6,16 @@ import { audit, Db, type Queryable } from '../db.js';
 import type { CreateAnnotation } from '../research/dto.js';
 import { assertLabelMatches, labelChanged, writeLabel } from '../research/labels.js';
 import type { CaptureSetMeta, ImageMeta } from './dto.js';
-import { stripMetadata } from './metadata.js';
+import { imageSize, rules } from '../shared.js';
+import { orientationOf, stripMetadata } from './metadata.js';
 import { imageType, removeFiles, saveFile } from './storage.js';
 
 export const IMAGE_COLUMNS = `i.id, i.wound_id AS "woundId", i.visit_id AS "visitId", i.capture_set_id AS "captureSetId", i.set_seq AS "setSeq",
   i.source, i.mime, i.width, i.height, i.byte_size AS "byteSize", encode(i.sha256, 'hex') AS sha256, i.captured_at AS "capturedAt",
   i.shared_at AS "sharedAt", i.version, i.marks, i.capture, s.representative_image_id = i.id AS representative`;
 export const IMAGE_FROM = 'FROM wound_image i LEFT JOIN capture_set s ON s.id = i.capture_set_id';
+
+const refuse = (problem: string | null) => { if (problem) throw new BadRequestException(problem); };
 
 /** Xóa các tệp vừa ghi trước khi giao dịch hủy, lúc yêu cầu cùng id còn đang chờ khóa. */
 async function removeOnError<T>(written: string[], work: () => Promise<T>) {
@@ -65,6 +68,8 @@ export class ImagesService {
         }
         assertNotArchived(patient);
         if (wound.status === 'closed') throw new ConflictException('Vết thương đã kết thúc theo dõi.');
+        // Sau bước kiểm mã đã lưu: gửi lại bộ cũ vẫn nhận được kết quả.
+        refuse(rules.captureSetProblem(meta, prepared.map((p) => p.facts), Date.now()));
         if (meta.visitId) await this.ensureVisit(tx, user, wound.patient_id, meta.visitId, meta.capturedAt);
         const representative = prepared[meta.representative - 1].id;
         await tx.query(
@@ -104,6 +109,7 @@ export class ImagesService {
           return read();
         }
         if (patient.archived_at || wound.status === 'closed') throw new ConflictException('Hồ sơ hoặc vết thương đã ngừng theo dõi.');
+        refuse(rules.imageProblem(meta, image.facts, Date.now()));
         await this.insertImage(tx, written, image, { patientId: wound.patient_id, woundId, source: 'patient', userId: user.id, capturedAt: meta.capturedAt });
         await audit(tx, { actorId: user.id, action: 'patient_photo_create', patientId: wound.patient_id, targetType: 'wound_image', targetId: image.id });
         return read();
@@ -115,6 +121,7 @@ export class ImagesService {
    * Nhãn đổi thì phiên bản nhãn mới được ghi trong cùng giao dịch: lỗi ở đâu cũng không còn nửa nào.
    */
   async setMarks(user: User, id: string, version: number, marks: object, annotation?: CreateAnnotation) {
+    refuse(rules.marksProblem(marks));
     return this.db.transaction(async (tx) => {
       const { rows: [found] } = await tx.query('SELECT patient_id FROM wound_image WHERE id = $1', [id]);
       if (!found) throw notFound();
@@ -153,7 +160,10 @@ export class ImagesService {
     if (!type || type.mime === 'image/heic') throw new BadRequestException('Chỉ nhận ảnh JPEG, PNG hoặc WebP.');
     const data = stripMetadata(file.buffer, type.mime);
     if (!data) throw new BadRequestException('Tệp ảnh bị hỏng.');
-    return { id: meta.id ?? randomUUID(), meta, data, ...type };
+    const size = imageSize(data);
+    if (!size) throw new BadRequestException('Không đọc được kích thước tệp ảnh.');
+    const sha256 = createHash('sha256').update(data).digest('hex');
+    return { id: meta.id ?? randomUUID(), meta, data, facts: { ...size, rotated: orientationOf(data) >= 5, sha256 }, ...type };
   }
 
   private async ensureVisit(tx: Queryable, user: User, patientId: string, visitId: string, startedAt: string) {
@@ -172,7 +182,7 @@ export class ImagesService {
     await tx.query(
       `INSERT INTO wound_image (id, patient_id, wound_id, visit_id, capture_set_id, set_seq, source, storage_key, sha256, byte_size, mime, width, height, captured_at, uploaded_by, capture, marks)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
-      [image.id, to.patientId, to.woundId, to.visitId, to.setId, to.seq, to.source, key, createHash('sha256').update(image.data).digest(), image.data.length,
+      [image.id, to.patientId, to.woundId, to.visitId, to.setId, to.seq, to.source, key, Buffer.from(image.facts.sha256, 'hex'), image.data.length,
         image.mime, image.meta.width, image.meta.height, to.capturedAt, to.userId, image.meta.capture && JSON.stringify(image.meta.capture), image.meta.marks && JSON.stringify(image.meta.marks)],
     );
     // Ghi tệp sau khi dòng được chấp nhận: id trùng thì không tới đây, nên tệp cùng tên (nếu còn) không thuộc dòng nào.
