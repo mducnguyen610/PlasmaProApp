@@ -28,7 +28,7 @@ function ResultGroup({ group, rows, index, edit }: Group & { index: number; edit
   const action = edit?.(group.code);
   const shown = rows.filter(({ r }) => r.status !== 'empty');
   const hasSource = shown.some(({ r }) => r.source);
-  return <Card testID={'nhom-ket-qua-' + index} style={{ paddingVertical: space.xs }}>
+  return <Card flat testID={'nhom-ket-qua-' + index} style={{ paddingVertical: space.xs }}>
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s }}>
       <View style={{ flex: 1 }}>
         <Disclosure open={expanded} onToggle={setExpanded} title={index + '. ' + group.title} summary={action?.warning} summaryTone={C.amber}>{null}</Disclosure>

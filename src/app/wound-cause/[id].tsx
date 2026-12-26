@@ -47,11 +47,11 @@ export default function WoundCauseEdit() {
       footer={<View style={{ gap: space.s }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
       {w.group && !w.cause ? <Notice tone="blue" icon="information-circle-outline">{`Hồ sơ đang ghi nhóm “${w.group}”. Chọn nguyên nhân tương ứng để lưu theo danh mục.`}</Notice> : null}
-      <Card><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>
-      <Card><Onset onset={onset} legacy={legacy} unknown={unknown} setOnset={(v,u)=>{setOnset(v);setUnknown(u);setError('');}} />
+      <Card flat><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>
+      <Card flat><Onset onset={onset} legacy={legacy} unknown={unknown} setOnset={(v,u)=>{setOnset(v);setUnknown(u);setError('');}} />
         {w.onsetHistory?.map(h => <InfoRow key={h.at} label={fmtDateTime(h.at)} value={onsetText(h.before) + ' → ' + onsetText(h.after)} />)}
       </Card>
-      {w.causeHistory?.length || w.cause ? <Card>
+      {w.causeHistory?.length || w.cause ? <Card flat>
         <SectionTitle>Lịch sử nguyên nhân</SectionTitle>
         {w.cause ? <InfoRow label={`Hiện tại · ${fmtDateTime(w.cause.at)}`} value={`${causeText(w.cause)} · ${account(w.cause.by)?.name ?? ''}`} /> : null}
         {[...(w.causeHistory ?? [])].reverse().map((c) => <InfoRow key={c.at} label={fmtDateTime(c.at)} value={`${causeText(c)} · ${account(c.by)?.name ?? ''}`} />)}

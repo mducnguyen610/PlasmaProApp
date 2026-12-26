@@ -442,7 +442,7 @@ export default function SessionMonitor() {
       )}
       {/* Máy và phác đồ của phiên: chỉ đọc. Thông số là của phác đồ bác sĩ đã xác nhận, không phải số máy gửi về. */}
       <Section title="Phác đồ đang dùng">
-        <Card>
+        <Card flat>
           <InfoRow label="Máy" value={deviceCode ?? 'Chưa giao máy'} />
           {plan ? (
             <>
@@ -452,7 +452,7 @@ export default function SessionMonitor() {
               <Muted>{`Theo phác đồ ${isPatient ? 'bác sĩ đã kê' : `phiên bản ${plan.version}`}. Đây không phải số do máy báo.`}</Muted>
             </>
           ) : (
-            <Muted>Chưa chọn vết thương nên chưa có phác đồ. Hãy bắt đầu từ “Hôm nay”.</Muted>
+            <Muted>Chưa chọn vết thương nên chưa có phác đồ. Hãy bắt đầu từ “Trang chủ”.</Muted>
           )}
         </Card>
       </Section>

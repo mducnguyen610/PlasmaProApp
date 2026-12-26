@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRef, useState } from 'react';
+import { Children, useRef, useState, type ReactNode } from 'react';
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
@@ -16,7 +16,7 @@ import { captureTopics, type Topic } from '@/lib/doctorHelp';
 import { hasHelp, helpBook, type HelpTopic } from '@/lib/help';
 import { searchBook, type HelpBook } from '@/lib/helpBook';
 import { useStore } from '@/lib/store';
-import { C, groupCard, APP_SCALE, FONT_SCALE, inkFor, primaryActionWeight, radius, size, T, space } from '@/theme';
+import { C, APP_SCALE, FONT_SCALE, inkFor, primaryActionWeight, radius, size, T, space } from '@/theme';
 
 type Props = { topic?: HelpTopic; color: string; dark?: boolean };
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
@@ -97,7 +97,11 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
   const restore = useRef<Page | null>(null);
   const sheet = !documentOpen && screen === 'sheet' && topic;
   const K = inkFor(dark ? 'stage' : 'light');
-  const card = dark ? { backgroundColor: K.card, borderRadius: radius.card } : { ...groupCard, backgroundColor: K.card };
+  const card = dark ? { backgroundColor: K.card, borderRadius: radius.card } : {};
+  // Nền sáng: danh sách và bài đọc nằm thẳng trên nền. Nền tối của buồng chụp vẫn cần khối để tách khỏi ảnh.
+  const cardPad = dark ? space.m : 0;
+  const list = (rows: ReactNode) => <View style={card}>{Children.toArray(rows).map((row, i) =>
+    <View key={i} style={!dark && i > 0 && { borderTopWidth: 1, borderTopColor: K.divider }}>{row}</View>)}</View>;
   const back = () => {
     if (pages.length === 1) return close();
     Keyboard.dismiss();
@@ -114,7 +118,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
   }
   const heading = documentOpen ? 'Tài liệu buồng chụp' : sheet ? lessons[sheet].title : screen === 'chapter' ? chapters[chapter][0] : 'Hướng dẫn sử dụng';
   const link = (label: string, icon: AppIconName, onPress: () => void) =>
-    <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({pressed}) => [row, { minHeight: 60, padding: space.m,
+    <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({pressed}) => [row, { minHeight: dark ? 60 : 52, paddingVertical: space.s, paddingHorizontal: cardPad,
       backgroundColor: pressed ? K.primarySoft : K.card, borderRadius: radius.m }]}>
       <AppIcon name={icon} color={K.primary} size={23} />
       <Text style={{ color: K.text, flex: 1, fontSize: T.titleM, fontWeight: '600' }}>{label}</Text>
@@ -170,15 +174,15 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
               {doctor && selected === 'tools' && symbols.map(([icon, label]) => <View key={icon} style={row}>
                 <AppIcon name={icon} size={24} color={K.primary} />{paragraph(label)}
               </View>)}
-              <View style={{ ...card, gap: space.s, padding: space.m }}>
+              <View style={{ ...card, gap: space.s, padding: cardPad }}>
                 {section('Mục đích')}
                 {paragraph(article.purpose)}
               </View>
-              <View style={{ ...card, gap: space.m, padding: space.m }}>
+              <View style={{ ...card, gap: space.m, padding: cardPad }}>
                 {section('Cách thực hiện')}
                 <GuideSteps lines={article.steps} dark={dark} />
               </View>
-              <View style={{ ...card, gap: space.s, padding: space.m }}>
+              <View style={{ ...card, gap: space.s, padding: cardPad }}>
                 {section('Kết quả')}
                 {paragraph(article.result)}
               </View>
@@ -195,7 +199,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                 </View>)}
                 {paragraph(`Ứng dụng cảnh báo khi pin còn ${Math.round(DEVICE_THRESHOLDS.batteryLowFraction * 100)}% trở xuống hoặc bộ nhớ trống dưới ${DEVICE_THRESHOLDS.storageLowBytes / (1024 * 1024)} MB.`)}
               </View>}
-            </> : <View style={card}>{ids.map(id => link(lessons[id].title, iconOf(id), () => read(chapter, id)))}</View>}
+            </> : list(ids.map(id => link(lessons[id].title, iconOf(id), () => read(chapter, id))))}
           </> : <>
             <View style={[row, { borderWidth: 1, borderColor: K.border, borderRadius: radius.m, paddingHorizontal: space.m }]}>
               <Ionicons name="search-outline" size={22} color={K.textSoft} />
@@ -203,9 +207,9 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                 placeholderTextColor={K.textSoft} style={{ color: K.text, fontSize: T.titleM, flex: 1, minHeight: 48 }} />
               {!!query && <Pressable accessibilityRole="button" accessibilityLabel="Xóa từ khóa tìm kiếm" style={touch} onPress={() => setQuery('')}><Ionicons name="close-circle" size={22} color={K.textSoft} /></Pressable>}
             </View>
-            {query.trim() ? (matches.length ? <View style={card}>{matches.map(id => link(lessons[id].title, iconOf(id), () => read(groupOf(book, id), id)))}</View> :
+            {query.trim() ? (matches.length ? list(matches.map(id => link(lessons[id].title, iconOf(id), () => read(groupOf(book, id), id)))) :
               <Text style={{ ...reading, color: K.text }}>Không tìm thấy hướng dẫn phù hợp. Hãy thử từ khóa khác.</Text>) : <>
-              {doctor && <View style={{ ...card, padding: space.m, gap: space.s }}>
+              {doctor && <View style={{ ...card, padding: cardPad, gap: space.xs }}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Chụp ảnh và gán nhãn" onPress={() => read(captureIndex)} style={[row, { flexWrap: 'wrap' }]}>
                   <Illustration id="capture" icon="scan-outline" clinical />
                   <View style={{ flexGrow: 1, flexBasis: 145, gap: space.xs }}>
@@ -219,13 +223,13 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
               </View>}
               {'start' in lessons && <View style={card}>{link('Hướng dẫn lần đầu sử dụng', 'compass-outline', () => read(groupOf(book, 'start'), 'start'))}</View>}
               <Text style={[title, { color: K.text }]}>Theo chức năng</Text>
-              <View style={card}>{chapters.map(([label, icon], i) => i === captureIndex || label === 'Bắt đầu sử dụng' ? null : link(label, icon as AppIconName, () => read(i)))}</View>
+              {list(chapters.map(([label, icon], i) => i === captureIndex || label === 'Bắt đầu sử dụng' ? null : link(label, icon as AppIconName, () => read(i))))}
             </>}
           </>}
           {!documentOpen && !sheet && showDocument && <View style={card}>{documentLink()}</View>}
           {!!sheet && book.related[sheet] && <View style={{ gap: space.s }}>
             <Text accessibilityRole="header" style={{ color: K.textSoft, fontSize: T.body }}>Xem thêm</Text>
-            <View style={card}>{book.related[sheet].map(id => link(lessons[id].title, iconOf(id), () => read(groupOf(book, id), id)))}</View>
+            {list(book.related[sheet].map(id => link(lessons[id].title, iconOf(id), () => read(groupOf(book, id), id))))}
           </View>}
         </ScrollView>
         {!!sheet && <Pressable accessibilityRole="button" style={[button, { backgroundColor: C.action, marginHorizontal: space.l, marginTop: space.s }]} onPress={close}>

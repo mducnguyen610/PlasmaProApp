@@ -126,7 +126,7 @@ async function checkServerList(p, shot) {
   assert.match(await row.innerText(), /Cập nhật.*22\/12/);
   assert.doesNotMatch(await row.innerText(), /Chưa có lần khám|VT01|TEST0/);
   assert.deepEqual((await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), ['Tất cả', 'Tái khám', 'Có báo cáo']);
-  for (const name of ['Hôm nay', 'Máy']) await tab(name).waitFor();
+  for (const name of ['Trang chủ', 'Máy plasma']) await tab(name).waitFor();
   await p.waitForTimeout(400);
   await shot('may-chu');
   const more = p.getByTestId('mo-rong-vet-server-0').last();
@@ -171,12 +171,12 @@ async function checkServerList(p, shot) {
     await sheet.waitFor({ state: 'hidden' });
     assert.equal(await p.getByRole('button', { name: /^Quét mã bệnh nhân/ }).count(), 0);
   }
-  await tab('Máy').click();
+  await tab('Máy plasma').click();
   await p.waitForURL('**/doctor/devices');
   await tab('Bệnh nhân').click();
   await add.waitFor();
   offline = true;
-  await tab('Hôm nay').click();
+  await tab('Trang chủ').click();
   await tab('Bệnh nhân').click();
   const refresh = button('Tải lại');
   await refresh.waitFor();
@@ -190,7 +190,7 @@ async function checkServerList(p, shot) {
     uploadedAt: new Date().toISOString(), mime: 'image/png', uploadedBy: user.id,
     marks: { status: 'labeled', label: { quality: 'pass' } } }];
   const settings = async () => {
-    await tab('Hôm nay').click();
+    await tab('Trang chủ').click();
     await p.getByTestId('menu-trang-chu').last().click();
     await p.getByTestId('menu-cai-dat').last().click();
     await button('Đăng xuất').click();

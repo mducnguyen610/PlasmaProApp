@@ -70,7 +70,7 @@ export default function Report() {
       {/* Stage 9A (bố cục riêng N08): cảnh báo khẩn cấp giữ ở đầu màn, gọn trong một hàng có biểu tượng; chọn loại báo cáo đứng riêng
           ngay dưới; mức đau và mô tả là hai thẻ tách nhau để thấy rõ chỉ cần chọn mức đau là gửi được. Câu chữ, thang đau, ngưỡng cảnh
           báo và điều kiện gửi giữ nguyên. */}
-      <Card style={{ backgroundColor: C.redSoft, flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
+      <Card style={{ backgroundColor: C.redSoft, boxShadow: 'none', flexDirection: 'row', gap: space.m, alignItems: 'flex-start' }}>
         <Ionicons name="call" size={24} color={C.red} />
         <View style={{ flex: 1, gap: space.xs }}>
           <Text style={{ color: C.red, fontWeight: '700' }}>Khi khẩn cấp, hãy gọi 115 hoặc đến cơ sở y tế gần nhất.</Text>
@@ -80,7 +80,7 @@ export default function Report() {
       </Card>
       {!fixedKind && <Segmented value={kind} onChange={setKind} options={[{ value: 'symptom', label: 'Vết thương' }, { value: 'device', label: 'Máy' }]} />}
       {kind === 'symptom' && (
-        <Card>
+        <Card flat>
             {/* P2-06 (R2-06): tiêu đề nhóm ghi rõ hai đầu thang; thang, ngưỡng và câu cảnh báo giữ nguyên. */}
             <Text style={{ color: C.text, fontWeight: '600' }}>Mức đau hiện tại</Text>
             <PainScale label="Mức đau" value={pain} onChange={setPain} />
@@ -91,12 +91,12 @@ export default function Report() {
             )}
         </Card>
       )}
-      <Card>
+      <Card flat>
         <Field label={kind === 'symptom' ? 'Mô tả thêm (không bắt buộc)' : 'Mô tả sự cố'} value={content} onChangeText={setContent} multiline placeholder={kind === 'symptom' ? 'Ví dụ: rát, chảy dịch, sốt' : 'Ví dụ: máy không bật, máy báo lỗi'} />
       </Card>
       {mine.length > 0 && (
         <Section title="Báo cáo đã lưu" testID="bao-cao-da-luu">
-          <ListCard>
+          <ListCard flat>
             {mine.map((r) => (
               <View key={r.id} style={{ gap: space.xs, paddingVertical: space.m }}>
                 <Text style={{ color: C.text, fontWeight: '600' }}>{r.kind === 'symptom' ? `${r.woundId && wound(r.woundId) ? woundShortName(wound(r.woundId)!) : 'Vết thương'}${r.painLevel != null ? `, đau ${r.painLevel}/10` : ''}` : `Máy ${r.deviceId ? device(r.deviceId)?.code ?? '' : '(chưa xác định)'}`}</Text>

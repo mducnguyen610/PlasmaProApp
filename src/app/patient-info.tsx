@@ -36,7 +36,7 @@ export default function PatientInfo() {
   };
   return <Screen header={<Header back title={creating ? 'Thêm hồ sơ' : 'Thông tin bệnh nhân'} identity={p && { patient: p }} />}
     footer={<Button loading={busy} disabled={!valid || !sex} label={creating ? 'Tạo hồ sơ' : from === 'edit' ? 'Lưu' : 'Tiếp tục'} onPress={() => void save()} />}>
-    <Card>
+    <Card flat>
       <SectionTitle>Giới tính</SectionTitle>
       {(['Nam', 'Nữ', 'Chưa rõ'] as const).map(v => <Button key={v} label={v} variant={sex === v ? 'primary' : 'secondary'} onPress={() => setSex(v)} />)}
       <Field label="Tuổi khi khám" keyboardType="number-pad" maxLength={3} value={age} onChangeText={setAge}

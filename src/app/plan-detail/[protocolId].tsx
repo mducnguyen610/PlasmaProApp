@@ -14,7 +14,7 @@ import { MoreMenu } from '@/components/MoreMenu';
 import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/PlanWeek';
 import { planSummaryLines, SlotList, woundSessions } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
-import { Button, Card, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, Section, StatusChip } from '@/components/ui';
+import { Button, Card, ListCard, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, Section, StatusChip } from '@/components/ui';
 import { localDay, phasesOf } from '@/lib/course';
 import { modeLabel } from '@/lib/device/capabilities';
 import { fmtDate, fmtDateTime, PLAN_STATUS } from '@/lib/format';
@@ -79,8 +79,8 @@ export default function PlanDetail() {
       {view.pending ? <Notice tone="blue" icon="time-outline">{`Phiên bản ${view.pending.version} áp dụng từ ${fmtDate(view.pending.effectiveFrom)}. ${view.pending.patientAckAt ? `Bệnh nhân đã đọc ${fmtDate(localDay(view.pending.patientAckAt))}.` : 'Bệnh nhân chưa xác nhận đã đọc.'}`}</Notice> : null}
       {next ? <NextSession date={next.date} today={today} detail={[doseLine(cur), cur.treatmentMode && modeLabel(cur.treatmentMode)].filter(Boolean).join(' · ')} /> : null}
       {live ? <WeekCard days={weekDays(slots, today)} today={today}>{progress}</WeekCard> : <Card testID="the-tien-do">{progress}</Card>}
-      {cur.notes ? <Section title="Ghi chú cho bệnh nhân"><Card><Text style={{ color: C.text }}>{cur.notes}</Text></Card></Section> : null}
-      <Card testID="chi-tiet-phac-do" style={{ paddingVertical: space.s }}>
+      {cur.notes ? <Section title="Ghi chú cho bệnh nhân"><Card flat><Text style={{ color: C.text }}>{cur.notes}</Text></Card></Section> : null}
+      <View testID="chi-tiet-phac-do"><ListCard flat>
         <Disclosure title="Lịch cả phác đồ" summary={`${fmtDate(view.startDate)} đến ${fmtDate(cur.endDate)}`}>
           <PhaseList plan={cur} current={live && phase >= 0 ? phase : undefined} />
           <InfoRow label="Khung giờ thực hiện" value={cur.timeWindow ? `${cur.timeWindow.from} đến ${cur.timeWindow.to}` : 'Chưa đặt'} />
@@ -111,9 +111,9 @@ export default function PlanDetail() {
           </Disclosure>
         )}
         </Disclosure>
-      </Card>
+      </ListCard></View>
       {canEdit && !blocker && (
-        <Card>
+        <Card flat>
           <Disclosure icon="trash-outline" title="Xóa phác đồ">
             {(
               <View style={{ gap: space.s }}>

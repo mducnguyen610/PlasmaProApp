@@ -202,10 +202,10 @@ export default function PatientDetail() {
       {features.paperConsent && <ConsentCard patient={p} canEdit={canEdit} />}
       <View style={{ gap: space.s }}>
         <SectionTitle>{following.length > 1 ? `${following.length} vết thương` : 'Vết thương'}</SectionTitle>
-        {following.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} canCapture={canEdit} />)}
-        {!wounds.length && <Card><Muted>{canEdit ? 'Chưa có vết thương. Chụp lần khám mới để thêm vết đầu tiên.' : 'Chưa có vết thương.'}</Muted></Card>}
+        {following.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} canCapture={canEdit} flat={following.length > 2} />)}
+        {!wounds.length && <Card flat><Muted>{canEdit ? 'Chưa có vết thương. Chụp lần khám mới để thêm vết đầu tiên.' : 'Chưa có vết thương.'}</Muted></Card>}
         {closed.length > 0 && <Disclosure title={'Đã kết thúc theo dõi (' + closed.length + ')'}>
-          {closed.map(w => <WoundRecordCard key={w.id} wound={w} today={today} />)}
+          {closed.map(w => <WoundRecordCard key={w.id} wound={w} today={today} flat />)}
         </Disclosure>}
       </View>
       {isDoctor && <FlatRows testID="tra-cuu-ho-so">
@@ -233,7 +233,7 @@ export default function PatientDetail() {
           {isOwner && !server && <InfoRow label="Liên kết quét" value={(demoBarcodeMode ? data.demoBarcodeLinks : data.barcodeLinks)?.some(link => link.patientId === p.id) ? 'Đã liên kết' : 'Chưa liên kết'} />}
           {isDoctor && features.plan && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
           {flaggedNotes.length > 0 || unlinked.length > 0 ? <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle> : null}
-          {flaggedNotes.length > 0 && <Card>
+          {flaggedNotes.length > 0 && <Card flat>
             {flaggedNotes.map(({ s, n }) => (
               <View key={s.sessionId} accessible accessibilityLabel={`Ghi sau phiên điều trị ${fmtDate(s.start)}: ${noteText(n)}`} style={{ gap: space.xs, paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.border }}>
                 <Chip label={`Bệnh nhân ghi sau phiên ${isDoctor ? recordDay(s.start, today) : fmtDate(s.start).slice(0, 5)}`} tone="amber" icon="create-outline" />

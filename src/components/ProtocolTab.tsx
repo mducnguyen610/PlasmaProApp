@@ -178,14 +178,14 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
       ) : empty}
 
       {openView && showSlots && (
-        <Card testID="lich-dieu-tri">
+        <Card flat testID="lich-dieu-tri">
           <SectionTitle>Các buổi theo lịch</SectionTitle>
           <SlotList limit={3} slots={slots} plan={cur} canChange={canEdit && isLive && !expired} onChange={(slot, change) => setAsk({ kind: 'slot', view: openView, slot, change })} />
         </Card>
       )}
 
       {history.length > 0 && (
-        <Card testID="lich-su-phac-do" style={{ paddingVertical: space.xs }}>
+        <Card flat testID="lich-su-phac-do" style={{ paddingVertical: space.xs }}>
           <Disclosure title={`Lịch sử phác đồ (${history.length})`}>
             <View style={{ gap: space.xs, paddingBottom: space.s }}>
               {history.map((v) => {

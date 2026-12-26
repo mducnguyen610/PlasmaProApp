@@ -34,7 +34,7 @@ export function ClosureActions({ wound: w, onEndTracking, onReopen }: { wound: W
   if (w.status === 'active') return null;
   const today = localDay();
   const from = w.closureCheck1 ? addDays(w.closureCheck1, CLOSURE_CONFIRM_DAYS) : today;
-  return <Card testID="lien-thuong" style={{ gap: space.s }}>
+  return <Card flat testID="lien-thuong" style={{ gap: space.s }}>
     {/* Dữ liệu cũ: vết bị tạm dừng theo cách cũ. Bản có phác đồ tiếp tục ở màn Phác đồ, có lý do. */}
     {w.status === 'paused' && <>
       <Muted>Vết đang tạm dừng theo dõi.</Muted>

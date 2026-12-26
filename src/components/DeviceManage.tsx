@@ -85,7 +85,7 @@ export function DeviceHistoryCard({ device, eventsOnly }: { device: Device; even
   const [all, setAll] = useState(false);
   const shown = all ? rows : rows.slice(0, 10);
   return (
-    <Card testID="lich-su-may" style={{ gap: space.s }}>
+    <Card flat testID="lich-su-may" style={{ gap: space.s }}>
       <SectionTitle icon="time-outline">{`Lịch sử máy (${rows.length})`}</SectionTitle>
       {rows.length === 0 && <Muted>Chưa ghi nhận sự kiện nào.</Muted>}
       {shown.map((r) => (

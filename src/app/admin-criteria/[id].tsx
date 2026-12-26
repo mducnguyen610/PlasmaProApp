@@ -91,7 +91,7 @@ export default function AdminCriterion() {
       </View>}>
       {linked ? <View testID="lien-ket-khoa"><Notice icon="lock-closed-outline" tone="gray">{`Giá trị lấy từ ảnh: ${LINK_LABEL[f.link!]}. Kiểu dữ liệu, đơn vị, nhóm và nguồn lấy không đổi được.`}</Notice></View> : null}
       {hasData && !linked ? <View testID="da-co-du-lieu"><Notice icon="information-circle-outline" tone="gray">Tiêu chí đã có dữ liệu nên không đổi được kiểu dữ liệu và đơn vị. Lựa chọn đã dùng chỉ ngừng được, không xóa được.</Notice></View> : null}
-      <Card style={{ gap: space.m }}>
+      <Card flat style={{ gap: space.m }}>
         <Field label="Tên tiêu chí" value={f.name} onChangeText={(t) => set({ name: t })} testID="o-ten" />
         <Field label="Mô tả, hướng dẫn" optional multiline value={f.description ?? ''} onChangeText={(t) => set({ description: t })} testID="o-mo-ta" />
         {isNew ? <View style={{ gap: space.s }}>
@@ -112,7 +112,7 @@ export default function AdminCriterion() {
           <View style={{ flex: 1 }}><Field label="Lớn nhất" keyboardType="number-pad" value={String(f.max ?? 10)} onChangeText={(t) => set({ max: Number(t.replace(/\D/g, '')) || 0 })} /></View>
         </View> : null}
       </Card>
-      {f.kind === 'single' || f.kind === 'multi' ? <Card testID="danh-sach-lua-chon" style={{ gap: space.s }}>
+      {f.kind === 'single' || f.kind === 'multi' ? <Card flat testID="danh-sach-lua-chon" style={{ gap: space.s }}>
         <Text style={{ color: C.text, fontWeight: '700', fontSize: T.label }}>Lựa chọn</Text>
         {(f.options ?? []).map((o, i) => {
           const usedOpt = optionUsed(o);
@@ -134,11 +134,11 @@ export default function AdminCriterion() {
         })}
         <Button label="Thêm lựa chọn" variant="secondary" icon="add" onPress={() => set({ options: [...(f.options ?? []), { code: newCode(), label: '' }] })} />
       </Card> : null}
-      <Card style={{ gap: space.xs }}>
+      <Card flat style={{ gap: space.xs }}>
         <SwitchRow label="Bắt buộc" detail="Bác sĩ phải ghi kết quả trước khi xác nhận phiếu." value={f.required} onChange={(v) => set({ required: v })} />
         {!linked ? <SwitchRow label="Cho phép “Không áp dụng”" value={f.allowNA} onChange={(v) => set({ allowNA: v })} /> : null}
       </Card>
-      {!linked ? <Card testID="dieu-kien" style={{ gap: 0, paddingVertical: space.xs }}>
+      {!linked ? <Card flat testID="dieu-kien" style={{ gap: 0, paddingVertical: space.xs }}>
         <Disclosure title="Điều kiện áp dụng" summary={src ? `Khi “${src.name}” có giá trị phù hợp` : 'Luôn áp dụng'} initiallyOpen={!!f.applyIf}>
         <Muted>Nếu không đúng điều kiện, phiếu tự ghi “Không áp dụng”.</Muted>
         <Choices value={f.applyIf?.criterionId ?? ''} options={[{ value: '', label: 'Luôn áp dụng' }, ...others.map((c) => ({ value: c.id, label: c.name }))]}

@@ -37,7 +37,7 @@ export function SessionHistory({ sessions, wounds, today, emptyText }: { session
   const { data } = useStore();
   const [open, setOpen] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
-  if (!sessions.length) return <Card><Muted>{emptyText}</Muted></Card>;
+  if (!sessions.length) return <Card flat><Muted>{emptyText}</Muted></Card>;
   const rows = [...sessions].sort((a, b) => b.start.localeCompare(a.start));
   const at = (s: DeviceSession) => activityTime(s.start);
   const total = new Map(byPeriod(rows, at, today).map((g) => [g.label, g.items.length]));

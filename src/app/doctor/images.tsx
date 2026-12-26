@@ -131,7 +131,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
   const grouped = !exact;
   const gutter = layout.gutter[tier];
   const content = Math.min(width - 2 * gutter, tier === 'desktop' ? layout.maxContentWide : size.maxContent);
-  const available = content - (grouped ? 2 * space.m : 0);
+  const available = content;
   const gap = space.s;
   // Điện thoại tối đa ba cột, máy hẹp hai cột; chữ lớn thì giảm cột để chú thích đủ chỗ xuống dòng.
   const maxColumns = tier === 'phone' ? (width / fontScale < 360 ? 2 : 3) : 6;
@@ -139,11 +139,11 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
   const tileW = Math.floor((available - gap * (cols - 1)) / cols);
   // Một phần tử FlatList là một hàng ảnh, không chia cùng hàng cho hai nhóm.
   type Tile = typeof tiles[number];
-  type AlbumRow = { key: string; cells: Tile[]; label?: Period; end: boolean; count: number };
+  type AlbumRow = { key: string; cells: Tile[]; label?: Period; count: number };
   const album: AlbumRow[] = [];
   const append = (items: Tile[], label?: Period) => {
     for (let i = 0; i < items.length; i += cols) {
-      album.push({ key: items[i].im.id, cells: items.slice(i, i + cols), label: i === 0 ? label : undefined, end: i + cols >= items.length, count: items.length });
+      album.push({ key: items[i].im.id, cells: items.slice(i, i + cols), label: i === 0 ? label : undefined, count: items.length });
     }
   };
   if (!grouped) append(tiles);
@@ -294,7 +294,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
           ListHeaderComponent={head}
           ListEmptyComponent={filtered
             ? <NoFilterResults text="Không có ảnh phù hợp với bộ lọc." onClear={() => clearPatient(false)} />
-            : <Card><Empty icon="images-outline" text="Chưa có ảnh nào." /></Card>}
+            : <Card flat><Empty icon="images-outline" text="Chưa có ảnh nào." /></Card>}
           keyboardShouldPersistTaps="handled"
           initialNumToRender={8}
           windowSize={7}
@@ -320,7 +320,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
             if (!grouped) return <View style={{ marginTop: index ? space.m : 0 }}>{rowView}</View>;
             return <View>
               {item.label && <ActivityHeading label={item.label} first={index === 0} count={item.count} />}
-              <AlbumBand start={!!item.label} end={item.end}>{rowView}</AlbumBand>
+              <AlbumBand>{rowView}</AlbumBand>
             </View>;
           }}
         />

@@ -177,7 +177,7 @@ export default function ConnectDevice() {
 
   const simulated = link.kind === 'simulated' ? <Muted style={{ textAlign: 'center' }}>Máy giả lập</Muted> : null;
   const body = courses.length === 0 ? (
-    <Card>
+    <Card flat>
       <Muted>{noCourseText}</Muted>
     </Card>
   ) : (

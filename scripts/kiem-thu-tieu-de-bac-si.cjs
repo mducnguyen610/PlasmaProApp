@@ -4,9 +4,9 @@ const assert = require('node:assert/strict');
 const base = process.argv[2] || 'http://localhost:8090';
 const out = process.argv[3];
 const tabs = [
-  ['Hôm nay', 'menu-trang-chu', 'Hướng dẫn sử dụng'],
+  ['Trang chủ', 'menu-trang-chu', 'Hướng dẫn sử dụng'],
   ['Bệnh nhân', 'menu-ho-so-bn', 'Danh sách bệnh nhân'],
-  ['Máy', 'menu-thiet-bi', 'Tìm và kiểm tra máy'],
+  ['Máy plasma', 'menu-thiet-bi', 'Tìm và kiểm tra máy'],
 ];
 
 async function run() {
@@ -44,7 +44,7 @@ async function run() {
         await button('Đóng hướng dẫn').click();
         await actions.getByTestId(menu).click();
         await button('Đóng').click();
-        if (name !== 'Hôm nay') { console.log('PASS', width, name); continue; }
+        if (name !== 'Trang chủ') { console.log('PASS', width, name); continue; }
         await visible('canh-bao-bao-cao').click();
         await page.waitForURL('**/notifications**');
         const back = button('Quay lại');

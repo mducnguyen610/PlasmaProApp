@@ -8,7 +8,7 @@ import {
   itemState, resultText, type CustomAssessment
 } from '@/lib/deptTemplate';
 import { PWAT_MAX } from '@/lib/pwat';
-import { C, T, groupCard, radius, space } from '@/theme';
+import { doctorOption, C, T, radius, space } from '@/theme';
 
 /**
  * 08/12/2026 (mẫu đánh giá theo khoa): thành phần dùng chung của Đánh giá, Mẫu của khoa, tạo/chỉnh mẫu và phiếu theo mẫu.
@@ -23,7 +23,7 @@ export type Scale = 'push' | 'pwat' | 'dept';
  */
 export const PUSH_UNAVAILABLE = 'Chưa có xác nhận quyền tích hợp biểu mẫu PUSH 3.0 và bản tiếng Việt.';
 
-const cardStyle = { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m, ...groupCard } as const;
+const cardStyle = { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m, ...doctorOption } as const;
 
 function ScaleCard({ title, sub, onPress, testID }: { title: string; sub: string; onPress: () => void; testID: string }) {
   return (
@@ -95,7 +95,7 @@ export function UnusedGroup({ names, title = 'Tiêu chí chưa sử dụng', tes
   const [open, setOpen] = useState(false);
   if (!names.length) return null;
   return (
-    <Card testID={testID} style={{ paddingVertical: space.xs }}>
+    <Card flat testID={testID} style={{ paddingVertical: space.xs }}>
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
         accessibilityLabel={`${title} (${names.length})`} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{`${title} (${names.length})`}</Text>
@@ -114,7 +114,7 @@ export function UnusedGroup({ names, title = 'Tiêu chí chưa sử dụng', tes
 export function CustomResultView({ custom, recorder }: { custom: CustomAssessment; recorder: string }) {
   return (
     <View style={{ gap: space.m }} testID="ket-qua-mau-khoa">
-      <Card style={{ gap: space.xs }}>
+      <Card flat style={{ gap: space.xs }}>
         <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{custom.templateName}</Text>
         <Muted>{`Mẫu của khoa · phiên bản ${custom.templateVersion} · ${custom.applied.length} tiêu chí áp dụng`}</Muted>
         <Muted>{`Người ghi: ${recorder}`}</Muted>

@@ -180,7 +180,7 @@ export function AssessmentReview({ value, onEdit, testID = 'xem-lai-danh-gia' }:
   const saved = !onEdit;
   return <View style={{ gap: space.s }} testID={testID}>
     <PwatTotalCard value={value} />
-    {ASSESSMENT_GROUPS.map((g) => <Card key={g.key} testID={`${testID}-nhom-${g.key}`}>
+    {ASSESSMENT_GROUPS.map((g) => <Card flat key={g.key} testID={`${testID}-nhom-${g.key}`}>
       <SectionHeader action={onEdit ? 'Sửa' : undefined} actionLabel={`Sửa ${g.reviewTitle.toLowerCase()}`} onAction={onEdit ? () => onEdit(g.fields[0]) : undefined}>{g.reviewTitle}</SectionHeader>
       <View>
         {g.fields.map((f, i) => {

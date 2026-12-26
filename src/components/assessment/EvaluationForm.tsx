@@ -520,7 +520,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const cn = conflict.criteria ? assessmentPages(catalogAt(data, conflict.criteria.version) ?? currentCatalog(data)).length : 0;
     const st = conflict.criteria ? (conflict.criteria.step >= cn ? 'màn Xem lại' : `bước ${conflict.criteria.step + 1}/${cn}`) : 'phiếu revPWAT cũ';
     return <Screen header={<Header back title="Đánh giá vết thương" identity={identity} />}>
-      <Card testID="nhap-khac" style={{ gap: space.m }}>
+      <Card flat testID="nhap-khac" style={{ gap: space.m }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đang có phiếu khác chưa hoàn tất</Text>
         <Text style={[{ color: C.textBody }, numeric]}>{`${savedLabel(conflict.updatedAt, nowIso)} · ${conflict.imageId ? 'có ảnh' : 'chưa gắn ảnh'} · đang ở ${st}.`}</Text>
         {image ? <AssessPhoto image={image} initiallyCollapsed caption={`Ảnh vừa chọn · ${compactCaption(image, records)}`} /> : null}
@@ -583,13 +583,13 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   };
   /** Một thẻ cho các tiêu chí của nhóm (không thẻ lồng), có thể mở đầu bằng ảnh thu gọn. */
   const listCard = (key: string, items: CatalogCriterion[], top?: ReactNode, notes?: Record<string, string | null>) => !items.length && !top ? null : <View key={key} onLayout={(e) => { cardY.current[key] = e.nativeEvent.layout.y; }}>
-    <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,...elevation[0],borderWidth:1,borderColor:C.divider}}>
+    <Card flat style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,...elevation[0],borderWidth:1,borderColor:C.divider}}>
       {top ? <View style={{ paddingTop: space.s, paddingBottom: space.xs }}>{top}</View> : null}
       {items.map((c, i) => <View key={c.id} {...track(key, c.id)} style={{ borderTopWidth: i || top ? 1 : 0, borderTopColor: C.divider }}>{field(c, notes?.[c.id])}</View>)}
     </Card>
   </View>;
 
-  const noImage = () => <Card testID="chua-co-anh" style={{ gap: space.s }}>
+  const noImage = () => <Card flat testID="chua-co-anh" style={{ gap: space.s }}>
     <Text style={{ color: C.text, fontWeight: '700' }}>Chưa gắn ảnh đánh giá</Text>
     <Button variant="secondary" label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so' } }); }} />
     {images.length ? <Button label="Chọn ảnh đã có" variant="secondary" icon="images-outline" onPress={() => setPickImage(true)} /> : null}
@@ -822,7 +822,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         const left = comp ? Math.round((100 - comp.coverage) * 10) / 10 : 0;
         return <>
           {ackBanner('tissue')}
-          {image ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card testID="thanh-phan-nen" style={{ gap: space.s }}>
+          {image ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card flat testID="thanh-phan-nen" style={{ gap: space.s }}>
             <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>{pickTissues ? 'Thấy loại mô nào?' : 'Nền vết thương'}</Text>
             {st === 'draft' ? <View testID="vung-mo-chua-xac-nhan" style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, flexWrap: 'wrap' }}>
               <Chip label="Vùng mô chưa xác nhận" tone="amber" icon="alert-circle-outline" />
@@ -861,7 +861,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               {cd.tissueReason!=null && <Field label="Lý do" placeholder="Nhập lý do" value={cd.tissueReason} onChangeText={tissueReason=>setCd({...cd,tissueReason})}/>}
             </>}
           </Card></View> : null}
-          {!sectioned && (pickTissues ? !image : !comp) ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:space.xs}}>
+          {!sectioned && (pickTissues ? !image : !comp) ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card flat style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:space.xs}}>
             {pickTissues ? <><Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Thấy loại mô nào?</Text>{tissuePicker()}</> : linked.map(c => tissueRow(c))}
           </Card></View> : null}
           {listCard('bed', crit('bed').filter((c) => !c.link))}
@@ -895,7 +895,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           `Diện tích ${percent < 0 ? 'giảm' : 'tăng'} ${Math.abs(percent) < 0.05 ? 'dưới 0,1' : comma(Math.round(Math.abs(percent)*10)/10)}%`;
         return <>
           <View onLayout={e => { cardY.current.course = e.nativeEvent.layout.y; }}>
-          <Card testID="so-sanh-dien-bien" style={{gap:space.s,padding:space.m}}>
+          <Card flat testID="so-sanh-dien-bien" style={{gap:space.s,padding:space.m}}>
             <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến</Text>
             {!prev.image && !hasPrevious ? <Text testID="lan-dau" style={{color:C.textBody}}>Chưa có lần đánh giá trước để so sánh.</Text> :
               !image ? <Muted>Chưa có ảnh của lần này để đối chiếu.</Muted> :
@@ -934,7 +934,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const open = groups.some(group => openExtras[group]) || bad;
     const key = `bo-sung-${g}`;
     return <View key={key} testID={key} onLayout={(e) => { cardY.current[key] = e.nativeEvent.layout.y; }}>
-      <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,...elevation[0],borderWidth:1,borderColor:C.divider}}>
+      <Card flat style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,...elevation[0],borderWidth:1,borderColor:C.divider}}>
         <Disclosure icon="add-circle-outline" title="Đánh giá bổ sung" open={open}
           summary={`Tùy chọn · Đã nhập ${filled}/${ex.length}`}
           onToggle={(next) => {
@@ -1005,7 +1005,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <Text style={{flex:1,color:C.text,fontWeight:'600'}}>{GROUP_TITLE[g]} · {items.length}/{items.length}</Text>
         <Text style={{color:C.primary,fontWeight:'600'}}>{closed ? 'Mở rộng' : 'Thu gọn'}</Text>
       </Pressable>}
-      {closed ? <Card style={{gap:space.xs}}>{items.map(c=><Text key={c.id} style={{color:C.textBody,fontSize:T.small}}>
+      {closed ? <Card flat style={{gap:space.xs}}>{items.map(c=><Text key={c.id} style={{color:C.textBody,fontSize:T.small}}>
         {c.name} · <Text style={{color:C.text,fontWeight:'600'}}>{resultText(effective(c,cd,ctx),c)}</Text>
       </Text>)}</Card> : groupBody(g)}
     </View>;
@@ -1169,7 +1169,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           style={{minHeight:size.touch,justifyContent:'center',paddingHorizontal:space.m,borderRadius:radius.m,backgroundColor:C.surfaceMuted}}>
           <Text style={{fontWeight:'700',color:C.primary}}>{filtered ? 'Xem toàn bộ phiếu' : `Chỉ xem mục thay đổi (${changed.length})`}</Text>
         </Pressable>
-        {filtered && <Card style={{gap:space.s}}>
+        {filtered && <Card flat style={{gap:space.s}}>
           <Text style={{fontWeight:'700',color:C.text}}>Thay đổi so với lần trước{prev.at ? ' · '+fmtDate(vn(prev.at).slice(0,10)) : ''}</Text>
           <Muted>Chỉ so sánh các mục có kết quả tương ứng ở cả hai lần.</Muted>
           {changed.map(({c,before,after})=><Pressable key={c.id} testID={`doi-${c.id}`} accessibilityRole="button"
@@ -1275,7 +1275,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </View> : null}
       {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}. Phiếu này vẫn dùng phiên bản ${cd.version}.`}</Notice></View> : null}
       {step === 0 && <ServerDraftNotice />}
-      {step===0 && intake && <Card>
+      {step===0 && intake && <Card flat>
         {!intakeError && !editIntake ? intakeSummary : <>
           <CausePicker value={intake.cause} onChange={cause=>setCd({...cd,newWound:{...intake,cause}})}/>
           <Onset compact onset={intake.onset} unknown={!!intake.onsetUnknown} setOnset={(value,onsetUnknown)=>{

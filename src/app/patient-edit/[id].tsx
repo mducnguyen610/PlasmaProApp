@@ -88,10 +88,10 @@ export default function PatientEdit() {
         </View>
       }>
       <SectionTitle>Thông tin sửa được</SectionTitle>
-      <Card style={{ gap: space.m }}>
+      <Card flat style={{ gap: space.m }}>
         <Field label="Họ và tên" value={name} onChangeText={(v) => { setName(v); setErrors((x) => ({ ...x, name: undefined })); }} error={errors.name} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
-          <View style={{ flexGrow: 1, flexBasis: 120 }}>
+          <View style={{ flexGrow: 1, flexBasis: 200 }}>
             <Field label="Ngày sinh" value={birthDate} onChangeText={(v) => { setBirthDate(maskDateInput(v)); setErrors((x) => ({ ...x, birthDate: undefined })); }} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" error={errors.birthDate}
               hint={p.birthDate ? undefined : `Hồ sơ cũ chỉ có năm sinh ${p.birthYear}. Nhập ngày sinh đầy đủ.`} />
           </View>
@@ -102,7 +102,7 @@ export default function PatientEdit() {
         </View>
       </Card>
       <SectionTitle>Không đổi được ở đây</SectionTitle>
-      <Card>
+      <Card flat>
         <InfoRow label="Giới tính" value={p.sex} />
         <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
         <Muted>Quản trị viên là người đổi bác sĩ phụ trách.</Muted>

@@ -63,7 +63,7 @@ export default function VisitScreen() {
         identity={{ patient: p, wound: only.code, location: me?.role === 'doctor' ? doctorWoundName(only, data) : dateTime }} />}>
         {visit.inferred ? <InferredNotice /> : null}
         {group ? <WoundFocus patient={p} wound={only} visit={visit} group={group} images={imagesOf2(group)} evaluations={evalsOf(group)} initial={anh} />
-          : <Card><Muted>{`${me?.role === 'doctor' ? doctorWoundName(only, data) : only.code} không có ảnh hoặc phiếu trong bộ này.`}</Muted></Card>}
+          : <Card flat><Muted>{`${me?.role === 'doctor' ? doctorWoundName(only, data) : only.code} không có ảnh hoặc phiếu trong bộ này.`}</Muted></Card>}
         {beside}
       </Screen>
     );
@@ -73,11 +73,11 @@ export default function VisitScreen() {
     <Screen header={<Header help="visitDetail" back title="Chi tiết lần khám" identity={me?.role === 'doctor' ? { patient: p } : undefined}
       subtitle={me?.role === 'doctor' ? dateTime : `${p.code} · ${dateTime}`} />}>
       {visit.inferred ? <InferredNotice /> : null}
-      {visit.wounds.length === 0 ? <Card><Muted>Chưa có ảnh hoặc phiếu.</Muted></Card> : null}
+      {visit.wounds.length === 0 ? <Card flat><Muted>Chưa có ảnh hoặc phiếu.</Muted></Card> : null}
       {visit.wounds.map((g) => {
         const w = wounds.find((x) => x.id === g.woundId);
         if (!w) return null;
-        return <WoundGroup key={g.woundId} patient={p} wound={w} visit={visit} group={g} images={imagesOf2(g)} evaluations={evalsOf(g)} />;
+        return <WoundGroup key={g.woundId} patient={p} wound={w} visit={visit} group={g} images={imagesOf2(g)} evaluations={evalsOf(g)} flat={visit.wounds.length > 2} />;
       })}
     </Screen>
   );
@@ -103,7 +103,7 @@ function OldPhotos({ group }: { group: Visit }) {
   </Disclosure>;
 }
 
-function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations }: { patient: Patient; wound: Wound; visit: PatientVisit; group: Visit; images: WoundImage[]; evaluations: Evaluation[] }) {
+function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations, flat }: { flat: boolean; patient: Patient; wound: Wound; visit: PatientVisit; group: Visit; images: WoundImage[]; evaluations: Evaluation[] }) {
   const openImage = (im: WoundImage) => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: visit.key, patientId: p.id, woundId: w.id, anh: im.id } });
   const { data, me } = useStore();
   const doctor = me?.role === 'doctor';
@@ -111,7 +111,7 @@ function WoundGroup({ patient: p, wound: w, visit, group: g, images, evaluations
   const single = images.length === 1;
   const [gridWidth, setGridWidth] = useState(0);
   return (
-    <Card testID={`nhom-vet-${w.code}`} style={{ gap: space.m }}>
+    <Card flat={flat} testID={`nhom-vet-${w.code}`} style={{ gap: space.m }}>
       <Pressable testID={`ten-vet-${w.code}`} accessibilityRole="link" accessibilityLabel={doctor
         ? `${name}, ${images.length} ảnh. Mở hồ sơ vết thương`
         : `${name}, ${w.code}, ${images.length} ảnh. Mở hồ sơ ${w.code}`}

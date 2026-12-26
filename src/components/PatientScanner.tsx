@@ -197,7 +197,7 @@ export function PatientScanner({ patient, scope, capture, onDone }: {
   return <Screen header={<Header back help="barcode" title={title} />}
     footer={error ? <Button label="Quét lại" onPress={reset} /> : preview ?
       <Button key="confirm" label={action} armAfterMs={350} onPress={() => void confirm()} loading={busy} /> : undefined}>
-    {error ? <Card>
+    {error ? <Card flat>
       <Text accessibilityRole="alert" style={{ color: C.red }}>{error}</Text>
       {manualOption}
     </Card> : preview && plan ? <Card>

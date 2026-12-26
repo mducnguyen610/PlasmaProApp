@@ -3,7 +3,7 @@ import type { HelpGroup, Lesson } from './helpBook';
 /** Hướng dẫn cho quản trị viên: tổng quan, tra cứu và quản lý. Không có thao tác lâm sàng vì vai trò này không mở hồ sơ bệnh nhân. */
 export const lessons = {
   start: {
-    title: 'Hôm nay',
+    title: 'Trang chủ',
     quick: [
       'Xử lý các cảnh báo ở đầu trang trước.',
       'Xem “Việc đang chờ” để duyệt tài khoản hoặc phân công bác sĩ.',
@@ -16,7 +16,7 @@ export const lessons = {
       'Xem số tài khoản, hồ sơ bệnh nhân, máy đang giao và ảnh đủ điều kiện xuất.',
       'Chạm “Tiêu chí đánh giá” hoặc “Khảo sát và góp ý” để quản lý phiếu của bác sĩ.',
     ],
-    result: 'Cảnh báo và việc đã xử lý không còn hiện ở Hôm nay.',
+    result: 'Cảnh báo và việc đã xử lý không còn hiện ở Trang chủ.',
     note: 'Quản trị viên chỉ thấy mã hồ sơ, không xem được dữ liệu lâm sàng.',
   },
   accounts: {
@@ -221,7 +221,7 @@ export type AdminTopic = keyof typeof lessons;
 export const groups = [
   ['Bắt đầu sử dụng', 'compass-outline', ['start']],
   ['Tài khoản', 'people-outline', ['accounts', 'assign']],
-  ['Máy', 'plasma-device', ['devices', 'deviceLog', 'diagnostics']],
+  ['Máy plasma', 'plasma-device', ['devices', 'deviceLog', 'diagnostics']],
   ['Lỗi đồng bộ', 'warning-outline', ['logs']],
   ['Dữ liệu nghiên cứu', 'layers-outline', ['dataset']],
   ['Tiêu chí đánh giá', 'assessment-list', ['criteria']],

@@ -35,7 +35,7 @@ function Thumbnail({ image }: { image?: WoundImage }) {
   );
 }
 
-export function WoundRecordCard({ wound, today, canCapture }: { wound: Wound; today: string; canCapture?: boolean }) {
+export function WoundRecordCard({ wound, today, canCapture, flat }: { wound: Wound; today: string; canCapture?: boolean; /** Từ ba vết trở lên là danh sách: nằm trên nền, không bóng. */ flat?: boolean }) {
   const { data, me, server } = useStore();
   const { imagesOf } = useLookups();
   const images = imagesOf(wound.id);
@@ -52,10 +52,10 @@ export function WoundRecordCard({ wound, today, canCapture }: { wound: Wound; to
   const status = ownFile ? wound.status === 'active' ? null : WOUND_STATUS[wound.status].label : wound.status === 'closed' || wound.status === 'awaiting_closure'
     ? WOUND_STATUS[wound.status].label : woundCareStatus(wound, data.plans) === 'revisit' ? 'Cần tái khám' : null;
   return (
-    <View testID={`the-vet-${wound.code}`} style={{ backgroundColor: C.card, ...groupCard }}>
+    <View testID={`the-vet-${wound.code}`} style={flat ? { borderBottomWidth: 1, borderBottomColor: C.divider } : { backgroundColor: C.card, ...groupCard }}>
       <Pressable testID="dong-vet" accessibilityRole="button" accessibilityLabel={[name, date, status].filter(Boolean).join(', ')}
         onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: wound.id } })}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.m, borderRadius: radius.card,
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m, paddingHorizontal: flat ? 0 : space.m, borderRadius: radius.card,
           backgroundColor: pressed ? C.primarySoft : C.card })}>
         <Thumbnail key={`${cover?.id}${cover?.uri}${cover?.thumbUri}`} image={cover} />
         <View style={{ flex: 1, gap: space.s }}>

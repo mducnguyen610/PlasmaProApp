@@ -86,7 +86,7 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
   const show = (status: Filter) => { setQuery(''); setAssignment('all'); setFilter(status); };
   return <Screen rememberScroll="devices" header={tab
     ? <Header title="Máy plasma" rightInline right={
-        <TabActions topic="devices" title="Máy" label="Thao tác khác trong mục Máy" testID="menu-thiet-bi" items={[
+        <TabActions topic="devices" title="Máy plasma" label="Thao tác khác trong mục Máy plasma" testID="menu-thiet-bi" items={[
           ...(actions ?? []),
           { label: 'Máy báo lỗi (' + faults + ')', icon: 'warning-outline', testID: 'loc-may-loi', onPress: () => show('fault') },
           { label: 'Tất cả máy', icon: 'list-outline', testID: 'tat-ca-thiet-bi', onPress: () => show('all') },

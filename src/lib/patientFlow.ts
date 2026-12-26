@@ -29,7 +29,7 @@ export function startBlocker(
   actor: { role: string; locked: boolean; patientId?: string } | null | undefined,
   input: { patientId: string; woundId?: string; deviceId: string; now: string },
 ): string | null {
-  if (!input.woundId) return 'Chưa chọn vết thương. Hãy chọn buổi điều trị ở “Hôm nay” rồi nạp phác đồ.';
+  if (!input.woundId) return 'Chưa chọn vết thương. Hãy chọn buổi điều trị ở “Trang chủ” rồi nạp phác đồ.';
   const r = resolveSessionLink({ links: d.deviceLinks ?? [], plans: d.plans, patientId: input.patientId, deviceId: input.deviceId, startedAt: input.now, woundId: input.woundId });
   if (!r.link) return `${LINK_ISSUE_TEXT[r.issue ?? 'no_load']}. Hãy nạp phác đồ trước khi bắt đầu.`;
   const why = loadBlocker(d, actor, { patientId: input.patientId, woundId: input.woundId, planId: r.link.planId!, deviceId: input.deviceId, today: localDay(input.now), changes: d.sessionChanges });

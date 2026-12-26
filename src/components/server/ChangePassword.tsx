@@ -23,7 +23,7 @@ export function ChangePassword({ busy, run }: { busy: boolean; run: (work: () =>
   });
 
   return (
-    <Card style={{ gap: space.m }}>
+    <Card flat style={{ gap: space.m }}>
       <Disclosure title="Đổi mật khẩu" icon="key-outline" testID="doi-mat-khau" open={open} onToggle={(o) => { setOpen(o); clear(); }}>
         <Field label="Mật khẩu hiện tại" value={current} onChangeText={(v) => { setCurrent(v); setError(''); }} secureTextEntry error={error || null} />
         <Field label="Mật khẩu mới" hint="Ít nhất 8 ký tự" value={next} onChangeText={setNext} secureTextEntry />
