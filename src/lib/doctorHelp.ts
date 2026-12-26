@@ -259,7 +259,7 @@ export const lessons = {
     title: 'Quản lý vết thương',
     quick: [
       'Đối chiếu hồ sơ bệnh nhân, vị trí và mô tả phân biệt.',
-      'Đối chiếu ảnh lần đầu với ảnh gần nhất. Chạm phần trăm thay đổi để mở biểu đồ.',
+      'Đối chiếu ảnh lần đầu với ảnh gần nhất. Chạm phần trăm thay đổi để thu hoặc mở biểu đồ.',
       'Chạm thẻ phác đồ để xem kế hoạch điều trị. Chạm một lần khám để xem ảnh và phiếu.',
     ],
     purpose: 'Xem toàn bộ quá trình theo dõi một vết thương mà không lẫn với tổn thương khác của cùng bệnh nhân.',

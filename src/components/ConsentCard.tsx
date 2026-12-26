@@ -40,7 +40,7 @@ export function ConsentCard({ patient: p, canEdit }: { patient: Patient; canEdit
       try { await recordPaperConsent(p.id, null); success('Đã ghi nhận rút đồng ý'); }
       catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : String(e)); }
     }, 'Rút đồng ý');
-  return <Card flat testID="dong-y-thu-thap" style={{ gap: space.s }}>
+  return <Card testID="dong-y-thu-thap" style={{ gap: space.s }}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.s }}>
       <Text style={{ color: C.text, fontWeight: '700' }}>Đồng ý thu thập ảnh</Text>
       <Chip label={p.researchConsent ? 'Đã đồng ý' : p.consentForm ? 'Đã rút đồng ý' : 'Chưa ghi nhận'} tone={p.researchConsent ? 'green' : 'amber'} />

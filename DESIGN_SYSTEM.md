@@ -18,7 +18,7 @@ Token nằm trong mã. Khi tài liệu và mã khác số, mã đúng; sửa l�
 | Quyết định | Quy tắc | Mục |
 | --- | --- | --- |
 | Tổ chức | Theo việc cần làm, không theo loại dữ liệu. Một màn trả lời một câu hỏi | 1.14 |
-| Phân cấp | Một khối mức 1 (`LeadBlock`), tối đa hai thẻ mức 2, còn lại là hàng phẳng (`FlatRow`) | 1.10 |
+| Phân cấp | Một khối chính (`LeadBlock` hoặc `MainCard`), thẻ chi tiết nhỏ hơn (`Card`, `FoldCard`), phần phụ nằm trên nền | 1.10 |
 | Màu | Mỗi màu một nghĩa, luôn kèm chữ và biểu tượng. Nút chính màu navy `C.action` | 1.11, 2.2 |
 | Nút bắt đầu việc | Đầu màn, `Screen topAction` | 1.14 |
 | Nút kết thúc bước | Cuối màn, `Screen footer` | 1.14 |
@@ -26,7 +26,7 @@ Token nằm trong mã. Khi tài liệu và mã khác số, mã đúng; sửa l�
 | Nhận diện | `Header identity` hoặc `IdentityLine` ngay dưới tiêu đề, không khung, không nền | 1.14 |
 | Độ đậm | 400, 600, 700 | 3.1 |
 | Khoảng cách | Chỉ dùng `space`. Giữa hai nhóm `GROUP_GAP` 28, giữa hai thẻ 12, trong thẻ 8, lề màn 16 | 3.2 |
-| Thẻ và bóng | Thẻ có bóng tối đa hai mỗi màn, cho một đối tượng có nhiều thông tin. Còn lại nằm trên nền bằng `Card flat`, `FlatRows` | 3.4 |
+| Thẻ và bóng | Mỗi nhóm chạm được, mỗi đối tượng, mỗi câu hỏi lựa chọn là một thẻ bóng. Phân cấp bằng kích thước, không bằng việc bỏ bóng | 3.4 |
 | Bảng chọn, hộp hỏi | Bảng chọn mở từ đáy. Câu hỏi xác nhận và cảnh báo ở giữa màn | 4 |
 | Câu chữ | Mỗi câu một ý, nút là động từ, từ dùng chung ở mục 1.9 | 1.9, 3.1 |
 | Ngày giờ | Bác sĩ theo 1.5, bệnh nhân theo `patientDate.ts` | 1.5, 1.10 |
@@ -79,7 +79,7 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | Chọn ảnh đại diện | Ảnh đang xem và dải ảnh cùng bộ | Đánh dấu rõ ảnh được chọn bằng viền và dấu chọn. Cho phép xem lại trước khi đo. |
 | Kiểm tra ảnh | Phạm vi và tem | Tự nhận diện tem trên cả 5 ảnh. Chỉ mở công cụ chọn vùng khi chưa nhận diện đủ. |
 | Chỉnh tem, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
-| Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Cho phép xem lại bộ ảnh. Mở tiêu chí bổ sung khi cần và chỉ rõ mục bắt buộc còn thiếu. |
+| Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Ảnh và số đo ở đầu, mỗi câu một thẻ thu gọn được, chỉ rõ mục bắt buộc còn thiếu |
 | Xem lại | Kết quả chính, thông tin còn thiếu và nút xác nhận | Cho phép quay lại sửa từng nhóm, thu gọn chi tiết đã kiểm tra. |
 
 Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yêu cầu chọn khả năng lấy trọn vết trong một ảnh, không chọn sẵn. Hướng dẫn dán tem theo lựa chọn. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Khi thiếu tem, cho phép kéo, phóng ảnh và chọn vùng để ứng dụng dò lại trên ảnh đã chụp. Giữ tem đã nhận diện được. Không yêu cầu bác sĩ chỉnh góc hoặc hiệu chuẩn màu.
@@ -89,9 +89,9 @@ Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yê
 
 Ghi góc chụp hoặc phần cần chụp trong nhãn trợ năng của dải ảnh và trên tiêu đề. Dải ảnh không in “3/5”. Cảnh báo ảnh gần giống chỉ để đối chiếu, không chặn chụp. Hiển thị độ lệch diện tích tuyệt đối và theo phần trăm so với tem chính.
 
-Phiếu đánh giá dùng `QuestionCard` và `ChoiceGrid`: mỗi câu là một khối phẳng cùng lề trang, cách nhau bằng đường mảnh, lựa chọn xếp lưới 2, 3 hoặc 4 cột bằng nhau, mục cuối kéo hết hàng. Ô nhìn thấy cao 40, vùng chạm 48, chữ 14. Trả lời xong chỉ thêm dấu tích cạnh tên câu, khối không đổi màu. Còn thiếu thì viền đỏ và chữ “Chưa chọn”. Kết quả lần trước ghi dưới tên câu, không điền sẵn. Tiêu chí mới thêm vào nhóm có sẵn, không thêm màn. Trạng thái lưu, xem ảnh và hướng dẫn nằm trong menu ba chấm. Phiếu mở riêng, ngoài chuỗi chụp, có thêm "Lưu nháp" trong menu này.
+Phiếu đánh giá dùng `QuestionCard` và `ChoiceGrid`: mỗi câu là một thẻ bóng mở sẵn, chạm tên câu để thu (thẻ đã thu vẫn hiện câu trả lời, câu thiếu luôn mở), lựa chọn xếp lưới 2, 3 hoặc 4 cột bằng nhau, mục cuối kéo hết hàng. Ô nhìn thấy cao 40, vùng chạm 48, chữ 14. Trả lời xong chỉ thêm dấu tích cạnh tên câu, khối không đổi màu. Còn thiếu thì viền đỏ và chữ “Chưa chọn”. Kết quả lần trước ghi dưới tên câu, không điền sẵn. Tiêu chí mới thêm vào nhóm có sẵn, không thêm màn. Trạng thái lưu, xem ảnh và hướng dẫn nằm trong menu ba chấm. Phiếu mở riêng, ngoài chuỗi chụp, có thêm "Lưu nháp" trong menu này.
 
-Câu hỏi ngoài phiếu (`src/lib/clinicalQuestions.ts`) dùng `QuestionList`, cùng kiểu khối phẳng: một lần mỗi bệnh nhân, một lần mỗi vết theo nguyên nhân, bước “Trước khi kê” của phác đồ, sau phiên, kết cục. Không hỏi lại điều máy đã báo hoặc hồ sơ đã có. Câu một lần còn thiếu thì nhắc bằng `FormPrompt`, đủ rồi chỉ còn trong menu ba chấm.
+Câu hỏi ngoài phiếu (`src/lib/clinicalQuestions.ts`) dùng `QuestionList`, cùng kiểu thẻ: một lần mỗi bệnh nhân, một lần mỗi vết theo nguyên nhân, bước “Trước khi kê” của phác đồ, sau phiên, kết cục. Không hỏi lại điều máy đã báo hoặc hồ sơ đã có. Câu một lần còn thiếu thì nhắc bằng `FormPrompt`, đủ rồi chỉ còn trong menu ba chấm.
 
 Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với hai nút cố định “Sửa” và “Đúng”. “Sửa” mở các cách sửa phép đo. Chi tiết hiệu chuẩn chỉ hiện khi có từ 2 tem. Phiếu hỏi “Loại mô thấy được”, cho chọn nhiều loại. Tỷ lệ chỉ lấy từ vùng đã vẽ, không ghi 0% cho loại chưa vẽ. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, "Thoát lần khám" nằm trong menu ba chấm; ảnh và dấu đã tự lưu (mục 1.14). Lỗi lưu phải hiện ngay cả khi menu đóng. Ảnh chưa gửi được ở hồ sơ máy chủ được giữ trên điện thoại tới khi gửi xong; nơi hiện tình trạng này là `ServerDraftNotice` và `StuckDrafts` (`src/components/server/ServerDrafts.tsx`).
 
@@ -145,8 +145,8 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
 
 Các quy tắc sau được chốt ở giao diện bác sĩ và áp dụng cho cả bệnh nhân, quản trị viên từ 22/12/2026. Buồng chụp và đánh dấu giữ nền tối, chữ nhắc thao tác 18 và kích thước vùng ảnh hiện có.
 
-- Hồ sơ, Đánh giá, Máy và Việc cần làm dùng hàng phẳng phân cách bằng đường mảnh. Mỗi hàng mở đúng một mục. Tên chính bên trái, ngày bên phải. Vị trí và thời điểm chụp cùng dòng phụ khi đủ chỗ. Trạng thái có chữ, màu chỉ hỗ trợ. Không cắt tên khi tăng cỡ chữ.
-- Thẻ trắng ngoài cùng bo 16 dp theo `groupCard`, bóng bậc 1 (mục 3.4), chỉ cho nội dung mức 1 và mức 2. Danh sách, mục mở rộng, thông tin máy, cài đặt và thông báo nằm thẳng trên nền (mục 1.13). Ẩn nhóm công việc khi trống.
+- Danh sách tra cứu dài (Bệnh nhân, Đánh giá, Máy) dùng hàng phẳng phân cách bằng đường mảnh. Nhóm lối vào và nhóm việc (`FlatRows`, `ListCard`) nằm trong một thẻ bóng. Mỗi hàng mở đúng một mục. Tên chính bên trái, ngày bên phải. Vị trí và thời điểm chụp cùng dòng phụ khi đủ chỗ. Trạng thái có chữ, màu chỉ hỗ trợ. Không cắt tên khi tăng cỡ chữ.
+- Thẻ trắng bo 16 dp theo `groupCard`, bóng bậc 1; khối chính bo 20 dp (mục 1.10, 3.4). Ẩn nhóm công việc khi trống.
 - Font Plasma Pro Sans (mục 3.1). Cỡ hiển thị do `displaySize` trong `theme.ts` tính, gồm hệ số vai trò và phần bù theo font. Màn hình chỉ chọn token `T`, không tự bù. Giữ khả năng phóng chữ của hệ điều hành.
 - Nút quay lại bên trái trở về cấp vừa mở. Nút × bên phải đóng lớp phủ. Vòng tròn 40 dp, vùng chạm 48 dp. Hướng dẫn ở cấp đầu chỉ có ×, các cấp sau giữ lịch sử, từ khóa và vị trí cuộn. Màn độc lập như Việc cần làm có nút quay lại.
 - Màn chi tiết truyền hồ sơ vào `Header.identity` để hiện thông tin theo vai trò. Với bác sĩ, dùng thời điểm tạo hồ sơ nếu có, kèm vị trí vết. Mã hồ sơ nội bộ không xuất hiện trong nội dung, nhãn trợ năng, tìm kiếm hoặc xác nhận. Không nhắc lại vị trí khi tiêu đề đã nêu. Biểu mẫu giữ tên chức năng, hiển thị số bước và tên bước. Đưa phiên bản, đợt khảo sát vào dòng phụ.
@@ -253,17 +253,26 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `P
 
 ### 1.10 Ba mức thông tin, ngày của bệnh nhân và logo (26/12/2026)
 
-Ba mức thông tin trên mỗi màn:
+Ba mức thông tin trên mỗi màn (cập nhật 27/12/2026):
 
 | Mức | Trả lời câu hỏi | Trình bày | Số lượng |
 |---|---|---|---|
-| 1 | Cần làm hoặc biết gì trước | `LeadBlock`, màu theo mục 1.11 | Một khối |
-| 2 | Đang ở đâu trong quá trình | `Card`, thẻ trắng có bóng | Tối đa hai thẻ |
-| 3 | Tra cứu thêm | `FlatRow` trong `FlatRows`: hàng phẳng, đường mảnh, không nền, không bóng | Không giới hạn |
+| 1 | Cần làm hoặc biết gì trước | `LeadBlock` nền màu theo mục 1.11, hoặc `MainCard`: thẻ lớn, ảnh hết chiều ngang, số lớn nhất màn, bo 20 | Một khối, không thu gọn được |
+| 2 | Chi tiết và lối vào | `Card`, `FoldCard`, `FlatRows`, `ListCard`: thẻ bóng nhỏ hơn, tiêu đề `T.body`, cách nhau 12 dưới một tiêu đề nhóm | Không giới hạn, mỗi nhóm một thẻ |
+| 3 | Đọc thêm | Chữ nhỏ trên nền: người ghi, phiên bản, giải thích, trạng thái trống; danh sách dữ liệu dài | Không giới hạn |
 
-- Không đặt hai khối mức 1 trên một màn. Không có việc cần xử lý thì bỏ khối, không giữ khối trống.
-- Cách kiểm: làm mờ ảnh chụp màn. Nếu không còn một khối nổi hơn hẳn thì phân cấp chưa đạt.
-- Chi tiết ảnh: ảnh và số đo là mức 1, nhãn ảnh là mức 2, phần còn lại là hàng phẳng. Thao tác ít dùng nằm trong menu ⋮. Chân màn chỉ có So sánh và gán nhãn.
+- Không đặt hai khối mức 1 trên một màn. Màn danh sách và biểu mẫu nhập chữ có thể không có khối mức 1.
+- Mọi giá trị trong thẻ chi tiết đậm như nhau. Không in mờ, không in đậm chọn lọc.
+- Hồ sơ một vết: vết là khối chính. Màn vết thương: cặp ảnh và diện tích. Phiếu đánh giá: ảnh, diện tích, tiến triển, dấu hiệu nghi nhiễm trùng. Báo cáo bất thường: nội dung báo cáo trên nền cam. Hướng dẫn của bác sĩ: phần học chụp.
+- Cách kiểm: làm mờ ảnh chụp màn. Khối chính phải nổi hơn hẳn các thẻ còn lại.
+
+Ẩn và hiện (27/12/2026), hỏi lần lượt:
+
+1. Bỏ sót thì có thể chụp nhầm vết, kê sai hoặc sót dấu hiệu? Luôn hiện: bệnh nhân, vị trí vết, cảnh báo, lỗi, câu còn thiếu, nút chính, khối mức 1. Dấu hiệu nghi nhiễm trùng hiện cả khi “Không ghi nhận”.
+2. Lần mở nào cũng cần đọc? Mở sẵn, cho thu (`FoldCard`, `QuestionCard`): biểu đồ diện tích, nền vết, bờ vết, da và triệu chứng, câu hỏi của phiếu.
+3. Chỉ thỉnh thoảng cần? Đóng sẵn (`Disclosure`): thông tin kỹ thuật, lịch sử sửa.
+
+Thẻ đã thu còn tên và tóm tắt. Màn có nhiều thẻ thu được thì có “Thu gọn tất cả”. Biểu đồ diện tích ở màn vết thương mở sẵn khi có từ hai lần đo.
 
 Ngày ở màn của bệnh nhân lấy từ `src/lib/patientDate.ts`:
 
@@ -308,7 +317,7 @@ Mỗi màu có một nghĩa ở cả ba vai trò:
 
 Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong màn hình đầu ở cỡ 390 x 844. Cuộn chỉ để tra cứu.
 
-- Bóng chỉ dành cho khối mức 1 và mức 2. Danh sách, mục mở rộng, thông tin máy, cài đặt và thông báo nằm thẳng trên nền, dùng `FlatRows` hoặc `ListCard flat`.
+- Thẻ bóng gom theo nhóm, không tách mỗi hàng một thẻ. Danh sách dữ liệu dài nằm thẳng trên nền.
 - Một giá trị ngắn đặt ở bên phải của hàng (`FlatRow value`), không xuống dòng phụ.
 - Cả thẻ dẫn tới một nơi thì chạm cả thẻ, kèm mũi tên. Không thêm một dòng liên kết riêng.
 - Không nêu nhóm bằng 0, không ghi điều tiêu đề đã nói, không giữ thẻ chỉ để báo "chưa có".
@@ -353,7 +362,7 @@ Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong m
 | Câu nhắc thao tác | `StepPrompt`, `T.body` đậm vừa |
 | Độ đậm | 400, 600, 700. Không dùng 800 |
 | Khoảng cách | Mục 3.2 |
-| Câu hỏi của phiếu | Khối phẳng cùng lề trang, cách nhau bằng đường mảnh; câu thiếu có viền đỏ |
+| Câu hỏi của phiếu | Một câu một thẻ bóng, thu gọn được; câu thiếu có viền đỏ |
 
 Các phần giữ nguyên tính năng: khung 3:4 và dải năm ảnh, cung chỉ hướng, vòng đếm trên nút chụp, năm chấm mô và Tẩy, phiếu ba nhóm, biểu đồ tròn tỷ lệ mô, ảnh lần đầu cạnh ảnh gần nhất, vòng "Còn lại" của phiên và nút dừng riêng.
 
@@ -467,9 +476,9 @@ Không viết số trực tiếp cho `gap`, `padding`, `margin`. Thang 4 pt: `xx
 
 | Bậc | Dùng cho |
 | --- | --- |
-| Không khung | `Card flat`, `FlatRows`, `ListCard flat`: danh sách, biểu mẫu, lưới ảnh, lời giải thích, khối một dòng, trạng thái trống |
+| Không khung | `Card flat`: chữ để đọc, ô nhập chữ, trạng thái trống; danh sách dữ liệu dài và lưới ảnh |
 | 0 | Thẻ lồng trong thẻ khác, ô lựa chọn: không bóng, viền 1 dp |
-| 1 (`shadow`) | Thẻ mức 2: một đối tượng chính có nhiều thông tin đi cùng nhau. Tối đa hai thẻ mỗi màn |
+| 1 (`shadow`) | Thẻ: khối chính, nhóm lối vào, đối tượng (vết, máy, phác đồ), câu hỏi lựa chọn. Không giới hạn số thẻ, mỗi nhóm một thẻ |
 | 2 | Menu nổi |
 | 3 | Bảng trượt và hộp thoại, bóng hắt lên trên |
 
@@ -477,11 +486,11 @@ Bóng bậc 1 gồm hai lớp (27/12/2026): lớp sát mép 0/0/2 dp 16% vẽ r�
 
 Chọn cách trình bày (27/12/2026), hỏi lần lượt:
 
-1. Là việc phải làm ngay? Dùng `LeadBlock` nền màu, một khối mỗi màn.
-2. Gồm nhiều loại thông tin về cùng một thứ, tách ra thì khó hiểu? Dùng `Card`, tối đa hai thẻ mỗi màn.
-3. Còn lại nằm trên nền: `Card flat` hoặc `FlatRows`, cùng lề với tiêu đề nhóm.
+1. Là đối tượng chính hoặc việc phải làm ngay của màn? Dùng `MainCard` hoặc `LeadBlock`, một khối mỗi màn.
+2. Là nhóm chạm được, một đối tượng, hay một câu hỏi lựa chọn? Dùng `Card`, `FoldCard`, `FlatRows` hoặc `ListCard`.
+3. Còn lại nằm trên nền: chữ để đọc, ô nhập chữ, trạng thái trống, danh sách dữ liệu dài.
 
-Vết thương trong hồ sơ là thẻ khi có một hoặc hai vết; từ ba vết trở lên là danh sách phẳng. Buồng chụp nền tối vẫn dùng khối viền mảnh để tách khỏi ảnh.
+`ListCard` và `FlatRows` nằm trong một thẻ khác thì chỉ còn đường mảnh. Thẻ lồng thẻ không đổ bóng. Buồng chụp nền tối vẫn dùng khối viền mảnh để tách khỏi ảnh.
 
 Không dùng bóng để phân biệt trạng thái. Nút bị khóa không có bóng.
 
@@ -549,10 +558,12 @@ Nhãn trên ô (`label`), ô cao ≥ 48, nền trắng, bo `radius.m`. Viền th
 | Loại | Hình thức | Dùng cho |
 | --- | --- | --- |
 | `LeadBlock` | Nền theo nghĩa màu ở mục 1.11, bo 16 | Khối mức 1, tối đa một mỗi màn |
-| `Card` | Trắng, bóng bậc 1, bo 16. Thẻ lồng tự phẳng, viền mảnh | Mức 2, tối đa hai mỗi màn |
-| `Card flat` | Không khung, cùng lề với tiêu đề nhóm | Biểu mẫu, lời giải thích, khối một dòng |
-| `FlatRows` + `FlatRow` | Hàng phẳng, đường mảnh, giá trị ngắn bên phải | Mức 3: lối vào, thông tin tra cứu |
-| `ListCard`, `ListCard flat` | Các dòng cách nhau bằng đường mảnh, có hoặc không có thẻ ngoài | Danh sách bản ghi |
+| `MainCard` | Trắng, bóng bậc 1, bo 20, ảnh hết chiều ngang | Khối mức 1, tối đa một mỗi màn |
+| `Card` | Trắng, bóng bậc 1, bo 16. Thẻ lồng tự phẳng, viền mảnh | Mức 2 |
+| `FoldCard` | `Card` có hàng tiêu đề bấm để thu, mở | Chi tiết chuyên môn mở sẵn, cho thu |
+| `Card flat` | Không khung, cùng lề với tiêu đề nhóm | Chữ để đọc, ô nhập chữ, trạng thái trống |
+| `FlatRows` + `FlatRow` | Một thẻ bóng, các hàng cách nhau bằng đường mảnh, giá trị ngắn bên phải | Nhóm lối vào, thông tin tra cứu |
+| `ListCard` | Một thẻ bóng, các dòng cách nhau bằng đường mảnh | Nhóm bản ghi ngắn chạm được |
 | `Notice` | Nền nhạt của vai trò, vạch trái, biểu tượng và chữ | Cảnh báo, lỗi, kết quả cần nói rõ |
 | `Disclosure` | Thu gọn kèm một dòng tóm tắt | Chi tiết kỹ thuật, phần phụ |
 
@@ -661,7 +672,7 @@ Rà từng dòng trên ảnh chụp của từng màn và từng trạng thái �
 | Mã | Kiểm gì | Đạt khi |
 | --- | --- | --- |
 | R1 | Tiêu đề, nhận diện | `Header` đúng cỡ. Màn gắn với bệnh nhân hoặc vết có dòng nhận diện ngay dưới tiêu đề, không lặp lại ở nội dung |
-| R2 | Phân cấp | Làm mờ ảnh vẫn thấy một khối nổi nhất. Tối đa một khối mức 1, hai thẻ có bóng, không thẻ lồng thẻ. Khối còn lại phẳng, cùng lề với tiêu đề nhóm |
+| R2 | Phân cấp | Làm mờ ảnh vẫn thấy khối chính nổi nhất. Tối đa một khối mức 1; mỗi nhóm một thẻ, không thẻ lồng thẻ có bóng. Cảnh báo và câu thiếu không bị ẩn khi thu |
 | R3 | Nút chính | Một nút. Bắt đầu việc ở đầu màn, kết thúc bước ở cuối màn. Thấy được ngay, không phải cuộn, trên màn làm việc |
 | R4 | Mép và hàng | Tiêu đề, chữ, thẻ và nút cùng mép trái 16. Biểu tượng thẳng dòng chữ đầu. Các ô cùng hàng bằng nhau |
 | R5 | Khoảng cách | Cùng loại phần tử thì cùng khoảng cách. Giữa hai nhóm rộng hơn trong nhóm. Không có hai khoảng cộng dồn hoặc khoảng trống thừa cuối màn |
