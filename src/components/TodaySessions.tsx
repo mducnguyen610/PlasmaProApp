@@ -50,16 +50,15 @@ export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
           <View key={t.item.key} testID={`viec-${t.item.woundCode}`} style={[{ gap: space.s }, i > 0 && { borderTopWidth: 1, borderTopColor: C.divider, paddingTop: space.m }]}>
             <View style={{ gap: space.xxs }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.s }}>
-                <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{t.item.woundCode}</Text>
+                <Text style={{ color: C.text, fontWeight: '700', flexShrink: 1 }}>{t.location}</Text>
                 {t.item.timeWindow && <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{timeWindowText(t.item.timeWindow)}</Text>}
               </View>
-              <Text style={{ color: C.text, fontWeight: '700' }}>{t.location}</Text>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               <Chip label={st.label} tone={st.tone} />
               {t.step === 'loaded' && <Chip label={t.stepLabel} tone="green" icon="checkmark" />}
             </View>
-            {a && <Button label={a.label} icon={a.icon} accessibilityLabel={`${a.label}, vết ${t.item.woundCode}`} variant={t === main ? 'primary' : 'secondary'} disabled={!!t.reason} reason={t.reason ?? undefined} onPress={go} />}
+            {a && <Button label={a.label} icon={a.icon} accessibilityLabel={`${a.label}, ${t.location}`} variant={t === main ? 'primary' : 'secondary'} disabled={!!t.reason} reason={t.reason ?? undefined} onPress={go} />}
           </View>
         );
       })}
