@@ -15,7 +15,7 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import { buildTimeline, findRecord } from '@/lib/woundHistory';
 import { C, T } from '@/theme';
-import { SOURCE, TREND_ROLE } from '@/theme.status';
+import { SOURCE } from '@/theme.status';
 import { areaMethodText } from '@/lib/areaLabel';
 import { stampArea, withStampArea } from '@/lib/stampArea';
 
@@ -57,7 +57,6 @@ export default function HistoryRecord() {
         <Card hero style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={{ fontWeight: '700', color: C.text, flex: 1 }}>{fmtDate(e.date)} · {account(e.doctorId)?.name ?? 'Bác sĩ'}</Text>
-            <StatusChip status={TREND_ROLE[e.trend]} label={TREND[e.trend].label} />
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {isDoctor && <SaveStateChip kind="danh-gia" state={entry.state} />}
@@ -75,6 +74,7 @@ export default function HistoryRecord() {
               <Text style={{ color: C.text }}>{isDoctor ? `Hướng dẫn: ${e.instructions}` : e.instructions}</Text>
             </View>
           ) : null}
+          {isDoctor ? <InfoRow label="Diễn biến" value={TREND[e.trend].label} /> : null}
           {isDoctor && e.assessment ? <Text style={{ color: C.text }}>{assessmentSummary(e.assessment)}</Text> : null}
           {e.characteristics ? <Muted>Đặc điểm: {e.characteristics}</Muted> : null}
           {e.symptoms ? <Muted>Triệu chứng: {e.symptoms} {isDoctor ? `(nguồn: ${e.symptomSource || 'chưa ghi'})` : ''}</Muted> : null}

@@ -6,7 +6,6 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { TextLink } from '@/components/ui';
 import { recordMoment } from '@/lib/activityGroups';
-import { TREND } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { DeviceSession, Evaluation, WoundImage } from '@/lib/types';
 import { C, T } from '@/theme';
@@ -34,7 +33,7 @@ export function woundTimelineItems({ images, evaluations, sessions, doctorName }
         ? { key: 'i' + im.id, at: date ?? '', icon: 'analytics-outline', kind: 'Lần đo', text: `Ảnh, diện tích ${shortAreaStatus(formatAreaDisplay(measured.areaCm2), measured.measureMethod)}`, sub: by, imageId: im.id }
         : { key: 'i' + im.id, at: date ?? '', icon: 'image-outline', kind: 'Ảnh', text: 'Ảnh, chưa đo', sub: by, imageId: im.id };
     }),
-    ...evaluations.map((e): Item => ({ key: 'e' + e.id, at: e.date, icon: 'clipboard-outline', kind: 'Nhận xét', text: `Nhận xét của bác sĩ: ${TREND[e.trend].label.toLowerCase()}`, sub: doctorName(e.doctorId) ?? 'Bác sĩ', evaluation: { id: e.id, woundId: e.woundId } })),
+    ...evaluations.map((e): Item => ({ key: 'e' + e.id, at: e.date, icon: 'clipboard-outline', kind: 'Nhận xét', text: 'Nhận xét của bác sĩ', sub: doctorName(e.doctorId) ?? 'Bác sĩ', evaluation: { id: e.id, woundId: e.woundId } })),
     ...sessions.map((s): Item => ({ key: 's' + s.sessionId + s.start, at: s.start, icon: 'flash-outline', kind: 'Phiên điều trị', text: `Phiên điều trị ${s.durationMin} phút`, sub: SESSION_STATUS[s.status] })),
   ].sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
 }

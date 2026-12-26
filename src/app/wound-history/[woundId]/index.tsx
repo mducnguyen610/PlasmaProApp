@@ -12,7 +12,7 @@ import { HistoryPhotoTile, KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STA
 import { BottomActionBar, Button, Card, Choices, Chip, Disclosure, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { features } from '@/lib/variant';
 import { localDay, sessionsForWound } from '@/lib/course';
-import { fmtDate, fmtDateTime, PLAN_STATUS, TREND, imageCode } from '@/lib/format';
+import { fmtDate, fmtDateTime, PLAN_STATUS, imageCode } from '@/lib/format';
 import { measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
@@ -219,7 +219,7 @@ export default function WoundHistory() {
     if (entry.kind === 'danh-gia') {
       const e = data.evaluations.find((x) => x.id === entry.id);
       if (e) {
-        title = `Đánh giá · ${TREND[e.trend].label}`;
+        title = 'Đánh giá';
         sub = `${day}${e.areaCm2 !== null ? ` · ${formatAreaDisplay(e.areaCm2)}` : ''} · ${e.visibleToPatient ? 'hiện với bệnh nhân' : 'chỉ nội bộ'}`;
       }
     } else if (entry.kind === 'anh') {

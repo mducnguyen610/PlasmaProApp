@@ -714,13 +714,13 @@ export function compareCriterion(c: CatalogCriterion, current: Pick<Effective, '
   return current.status === prior.status && normalize(current.value) === normalize(prior.value) ? 'same' : 'changed';
 }
 
-/** Các mục khác nhau giữa hai phiếu đã lưu. null khi hai phiếu không cùng phiên bản tiêu chí nên không so được. Diện tích đã có dòng riêng. */
+/** Các mục khác nhau giữa hai phiếu đã lưu. null khi hai phiếu không cùng phiên bản tiêu chí nên không so được. Diện tích đã có dòng riêng; nhận định diễn biến chỉ đọc trong phiếu. */
 export function changedResults(cat: { criteria: CatalogCriterion[] } | undefined, current: CriteriaAssessment, prior: CriteriaAssessment | undefined): { id: string; label: string; before: string; after: string }[] | null {
   if (!cat || !prior || prior.catalogVersion !== current.catalogVersion) return null;
   return current.results.flatMap(r => {
     const c = cat.criteria.find(x => x.id === r.criterionId);
     const old = prior.results.find(x => x.criterionId === r.criterionId);
-    if (!c || c.id === 'size-area' || compareCriterion(c, r, old, current.catalogVersion) !== 'changed') return [];
+    if (!c || c.id === 'size-area' || c.id === 'course-progress' || compareCriterion(c, r, old, current.catalogVersion) !== 'changed') return [];
     const before = resultText(old!, c), after = resultText(r, c);
     // "Không" ghi bằng hai trạng thái khác nhau vẫn đọc như nhau thì không phải thay đổi.
     return before === after ? [] : [{ id: c.id, label: r.name || c.name, before, after }];

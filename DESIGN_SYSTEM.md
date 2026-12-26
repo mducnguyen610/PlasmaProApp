@@ -166,6 +166,7 @@ Thứ tự nội dung: ảnh lần đầu cạnh ảnh gần nhất, thay đổi
 - Hai bản ứng dụng dùng chung một màn. Bản đầy đủ thêm đúng một thẻ `WoundPlanCard` theo `features.plan`, chạm mở màn `/wound-plan`. Không viết màn riêng cho từng bản.
 - `PhotoPair` (`src/components/PhotoPair.tsx`) hiện ảnh trọn khung, không cắt. Một lần chụp thì hiện một ảnh.
 - `ChangeSummary` chỉ hiện phần trăm khi hai lần đo so được với nhau. Thiếu số đo hoặc khác cách đo thì nêu lý do. Mũi tên chỉ chiều tăng giảm của diện tích, dùng màu trung tính, không phải kết luận lành hay nặng.
+- Không gắn nhãn "Cải thiện", "Xấu đi" ở màn tóm tắt. Nhận định diễn biến do bác sĩ ghi và chỉ đọc trong phiếu. Bệnh nhân không thấy nhận định này và không thấy phần trăm tăng giảm, vì vết nhỏ đi chưa chắc là tốt hơn (người dùng chốt 26/12/2026).
 - Nút chính ở chân màn theo việc còn thiếu của lần chụp gần nhất (`visitFooter`). Khi việc đó không phải là chụp, có thêm nút phụ "Chụp".
 - Việc ít dùng nằm trong menu ba chấm: lịch sử đầy đủ, đánh dấu đã lành, kết thúc, mở lại theo dõi. Vết đã kết thúc hiện thêm nút "Mở lại theo dõi" ngay trên màn.
 - Không hiện thẻ trống khi trạng thái trống khác đã nói cùng nội dung.
