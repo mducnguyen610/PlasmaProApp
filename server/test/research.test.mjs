@@ -92,7 +92,7 @@ test('xuất bộ dữ liệu: đúng ảnh, không có thông tin nhận dạng
   assert.equal(Object.keys(first.zip.files).filter((f) => f.endsWith('.jpg')).length, 2);
   const text = JSON.stringify(first.labels);
   for (const secret of ['mô phỏng', 'ghi chú', 'BN00', ID.patient1, second, '2026-12']) assert.equal(text.includes(secret), false, secret);
-  assert.ok(first.labels.every((l) => l.traits.granulation === 'high' && l.day >= 0));
+  assert.ok(first.labels.every((l) => l.traits.granulation === 'high' && l.timeline.days_since_start >= 0));
 
   ok(await call('POST', `/patients/${ID.patient1}/consents`, { token: patient, body: { granted: false } }), 201);
   const later = await download(set.id, doctor);

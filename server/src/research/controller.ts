@@ -2,15 +2,17 @@
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Param, ParseUUIDPipe, Post, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import JSZip from 'jszip';
-import { randomInt } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { access, readFile } from 'node:fs/promises';
 import { assertCanRead, assertNotArchived, lockOwnedPatient, notFound, outOfScope, today } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
-import { stripMetadata } from '../images/metadata.js';
+import { orientationOf, stripMetadata } from '../images/metadata.js';
 import { storagePath } from '../images/storage.js';
-import { CreateAnnotation, CreateConsent, CreateDataset, TRAITS } from './dto.js';
+import { PatientsService } from '../patients/service.js';
+import { imageSize, toAppData, writeServerPackage, type DatasetItem } from '../shared.js';
+import { CreateAnnotation, CreateConsent, CreateDataset } from './dto.js';
 import { LABEL, LABEL_BLOCKERS, LATEST_LABEL, USE_BLOCKERS, writeLabel } from './labels.js';
 
 const CONSENT = `seq::int, granted, method, form_code AS "formCode", recorded_by AS "recordedBy", effective_at AS "effectiveAt", created_at AS "createdAt"`;
@@ -18,7 +20,7 @@ const CONSENT = `seq::int, granted, method, form_code AS "formCode", recorded_by
 @ApiBearerAuth()
 @Controller()
 export class ResearchController {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Db, private readonly patients: PatientsService) {}
 
   @Roles('doctor', 'patient') @Get('patients/:patientId/consents')
   async consents(@CurrentUser() user: User, @Param('patientId', ParseUUIDPipe) patientId: string) {
@@ -134,7 +136,10 @@ export class ResearchController {
     });
   }
 
-  /** Tệp ZIP gồm ảnh đã gỡ siêu dữ liệu và labels.json. Ảnh của người đã rút đồng ý sau khi đóng băng bị bỏ ra. */
+  /**
+   * Gói ZIP đủ ảnh, nhãn, số đo, phiếu, câu hỏi lâm sàng, phác đồ, phiên và từ điển, cùng cấu trúc với gói xuất từ ứng dụng.
+   * Nhãn theo phiên bản đã đóng băng, phần còn lại theo lúc xuất. Người đã rút đồng ý bị bỏ khỏi mọi tệp.
+   */
   @Roles('doctor') @Get('datasets/:id/export')
   async export(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
     await this.assertResearcher(user);
@@ -144,29 +149,32 @@ export class ResearchController {
       // Khóa hồ sơ để lần rút đồng ý không chen vào giữa lúc đang xuất.
       await tx.query('SELECT 1 FROM patient WHERE id IN (SELECT i.patient_id FROM dataset_item t JOIN wound_image i ON i.id = t.image_id WHERE t.dataset_id = $1) ORDER BY id FOR SHARE', [id]);
       const { rows } = await tx.query(
-        `SELECT t.seq, t.subject, i.storage_key, i.mime, i.width, i.height, l.image_type, l.outline, l.outline_source, l.traits, l.confidence,
-           (i.captured_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - w.start_date AS day, ${USE_BLOCKERS} = '{}' AS allowed
-         FROM dataset_item t JOIN wound_image i ON i.id = t.image_id JOIN wound w ON w.id = i.wound_id
-           JOIN image_label l ON l.image_id = t.image_id AND l.version = t.label_version
+        `SELECT t.seq, t.subject, t.image_id AS "imageId", i.patient_id AS "patientId", i.storage_key, i.mime, i.width, i.height, ${USE_BLOCKERS} = '{}' AS allowed,
+           json_build_object('imageType', l.image_type, 'outline', l.outline, 'outlineSource', l.outline_source, 'traits', l.traits, 'confidence', l.confidence,
+             'quality', l.quality, 'confirmedAt', l.recorded_at, 'confirmedBy', l.recorded_by) AS label
+         FROM dataset_item t JOIN wound_image i ON i.id = t.image_id JOIN image_label l ON l.image_id = t.image_id AND l.version = t.label_version
          WHERE t.dataset_id = $1 ORDER BY t.seq`, [id]);
-      const files = new JSZip();
-      const labels = [];
-      for (const r of rows.filter((x) => x.allowed)) {
-        const data = await readFile(storagePath(r.storage_key)).catch(() => null);
-        const clean = data && stripMetadata(data, r.mime);
-        if (!clean) continue;
-        const file = `images/${String(r.seq).padStart(5, '0')}.${r.mime.slice('image/'.length).replace('jpeg', 'jpg')}`;
-        files.file(file, clean);
-        // Không đưa ghi chú tự do, mã hồ sơ, mã ảnh hay ngày thật vào tệp.
-        labels.push({
-          seq: r.seq, file, subject: r.subject, day: r.day, width: r.width, height: r.height, imageType: r.image_type, outline: r.outline, outlineSource: r.outline_source,
-          traits: Object.fromEntries(TRAITS.map((t) => [t, r.traits[t]?.level ?? null])), confidence: r.confidence,
-        });
+      const items: DatasetItem[] = [];
+      const patients = new Set<string>();
+      for (const { storage_key, mime, allowed, patientId, ...item } of rows) {
+        const data = allowed ? await readFile(storagePath(storage_key)).catch(() => null) : null;
+        const bytes = data && stripMetadata(data, mime);
+        if (!bytes) continue;
+        patients.add(patientId);
+        // Dòng ghi trước khi API kiểm kích thước có thể khai sai: lấy theo tệp. Khai đúng thì giữ, vì tọa độ nhãn theo hướng đã khai.
+        const size = imageSize(bytes);
+        const turned = size && item.width === size.height && item.height === size.width && orientationOf(bytes) >= 5;
+        items.push({ ...item, ...(turned ? {} : size), bytes, ext: mime.slice('image/'.length).replace('jpeg', 'jpg') });
       }
-      if (!labels.length) throw new ConflictException('Không còn ảnh nào được phép xuất.');
-      files.file('labels.json', JSON.stringify(labels, null, 2));
-      await this.logExport(tx, user, id, labels.map((l) => l.seq), rows.length - labels.length);
-      return files.generateAsync({ type: 'nodebuffer' });
+      if (!items.length) throw new ConflictException('Không còn ảnh nào được phép xuất.');
+      // Đi qua JSON để có đúng dạng dữ liệu mà ứng dụng nhận từ API.
+      const records = JSON.parse(JSON.stringify(await this.patients.records(tx, [...patients])));
+      const files = new JSZip();
+      await writeServerPackage(files, toAppData({ user: { id: user.id, name: '', username: '' }, records }, EMPTY), items, {
+        sha256: async (bytes) => createHash('sha256').update(bytes).digest('hex'), created: new Date().toISOString(),
+      });
+      await this.logExport(tx, user, id, items.map((i) => i.seq), rows.length - items.length);
+      return files.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
     });
     return new StreamableFile(zip, { type: 'application/zip', disposition: `attachment; filename="dataset-${id}.zip"` });
   }
@@ -181,6 +189,9 @@ export class ResearchController {
     if (!account?.research_access) throw new ForbiddenException('Tài khoản chưa được cấp quyền dữ liệu nghiên cứu.');
   }
 }
+
+/** Các danh sách của AppData mà hồ sơ máy chủ không có. */
+const EMPTY = { reports: [], syncErrors: [], captureDrafts: [], evaluationDrafts: [] };
 
 const hasFile = (key: string) => access(storagePath(key)).then(() => true, () => false);
 

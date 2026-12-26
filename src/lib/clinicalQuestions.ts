@@ -115,6 +115,9 @@ export const ALL_QUESTIONS: Record<QuestionSet, Question[]> = {
   patient: PATIENT, wound: [RECURRENT, ...Object.values(BY_CAUSE).flat()], plan: PLAN, session: SESSION, outcome: OUTCOME,
 };
 
+/** Tên cột của câu hỏi ngày trong gói xuất: chỉ xuất số ngày so với mốc của vết. */
+export const dateColumn = (id: string) => id.replace(/_date$/, '_day');
+
 export const patientQuestions = () => PATIENT;
 export const woundQuestions = (w: Pick<Wound, 'cause'>) => [RECURRENT, ...(w.cause ? BY_CAUSE[w.cause.group] ?? [] : [])];
 /** Mạch chi chỉ hỏi khi vết ở chi hoặc chưa rõ vị trí. */

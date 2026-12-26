@@ -74,7 +74,7 @@ test('lưu nhãn ở ứng dụng rồi xác nhận: vào bộ dữ liệu và Z
   const out = await download(set.id);
   assert.equal(out.files.length, 1);
   assert.deepEqual(out.labels[0].outline, [[0.2, 0.2], [0.6, 0.2], [0.6, 0.6]]);
-  assert.deepEqual([out.labels[0].traits.granulation, out.labels[0].imageType, out.labels[0].confidence], ['high', 'follow_up', 'certain']);
+  assert.deepEqual([out.labels[0].traits.granulation, out.labels[0].image_type, out.labels[0].confidence], ['high', 'follow_up', 'certain']);
   assert.equal(JSON.stringify(out.labels).includes('ghi chú'), false);
   assert.equal(await file(), original);
 });
