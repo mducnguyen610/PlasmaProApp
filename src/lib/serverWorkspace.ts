@@ -121,7 +121,7 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
   };
   let session: Session | null = null;
   let closes = 0;
-  const closed = () => new ServerError('Phiên máy chủ đã đóng. Mở lại hồ sơ rồi thử lại.');
+  const closed = () => new ServerError('Đã ngắt với máy chủ. Mở lại hồ sơ rồi thử lại.');
   const assertOpen = (at: Session) => { if (session !== at) throw closed(); };
   /** Ghép vào trạng thái mới nhất của đúng phiên. Phiên đã đóng thì bỏ. */
   const merge = (at: Session, change: (now: ServerState) => Partial<ServerState>) => { if (state && session === at) set({ ...state, ...change(state) }); };
@@ -202,7 +202,7 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
     for (const id of at.full.keys()) if (!full.has(id)) at.full.delete(id);
     for (const id of asked) if (full.has(id)) at.full.set(id, Date.now());
   };
-  const failure = (e: unknown) => (client.current() ? (e as Error).message : 'Phiên đăng nhập máy chủ đã hết. Đăng xuất rồi đăng nhập lại.');
+  const failure = (e: unknown) => (client.current() ? (e as Error).message : 'Đã hết thời gian đăng nhập. Đăng xuất rồi đăng nhập lại.');
   const load = async (at: Session) => {
     if (session !== at) return;
     const open = wanted(at);

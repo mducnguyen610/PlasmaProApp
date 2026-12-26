@@ -55,9 +55,9 @@ export function liveSessionView(x: LiveSessionInput): LiveSessionOut {
   const tone: LiveTone = x.view === 'lost' ? 'lost' : x.view === 'stale' ? 'stale' : stopLocked ? (x.stopWaitSec! > x.stopWarnAfterSec ? 'stopWait' : 'stopping') : 'running';
   const status = {
     lost: 'Mất kết nối với máy',
-    stale: `Chưa nhận trạng thái từ máy${x.ageSec != null ? ` ${x.ageSec} giây` : ''}`,
+    stale: `Chưa nhận được tin từ máy${x.ageSec != null ? ` ${x.ageSec} giây` : ''}`,
     stopping: 'Đang yêu cầu dừng',
-    stopWait: 'Chưa nhận xác nhận dừng',
+    stopWait: 'Máy chưa báo đã dừng',
     running: 'Đang điều trị',
   }[tone];
   const total = x.totalSec && x.totalSec > 0 ? x.totalSec : null;

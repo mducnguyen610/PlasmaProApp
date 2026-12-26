@@ -103,7 +103,7 @@ export function PhotoMarker({ uri, width, height, head, onHead, suggestion, line
         <Button label="Xóa" icon="trash-outline" variant="secondary" disabled={!head} onPress={() => onHead(null)} style={{ flex: 1 }} />
       </View>
     </View> : <View style={{ gap: 8 }} testID="cong-cu-duong-do">
-      <Text style={{ color: C.textSoft, fontSize: T.small }}>Kéo các đầu mút: xanh dương là “Dài”, xanh lá là “Rộng”. Bấm Áp dụng để giữ hai đường.</Text>
+      <Text style={{ color: C.textSoft, fontSize: T.small }}>Kéo các đầu mút: xanh dương là “Dài”, xanh lá là “Rộng”. Chạm “Áp dụng” để giữ hai đường.</Text>
       {err ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: T.small, fontWeight: '600' }}>{err}</Text> : null}
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <Button label={applied ? 'Đã áp dụng' : 'Áp dụng'} icon="checkmark" disabled={!!err || applied} onPress={() => onLines({ length: work.length, width: work.width })} style={{ flex: 1 }} />

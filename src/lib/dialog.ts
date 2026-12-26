@@ -37,7 +37,7 @@ export function settleDialog(request: DialogRequest, accepted: boolean) {
 }
 
 function reportFailure(error: unknown) {
-  notify('Chưa thực hiện được', error instanceof Error ? error.message : 'Vui lòng thử lại.');
+  notify('Chưa thực hiện được', error instanceof Error ? error.message : 'Hãy thử lại.');
 }
 
 export function confirm(title: string, msg: string, onOk: () => void, okLabel = 'Xác nhận', cancelLabel = 'Hủy') {

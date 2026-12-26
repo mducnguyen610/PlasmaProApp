@@ -19,7 +19,7 @@ import { C, T, groupCard, radius } from '@/theme';
 export type Scale = 'push' | 'pwat' | 'dept';
 /**
  * PUSH 3.0: dự án chưa có căn cứ về quyền tích hợp biểu mẫu chính thức và bản tiếng Việt đã kiểm định, nên lựa chọn chỉ hiện
- * với trạng thái "Chưa khả dụng", không có phiếu chấm.
+ * với trạng thái "Chưa dùng được", không có phiếu chấm.
  */
 export const PUSH_UNAVAILABLE = 'Chưa có xác nhận quyền tích hợp biểu mẫu PUSH 3.0 và bản tiếng Việt.';
 
@@ -39,7 +39,7 @@ function ScaleCard({ title, sub, onPress, testID }: { title: string; sub: string
 }
 
 /**
- * 10/12/2026: thẻ thang chưa dùng được. Thẻ không bấm được (aria-disabled), nhưng nút (i) cạnh nhãn "Chưa khả dụng" vẫn bấm được
+ * 10/12/2026: thẻ thang chưa dùng được. Thẻ không bấm được (aria-disabled), nhưng nút (i) cạnh nhãn "Chưa dùng được" vẫn bấm được
  * để mở lý do ngay trong thẻ; thay cho dòng giải thích lặp ở cuối màn.
  */
 function UnavailableScaleCard({ title, sub, reason, testID }: { title: string; sub: string; reason: string; testID: string }) {
@@ -49,12 +49,12 @@ function UnavailableScaleCard({ title, sub, reason, testID }: { title: string; s
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         {/* Nhóm tên + nhãn mang trạng thái vô hiệu; nút (i) đứng ngoài nhóm để vẫn bấm được (aria-disabled lan xuống phần tử con). */}
         <View testID={testID} accessible accessibilityRole="button" accessibilityState={{ disabled: true }} aria-disabled
-          accessibilityLabel={`${title}, ${sub}, Chưa khả dụng`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          accessibilityLabel={`${title}, ${sub}, Chưa dùng được`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.titleM }}>{title}</Text>
-          <Chip label="Chưa khả dụng" tone="gray" />
+          <Chip label="Chưa dùng được" tone="gray" />
         </View>
         <Pressable testID={`${testID}-ly-do`} onPress={() => setOpen((v) => !v)} hitSlop={10}
-          accessibilityRole="button" accessibilityLabel={`Lý do ${title} chưa khả dụng`} accessibilityState={{ expanded: open }} aria-expanded={open}
+          accessibilityRole="button" accessibilityLabel={`Lý do ${title} chưa dùng được`} accessibilityState={{ expanded: open }} aria-expanded={open}
           style={({ pressed }) => ({ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, opacity: pressed ? 0.6 : 1 })}>
           <Ionicons name={open ? 'information-circle' : 'information-circle-outline'} size={22} color={C.primary} />
         </Pressable>
@@ -124,7 +124,7 @@ export function CustomResultView({ custom, recorder }: { custom: CustomAssessmen
             <Text style={{ color: itemState(custom, a.id) === 'not_assessed' ? C.textSoft : C.text, fontWeight: '700', textAlign: 'right', maxWidth: '55%' }}>{resultText(a, custom.results[a.id])}</Text>
           </View>
         ))}
-        <Muted>Kết quả hiển thị theo từng mục; mẫu tự chọn không cộng thành tổng điểm và không quy đổi mức độ.</Muted>
+        <Muted>Kết quả hiện theo từng mục. Mẫu này không cộng tổng điểm và không quy đổi mức độ.</Muted>
       </Card>
       <UnusedGroup names={custom.notInTemplate.map((n) => n.label)} title="Không thuộc mẫu" testID="khong-thuoc-mau" />
     </View>

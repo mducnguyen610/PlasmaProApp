@@ -209,17 +209,17 @@ export function linkedValue(link: LinkKey, im: WoundImage | undefined, comp?: Ti
     const seg = link === 'measure.length' ? im?.lines?.length : im?.lines?.width;
     const cal = calibrationOf(im?.capture as never);
     if (seg && cal) return { value: Math.round(segmentCm(seg, cal) * 10) / 10, unit: 'cm', source: 'geometry', note: 'Tính từ đường đo đã hiệu chuẩn' };
-    return { value: null, unit: 'cm', source: null, note: !im ? 'Chưa có ảnh đánh giá' : seg ? 'Đã kẻ đường đo nhưng chưa hiệu chuẩn: không quy đổi sang cm' : 'Chưa có số đo' };
+    return { value: null, unit: 'cm', source: null, note: !im ? 'Chưa có ảnh đánh giá' : seg ? 'Đã kẻ đường đo nhưng chưa hiệu chuẩn nên chưa đổi được sang cm' : 'Chưa có số đo' };
   }
   const code = link.slice('tissue.'.length) as RegionTissue;
   const c = comp === undefined ? compositionOf(im) : comp;
   if (!im) return { value: null, unit: '%', source: null, note: 'Chưa có ảnh đánh giá' };
-  if (!c) return { value: null, unit: '%', source: null, note: im.frameFit && im.frameFit !== 'within' ? 'Ảnh không nằm trọn khung: không tính tỷ lệ mô' : 'Chưa có đường bao vết' };
+  if (!c) return { value: null, unit: '%', source: null, note: im.frameFit && im.frameFit !== 'within' ? 'Vết không nằm trọn trong ảnh nên không tính tỷ lệ mô' : 'Chưa có đường viền' };
   const v = c.pct[code];
   if (v === null) return { value: null, unit: '%', source: null, note: 'Chưa gán vùng loại mô này' };
   // Vùng mô chưa xác nhận: chỉ tạm tính, không dùng làm kết quả chính thức.
   if (tissueState(im.tissue) !== 'confirmed') return { value: null, unit: '%', source: null, note: 'Vùng mô chưa xác nhận', provisional: v };
-  return { value: v, unit: '%', source: 'tissue_label', note: 'Tính từ vùng mô đã xác nhận trong đường bao' };
+  return { value: v, unit: '%', source: 'tissue_label', note: 'Tính từ vùng mô đã xác nhận trong đường viền' };
 }
 
 // ---- Giá trị hiệu lực của từng tiêu chí ----
@@ -359,8 +359,8 @@ export function draftProblems(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: E
   const symptomAssessed = cat.criteria.some((c) => c.active && c.group === 'symptom' && !effective(c, draft, ctx).auto && ['assessed', 'no_sign'].includes(effective(c, draft, ctx).status));
   if (symptomAssessed && !draft.symptomSource) out.push({ criterionId: null, group: 'symptom', message: 'Chọn nguồn thông tin triệu chứng.' });
   if (ctx.image) {
-    if (draft.ack && draft.ack.measure !== null && draft.ack.measure !== ctx.measureNow && !sameMeasure(draft.ack.measure, ctx.image)) out.push({ criterionId: null, group: 'size', message: 'Số đo đã thay đổi sau khi xem: xác nhận lại kết quả đo.' });
-    if (draft.ack && draft.ack.tissue !== ctx.tissueNow && draft.ack.tissue !== null) out.push({ criterionId: null, group: 'bed', message: 'Vùng mô hoặc đường bao đã thay đổi: xác nhận lại tỷ lệ mô.' });
+    if (draft.ack && draft.ack.measure !== null && draft.ack.measure !== ctx.measureNow && !sameMeasure(draft.ack.measure, ctx.image)) out.push({ criterionId: null, group: 'size', message: 'Số đo đã thay đổi. Hãy xác nhận lại kết quả đo.' });
+    if (draft.ack && draft.ack.tissue !== ctx.tissueNow && draft.ack.tissue !== null) out.push({ criterionId: null, group: 'bed', message: 'Vùng mô hoặc đường viền đã thay đổi. Hãy xác nhận lại tỷ lệ mô.' });
   }
   return out;
 }
@@ -414,7 +414,7 @@ export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; cri
   ctx: { actor: Account | null; now: string; ids: { draftId: string; evaluationId: string } }): { data: AppData; draftId: string } {
   const { wound, patient } = guardWound(d, input.woundId, ctx.actor);
   if (input.imageId && !d.images.some((i) => i.id === input.imageId && i.woundId === wound.id)) throw new CriteriaError('Ảnh không thuộc vết thương này.');
-  if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new CriteriaError('Lượt khám không thuộc hồ sơ này.');
+  if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new CriteriaError('Lần khám không thuộc hồ sơ này.');
   // 16/12/2026 (review PR 101, P0-02): nguồn ảnh kiểm tra tập trung ở tầng dữ liệu (không chỉ lọc ở giao diện).
   const srcErr = input.imageId ? assessmentSourceProblem(d, { woundId: wound.id, imageId: input.imageId, visitId: input.visitId }) : null;
   if (srcErr) throw new CriteriaError(srcErr);

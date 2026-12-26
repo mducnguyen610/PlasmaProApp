@@ -17,7 +17,7 @@ export default function DoctorTabs() {
           { name: 'patients', title: 'Bệnh nhân', icon: 'people-outline', iconOn: 'people' },
           { name: 'images', title: 'Hình ảnh', icon: 'images-outline', iconOn: 'images' },
           { name: 'evaluations', title: 'Đánh giá', icon: 'assessment-list', iconOn: 'assessment-list' },
-          { name: 'devices', title: 'Thiết bị', icon: 'plasma-device', iconOn: 'plasma-device', badge: tasks.faults.length, hidden: !features.devices },
+          { name: 'devices', title: 'Máy', icon: 'plasma-device', iconOn: 'plasma-device', badge: tasks.faults.length, hidden: !features.devices },
           { name: 'account', title: 'Cài đặt', icon: 'settings-outline', iconOn: 'settings', hidden: true },
           { name: 'dataset', title: 'Dữ liệu', icon: 'server-outline', iconOn: 'server', hidden: !features.doctorExport },
         ]}

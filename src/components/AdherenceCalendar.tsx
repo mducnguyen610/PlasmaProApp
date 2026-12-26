@@ -29,9 +29,9 @@ const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 const tone = (k: 'met' | 'partial' | 'over' | 'none' | 'unsynced') => ({ color: semantic[ADHERENCE_DAY[k].role].fg, bg: semantic[ADHERENCE_DAY[k].role].bg });
 const KIND: Record<Exclude<DayKind, 'outside'>, { label: string; detail?: string; color: string; bg: string; icon?: 'checkmark' | 'alert' }> = {
   met: { label: 'Đã điều trị', ...tone('met'), icon: 'checkmark' },
-  partial: { label: 'Lệch lịch', detail: 'Thiếu lần', ...tone('partial') },
-  over: { label: 'Lệch lịch', detail: 'Điều trị ngoài lịch hoặc thừa lần', ...tone('over'), icon: 'alert' },
-  none: { label: 'Lệch lịch', detail: 'Bỏ lỡ', ...tone('none') },
+  partial: { label: 'Khác lịch', detail: 'Chưa đủ số lần', ...tone('partial') },
+  over: { label: 'Khác lịch', detail: 'Điều trị ngoài lịch hoặc thừa lần', ...tone('over'), icon: 'alert' },
+  none: { label: 'Khác lịch', detail: 'Bỏ lỡ', ...tone('none') },
   rest: { label: 'Nghỉ', color: C.textFaint, bg: C.card },
   planned: { label: 'Có lịch', color: C.primary, bg: C.primarySoft },
   unsynced: { label: 'Chưa đủ dữ liệu', ...tone('unsynced') },
@@ -100,7 +100,7 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
                 onPress={() => { setSelected(c.date); setEditing(null); }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`Ngày ${day} tháng ${Number(m)}${k ? `: ${k.detail ?? k.label}${c.kind !== 'unsynced' ? `, ${c.count} lần` : ''}` : ''}${hasReminder ? ', có mốc dự kiến' : ''}`}
+                accessibilityLabel={`Ngày ${day} tháng ${Number(m)}${k ? `: ${k.detail ?? k.label}${c.kind !== 'unsynced' ? `, ${c.count} lần` : ''}` : ''}${hasReminder ? ', có ngày tái khám dự kiến' : ''}`}
                 style={{ width: `${100 / 7}%`, height: 52, padding: 2 }}>
                 <View style={{ flex: 1, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', backgroundColor: k ? k.bg : 'transparent', borderWidth: on ? 2 : 0, borderColor: C.primary }}>
                   {hasReminder && <Ionicons name="calendar" size={12} color={C.primary} style={{ position: 'absolute', top: 3, right: 4 }} />}
@@ -116,7 +116,7 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
           {reminders.length > 0 && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
               <Ionicons name="calendar" size={14} color={C.primary} />
-              <Text style={{ fontSize: T.small, color: C.textSoft }}>Mốc dự kiến</Text>
+              <Text style={{ fontSize: T.small, color: C.textSoft }}>Tái khám dự kiến</Text>
             </View>
           )}
           {(['met', 'planned', 'rest', 'none', 'unsynced'] as const).map((kind) => (
@@ -144,16 +144,16 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
               </View>
             </View>
           ))}
-          {selected > today && !reminders.some((r) => r.date === selected) && <Muted>Chưa có mốc nào trong ngày này.</Muted>}
-          {selectedCell?.kind === 'unsynced' && <Muted>Điện thoại chưa có đủ dữ liệu của ngày này. Ứng dụng chưa tính là bỏ lỡ phiên điều trị.</Muted>}
-          {selectedCell?.kind === 'none' && <Muted>Ngày có lịch nhưng thiết bị không ghi nhận phiên điều trị nào.</Muted>}
-          {selectedCell?.kind === 'over' && <Muted>Có phiên điều trị ngoài lịch hoặc nhiều hơn số lần theo lịch. Hãy báo bác sĩ phụ trách.</Muted>}
+          {selected > today && !reminders.some((r) => r.date === selected) && <Muted>Ngày này không có buổi điều trị hay lịch tái khám.</Muted>}
+          {selectedCell?.kind === 'unsynced' && <Muted>Điện thoại chưa nhận đủ dữ liệu của ngày này nên chưa tính là bỏ lỡ.</Muted>}
+          {selectedCell?.kind === 'none' && <Muted>Ngày này có buổi điều trị nhưng máy không ghi nhận lần nào.</Muted>}
+          {selectedCell?.kind === 'over' && <Muted>Đã điều trị ngoài lịch hoặc nhiều hơn số lần theo lịch. Hãy báo bác sĩ phụ trách.</Muted>}
           {selectedCell?.kind === 'partial' && <Muted>Chưa điều trị đủ số lần theo lịch.</Muted>}
-          {selectedCell?.kind === 'rest' && <Muted>Ngày nghỉ theo lịch, máy không phát.</Muted>}
-          {selectedCell?.kind === 'planned' && <Muted>Có phiên điều trị theo lịch.</Muted>}
+          {selectedCell?.kind === 'rest' && <Muted>Ngày nghỉ theo lịch.</Muted>}
+          {selectedCell?.kind === 'planned' && <Muted>Có buổi điều trị theo lịch.</Muted>}
           {/* Hôm nay chưa có phiên: nói rõ là có buổi và dữ liệu có thể chưa về, không ghi "Không có phiên" (cùng ý với cảnh báo đồng bộ ở Trang chủ). */}
-          {selectedCell?.kind === 'today' && daySessions.length === 0 && <Muted>{lastSyncDay !== today ? 'Hôm nay có phiên điều trị. Phiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.' : 'Hôm nay có phiên điều trị, thiết bị chưa ghi nhận lần điều trị nào.'}</Muted>}
-          {daySessions.length === 0 && !['unsynced', 'rest', 'planned', 'today'].includes(selectedCell?.kind ?? '') && selected <= today && <Muted>Không có phiên điều trị.</Muted>}
+          {selectedCell?.kind === 'today' && daySessions.length === 0 && <Muted>{lastSyncDay !== today ? 'Hôm nay có buổi điều trị. Hãy cắm cáp nối điện thoại với máy khi điều trị để kết quả được ghi lại.' : 'Hôm nay có buổi điều trị, máy chưa ghi nhận lần nào.'}</Muted>}
+          {daySessions.length === 0 && !['unsynced', 'rest', 'planned', 'today'].includes(selectedCell?.kind ?? '') && selected <= today && <Muted>Không có buổi điều trị.</Muted>}
           {daySessions.map((s) => {
             const n = note(s.sessionId);
             const done = s.status === 'completed';
@@ -164,7 +164,7 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
                     <Text style={{ fontWeight: '700', color: done ? C.primary : C.amber }}>{time(s.start)}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontWeight: '600', color: C.text }}>{done ? 'Phiên điều trị' : 'Phiên bị ngắt'} · {s.durationMin} phút</Text>
+                    <Text style={{ fontWeight: '600', color: C.text }}>{done ? 'Lần điều trị' : 'Bị gián đoạn'} · {s.durationMin} phút</Text>
                     <Text style={{ color: C.textSoft, fontSize: T.small }}>
                       {n ? noteText(n) : 'Chưa ghi cảm giác'}
                     </Text>
@@ -202,13 +202,13 @@ export function SessionNoteForm({ sessionId, onDone }: { sessionId: string; onDo
     try {
       await setSessionPain(sessionId, { painBefore: before, painAfter: after, ...flags });
       if (flags.rednessNextDay || flags.swellingNextDay) {
-        success('Đã ghi phản ứng da', 'Ghi chú chỉ lưu trên thiết bị này.\nNếu đỏ hoặc sưng lan rộng, có mủ hay sốt, hãy liên hệ bác sĩ ngay.');
+        success('Đã ghi phản ứng da', 'Ghi chú chỉ lưu trên điện thoại này.\nNếu đỏ hoặc sưng lan rộng, có mủ hay sốt, hãy gọi bác sĩ ngay.');
       } else if (!((after ?? 0) >= HIGH_PAIN || (before ?? 0) >= HIGH_PAIN)) {
-        success('Đã lưu cảm giác sau phiên');
+        success('Đã lưu cảm giác sau điều trị');
       }
       onDone(true);
       if ((after ?? 0) >= HIGH_PAIN || (before ?? 0) >= HIGH_PAIN) {
-        notify('Mức đau cao', 'Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.\nỨng dụng không gửi báo cáo này đến bác sĩ.');
+        notify('Mức đau cao', 'Nếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.\nGhi chú này không tự gửi đến bác sĩ.');
       }
     } catch (e) {
       notify('Chưa lưu được', e instanceof Error ? e.message : String(e));
@@ -216,8 +216,8 @@ export function SessionNoteForm({ sessionId, onDone }: { sessionId: string; onDo
   };
   return (
     <View style={{ gap: space.s }}>
-      <PainRow label="Đau trước phiên" value={before} onChange={setBefore} />
-      <PainRow label="Đau sau phiên" value={after} onChange={setAfter} />
+      <PainRow label="Đau trước khi điều trị" value={before} onChange={setBefore} />
+      <PainRow label="Đau sau khi điều trị" value={after} onChange={setAfter} />
       <Muted>Có thể bỏ trống một trong hai mức đau.</Muted>
       <Text style={{ fontSize: T.small, fontWeight: '600', color: C.text }}>Trong lúc điều trị</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
@@ -245,7 +245,7 @@ export function noteText(n: SessionNote): string {
   if (t.length) parts.push(`Khi điều trị: ${t.join(', ')}`);
   const r = [n.rednessNextDay && 'đỏ da', n.swellingNextDay && 'sưng'].filter(Boolean);
   if (r.length) parts.push(`Hôm sau: ${r.join(', ')}`);
-  return parts.length ? parts.join('. ') : 'Không ghi nhận khó chịu';
+  return parts.length ? parts.join('. ') : 'Không khó chịu';
 }
 
 function Toggle({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {

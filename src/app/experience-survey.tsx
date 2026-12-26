@@ -36,7 +36,7 @@ export default function ExperienceSurvey() {
   if (!form) return <Screen header={<Header help="experience" back title="Trải nghiệm ứng dụng" />}>
     <Card style={{gap: 12}}>
       <Text style={{color: C.text, fontWeight: '700'}}>20 câu · Khoảng 4–5 phút</Text>
-      <Muted>Hãy đánh giá trải nghiệm sử dụng ứng dụng. Bác sĩ không cần nhập tên. Mỗi lượt gửi được lưu riêng trên máy.</Muted>
+      <Muted>Hãy đánh giá trải nghiệm sử dụng ứng dụng. Bác sĩ không cần nhập tên. Mỗi lượt gửi được lưu riêng trên điện thoại này.</Muted>
       <Button label={sent ? 'Khảo sát lại' : 'Bắt đầu khảo sát'} onPress={start} />
     </Card>
     {drafts.map(x => <Card key={x.id} onPress={() => {setForm(x); setStatus(''); setError('');}}>
@@ -56,7 +56,7 @@ export default function ExperienceSurvey() {
       setStatus(submit ? '' : 'Đã lưu nháp');
       if (submit) {
         setForm(undefined);
-        success('Đã lưu phản hồi', 'Khảo sát trải nghiệm đã được lưu trên thiết bị này. Cảm ơn bác sĩ.');
+        success('Đã lưu phản hồi', 'Khảo sát đã được lưu trên điện thoại này. Cảm ơn bác sĩ.');
       }
     } catch (e) {
       if (seq.current === n) {

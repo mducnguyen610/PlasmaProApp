@@ -33,8 +33,8 @@ check('T14','—','Tab giữ focus trong modal sau khi mở ổn định và Esc
 check('T15','UX09','Không tràn ngang toàn trang trong ma trận CSS',Object.values(m).filter(x=>x.z).length===144&&Object.values(m).filter(x=>x.z).every(x=>x.overflow<=1),'4 danh sách × 9 viewport × 4 mức CSS zoom');
 check('T16','—','Giữ đủ phần chữ dài trong báo cáo',e['long-description'].hasFull,e['long-description'].length+' ký tự');
 check('T17','—','Chặn tuyến kỹ thuật khi dùng bác sĩ',r.R49.summary.includes('Không có quyền'),r.R49.url);
-check('T18','—','Thiết bị có trạng thái rỗng và kết quả tìm đúng mã',t['no-device'].summary.includes('Không tìm thấy')&&t['device-search'].summary.includes('TB-001'),'Hai truy vấn liên tiếp');
-rows.push({id:'T19',issue:'UX02',want:'Quét lại đúng hồ sơ và chặn sai quyền mà bác sĩ không cần biết mã',status:'BLOCKED',actual:'Không có thiết bị Android ghép nối.'},{id:'T20',issue:'UX01',want:'Bác sĩ lần đầu chọn đúng vết tại giường',status:'NOT RUN',actual:'Chưa có người tham gia.'});
+check('T18','—','Máy có trạng thái rỗng và kết quả tìm đúng mã',t['no-device'].summary.includes('Không tìm thấy')&&t['device-search'].summary.includes('TB-001'),'Hai truy vấn liên tiếp');
+rows.push({id:'T19',issue:'UX02',want:'Quét lại đúng hồ sơ và chặn sai quyền mà bác sĩ không cần biết mã',status:'BLOCKED',actual:'Không có máy Android ghép nối.'},{id:'T20',issue:'UX01',want:'Bác sĩ lần đầu chọn đúng vết tại giường',status:'NOT RUN',actual:'Chưa có người tham gia.'});
 fs.writeFileSync(path.join(dir,'cases.json'),JSON.stringify(rows,null,2));
 for(const x of rows)console.log(x.id,x.status,x.actual);
 if(process.argv.includes('--acceptance')&&rows.some(x=>x.status==='FAIL'))process.exitCode=1;

@@ -15,7 +15,7 @@ import { USB_LINK } from '@/theme.status';
 export function UsbLinkStatus({ state, simulated }: { state: LinkState; simulated?: boolean }) {
   const st = USB_LINK[state];
   return (
-    <View accessible accessibilityRole="text" accessibilityLabel={`Cáp USB: ${LINK_LABEL[state]}${simulated ? ', thiết bị giả lập' : ''}`}
+    <View accessible accessibilityRole="text" accessibilityLabel={`Cáp USB: ${LINK_LABEL[state]}${simulated ? ', máy giả lập' : ''}`}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <IconBadge icon={st.icon as IconName} tone={semantic[st.role].tone} size={36} />
       <View style={{ flex: 1, gap: 2 }}>
@@ -23,7 +23,7 @@ export function UsbLinkStatus({ state, simulated }: { state: LinkState; simulate
         {/* Chip giả lập nằm dưới nhãn để nhãn trạng thái không bị xuống dòng ở máy 360 px. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <Text style={{ fontSize: typeScale.caption.size, color: C.textSoft }}>Cáp USB</Text>
-          {simulated && <Chip label="Thiết bị giả lập" tone="gray" icon="flask-outline" />}
+          {simulated && <Chip label="Máy giả lập" tone="gray" icon="flask-outline" />}
         </View>
       </View>
     </View>

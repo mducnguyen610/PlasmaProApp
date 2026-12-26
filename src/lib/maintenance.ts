@@ -17,7 +17,7 @@ export interface CareItem {
 }
 
 export const CARE_ITEMS: CareItem[] = [
-  { id: 'clean', label: 'Vệ sinh đầu phát', doneBy: 'patient', everySessions: 1, howTo: 'Tắt thiết bị, lau đầu phát theo hướng dẫn đi kèm, để khô rồi đậy nắp. Không dùng chung đầu phát với người khác.' },
+  { id: 'clean', label: 'Vệ sinh đầu phát', doneBy: 'patient', everySessions: 1, howTo: 'Tắt máy, lau đầu phát theo hướng dẫn đi kèm, để khô rồi đậy nắp. Không dùng chung đầu phát với người khác.' },
 ];
 
 /** Còn ≤ mức này thì nhắc bệnh nhân trên màn Thiết bị (0: nhắc ngay sau mỗi phiên). */

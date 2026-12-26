@@ -6,7 +6,7 @@
 export type SimStartGate = { show: boolean; reason: string | null };
 
 export const SIM_NO_CONFIG_TEXT =
-  'Máy giả lập chưa có phác đồ nên chưa bắt đầu được. Tải lại trang làm mất phác đồ đã nạp. Hãy mở phiên từ Lịch điều trị và nạp lại phác đồ.';
+  'Máy giả lập chưa có phác đồ nên chưa bắt đầu được. Tải lại trang làm mất phác đồ đã nạp. Hãy về Trang chủ và nạp lại phác đồ.';
 
 export function simStartGate(x: { simControls: boolean; connected: boolean; running: boolean; configLoaded: boolean | undefined }): SimStartGate {
   if (!x.simControls || !x.connected || x.running) return { show: false, reason: null };

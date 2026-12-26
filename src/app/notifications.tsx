@@ -49,7 +49,7 @@ function DoctorNotifications() {
     const dev = r.deviceId ? data.devices.find(d => d.id === r.deviceId) : undefined;
     const isDevice = r.kind === 'device';
     const pain = !isDevice && r.painLevel !== undefined ? `Mức độ đau ${r.painLevel}/10` : null;
-    const event = isDevice ? 'báo sự cố thiết bị' :
+    const event = isDevice ? 'báo sự cố máy' :
       r.painLevel !== undefined && r.painLevel >= REPORT_HIGH_PAIN ? 'báo đau nhiều' : 'báo triệu chứng';
     return <LinkRow key={`report-${r.id}`} testID={`tb-bao-cao-${r.id}`}
       icon={isDevice ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone="amber"
@@ -102,7 +102,7 @@ function DoctorNotifications() {
             sub={photoName(im)} onPress={() => openImage(im.id)} />
         ))}
         {selected === 'cho-xac-nhan' && t.awaitingAck.map(pl => (
-          <LinkRow key={pl.id} icon="document-text-outline" tone="violet" title={who(pl.patientId, pl.woundId)}
+          <LinkRow key={pl.id} icon="document-text-outline" tone="amber" title={who(pl.patientId, pl.woundId)}
             sub={`Phiên bản ${pl.version} · lưu ${fmtDateTime(pl.editedAt)}`} onPress={() => {
               close();
               if (pl.woundId) router.push({ pathname: '/wound-plan/[woundId]', params: { woundId: pl.woundId } });

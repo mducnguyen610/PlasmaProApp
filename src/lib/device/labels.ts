@@ -16,11 +16,11 @@ export const CONFIG_ERROR_LABEL: Record<ConfigError, string> = {
   time_invalid: 'Thời gian điều trị phải là số giây nguyên dương.',
   time_out_of_range: 'Thời gian điều trị nằm ngoài khoảng máy cho phép.',
   energy_invalid: 'Mức năng lượng phải là số nguyên.',
-  energy_not_allowed: 'Mức năng lượng của phác đồ không có trong danh sách của máy, bác sĩ cần lưu phiên bản mới.',
-  mode_not_allowed: 'Chế độ điều trị của phác đồ không có trên máy này, bác sĩ cần lưu phiên bản mới.',
+  energy_not_allowed: 'Máy không có mức năng lượng trong phác đồ. Hãy đổi thông số.',
+  mode_not_allowed: 'Máy không có chế độ điều trị trong phác đồ. Hãy đổi thông số.',
   mode_not_in_spec: 'Chế độ điều trị không có trong giao thức.',
   value_out_of_wire_range: 'Có giá trị vượt giới hạn của giao thức.',
-  capabilities_unknown: 'Chưa biết năng lực của mẫu máy này.',
+  capabilities_unknown: 'Chưa có thông tin về mẫu máy này.',
 };
 
 /**
@@ -28,9 +28,9 @@ export const CONFIG_ERROR_LABEL: Record<ConfigError, string> = {
  * `retry`: gửi lại có ích hay không. ICD mục 7 cấm ứng dụng tự gửi lại khi nhận NAK, nên người dùng bấm.
  */
 export const NAK_HINT: Record<string, { text: string; retry: boolean }> = {
-  BAD_CHECKSUM: { text: 'Dữ liệu bị lỗi trên đường truyền. Kiểm tra cáp đã cắm chặt rồi bấm Gửi lại.', retry: true },
+  BAD_CHECKSUM: { text: 'Dữ liệu bị lỗi trên đường truyền. Kiểm tra cáp đã cắm chặt rồi chạm “Gửi lại”.', retry: true },
   BAD_FIELDS: { text: 'Máy không nhận giá trị của phác đồ. Gửi lại sẽ vẫn lỗi, hãy báo bác sĩ.', retry: false },
-  BUSY: { text: 'Máy đang điều trị hoặc đang bận. Chờ máy xong rồi bấm Gửi lại.', retry: true },
+  BUSY: { text: 'Máy đang điều trị hoặc đang bận. Chờ máy xong rồi chạm “Gửi lại”.', retry: true },
 };
 
 export function nakHint(code: string): { text: string; retry: boolean } {
@@ -47,7 +47,7 @@ export function fmtRemaining(sec: number | null | undefined): string {
 export function sendResultLabel(r: SendResult): string {
   switch (r.kind) {
     case 'acked':
-      return r.attempts > 1 ? `Máy đã nhận cấu hình (sau ${r.attempts} lần gửi).` : 'Máy đã nhận cấu hình.';
+      return r.attempts > 1 ? `Máy đã nhận cấu hình sau ${r.attempts} lần gửi.` : 'Máy đã nhận cấu hình.';
     case 'nacked':
       return `${nakHint(r.code).text} (Mã ${r.code}.)`;
     case 'timeout':

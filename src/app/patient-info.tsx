@@ -39,7 +39,7 @@ export default function PatientInfo() {
     <Card>
       <SectionTitle>Giới tính</SectionTitle>
       {(['Nam', 'Nữ', 'Chưa rõ'] as const).map(v => <Button key={v} label={v} variant={sex === v ? 'primary' : 'secondary'} onPress={() => setSex(v)} />)}
-      <Field label="Tuổi tại lần ghi nhận" keyboardType="number-pad" maxLength={3} value={age} onChangeText={setAge}
+      <Field label="Tuổi khi khám" keyboardType="number-pad" maxLength={3} value={age} onChangeText={setAge}
         error={age && !valid ? 'Nhập số tuổi từ 0 đến 130.' : undefined} />
       {error ? <Muted>{error}</Muted> : null}
     </Card>

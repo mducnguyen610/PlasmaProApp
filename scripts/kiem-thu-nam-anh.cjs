@@ -709,7 +709,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    }
    if(process.env.TWICE) {
      await go('/patients/p-1');
-     await p.getByText('Lịch sử ghi nhận',{exact:true}).first().click();
+     await p.getByText('Lịch sử khám',{exact:true}).first().click();
      await p.getByTestId('lan-kham-'+savedSets[1].id).waitFor();
      await shot('history');
      await p.getByTestId('lan-kham-'+savedSets[0].id).click();

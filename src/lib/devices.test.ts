@@ -27,7 +27,7 @@ for (const dev of ['d1', 'd2', 'd3']) for (const pt of ['p1', 'p2', 'p3', null])
   const x = reassignDevice(devices, patients, dev, pt);
   for (const p of x.patients) {
     const owned = x.devices.filter((d) => d.patientId === p.id);
-    assert.ok(owned.length <= 1, `${dev}->${pt}: ${p.id} có ${owned.length} thiết bị`);
+    assert.ok(owned.length <= 1, `${dev}->${pt}: ${p.id} có ${owned.length} máy`);
     assert.equal(owned[0]?.id, p.deviceId, `${dev}->${pt}: ${p.id} lệch liên kết`);
   }
 }

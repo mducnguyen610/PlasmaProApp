@@ -287,7 +287,7 @@ t('REC-16 "Không phù hợp" gắn với dự đoán AI; viền bác sĩ chỉn
   assert.throws(() => applyCaptureRecord(base(), { ...flowB('CAP-BAD2'), verification: { status: 'mismatch', referenceAreaCm2: null, referenceMethod: null }, outline: { points: [[0, 0], [1, 0]], source: 'ai_edited', start: null } }, ctx('7')));
 });
 
-t('REC-17 (09/12/2026) lượt khám: lượt sáng, lượt chiều cùng ngày là hai lượt; thêm ảnh vào lượt sáng không tạo lượt thứ ba', () => {
+t('REC-17 (09/12/2026) lần khám: lượt sáng, lượt chiều cùng ngày là hai lượt; thêm ảnh vào lượt sáng không tạo lượt thứ ba', () => {
   const at = (k: string, now: string, visitId?: string) => ({ actor: doctor, now, today: '2026-12-01', ids: { ...ids(k), ...(visitId ? {} : { visitId: 'V-' + k }) } });
   let d = applyCaptureRecord(base(), flowB('CAP-S1'), at('1', '2026-12-01T02:00:00Z')).data;
   assert.equal(d.visits?.length, 1);
@@ -374,7 +374,7 @@ t('REC-20 (09/12/2026) luồng B một lần hoàn tất: một ảnh, một phi
   assert.throws(bad({ method: '' }), /phương pháp/);
   assert.throws(bad({ confirmed: false }), /độc lập/);
   assert.throws(bad({ areaCm2: 0 }), /lớn hơn 0/);
-  assert.throws(bad({}, 'within'), /chỉ ghi kèm ảnh của vết thương quá lớn/);
+  assert.throws(bad({}, 'within'), /chỉ ghi cho ảnh vết thương quá lớn/);
 });
 
 t('REC-VM (09/12/2026) vùng mô lưu theo ảnh khi chụp mới; ảnh một phần không nhận vùng; ảnh mới không thừa kế nhãn ảnh cũ', () => {
@@ -393,7 +393,7 @@ t('REC-VM (09/12/2026) vùng mô lưu theo ảnh khi chụp mới; ảnh một p
   assert.throws(() => applyCaptureRecord(base(), { ...flowB('CAP-VM3'), verification: { status: 'no_result', referenceAreaCm2: null, referenceMethod: null }, marks: { frameFit: 'beyond', target: null, head: null, lines: null, dims: null }, tissue: { regions, confirm: false } }, at('3')), /nằm trọn khung/);
 });
 
-t('REC-SN (09/12/2026) gán nhãn ảnh bệnh nhân gửi: giữ mã, nguồn, thời điểm, liên kết; không tạo lượt khám hay phiếu; sửa sau xác nhận phải xác nhận lại', () => {
+t('REC-SN (09/12/2026) gán nhãn ảnh bệnh nhân gửi: giữ mã, nguồn, thời điểm, liên kết; không tạo lần khám hay phiếu; sửa sau xác nhận phải xác nhận lại', () => {
   const home: WoundImage = { ...oldImage, id: 'IMG0099', source: 'patient', uploadedBy: 'u-bn', capturedAt: '2026-12-09T01:00:00Z', sessionId: 'S-1', areaCm2: null, status: 'unlabeled', filename: 'BN001_VT01_IMG0099.jpg' };
   const d0: AppData = { ...base(), images: [oldImage, home], visits: [] };
   const sq = (x: number, y: number): [number, number][] => ([[x, y], [x + 0.1, y], [x + 0.1, y + 0.1], [x, y + 0.1]] as [number, number][]).map(([a, b]) => [Math.round(a * 1e4) / 1e4, Math.round(b * 1e4) / 1e4] as [number, number]);

@@ -28,8 +28,8 @@ export function timeProblem(at: string | null | undefined, now: number, what: st
   if (at == null) return null;
   const t = Date.parse(at);
   if (!Number.isFinite(t)) return `${what} không hợp lệ.`;
-  if (t > now + CLOCK_SKEW_MS) return `${what} sau thời điểm hiện tại. Kiểm tra giờ trên máy.`;
-  return t < Date.parse(EARLIEST) ? `${what} quá xa trong quá khứ. Kiểm tra giờ trên máy.` : null;
+  if (t > now + CLOCK_SKEW_MS) return `${what} sau thời điểm hiện tại. Kiểm tra giờ trên điện thoại.`;
+  return t < Date.parse(EARLIEST) ? `${what} quá xa trong quá khứ. Kiểm tra giờ trên điện thoại.` : null;
 }
 
 const areaProblem = (v: unknown) => (v == null || (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_AREA_CM2) ? null : 'Diện tích trên ảnh không hợp lệ.');

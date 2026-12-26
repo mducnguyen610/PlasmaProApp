@@ -19,10 +19,10 @@ import { SOURCE } from '@/theme.status';
 import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
 import { stampArea } from '@/lib/stampArea';
 
-// Khoảng và nút "Hiện cả phương pháp khác" giữ theo vết trong phiên dùng (đặc tả mục 5, 7.6), không lưu bền.
+// Khoảng và nút "Hiện cả cách đo khác" giữ theo vết trong phiên dùng (đặc tả mục 5, 7.6), không lưu bền.
 const session = new Map<string, { range: RangeKey; others: boolean }>();
 const SHAPES: MarkShape[] = ['square', 'triangle'];
-const CAVEAT = 'Diện tích là số đo trên ảnh, không cho biết vết thương tốt hay xấu hơn. Hãy hỏi bác sĩ để được giải thích.';
+const CAVEAT = 'Diện tích chỉ là số đo trên ảnh, không cho biết vết thương tốt hay xấu hơn. Hãy hỏi bác sĩ để được giải thích.';
 
 /**
  * P2-02c, P2-02d: thẻ "Tiến triển diện tích" dùng chung cho N05 (bệnh nhân) và B05 (bác sĩ, QĐ-P2-5).
@@ -103,8 +103,8 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
       {/* QĐ-P2-1 = C: nhóm phương pháp khác không giấu im lặng. */}
       {hasOthers && (
         <View style={{ gap: 4 }}>
-          <Muted>{`Đang hiện ${split.main.length} lần đo ${isDoctor ? `bằng ${split.mainLabel}` : 'cùng cách đo'}. ${others ? 'Các phương pháp khác vẽ bằng dấu vuông hoặc tam giác, đường đứt, không nối với phương pháp chính.' : `Ẩn ${split.others.length} lần đo bằng phương pháp khác.`}`}</Muted>
-          <Button variant="secondary" label={others ? 'Chỉ hiện phương pháp chính' : 'Hiện cả phương pháp khác'} onPress={toggleOthers} />
+          <Muted>{`Đang hiện ${split.main.length} lần đo ${isDoctor ? `bằng ${split.mainLabel}` : 'cùng cách đo'}. ${others ? 'Cách đo khác vẽ bằng dấu vuông hoặc tam giác, nối bằng nét đứt.' : `Đang ẩn ${split.others.length} lần đo bằng cách khác.`}`}</Muted>
+          <Button variant="secondary" label={others ? 'Chỉ hiện cách đo chính' : 'Hiện cả cách đo khác'} onPress={toggleOthers} />
         </View>
       )}
 
@@ -148,12 +148,12 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
           const prev = hidden ? null : prevOf(p);
           return (
             <Pressable key={p.imageId} accessibilityRole="button"
-              accessibilityLabel={`${fmtDate(p.date)}, ${formatAreaDisplay(p.areaCm2)}, ${isDoctor ? methodLabel(p.method) : isStampMethod(p.method) ? 'Số ước tính' : 'Bác sĩ đo'}${hidden ? ', cùng ngày, không vẽ, mở ảnh' : ''}`}
+              accessibilityLabel={`${fmtDate(p.date)}, ${formatAreaDisplay(p.areaCm2)}, ${isDoctor ? methodLabel(p.method) : isStampMethod(p.method) ? 'Số ước tính' : 'Bác sĩ đo'}${hidden ? ', cùng ngày, không có trên biểu đồ, mở ảnh' : ''}`}
               accessibilityState={{ selected: p.imageId === sel?.imageId }}
               onPress={() => (hidden ? router.push({ pathname: '/images/[id]', params: { id: p.imageId } }) : setSelected(p.imageId))}
               style={[{ minHeight: 44, paddingVertical: 8, gap: 2 }, i > 0 && { borderTopWidth: 1, borderTopColor: C.border }, p.imageId === sel?.imageId && { backgroundColor: C.primarySoft }]}>
               <Text style={{ color: C.text, fontWeight: '600' }}>{`${fmtDate(p.date)} · ${formatAreaDisplay(p.areaCm2)}`}</Text>
-              <Text style={{ color: C.textSoft, fontSize: T.small }}>{[isDoctor ? methodLabel(p.method) : isStampMethod(p.method) ? 'Số ước tính' : 'Bác sĩ đo', hidden ? 'cùng ngày, không vẽ' : prev ? `cách lần trước ${dayDiff(prev.date, p.date)} ngày` : 'lần đo đầu trong khoảng'].join(' · ')}</Text>
+              <Text style={{ color: C.textSoft, fontSize: T.small }}>{[isDoctor ? methodLabel(p.method) : isStampMethod(p.method) ? 'Số ước tính' : 'Bác sĩ đo', hidden ? 'cùng ngày, không có trên biểu đồ' : prev ? `cách lần trước ${dayDiff(prev.date, p.date)} ngày` : 'lần đo đầu trong khoảng'].join(' · ')}</Text>
             </Pressable>
           );
         })}

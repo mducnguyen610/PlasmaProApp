@@ -56,7 +56,7 @@ export default function AdminAccountDetail() {
   );
   const revoke = () => confirmDanger(
     `Thu quyền xuất dữ liệu của ${a.name}?`,
-    `Tài khoản này sẽ không tải được bộ dữ liệu nghiên cứu nữa. Tệp đã tải trước đó không bị thu hồi.`,
+    `Tài khoản này sẽ không tải được bộ dữ liệu nghiên cứu nữa. Tệp đã tải trước đó không thu hồi được.`,
     () => run({ researchAccess: false }, 'Đã thu quyền xuất dữ liệu'),
     'Thu quyền',
   );
@@ -92,7 +92,7 @@ export default function AdminAccountDetail() {
           {a.role === 'doctor' && <InfoRow label="Khoa" value={deptName ?? 'Chưa gắn khoa'} />}
           {a.role === 'doctor' && <InfoRow label="Bệnh nhân phụ trách" value={String(managed)} />}
           {a.role === 'patient' && <Muted>Chỉ hiện mã hồ sơ, không hiện họ tên và dữ liệu lâm sàng.</Muted>}
-          {isMe && <Muted>Không khóa được tài khoản đang đăng nhập.</Muted>}
+          {isMe && <Muted>Tài khoản đang đăng nhập không khóa được.</Muted>}
         </Card>
       </Section>
 
@@ -103,7 +103,7 @@ export default function AdminAccountDetail() {
             : <Muted>{a.role === 'patient' ? 'Bệnh nhân không có quyền xuất dữ liệu.' : 'Hãy duyệt tài khoản trước khi cấp quyền xuất dữ liệu.'}</Muted>}
           <Disclosure title={`Quyền của vai trò ${ROLE_LABEL[a.role].toLowerCase()}`}>
             {ROLE_PERMISSIONS[a.role].map((line) => <Muted key={line}>{`• ${line}`}</Muted>)}
-            <Muted>Không thể đổi vai trò của tài khoản này.</Muted>
+            <Muted>Vai trò của tài khoản này không đổi được.</Muted>
           </Disclosure>
         </Card>
       </Section>

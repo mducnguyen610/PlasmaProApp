@@ -118,7 +118,7 @@ export function applyArchive(d: AppData, input: { patientId: string; reason: str
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.effectiveDate) || input.effectiveDate > ctx.today || input.effectiveDate < p.createdAt.slice(0, 10)) {
     throw new TrackingError('Ngày hiệu lực phải từ ngày tạo hồ sơ đến hôm nay.');
   }
-  if (!input.confirmed) throw new TrackingError('Đánh dấu ô xác nhận hệ quả trước khi lưu trữ.');
+  if (!input.confirmed) throw new TrackingError('Hãy đánh dấu ô đồng ý lưu trữ.');
   const ev: TrackingEvent = {
     id: ctx.id, kind: 'patient_archive', patientId: p.id, at: ctx.now, by: ctx.actor!.id, reason, effectiveDate: input.effectiveDate,
     before: { archived: false },

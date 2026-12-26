@@ -18,10 +18,13 @@ const ACTION: Record<TodayTask['step'], { label: string; icon: 'book-outline' | 
   read: { label: 'Đọc phác đồ', icon: 'book-outline' },
   load: { label: 'Nạp phác đồ', icon: 'arrow-down-circle-outline' },
   loaded: { label: 'Bắt đầu điều trị', icon: 'play-circle-outline' },
-  running: { label: 'Theo dõi phiên', icon: 'pulse-outline' },
+  running: { label: 'Theo dõi điều trị', icon: 'pulse-outline' },
   done: { label: 'Xem kết quả', icon: 'document-text-outline' },
   closed: null,
 };
+
+/** Ngày hẹn do ứng dụng tính nên bệnh nhân cần gọi để có giờ cụ thể. */
+const CALL_DOCTOR = 'Gọi bác sĩ để hẹn giờ khám.';
 
 /** Buổi hôm nay của bệnh nhân đang đăng nhập (Trang chủ và Thiết bị dùng chung một cách tính). */
 export function usePatientToday(patientId?: string): TodayTask[] {
@@ -34,11 +37,9 @@ export function usePatientToday(patientId?: string): TodayTask[] {
 
 /**
  * Buổi hôm nay. Mỗi vết một khối gồm vị trí, khung giờ, trạng thái và một nút cho bước tiếp theo.
- * `lead`: đặt trong khối navy đầu màn. Thứ tự theo mã vết, không phải thứ tự ưu tiên; ứng dụng không chọn vết thay bệnh nhân.
+ * Thứ tự theo mã vết, không phải thứ tự ưu tiên; ứng dụng không chọn vết thay bệnh nhân.
  */
-export function TodaySessions({ tasks, lead }: { tasks: TodayTask[]; lead?: boolean }) {
-  const ink = lead ? C.onPrimary : C.text;
-  const soft = lead ? C.onActionSoft : C.textSoft;
+export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
   // Chỉ một nút chính trên màn: phiên đang chạy, nếu không có thì phiên đầu tiên còn việc.
   const main = tasks.find((t) => t.step === 'running') ?? tasks.find((t) => t.step !== 'done' && t.step !== 'closed' && !t.reason);
   return (
@@ -53,19 +54,18 @@ export function TodaySessions({ tasks, lead }: { tasks: TodayTask[]; lead?: bool
           else if (t.step === 'done') router.push({ pathname: '/wounds/[id]', params: { id: t.item.woundId } });
         };
         return (
-          <View key={t.item.key} testID={`viec-${t.item.woundCode}`} style={[{ gap: space.s }, i > 0 && { borderTopWidth: 1, borderTopColor: lead ? C.onActionSoft : C.divider, paddingTop: space.m }]}>
+          <View key={t.item.key} testID={`viec-${t.item.woundCode}`} style={[{ gap: space.s }, i > 0 && { borderTopWidth: 1, borderTopColor: C.divider, paddingTop: space.m }]}>
             <View style={{ gap: space.xxs }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.s }}>
-                <Text style={{ color: ink, fontWeight: '700', flexShrink: 1 }}>{t.location}</Text>
-                {t.item.timeWindow && <Text style={[{ color: soft, fontSize: T.small }, numeric]}>{timeWindowText(t.item.timeWindow)}</Text>}
+                <Text style={{ color: C.text, fontWeight: '700', flexShrink: 1 }}>{t.location}</Text>
+                {t.item.timeWindow && <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{timeWindowText(t.item.timeWindow)}</Text>}
               </View>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-              {!(lead && t.item.status === 'due_today') && <Chip label={st.label} tone={st.tone} />}
+              {t.item.status !== 'due_today' && <Chip label={st.label} tone={st.tone} />}
               {t.step === 'loaded' && <Chip label={t.stepLabel} tone="green" icon="checkmark" />}
             </View>
-            {a && <Button label={a.label} icon={a.icon} accessibilityLabel={`${a.label}, ${t.location}`} variant={lead ? 'light' : t === main ? 'primary' : 'secondary'} disabled={!!t.reason} reason={lead ? undefined : t.reason ?? undefined} onPress={go} />}
-            {lead && a && t.reason ? <Text style={{ color: soft, fontSize: T.small }}>{t.reason}</Text> : null}
+            {a && <Button label={a.label} icon={a.icon} accessibilityLabel={`${a.label}, ${t.location}`} variant={t === main ? 'primary' : 'secondary'} disabled={!!t.reason} reason={t.reason ?? undefined} onPress={go} />}
           </View>
         );
       })}
@@ -75,21 +75,20 @@ export function TodaySessions({ tasks, lead }: { tasks: TodayTask[]; lead?: bool
 
 /**
  * Khối mức 1 cho việc hôm nay, dùng ở Trang chủ và Lịch điều trị: buổi điều trị, mốc hẹn, hoặc cả hai. Không có việc hôm nay thì không hiện.
- * Mọi buổi đã xong thì khối đổi sang nền nhạt vì không còn việc phải làm.
+ * Mọi buổi đã xong thì khối đổi sang nền trắng, biểu tượng xanh lục.
  */
 export function TodayLead({ tasks, due, today, children }: { tasks: TodayTask[]; due: Reminder[]; today: string; children?: ReactNode }) {
   if (!tasks.length && !due.length) return null;
   const open = due.length > 0 || tasks.some((t) => t.step !== 'done' && t.step !== 'closed');
-  const where = (r: Reminder) => r.shortBody ?? r.body;
   const toDates = () => router.push('/notifications');
   if (!tasks.length) {
     const [first, ...rest] = due;
-    return <LeadBlock testID="viec-hom-nay" tone="now" eyebrow={dayLong(today, today)} title={first.title} onPress={toDates}
-      lines={[where(first), ...rest.map((r) => `${r.title}. ${where(r)}`), 'Ngày dự kiến. Hãy xác nhận giờ với bác sĩ.']} />;
+    return <LeadBlock testID="viec-hom-nay" tone="today" eyebrow={dayLong(today, today)} title={first.title} onPress={toDates}
+      lines={[first.place, first.detail, ...rest.map((r) => `${r.title}: ${r.place ?? r.shortBody ?? r.body}`), CALL_DOCTOR]} />;
   }
-  return <LeadBlock testID="viec-hom-nay" tone={open ? 'now' : 'next'} eyebrow={dayLong(today, today)} title={open ? 'Buổi điều trị hôm nay' : 'Đã xong buổi hôm nay'}>
-    <TodaySessions tasks={tasks} lead={open} />
-    {due.map((r) => <Text key={r.id} accessibilityRole="button" onPress={toDates} style={{ color: C.onActionSoft, fontSize: T.small }}>{`${r.title}. ${where(r)} Ngày dự kiến, hãy xác nhận với bác sĩ.`}</Text>)}
+  return <LeadBlock testID="viec-hom-nay" tone={open ? 'today' : 'done'} icon={open ? 'plasma-device' : undefined} eyebrow={dayLong(today, today)} title={open ? 'Buổi điều trị hôm nay' : 'Đã xong buổi điều trị hôm nay'}>
+    <TodaySessions tasks={tasks} />
+    {due.map((r) => <Text key={r.id} accessibilityRole="button" onPress={toDates} style={{ color: C.textBody, fontSize: T.small }}>{`${r.title}${r.place ? `: ${r.place}` : ''}. ${CALL_DOCTOR}`}</Text>)}
     {children}
   </LeadBlock>;
 }

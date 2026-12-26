@@ -116,12 +116,12 @@ export default function CriteriaSurvey() {
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         {st.status === 'none' ? <Muted>Chưa có đợt khảo sát nào đang mở.</Muted> : null}
         {editable && <>
-          <Muted>Mỗi lượt khảo sát có một phiếu riêng. Chỉ mở lại bản nháp của chính bạn.</Muted>
+          <Muted>Mỗi lượt khảo sát có một phiếu riêng. Chỉ mở lại được bản nháp của chính mình.</Muted>
           <View testID="khao-sat-mo"><Button label={st.status === 'submitted' ? 'Khảo sát lại' : st.status === 'in_progress' ? 'Bắt đầu lượt mới' : 'Bắt đầu khảo sát'} onPress={() => start()} /></View>
           {data.surveyResponses?.filter(x => x.campaignId === campaign?.id && x.respondentId === me.id && x.status === 'draft').reverse().map((x,i) =>
             <Button key={x.id} label={i ? 'Nháp ' + fmtDate(x.updatedAt.slice(0,10)) + ' · ' + vnTime(x.updatedAt) : 'Tiếp tục khảo sát'} variant="secondary" onPress={() => start(x)} />)}
         </>}
-        {st.status === 'in_progress' && st.response ? <Muted>{`Đang ở phần ${SECTIONS.find((s) => s.code === st.response!.section)?.title ?? ''}. Ứng dụng tự động lưu câu trả lời trên thiết bị này.`}</Muted> : null}
+        {st.status === 'in_progress' && st.response ? <Muted>{`Đang ở phần ${SECTIONS.find((s) => s.code === st.response!.section)?.title ?? ''}. Ứng dụng tự động lưu câu trả lời trên điện thoại này.`}</Muted> : null}
       </Card>
       <Card style={{ gap: 6 }}>
         <Text style={{ color: C.text, fontWeight: '700' }}>Nội dung khảo sát</Text>
@@ -167,7 +167,7 @@ export default function CriteriaSurvey() {
     <View style={{ gap: 2 }}>
       <Text style={{ color: C.text, fontWeight: '700' }}>Số phiếu đã hoàn thành bằng bộ tiêu chí này</Text>
       <Text testID="ks-so-phieu" style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{`${st.completed} phiếu`}</Text>
-      <Muted>Số phiếu tính chung cho những người dùng tài khoản này trên cùng thiết bị.</Muted>
+      <Muted>Số phiếu tính chung cho những người dùng tài khoản này trên cùng điện thoại.</Muted>
     </View>
     {label('Thang điểm đang dùng tại khoa', 'thang', '(không bắt buộc)')}
     <Options testID="ks-thang" columns={2} items={LOCAL_SCALES.map((s) => ({ code: s.code, label: s.label }))} value={r.partA.localScale} onPick={(k) => update({ ...r, partA: { ...r.partA, localScale: r.partA.localScale === k ? null : k } })} />
@@ -294,7 +294,7 @@ export default function CriteriaSurvey() {
     try {
       queue.take();
       await submitSurveyResponse(r);
-      success('Đã lưu phản hồi', 'Khảo sát bộ tiêu chí đã được lưu trên thiết bị này. Cảm ơn bác sĩ.');
+      success('Đã lưu phản hồi', 'Khảo sát đã được lưu trên điện thoại này. Cảm ơn bác sĩ.');
       setForm(false); setShowErrors(false);
     } catch (e) { notify('Chưa lưu được phản hồi', e instanceof Error ? e.message : undefined, submit); }
     finally { setBusy(false); }

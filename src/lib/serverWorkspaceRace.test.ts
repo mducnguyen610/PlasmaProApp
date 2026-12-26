@@ -114,7 +114,7 @@ await scenario('Hết phiên trong cùng tình huống: báo cần đăng nhập
   expire();
   take(LIST).reject(new ServerError('hết hạn', 401));
   await reload;
-  assert.match(ws.state()!.error!, /Phiên đăng nhập máy chủ đã hết/);
+  assert.match(ws.state()!.error!, /Đã hết thời gian đăng nhập/);
 });
 
 // Xung đột phiên bản, rồi tải lại cũng lỗi: người gọi nhận lỗi xung đột, màn hình báo lỗi tải lại.
@@ -138,7 +138,7 @@ for (const [user, url] of [['u1', 'http://x'], ['u1', 'http://y'], ['u2', 'http:
   const oldImage = take('image:i1');
   const first = ws.createPatient(50, 'Nam');
   const queued = ws.createPatient(60, 'Nữ');
-  const queuedCheck = assert.rejects(queued, /Phiên máy chủ đã đóng/);
+  const queuedCheck = assert.rejects(queued, /Đã ngắt với máy chủ/);
   await tick();
   const oldPost = take('/patients');
   ws.close();
@@ -173,7 +173,7 @@ await scenario('Đóng khi đang mở hồ sơ: không tự mở lại', async (
   await tick();
   ws.close();
   take(LIST).resolve([record()]);
-  await assert.rejects(reopen, /Phiên máy chủ đã đóng/);
+  await assert.rejects(reopen, /Đã ngắt với máy chủ/);
   assert.equal(ws.state(), null);
 });
 
@@ -181,7 +181,7 @@ await scenario('Đóng khi đang mở hồ sơ: không tự mở lại', async (
 await scenario('Thao tác nhiều bước: đóng phiên giữa chừng thì bước sau không gửi bằng phiên mới', async () => {
   const { ws, calls, take, login } = await opened();
   const steps = ws.send(async ({ request }) => { await request('/a', 'POST'); await request('/b', 'POST'); });
-  const check = assert.rejects(steps, /Phiên máy chủ đã đóng/);
+  const check = assert.rejects(steps, /Đã ngắt với máy chủ/);
   await tick();
   const a = take('/a');
   ws.close();

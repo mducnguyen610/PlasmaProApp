@@ -44,8 +44,8 @@ export function PlanAckCard({ plan, wound, showDetailLink = true, footerAction =
     return (
       <View style={{ gap: space.m }} testID="xac-nhan-gia-han">
         <Text accessibilityRole="header" style={title}>{`Phác đồ${wound ? ` cho ${woundInline(wound)}` : ''} được gia hạn`}</Text>
-        <Text style={{ color: C.text }}>{`Ngày kết thúc mới là ${fmtDate(ext.toEnd)}, trước đây là ${fmtDate(ext.fromEnd)}. Liều và lịch không đổi.`}</Text>
-        <Notice tone="amber" icon="calendar-outline">{`Hãy xác nhận đã đọc. Nếu chưa xác nhận, không thể thực hiện phiên sau ngày ${fmtDate(ext.fromEnd)}.`}</Notice>
+        <Text style={{ color: C.text }}>{`Ngày kết thúc mới là ${fmtDate(ext.toEnd)}, trước đây là ${fmtDate(ext.fromEnd)}. Mức năng lượng, thời gian và lịch không đổi.`}</Text>
+        <Notice tone="amber" icon="calendar-outline">{`Hãy xác nhận đã đọc để tiếp tục điều trị sau ngày ${fmtDate(ext.fromEnd)}.`}</Notice>
         {!footerAction && <Button label={label} icon="checkmark-done-outline" loading={busy} onPress={ack} />}
       </View>
     );
