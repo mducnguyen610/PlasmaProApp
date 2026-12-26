@@ -48,7 +48,7 @@ async function checkRole(browser, role, viewport) {
     await text('Bỏ qua').click();
     await p.waitForURL('**/patient');
   }
-  await text('Hôm nay').waitFor();
+  await text('Trang chủ').waitFor();
   await checkText(p);
   if (role === 'benhnhan') {
     await p.goto(base + '/patient/schedule');

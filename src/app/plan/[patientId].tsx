@@ -310,8 +310,8 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       <Screen header={<Header back title="Phác đồ" identity={{ patient: p, location: w0 ? doctorWoundName(w0, data) : 'Chưa chọn vết thương' }} />}>
         <Notice icon="eye-outline" tone="gray">Hồ sơ do bác sĩ khác phụ trách. Chỉ xem các phiên bản đã lưu.</Notice>
         {wounds.length > 1 && <Choices<string> value={woundId} onChange={setWoundId} options={wounds.map((x) => ({ value: x.id, label: doctorWoundName(x, data) }))} />}
-        {shown.length === 0 ? <Card><Muted>Chưa có phiên bản nào.</Muted></Card> : shown.map((x) => (
-          <Card key={x.id} style={{ gap: space.s }}>
+        {shown.length === 0 ? <Card flat><Muted>Chưa có phiên bản nào.</Muted></Card> : shown.map((x) => (
+          <Card flat key={x.id} style={{ gap: space.s }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
               <Text style={{ flex: 1, fontWeight: '700', color: C.text }}>Phiên bản {x.version}</Text>
               <StatusChip status={PLAN[x.status]} label={PLAN_STATUS[x.status].label} />
@@ -601,7 +601,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         <CurrentPlanSummary plan={base} title={base.status === 'active' ? 'Đang áp dụng' : 'Gần nhất'} editorName={account(base.editedBy)?.name} />
       )}
       {isNewProtocol && woundId && (step === INFO || blockedNew) && <PlanEligibility woundId={woundId} candidates={candidates} value={basisId} onChange={setBasisPick} />}
-      {!blockedNew && <Card>
+      {!blockedNew && <Card flat>
         {isNewProtocol && latest && <Muted>Đã sao chép nội dung phác đồ trước.</Muted>}
         <Text accessibilityRole="header" style={{ fontSize: T.body, color: C.text, fontWeight: '600' }}>
           {`Bước ${position + 1}/${steps.length} · ${nameOf(step)}`}
@@ -699,7 +699,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       </Card>}
       {!blockedNew && step === CHECK && <>
         <QuestionList questions={checkQuestions} answers={checks} onChange={(v) => { setChecks(v); unconfirm(); }} problems={checkTried ? problemsOf(checkQuestions, checks, localDay()) : {}} previous={latest?.checks} />
-        {!factors ? <Card><Muted>Chưa ghi bệnh nền, thuốc và máy điện cấy của bệnh nhân.</Muted>
+        {!factors ? <Card flat><Muted>Chưa ghi bệnh nền, thuốc và máy điện cấy của bệnh nhân.</Muted>
           <TextLink label="Ghi bệnh nền và thuốc" onPress={() => router.push({ pathname: '/clinical-form', params: { kind: 'patient', id: p.id } })} /></Card> : null}
       </>}
     </Screen>

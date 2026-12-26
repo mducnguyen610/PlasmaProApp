@@ -50,7 +50,7 @@ export const activeFilterCount = (defs: FilterDef[], values: FilterValues) => de
 
 export function NoFilterResults({ text, onClear }: { text: string; onClear: () => void }) {
   return (
-    <Card style={{ gap: space.m }}>
+    <Card flat style={{ gap: space.m }}>
       <Muted style={{ textAlign: 'center' }}>{text}</Muted>
       <Button label="Xóa tất cả bộ lọc" variant="secondary" icon="refresh-outline" onPress={onClear} />
     </Card>

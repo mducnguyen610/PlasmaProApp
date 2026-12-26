@@ -265,10 +265,24 @@ export function Screen({ children, header, padded = true, scrollRef, footer, top
 /**
  * Thẻ. 10/12/2026 (nền trắng): mọi thẻ bao ngoài có bóng nhẹ và viền rất mảnh, thẻ lồng phẳng; `hero` giữ để mã cũ biên dịch, không còn khác biệt.
  */
-export function Card(props: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; accessibilityLabel?: string; testID?: string }) {
+export function Card({ flat, ...props }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; /** Mức 3: nội dung nằm thẳng trên nền, không khung, không bóng (DESIGN_SYSTEM.md 3.4). */ flat?: boolean; accessibilityLabel?: string; testID?: string }) {
   // 10/12/2026 (nền trắng): thẻ bao ngoài có bóng nhẹ và viền rất mảnh; thẻ nằm trong thẻ khác phẳng, chỉ viền mảnh, không đổ bóng.
   const nested = useContext(CardDepthContext);
+  const onStage = useSurface() === 'stage';
+  if (flat && !nested && !onStage) return <FlatBlock {...props} />;
   return <CardDepthContext.Provider value><CardInner {...props} nested={nested} /></CardDepthContext.Provider>;
+}
+
+/** Khối phẳng: cùng lề với tiêu đề nhóm. Có viền riêng (câu thiếu, câu lỗi) thì giữ đệm để viền không dính chữ. */
+function FlatBlock({ children, style, onPress, accessibilityLabel, testID }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; accessibilityLabel?: string; testID?: string }) {
+  const own = StyleSheet.flatten(style) as ViewStyle | undefined;
+  const framed = !!own?.borderWidth;
+  const box: StyleProp<ViewStyle> = framed ? [s.card, { borderRadius: radius.card }, own]
+    : [{ gap: space.s }, own, { padding: 0, paddingHorizontal: 0, paddingVertical: 0, paddingTop: 0, paddingBottom: 0 }];
+  // Khối nằm trong khối phẳng vẫn là phần con: chỉ viền mảnh, không đổ bóng.
+  return <CardDepthContext.Provider value>{onPress
+    ? <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={({ pressed }) => [box, pressed && { opacity: 0.7 }]}>{children}</Pressable>
+    : <View testID={testID} style={box}>{children}</View>}</CardDepthContext.Provider>;
 }
 
 /** true khi phần tử nằm trong một Card: thẻ lồng không đổ bóng. */

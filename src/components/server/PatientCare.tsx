@@ -66,7 +66,7 @@ export function PatientCare({ url, username, busy, run }: { url: string; usernam
           </Card>
         );
       })}
-      <Card style={{ gap: space.m }}>
+      <Card flat style={{ gap: space.m }}>
         <SectionTitle>Gửi báo cáo</SectionTitle>
         <Segmented value={kind} options={[{ value: 'symptom', label: 'Triệu chứng' }, { value: 'device', label: 'Sự cố máy' }]} onChange={setKind} />
         <Field label="Nội dung" value={content} onChangeText={setContent} multiline />

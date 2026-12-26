@@ -12,7 +12,7 @@ export function BeforeChecklist() {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   return (
     <Section testID="truoc-khi-dieu-tri" title="Trước khi điều trị">
-      <Card>
+      <Card flat>
         <View>{BEFORE.map((t) => <CheckRow key={t} label={t} checked={!!checked[t]} onChange={(on) => setChecked({ ...checked, [t]: on })} />)}</View>
         <Muted>Đây là nội dung tham khảo. Hãy làm theo hướng dẫn của bác sĩ.</Muted>
       </Card>

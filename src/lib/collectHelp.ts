@@ -10,7 +10,7 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
       'Mở hồ sơ và kiểm tra lại trước khi chọn vết thương.'],
   },
   notifications: {
-    quick: ['Mở “Hôm nay” để xem “Việc cần làm”.', 'Chạm một dòng để mở đúng chỗ đang dở.', 'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.'],
+    quick: ['Mở “Trang chủ” để xem “Việc cần làm”.', 'Chạm một dòng để mở đúng chỗ đang dở.', 'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.'],
     steps: ['Danh sách gồm lần khám chưa hoàn tất, ảnh cần chụp lại, bộ ảnh thiếu phiếu và ảnh chưa đủ nhãn. Nhóm không có việc thì không hiện.', 'Kiểm tra vị trí vết và thời điểm trước khi làm.', 'Xong việc, quay lại danh sách để kiểm tra.'],
   },
   start: {
@@ -20,7 +20,7 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
       'Mở hồ sơ trong danh sách bệnh nhân phụ trách. Trên điện thoại hỗ trợ quét, quét mã bệnh viện để mở hoặc tạo hồ sơ. Ghi nhận phiếu đồng ý đã ký trong hồ sơ bệnh nhân.',
       'Chọn vết thương đang theo dõi hoặc thêm vết thương mới. Kiểm tra bên cơ thể.',
       'Chụp một bộ ảnh, chọn một ảnh đại diện để đo và gán nhãn. Kiểm tra lại đường viền do ứng dụng gợi ý.',
-      'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để làm tiếp lần khám đang dở, mở “Hôm nay”.',
+      'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để làm tiếp lần khám đang dở, mở “Trang chủ”.',
       'Mở “Dữ liệu” để xem ảnh đủ điều kiện và xuất tệp ZIP.',
     ],
     note: 'Dữ liệu chỉ lưu trên điện thoại này. Đặt khóa màn hình để người khác không mở được hồ sơ.',

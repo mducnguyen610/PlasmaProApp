@@ -46,7 +46,7 @@ export default function AdminHome() {
       </View>}
 
       {t.pending.length + t.unassigned.length > 0 && <Section title="Việc đang chờ" testID="viec-dang-cho">
-        <ListCard>
+        <ListCard flat>
           {t.pending.length > 0 && <LinkRow testID="cho-duyet" icon="person-add-outline" tone="amber" title={`${t.pending.length} tài khoản chờ duyệt`}
             onPress={() => router.navigate({ pathname: '/admin/accounts', params: { loc: 'pending', request: String(Date.now()) } })} />}
           {t.unassigned.length > 0 && <LinkRow testID="cho-phan-cong" icon="people-outline" tone="amber" title={`${t.unassigned.length} hồ sơ chưa có bác sĩ`}

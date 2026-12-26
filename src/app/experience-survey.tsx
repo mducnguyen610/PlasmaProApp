@@ -39,7 +39,7 @@ export default function ExperienceSurvey() {
       <Muted>Hãy đánh giá trải nghiệm sử dụng ứng dụng. Bác sĩ không cần nhập tên. Mỗi lượt gửi được lưu riêng trên điện thoại này.</Muted>
       <Button label={sent ? 'Khảo sát lại' : 'Bắt đầu khảo sát'} onPress={start} />
     </Card>
-    {drafts.map(x => <Card key={x.id} onPress={() => {setForm(x); setStatus(''); setError('');}}>
+    {drafts.map(x => <Card flat key={x.id} onPress={() => {setForm(x); setStatus(''); setError('');}}>
       <Text style={{color: C.primary, fontWeight: '700'}}>Tiếp tục bản nháp · {x.page + 1}/5</Text>
       <Muted>{fmtDateTime(x.updatedAt)}</Muted>
     </Card>)}
@@ -86,7 +86,7 @@ export default function ExperienceSurvey() {
     {items.map((q,j) => {
       const i = bounds[page]+j, value = answers[i];
       const pick = (v: number | 'NA') => void update({answers:{...answers,[i]:v}});
-      return <Card key={i} style={{gap:space.s}}>
+      return <Card flat key={i} style={{gap:space.s}}>
         <Text style={{color:C.text,fontWeight:'600'}}>{i+1}. {q}</Text>
         <View style={{flexDirection:'row',gap:space.xs}}>
           {labels.map((label,k) => <Pressable key={label} testID={`ux-${i}-${k+1}`} accessibilityRole="radio" accessibilityLabel={q+' '+label}
@@ -105,7 +105,7 @@ export default function ExperienceSurvey() {
       </Card>;
     })}
     {page===4 && <>
-      <Card style={{gap:space.s}}>
+      <Card flat style={{gap:space.s}}>
         <Text style={{fontWeight:'700',color:C.text}}>19. Bác sĩ gặp khó khăn ở thao tác nào?</Text>
         <Muted>Có thể chọn nhiều mục. Không nhập thông tin nhận dạng bệnh nhân.</Muted>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
@@ -118,7 +118,7 @@ export default function ExperienceSurvey() {
         </View>
         {other && <Field label="Khó khăn khác" maxLength={500} value={form.other} onChangeText={other => void update({other})}/>}
       </Card>
-      <Card><Field label="20. Bác sĩ muốn ưu tiên cải thiện điều gì ở Plasma Pro?" optional multiline maxLength={2000} value={form.comment} onChangeText={comment=>void update({comment})}/></Card>
+      <Card flat><Field label="20. Bác sĩ muốn ưu tiên cải thiện điều gì ở Plasma Pro?" optional multiline maxLength={2000} value={form.comment} onChangeText={comment=>void update({comment})}/></Card>
     </>}
   </Screen>;
 }

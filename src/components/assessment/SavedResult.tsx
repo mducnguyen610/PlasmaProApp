@@ -75,7 +75,7 @@ export function SavedResult({ evaluation: e, assessment: a, patient: p, wound: w
       {features.plan ? <WoundPlanCard patient={p} wound={w} /> : null}
       {/* Chỉ bản đầy đủ có vai bệnh nhân. canCapture: phiếu đang hiệu lực của bác sĩ phụ trách. */}
       {features.plan && canCapture ? <PatientShareCard evaluation={e} /> : null}
-      <Card testID="thay-doi-phieu" style={{ gap: space.xs }}>
+      <Card flat testID="thay-doi-phieu" style={{ gap: space.xs }}>
         {prior ? <SectionTitle>So với phiếu trước</SectionTitle> : null}
         {!prior ? null : changed === null ? <Muted>Phiếu trước dùng bộ tiêu chí khác nên không so từng mục.</Muted>
           : changed.length === 0 ? <Muted>Không có mục nào đổi.</Muted>

@@ -55,7 +55,7 @@ export default function EvaluationDetail() {
   const timeline = data.evaluations.filter((x) => x.woundId === w.id).sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date));
   const warning = newer && newer.id !== e.id ? <Text testID="co-phieu-moi-hon" style={{ color: C.amber }}>Đã có phiếu mới hơn · {evaluationWhen(data, newer, today)}</Text> : null;
   const details = (close?: () => void) => <>
-      <Card>
+      <Card flat>
         {!a && <>
           <SectionTitle>Thông tin</SectionTitle>
         <InfoRow label="Bác sĩ" value={account(e.doctorId)?.name ?? e.doctorId} />
@@ -75,7 +75,7 @@ export default function EvaluationDetail() {
         {s?.location && s.location !== w.location ? <InfoRow label="Vị trí lúc đánh giá" value={s.location} /> : null}
         <InfoRow label="Nguyên nhân lúc đánh giá" value={causeText(s?.cause)} />
       </Card>
-      {img ? <Card onPress={() => { close?.(); router.push({ pathname: '/images/[id]', params: { id: img.id } }); }} accessibilityLabel="Ảnh tham chiếu">
+      {img ? <Card flat onPress={() => { close?.(); router.push({ pathname: '/images/[id]', params: { id: img.id } }); }} accessibilityLabel="Ảnh tham chiếu">
         <SectionTitle>Ảnh tham chiếu</SectionTitle>
         {!a && <WoundPhotoPreview image={img} title="Ảnh đánh giá" label="Phóng to ảnh đánh giá" />}
         {s ? <>
@@ -92,7 +92,7 @@ export default function EvaluationDetail() {
         ? <Button label="Đo lại ảnh đại diện" icon="create-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: set.representativeImageId } })} />
         : canEdit ? <View testID="sua-danh-gia"><Button label={set!.needsReconfirm ? 'Xác nhận lại đánh giá' : 'Chỉnh sửa đánh giá'} icon="create-outline" variant={set!.needsReconfirm ? 'primary' : 'secondary'}
         onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, sua: e.id, imageId: set!.representativeImageId, visitId: set!.visitId } })} /></View> : null}
-      {versions.length > 1 ? <Card testID="lich-su-phien-ban" style={{ gap: space.xxs }}>
+      {versions.length > 1 ? <Card flat testID="lich-su-phien-ban" style={{ gap: space.xxs }}>
         <SectionTitle>{`Lịch sử phiên bản · ${versions.length} phiên bản`}</SectionTitle>
         {versions.slice().reverse().map((v, i) => <View key={`${v.id}-${v.revision ?? 1}`} testID={`phien-ban-${v.revision ?? 1}`} style={{ paddingVertical: space.s, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, gap: space.xxs }}>
           <Text style={[{ color: i === 0 ? C.primary : C.text, fontWeight: '700' }, numeric]}>{`Phiên bản ${v.revision ?? 1}${i === 0 ? ' · đang hiệu lực' : ''}`}</Text>
@@ -122,7 +122,7 @@ export default function EvaluationDetail() {
         {actions}
       </> : <>
       {/* 08/12/2026: giữ rõ lượt khám và thang của phiếu đang xem, kể cả khi đã có phiếu mới hơn. */}
-      <Card testID="phieu-dang-xem" style={{ gap: space.xs }}>
+      <Card flat testID="phieu-dang-xem" style={{ gap: space.xs }}>
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{when}</Text>
         <Text style={{ color: C.textBody }}>{evaluationHeadline(e, data)}</Text>
         {warning}
@@ -133,7 +133,7 @@ export default function EvaluationDetail() {
       : e.labels ? <View style={{ gap: space.s }} testID="nhan-danh-gia">
         <SavedAssessment labels={e.labels} testID="chi-tiet-danh-gia" />
         <Muted>{e.labels.pwat ? PWAT_NOTE : CATALOG_DISCLAIMER}</Muted>
-      </View> : <Card>
+      </View> : <Card flat>
         <SectionTitle>Nhãn đánh giá</SectionTitle>
         <>
           <Muted>Phiếu này lập trước danh mục hiện tại. Nội dung gốc được giữ nguyên.</Muted>
@@ -143,7 +143,7 @@ export default function EvaluationDetail() {
           {e.instructions ? <InfoRow label="Hướng dẫn" value={e.instructions} /> : null}
         </>
       </Card>}
-      <Card testID="tien-trien">
+      <Card flat testID="tien-trien">
         <SectionTitle>Tiến triển theo thời gian</SectionTitle>
         {timeline.map((x) => {
           const im = x.imageId ? data.images.find((i) => i.id === x.imageId) : undefined;

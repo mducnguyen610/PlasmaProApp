@@ -65,7 +65,7 @@ export default function ReportDetail() {
 
       {(me?.role === 'doctor' || (me?.role === 'admin' ? !!d : !!w)) && <>
       <SectionTitle>Liên quan</SectionTitle>
-      <ListCard>
+      <ListCard flat>
         {p && me?.role === 'doctor' ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title="Mở hồ sơ bệnh nhân"
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
         {w && me?.role !== 'admin' ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={me?.role === 'doctor' ? doctorWoundName(w, data) : `${woundShortName(w)} · ${w.code}`}
@@ -77,7 +77,7 @@ export default function ReportDetail() {
 
       {others.length > 0 && <>
         <SectionTitle>{`Báo cáo khác của ${doctor ? 'bệnh nhân này' : p?.code ?? 'hồ sơ'} (${others.length})`}</SectionTitle>
-        <ListCard>
+        <ListCard flat>
           {others.map((x) => (
             <LinkRow key={x.id} testID={`bao-cao-khac-${x.id}`} icon={x.kind === 'device' ? 'plasma-device' : 'chatbubble-ellipses-outline'} tone={x.handled ? 'gray' : 'amber'}
               title={reportTitle(x)} sub={`${fmtDateTime(x.date)} · ${x.handled ? 'Đã xử lý' : 'Chưa xử lý'}`}

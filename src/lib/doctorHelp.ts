@@ -47,11 +47,11 @@ export const lessons = {
     note: 'Nếu không quét được, chọn “Nhập mã thủ công”. Nếu tìm thấy nhiều máy, đối chiếu số sê-ri.',
   },
   notifications: {
-    title: 'Hôm nay và Việc cần làm',
+    title: 'Trang chủ và Việc cần làm',
     quick: ['Xem khối “Làm trước” trước tiên: báo cáo bất thường và máy báo lỗi.', 'Chạm một dòng trong “Việc cần làm” để mở đúng chỗ đang dở.', 'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.'],
     purpose: 'Biết việc nào cần làm trước và mở thẳng tới việc đó.',
     steps: [
-      'Mở “Hôm nay”. Khối “Làm trước” chỉ hiện khi có báo cáo bất thường hoặc máy báo lỗi.',
+      'Mở “Trang chủ”. Khối “Làm trước” chỉ hiện khi có báo cáo bất thường hoặc máy báo lỗi.',
       'Danh sách “Việc cần làm” gồm lần khám chưa hoàn tất, ảnh cần chụp lại, bộ ảnh thiếu phiếu, ảnh chưa đủ nhãn và vết cần tái khám. Nhóm không có việc thì không hiện.',
       'Mở màn “Việc cần làm” để xem đủ danh sách và các việc đang chờ bệnh nhân, chẳng hạn chưa đọc phác đồ.',
       'Xong việc, quay lại danh sách để kiểm tra.',
@@ -61,14 +61,14 @@ export const lessons = {
   },
   start: {
     title: 'Bắt đầu sử dụng',
-    quick: ['Chọn vai trò “Bác sĩ” trên điện thoại thử nghiệm.', 'Ở “Hôm nay”, quét mã bệnh nhân hoặc chọn hồ sơ trong “Bệnh nhân”.', 'Kiểm tra đúng bệnh nhân và vị trí vết thương trước khi chụp.'],
+    quick: ['Chọn vai trò “Bác sĩ” trên điện thoại thử nghiệm.', 'Ở “Trang chủ”, quét mã bệnh nhân hoặc chọn hồ sơ trong “Bệnh nhân”.', 'Kiểm tra đúng bệnh nhân và vị trí vết thương trước khi chụp.'],
     purpose: 'Ghi nhận một vết thương từ lúc chọn hồ sơ đến lúc lưu phiếu.',
     steps: [
       'Trên bản trình diễn, chỉ dùng hồ sơ, mã và ảnh thử nghiệm. Không nhập thông tin nhận diện bệnh nhân thật.',
       'Mở đúng hồ sơ, chọn vết thương đang theo dõi hoặc thêm vết thương mới. Kiểm tra bên cơ thể.',
       'Chọn “Chụp lần khám mới”: chụp ảnh, kiểm tra viền, gán vùng mô rồi điền phiếu. Phiếu được lưu cùng ảnh.',
       'Trong buồng chụp, xem minh họa rồi chạm “Đã hiểu” để thao tác. Mở nút ba chấm để bật hoặc tắt “Hướng dẫn thao tác” hoặc xem lại. “Xem từ đầu” mở các bước minh họa và giữ nguyên ảnh đang làm.',
-      'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để làm tiếp lần khám đang dở, mở “Hôm nay”.',
+      'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để làm tiếp lần khám đang dở, mở “Trang chủ”.',
     ],
     result: 'Mở lại lần khám trong hồ sơ để xem ảnh và phiếu. Danh sách “Hình ảnh” và “Đánh giá” nằm trong menu ba chấm của “Bệnh nhân”.',
     note: 'Bản trình diễn chỉ lưu dữ liệu trên điện thoại này. Việc chọn vai trò không xác thực danh tính người dùng.',
@@ -87,12 +87,12 @@ export const lessons = {
   },
   draft: {
     title: 'Lần khám chưa hoàn tất',
-    quick: ['Ảnh, đường viền, vùng mô và phiếu tự lưu trong lúc làm.', 'Nếu phải dừng, mở menu ba chấm và chọn “Thoát lần khám”.', 'Mở lại từ “Hôm nay” hoặc nút “Làm tiếp lần khám” trong hồ sơ.'],
+    quick: ['Ảnh, đường viền, vùng mô và phiếu tự lưu trong lúc làm.', 'Nếu phải dừng, mở menu ba chấm và chọn “Thoát lần khám”.', 'Mở lại từ “Trang chủ” hoặc nút “Làm tiếp lần khám” trong hồ sơ.'],
     purpose: 'Dừng giữa chừng khi có việc gấp mà không mất phần đã làm.',
     steps: [
       'Một lần khám gồm chụp ảnh, kiểm tra viền, gán vùng mô và điền phiếu. Làm liền các bước để phiếu được lưu cùng ảnh.',
       'Khi thoát, ứng dụng hỏi lại và ghi “Chưa hoàn tất”. Nếu báo chưa lưu được, chọn “Thử lưu lại” trước khi thoát.',
-      'Ở “Hôm nay”, chạm dòng “Lần khám chưa hoàn tất”. Ứng dụng mở đúng bước đang dở.',
+      'Ở “Trang chủ”, chạm dòng “Lần khám chưa hoàn tất”. Ứng dụng mở đúng bước đang dở.',
       'Khi sửa nhãn của ảnh đã lưu, chọn “Lưu phần đang sửa và thoát” để làm tiếp sau. Mở lại, chọn “Tiếp tục” để giữ phần đang làm hoặc “Bắt đầu lại” để trở về nhãn đã lưu.',
       'Với hồ sơ trên máy chủ, hãy hoàn tất lần khám trước khi đăng xuất hoặc đóng ứng dụng.',
     ],
@@ -141,7 +141,7 @@ export const lessons = {
   },
   experience: {
     title: 'Khảo sát trải nghiệm ứng dụng',
-    quick: ['Trên “Hôm nay”, mở menu ba chấm rồi chọn “Khảo sát trải nghiệm”.', 'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.', 'Trả lời từng phần rồi chọn “Gửi khảo sát”.'],
+    quick: ['Trên “Trang chủ”, mở menu ba chấm rồi chọn “Khảo sát trải nghiệm”.', 'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.', 'Trả lời từng phần rồi chọn “Gửi khảo sát”.'],
     purpose: 'Ghi nhận mức độ dễ sử dụng và góp ý sau khi dùng ứng dụng.',
     steps: ['Chọn “Bắt đầu khảo sát” hoặc “Khảo sát lại” cho người mới. Nếu đang làm dở, chỉ mở đúng bản nháp của bạn.', 'Đọc từng nhận định và chọn mức phù hợp. Chọn “Tiếp tục” để sang phần sau.', 'Kiểm tra câu trả lời ở phần cuối rồi chọn “Gửi khảo sát”.'],
     result: 'Mỗi lượt gửi được lưu riêng trên điện thoại.',
@@ -149,7 +149,7 @@ export const lessons = {
   },
   criteria: {
     title: 'Khảo sát bộ tiêu chí đánh giá',
-    quick: ['Trên “Hôm nay”, mở menu ba chấm rồi chọn “Khảo sát bộ tiêu chí”.', 'Kiểm tra đợt khảo sát và điều kiện tham gia.', 'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.'],
+    quick: ['Trên “Trang chủ”, mở menu ba chấm rồi chọn “Khảo sát bộ tiêu chí”.', 'Kiểm tra đợt khảo sát và điều kiện tham gia.', 'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.'],
     purpose: 'Góp ý về bộ tiêu chí sau khi đã sử dụng để đánh giá vết thương.',
     steps: ['Kiểm tra phiên bản và số phiếu cần hoàn thành. Nếu đợt chưa mở, đã đóng hoặc chưa đủ điều kiện, đọc thông báo trên màn hình.', 'Chọn “Bắt đầu khảo sát”, “Bắt đầu lượt mới” hoặc “Khảo sát lại” cho lượt riêng. Chỉ chọn “Tiếp tục khảo sát” nếu đúng bản nháp của bạn.', 'Hoàn thành từng phần. Nếu tạm dừng, chờ thông báo đã lưu nháp. Khi xem lại, bổ sung các mục còn thiếu rồi chọn “Gửi khảo sát”.'],
     result: 'Ứng dụng lưu từng lượt riêng trên điện thoại, kể cả khi nhiều bác sĩ dùng chung tài khoản.',
@@ -471,7 +471,7 @@ export const lessons = {
       'Nếu còn ảnh có cảnh báo chưa mở, ứng dụng hỏi trước khi lưu. Chọn “Xem lại ảnh” hoặc “Đã xem, lưu phiếu”.',
     ],
     result: 'Cả 5 ảnh và phiếu được ghi vào hồ sơ cùng lúc.',
-    note: 'Nếu phải dừng, chọn “Thoát lần khám” trong menu ba chấm rồi làm tiếp từ “Hôm nay”. Khi thay ảnh từng phần, kiểm tra lại độ phủ.',
+    note: 'Nếu phải dừng, chọn “Thoát lần khám” trong menu ba chấm rồi làm tiếp từ “Trang chủ”. Khi thay ảnh từng phần, kiểm tra lại độ phủ.',
   },
   edit: {
     title: 'Lưu nhãn đã sửa',
@@ -660,8 +660,8 @@ export const groups = [
   ['Đánh giá', 'assessment-list', ['assess', 'size', 'exudate', 'symptom', 'finish']],
   ['Theo dõi diễn biến', 'trending-up-outline', ['history', 'comparison']],
   ['Album ảnh', 'images-outline', ['album', 'photo']],
-  ['Hôm nay và việc cần làm', 'today-outline', ['notifications']],
-  ['Máy', 'plasma-device', ['devices', 'deviceLog']],
+  ['Trang chủ và việc cần làm', 'home-outline', ['notifications']],
+  ['Máy plasma', 'plasma-device', ['devices', 'deviceLog']],
   ['Phác đồ', 'document-text-outline', ['plan']],
   ['Khảo sát và góp ý', 'chatbox-ellipses-outline', ['experience', 'criteria']],
   ['Lưu trữ và bảo vệ dữ liệu', 'lock-closed-outline', ['storage']],

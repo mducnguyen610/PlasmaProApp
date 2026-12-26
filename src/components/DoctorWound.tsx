@@ -182,7 +182,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
       {features.plan && <WoundPlanCard patient={p} wound={w} />}
       <FormPrompt testID="ghi-phan-loai" label="Phân loại vết" left={canEdit ? profileLeft : 0} onPress={() => openForm('wound')} />
 
-      {visits.length || strayDrafts.length || loose.patientSent.length || loose.unassigned.length ? <Card testID="cac-lan-kham" style={{ paddingVertical: space.s }}>
+      {visits.length || strayDrafts.length || loose.patientSent.length || loose.unassigned.length ? <Card flat testID="cac-lan-kham" style={{ paddingVertical: space.s }}>
         {strayDrafts.map((d) => <TextLink key={d.id} label={`Phiếu nháp lưu ${recordDay(d.updatedAt, today).toLowerCase()}`} onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: d.id } })} />)}
         <VisitHistory patient={p} wound={w} visits={visits} loose={loose} />
       </Card> : null}

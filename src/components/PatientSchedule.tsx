@@ -125,7 +125,7 @@ export function PatientSchedule() {
   ].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 
   return <Screen rememberScroll="schedule" header={<Header title="Lịch" rightInline right={
-    <TabActions topic="schedule" title="Lịch điều trị" label="Thao tác khác trong mục Lịch điều trị" testID="menu-lich" items={[
+    <TabActions topic="schedule" title="Lịch" label="Thao tác khác trong mục Lịch" testID="menu-lich" items={[
       { label: 'Xem ngày tái khám và nhắc lịch', icon: 'notifications-outline', testID: 'menu-nhac-lich', onPress: () => router.push('/notifications') },
       { label: 'Chụp ảnh sau điều trị', icon: 'camera-outline', testID: 'menu-anh-sau-phien', onPress: () => router.push('/patient-photo') },
     ]} />} />}>

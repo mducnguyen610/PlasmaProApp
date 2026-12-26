@@ -126,7 +126,7 @@ export default function WoundEdit() {
         </View>
       }>
       <SectionTitle>Vị trí và nhóm tổn thương</SectionTitle>
-      <Card style={{ gap: space.m }}>
+      <Card flat style={{ gap: space.m }}>
         <InfoRow label="Vị trí đang lưu" value={doctorWoundName(w, data)} />
         <SiteChooser draft={draft} onChange={setLoc} />
         {picked && !isOtherSite(picked.loc.site) && <Field label="Mô tả phân biệt" optional

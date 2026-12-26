@@ -12,7 +12,7 @@ import { availableDemo } from '@/lib/auth';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
 import { APP_NAME, features } from '@/lib/variant';
-import { C, T, radius, space } from '@/theme';
+import { doctorOption, C, T, radius, space } from '@/theme';
 
 const HOME = { doctor: '/doctor', patient: '/patient', admin: '/admin' } as const;
 const roles: { role: Role; label: string; icon: IconName }[] = [
@@ -34,7 +34,7 @@ function CollectorLogin() {
     finally { setBusy(false); }
   };
   if (account) return <Button label={`Tiếp tục với ${account.name}`} icon="medkit-outline" onPress={() => loginDemo('doctor')} />;
-  return <Card testID="khai-bac-si" style={{ gap: space.m }}>
+  return <Card flat testID="khai-bac-si" style={{ gap: space.m }}>
     <Field label="Họ tên bác sĩ" value={name} onChangeText={setName} error={error} maxLength={100} autoCapitalize="words" autoComplete="name"
       hint="Ứng dụng lưu tên bác sĩ để biết ai đã gán nhãn. Tệp xuất không chứa tên bác sĩ." />
     <Button label="Bắt đầu" loading={busy} onPress={() => void start()} />
@@ -65,7 +65,7 @@ export default function Login() {
             return (
               <Card key={role} testID={'demo-' + role} accessibilityLabel={enabled ? label : label + ', chưa dùng được'}
                 onPress={enabled ? () => loginDemo(role) : undefined}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 72, padding: space.m }}>
+                style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 72, padding: space.m, boxShadow: 'none', ...doctorOption }}>
                 <View style={{ width: 44, height: 44, borderRadius: radius.m, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                   <Ionicons name={icon} size={24} color={enabled ? C.primary : C.textSoft} />
                 </View>

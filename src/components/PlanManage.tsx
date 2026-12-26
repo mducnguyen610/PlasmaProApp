@@ -19,7 +19,7 @@ import { C, T, radius, space } from '@/theme';
 export function PlanEligibility({ woundId, candidates, value, onChange }: { woundId: string; candidates: WoundImage[]; value: string; onChange: (id: string) => void }) {
   if (!candidates.length) {
     return (
-      <Card testID="dieu-kien-phac-do" style={{ gap: space.s }}>
+      <Card flat testID="dieu-kien-phac-do" style={{ gap: space.s }}>
         <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
         <Notice tone="blue" icon="camera-outline">Cần một ảnh chụp hôm nay, chất lượng Đạt và không bị đánh dấu “Không sử dụng”.</Notice>
         <Button label="Chụp ảnh vết thương" icon="camera" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId } })} />
@@ -28,7 +28,7 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
     );
   }
   return (
-    <Card testID="dieu-kien-phac-do" style={{ gap: space.s }}>
+    <Card flat testID="dieu-kien-phac-do" style={{ gap: space.s }}>
       <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
       <Muted>{`Hôm nay có ${candidates.length} ảnh đạt. Ứng dụng chọn sẵn ảnh mới nhất, có thể đổi.`}</Muted>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
@@ -59,7 +59,7 @@ export function SessionHistoryCard({ woundId }: { woundId: string }) {
   const shown = all ? list : list.slice(0, 10);
   const STATUS = { completed: 'Hoàn tất', interrupted: 'Gián đoạn', over_limit: 'Vượt giới hạn', unknown: 'Chưa đủ dữ liệu' } as const;
   return (
-    <Card testID="lich-su-phien" style={{ gap: space.s }}>
+    <Card flat testID="lich-su-phien" style={{ gap: space.s }}>
       <SectionTitle icon="pulse-outline" caption="Dấu gạch là phiên cũ chưa ghi phiên bản phác đồ.">{`Lịch sử phiên (${list.length})`}</SectionTitle>
       {list.length === 0 && <Muted>Chưa có phiên điều trị nào của vết này.</Muted>}
       {shown.map((s) => {

@@ -32,7 +32,7 @@ export default function Terms() {
   return <Screen header={<Header back title="Điều khoản" subtitle={`Phiên bản ${TERMS_VERSION}`} />}>
     <Notice tone="blue" icon="information-circle-outline">{features.demoData ? 'Bản trình diễn chỉ dùng dữ liệu mô phỏng. Ứng dụng chưa kết nối với hệ thống điều trị thật.'
       : 'Chỉ dùng với bệnh nhân thật sau khi việc thu thập ảnh được hội đồng đạo đức phê duyệt.'}</Notice>
-    <Card style={{ gap: space.m }}>
+    <Card flat style={{ gap: space.m }}>
       <Text accessibilityRole="header" style={{ fontSize: T.titleM, fontWeight: '700', color: C.text }}>Điều khoản sử dụng và quyền riêng tư</Text>
       {SECTIONS.map((s, i) => (
         <View key={s.title} style={{ gap: space.s }}>

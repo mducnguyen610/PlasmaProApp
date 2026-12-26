@@ -116,7 +116,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
           {techRows}
         </Disclosure>
       </FlatRows>}
-      {tech && tab === 'care' && <Section title="Chăm sóc máy"><Card>
+      {tech && tab === 'care' && <Section title="Chăm sóc máy"><Card flat>
         {care.map((c) => {
           const pct = Math.max(0, Math.min(1, c.remaining / c.item.everySessions));
           const color = c.due ? bar.red : pct < 0.5 ? bar.amber : bar.green;
@@ -142,7 +142,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
       </Card></Section>}
 
       {/* Mô phỏng phiên kiểu IoMT cũ, trái phương án S1; chỉ hiện trong bản phát triển. */}
-      {__DEV__ && tech && tab === 'log' && <Card>
+      {__DEV__ && tech && tab === 'log' && <Card flat>
         <SectionTitle>Tạo phiên mô phỏng</SectionTitle>
         <Muted>Chỉ có trong bản phát triển. Phiên này không đến từ máy thật.</Muted>
         <Button
@@ -177,7 +177,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
         <Muted>Đã bỏ {rawCount - sessions.length} bản ghi trùng do máy gửi lại.</Muted>
       )}
 
-      {tab === 'log' && (tech || owner) && <Card>
+      {tab === 'log' && (tech || owner) && <Card flat>
         <SectionTitle icon="calendar-outline">7 ngày gần nhất</SectionTitle>
         {/* Ngày sau lần đồng bộ cuối là "chưa có dữ liệu", không phải "không sử dụng" (đặc tả 7.2).
             Các ngày này luôn liền nhau ở cuối khoảng, nên gộp thành một câu thay vì lặp từng dòng. */}
@@ -227,7 +227,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
         ))}
         {sessions.length > 5 && <Button label={allSessions ? 'Thu gọn' : `Xem thêm (${(doctorView ? sessions.length : Math.min(sessions.length, 30)) - 5})`} variant="ghost" onPress={() => setAllSessions(!allSessions)} />}
       </Card>}
-      {doctorView && doctorLog && !owner && <Card>
+      {doctorView && doctorLog && !owner && <Card flat>
         <SectionTitle>Phiên sử dụng</SectionTitle>
         <Muted>Máy chưa được giao cho bệnh nhân. Xem các sự kiện của máy bên dưới.</Muted>
       </Card>}

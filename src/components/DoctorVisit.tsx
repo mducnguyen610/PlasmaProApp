@@ -111,7 +111,7 @@ export function DoctorVisit({ patient: p, wound: w, visit, initial, canEdit, eva
         <SectionTitle>Phiếu đánh giá</SectionTitle>
         <AssessmentReport key={inline.id} data={data} a={inline.criteria} />
       </View> : null}
-      <Card testID={`the-phieu-${w.code}`} style={{ paddingVertical: space.xs }}>
+      <Card flat testID={`the-phieu-${w.code}`} style={{ paddingVertical: space.xs }}>
         {inline ? <Row first testID={`xem-phieu-${w.code}`} label="Sửa phiếu và lịch sử sửa" onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: inline.id } })} /> : null}
         {rows.map((e, i) => <Row key={e.id} first={!i && !inline} testID={evaluations.length > 1 ? `xem-phieu-${w.code}-${e.id}` : `xem-phieu-${w.code}`}
           label={evaluations.length > 1 ? `Phiếu đánh giá ${i + 1}` : 'Phiếu đánh giá'} value={set?.needsReconfirm ? 'Trước khi đổi ảnh' : e.criteria ? 'Đã lưu' : scaleName(e, data)}
@@ -169,7 +169,7 @@ export function PendingAssessment({ wound, canEdit, setId }: { wound: Wound; can
   if (!pending.length) return null;
   return <View style={{ gap: space.s }}>{pending.map(s => {
     const measure = reconfirmReasons(data, s).includes('measure');
-    return <Card key={s.id} testID={`pending-${s.id}`} style={{ gap: space.s }}>
+    return <Card flat key={s.id} testID={`pending-${s.id}`} style={{ gap: space.s }}>
       <Text style={{ color: C.text, fontWeight: '600' }}>{`Đã đổi ảnh đại diện · ${recordMoment(s.capturedAt ?? s.createdAt, localDay())}`}</Text>
       {canEdit && wound.status !== 'closed' ? measure
         ? <TextLink label="Đo lại ảnh đại diện" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: wound.id, anh: s.representativeImageId } })} />

@@ -6,7 +6,7 @@ import type { HelpGroup, Lesson } from './helpBook';
  */
 export const lessons = {
   start: {
-    title: 'Hôm nay',
+    title: 'Trang chủ',
     quick: [
       'Xem cảnh báo và buổi điều trị tiếp theo ở đầu trang.',
       'Làm các mục trong “Việc cần làm”.',
@@ -18,13 +18,13 @@ export const lessons = {
       'Đọc khối đầu tiên để biết việc của hôm nay hoặc buổi tiếp theo. Chạm nút trong khối để bắt đầu.',
       'Chạm thẻ buổi điều trị tiếp theo để xem các buổi của tuần này hoặc cả tháng.',
       'Hoàn thành các mục trong “Việc cần làm”, chẳng hạn đọc phác đồ mới.',
-      'Chọn “Lịch”, “Máy” hoặc “Hồ sơ” ở thanh dưới khi cần xem thêm.',
+      'Chọn “Lịch”, “Máy plasma” hoặc “Hồ sơ” ở thanh dưới khi cần xem thêm.',
     ],
     result: 'Việc đã xong không còn trong “Việc cần làm”.',
     note: 'Ứng dụng không thay thế cấp cứu. Khi khẩn cấp, hãy gọi 115 hoặc đến cơ sở y tế gần nhất.',
   },
   schedule: {
-    title: 'Lịch điều trị',
+    title: 'Lịch',
     quick: [
       'Lịch mở ra ở tuần này. Chạm “Cả tháng” để mở rộng.',
       'Chạm một ngày để xem việc của ngày đó ngay bên dưới.',
@@ -183,7 +183,7 @@ export const lessons = {
     ],
     purpose: 'Ghi lại triệu chứng của vết thương hoặc sự cố của máy.',
     steps: [
-      'Mở “Báo bất thường” từ “Hôm nay” hoặc từ hồ sơ vết thương. Với sự cố của máy, mở từ “Máy”.',
+      'Mở “Báo bất thường” từ “Trang chủ” hoặc từ hồ sơ vết thương. Với sự cố của máy, mở từ “Máy plasma”.',
       'Chọn mức đau, hoặc nhập điều bạn nhận thấy.',
       'Chạm “Lưu báo cáo”, rồi gọi bác sĩ.',
     ],
@@ -216,7 +216,7 @@ export const lessons = {
     ],
     purpose: 'Biết dữ liệu được lưu ở đâu và cách kiểm soát việc dùng ảnh.',
     steps: [
-      'Mở “Cài đặt” từ biểu tượng ba chấm trên “Hôm nay”.',
+      'Mở “Cài đặt” từ biểu tượng ba chấm trên “Trang chủ”.',
       'Bật hoặc tắt “Dùng ảnh cho nghiên cứu”.',
       'Đọc “Điều khoản sử dụng” để biết thêm.',
     ],
@@ -245,10 +245,10 @@ export type PatientTopic = keyof typeof lessons;
 
 export const groups = [
   ['Bắt đầu sử dụng', 'compass-outline', ['start']],
-  ['Lịch điều trị', 'calendar-outline', ['schedule', 'sessionNote']],
+  ['Lịch', 'calendar-outline', ['schedule', 'sessionNote']],
   ['Điều trị', 'pulse-outline', ['prepare', 'monitor', 'afterPhoto']],
   ['Hồ sơ và vết thương', 'bandage-outline', ['records', 'wound', 'plan']],
-  ['Máy', 'plasma-device', ['device']],
+  ['Máy plasma', 'plasma-device', ['device']],
   ['Báo bất thường', 'warning-outline', ['report']],
   ['Thông báo', 'notifications-outline', ['notifications']],
   ['Dữ liệu và quyền riêng tư', 'lock-closed-outline', ['storage']],

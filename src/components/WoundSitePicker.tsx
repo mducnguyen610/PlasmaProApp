@@ -19,7 +19,7 @@ import { fmtDate } from '@/lib/format';
 import type { Wound, WoundImage } from '@/lib/types';
 import { woundShortName } from '@/lib/woundLocation';
 import { searchSites, areaByCode, BODY_AREAS, draftSummary, isOtherSite, OTHER_TEXT_MAX, SIDE_BUTTON, SIDE_CHOICES, sideRuleOf, siteButtonLabel, type SiteDraft } from '@/lib/woundSites';
-import { C, groupCard, doctorOption, T, radius, space } from '@/theme';
+import { C, doctorOption, T, radius, space } from '@/theme';
 
 const R = 16;
 
@@ -62,7 +62,7 @@ export function SitePanel({ draft, onChange }: { draft: SiteDraft; onChange: (d:
   if (!area) return null;
   const rule = sideRuleOf(area, draft.site);
   const summary = draftSummary(draft);
-  const card = { backgroundColor: C.card, padding: space.l, gap: space.m, ...groupCard };
+  const card = { gap: space.m };
   return <View testID="chon-vi-tri-cu-the" style={{ gap: space.l }}>
     <Text testID="vung-da-chon" accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}>{area.label}</Text>
     <View style={card}>
@@ -101,7 +101,7 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
     <Muted>Đối chiếu ảnh và mô tả trước khi chọn. Nếu là vết khác, hãy thêm mô tả phân biệt khi tạo mới.</Muted>
     {wounds.map((w) => {
       const im = lastImage(w.id);
-      return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: space.s, padding: space.m, backgroundColor: C.card, ...groupCard }}>
+      return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: space.s, padding: space.m, backgroundColor: C.card, ...doctorOption }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
           {im ? <WoundPhoto image={im} style={{ width: 64, height: 64, borderRadius: radius.m }} />
             : <View style={{ width: 64, height: 64, borderRadius: radius.m, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}

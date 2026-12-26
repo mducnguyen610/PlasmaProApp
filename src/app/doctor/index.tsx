@@ -14,10 +14,10 @@ import { useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
 import { space } from '@/theme';
 
-/** Số việc hiện ngay ở "Hôm nay". Nhiều hơn thì mở "Việc cần làm" để giữ màn này trong một màn hình. */
+/** Số việc hiện ngay ở "Trang chủ". Nhiều hơn thì mở "Việc cần làm" để giữ màn này trong một màn hình. */
 const SHOWN = 4;
 
-/** "Hôm nay": nút quét đứng đầu vì đó là điểm bắt đầu của mỗi lần khám, rồi việc phải làm trước và danh sách việc. */
+/** "Trang chủ": nút quét đứng đầu vì đó là điểm bắt đầu của mỗi lần khám, rồi việc phải làm trước và danh sách việc. */
 export default function DoctorHome() {
   const { data, me, server } = useStore();
   const today = useActivityDay();
@@ -31,7 +31,7 @@ export default function DoctorHome() {
       ? <Button testID="quet-ma-bn" label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push('/patients/new')} />
       : <Button testID="tim-benh-nhan" label="Chọn bệnh nhân" icon="people-outline" onPress={() => router.navigate('/doctor/patients')} />} header={
       <HomeBar subtitle={me?.name} right={
-        <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác ở Hôm nay"
+        <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác ở Trang chủ"
           items={[
             { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
             ...(server ? [] : [{ label: 'Khảo sát trải nghiệm', icon: 'chatbox-ellipses-outline', testID: 'survey-ux', onPress: () => router.push('/experience-survey') } as const,

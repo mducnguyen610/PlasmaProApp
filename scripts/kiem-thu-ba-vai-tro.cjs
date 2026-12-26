@@ -19,7 +19,7 @@ async function benhNhan({ page: p, go, ids }) {
   const order = await p.evaluate(() => ['Hôm nay, thứ ba 22/12', 'Buổi điều trị tiếp theo', 'Lời dặn của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
   const tops = order.filter((x) => x !== null);
   rec('BN-01', 'Hôm nay: việc hôm nay, buổi tiếp theo, lời dặn, báo bất thường đúng thứ tự, chạm thẻ buổi tiếp theo để xem lịch', tops.length === 4 && await p.getByRole('button', { name: /Xem lịch điều trị/ }).locator('visible=true').count() === 1 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
-  for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Máy', '/patient/device'], ['Hôm nay', '/patient']]) {
+  for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Máy plasma', '/patient/device'], ['Trang chủ', '/patient']]) {
     await vis(p.getByRole('tab', { name: new RegExp('^' + t) })).last().click(); await wait(p, 600);
     rec('BN-02 ' + t, 'Thanh tab mở đúng màn', new URL(p.url()).pathname === u, p.url());
   }

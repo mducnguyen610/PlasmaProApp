@@ -42,7 +42,7 @@ async function run() {
     await btn('Đóng hướng dẫn').click();
     await page.goto(base + '/notifications');
     await open();
-    await page.getByText('Hôm nay và Việc cần làm', { exact: true }).waitFor();
+    await page.getByText('Trang chủ và Việc cần làm', { exact: true }).waitFor();
     await btn('Đã hiểu').click();
     console.log('PASS hướng dẫn, xem lại, giảm chuyển động, thông báo');
     await page.emulateMedia({ reducedMotion: 'no-preference' });

@@ -347,7 +347,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           <Field label="Yêu cầu chụp lại" value={retakeNote} onChangeText={setRetakeNote} placeholder="Ảnh mờ / sai vị trí / thiếu sáng…" />
           <Button label="Lưu yêu cầu chụp lại" icon="refresh" variant="secondary" disabled={!retakeNote.trim()} onPress={() => persist(() => requestRetake(im.id, retakeNote.trim()), () => {
             setRetakeNote(''); setAsking(null);
-            success('Đã lưu yêu cầu', 'Yêu cầu hiện ở màn “Hôm nay” của bệnh nhân, chỉ trên điện thoại này.');
+            success('Đã lưu yêu cầu', 'Yêu cầu hiện ở “Trang chủ” của bệnh nhân, chỉ trên điện thoại này.');
           })} />
           <TextLink label="Hủy" onPress={() => { setRetakeNote(''); setAsking(null); }} />
         </>}
@@ -369,7 +369,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         <ImageLabelCard im={im} patient={p} canEdit={canEditImg} onDirty={onLabelDirty}
           editing={openEditor} onEditing={setOpenEditor} onStepChange={() => requestAnimationFrame(() => goToLabel())}
           onEditArea={canEditImg && !partialPhoto ? () => startEdit() : undefined}
-          onRetake={(reason) => confirm('Yêu cầu chụp lại?', `Yêu cầu sẽ hiện ở màn “Hôm nay” của bệnh nhân, chỉ trên điện thoại này.${reason ? `\nLý do: ${reason}.` : ''}`, () => persist(() => requestRetake(im.id, `Ảnh không đạt${reason ? `: ${reason}` : ''}`)), 'Lưu yêu cầu')} />
+          onRetake={(reason) => confirm('Yêu cầu chụp lại?', `Yêu cầu sẽ hiện ở “Trang chủ” của bệnh nhân, chỉ trên điện thoại này.${reason ? `\nLý do: ${reason}.` : ''}`, () => persist(() => requestRetake(im.id, `Ảnh không đạt${reason ? `: ${reason}` : ''}`)), 'Lưu yêu cầu')} />
       </Card></View>}
 
       {/* Biểu mẫu đo, chỉ hiện khi đang nhập hoặc sửa số đo; gợi ý AI ngay dưới ô nhập (R-06). */}

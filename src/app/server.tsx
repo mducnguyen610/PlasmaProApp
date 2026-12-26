@@ -110,7 +110,7 @@ export default function ServerScreen() {
       {error ? <Notice tone="red">{error}</Notice> : null}
       {done ? <Notice tone="green" icon="checkmark-circle-outline">{done}</Notice> : null}
       {!session ? (
-        <Card style={{ gap: space.m }}>
+        <Card flat style={{ gap: space.m }}>
           <Field label="Địa chỉ máy chủ" value={address} onChangeText={setAddress} {...plainText('url')} placeholder="http://192.168.1.10:3000" />
           <Field label="Tên đăng nhập" value={username} onChangeText={setUsername} {...plainText('email')} />
           {activating && <Field label="Mã kích hoạt" hint="6 chữ số" value={code} onChangeText={setCode} inputMode="numeric" maxLength={6} />}
@@ -129,7 +129,7 @@ export default function ServerScreen() {
           </Card>
           <ChangePassword key={session.user.id} busy={busy} run={run} />
           {session.user.role === 'patient' && <PatientCare url={session.url} username={session.user.username} busy={busy} run={run} />}
-          {session.user.role === 'doctor' && <Card style={{ gap: space.m }}>
+          {session.user.role === 'doctor' && <Card flat style={{ gap: space.m }}>
             <Disclosure title="Thêm hồ sơ thử" icon="person-add-outline">
               <Field label="Họ tên" value={form.name} onChangeText={(name) => setForm({ ...form, name })} />
               <Field label="Ngày sinh" hint="dd/mm/yyyy" value={form.birthDate} onChangeText={(birthDate) => setForm({ ...form, birthDate })} inputMode="numeric" />
@@ -142,7 +142,7 @@ export default function ServerScreen() {
           {session.user.role === 'admin' && <AdminAccounts userId={session.user.id} username={session.user.username} busy={busy} run={run} plainText={plainText('email')} />}
           {patients && !patients.length ? <Empty text="Máy chủ chưa có hồ sơ." /> : null}
           {patients?.map((p) => (
-            <Card key={p.id} style={{ gap: space.s }} testID={`ho-so-may-chu-${p.code}`}>
+            <Card flat key={p.id} style={{ gap: space.s }} testID={`ho-so-may-chu-${p.code}`}>
               <InfoRow label={p.code} value={p.name ?? 'Hồ sơ theo mã'} />
               {p.archivedAt ? <Chip label="Đã lưu trữ" tone="gray" /> : p.canEdit === false ? <Chip label="Chỉ xem" tone="gray" /> : null}
               {session.user.role === 'admin' ? null : wounds[p.id]

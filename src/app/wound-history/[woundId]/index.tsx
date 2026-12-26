@@ -89,7 +89,7 @@ export default function WoundHistory() {
         ) : filterChoices
       ) : null}
       {isDoctor && (
-        <Card>
+        <Card flat>
           {filter === 'buoi' && !dev && sessionCount === 0 && <Muted>Bệnh nhân chưa được giao máy.</Muted>}
           {shown.length === 0 && !(filter === 'buoi' && !dev) && (
             <Empty icon="time-outline" text={filter === 'danh-gia' ? 'Chưa có đánh giá.' : filter === 'buoi' ? 'Chưa có phiên nào được ghi.' : 'Vết thương này chưa có lịch sử khám, ảnh hoặc phác đồ.'} />
@@ -116,7 +116,7 @@ export default function WoundHistory() {
         <>
           <Segmented value={measureView} options={[{ value: 'bieu-do' as const, label: 'Biểu đồ' }, { value: 'danh-sach' as const, label: 'Kết quả đã lưu' }]} onChange={(v) => router.setParams({ xem: v })} />
           {measureView === 'bieu-do' ? (
-            <Card>
+            <Card flat>
               <SectionTitle icon="stats-chart-outline" right={images.length >= 2 ? <TextLink label="So sánh" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id } })} /> : null}>
                 Diện tích qua các lần đo
               </SectionTitle>
@@ -201,7 +201,7 @@ function MeasurementList({ entries, images, accountName, onOpen, today }: {
   onOpen: (m: MeasurementEntry) => void;
 }) {
   return (
-    <Card>
+    <Card flat>
       <SectionTitle icon="list-outline">{`Kết quả đo đã lưu (${entries.length})`}</SectionTitle>
       <Muted>Diện tích theo dõi là số bác sĩ đo.</Muted>
       {entries.length === 0 && <Empty icon="resize-outline" text="Chưa có kết quả đo nào được lưu cho vết thương này." />}
