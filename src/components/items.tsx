@@ -1,6 +1,6 @@
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { woundShortName } from '@/lib/woundLocation';
-import { woundCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
+import { lastExams, woundCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -72,7 +72,7 @@ export function DoctorPatientCard({ patient, readOnly, activity, lastVisit, pend
   const source = { wounds, images: data.images };
   const secondTitle = second && doctorWoundName(second.w, source);
   const attention = !readOnly && !patient.archivedAt && (data.reports.some(r => !r.handled && r.patientId === patient.id)
-    ? 'Có báo cáo' : wounds.some(w => woundCareStatus(w,data.plans) === 'revisit') ? 'Cần tái khám' : '');
+    ? 'Có báo cáo' : wounds.some(w => woundCareStatus(w, data.plans, lastExams(data)) === 'revisit') ? 'Cần tái khám' : '');
   const title = mostRecent ? doctorWoundName(mostRecent.w, source) : patientTitle(patient);
   // Ảnh luôn thuộc vết ở tiêu đề. Hồ sơ chỉ xem không có mostRecent.
   const photo = mostRecent && coverImage(data.images, mostRecent.w.id, data.visits ?? []);

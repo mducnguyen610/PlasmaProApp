@@ -5,6 +5,7 @@ import { useActivityDay } from '@/components/ActivityHeading';
 import { DoctorAlert, DoctorTodoRows } from '@/components/DoctorTodoList';
 import { HomeBar } from '@/components/HomeShell';
 import { FlatRow, FlatRows } from '@/components/Lead';
+import { StuckDrafts } from '@/components/server/ServerDrafts';
 import { TabActions } from '@/components/TabActions';
 import { Button, Empty, Screen, SectionTitle } from '@/components/ui';
 import { canScanPatient } from '@/lib/barcodeVault';
@@ -40,6 +41,7 @@ export default function DoctorHome() {
       } />
     }>
       {alerts && <DoctorAlert alerts={alerts} />}
+      <StuckDrafts />
       {rows.length > 0 ? <View style={{ gap: space.xs }}>
         <SectionTitle action={rows.length > SHOWN ? `Xem tất cả (${rows.length})` : undefined} onAction={all}>Việc cần làm</SectionTitle>
         <DoctorTodoRows rows={rows.slice(0, SHOWN)} />

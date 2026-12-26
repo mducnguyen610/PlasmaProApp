@@ -9,7 +9,7 @@ import { applyShareEvaluation, type EvaluationShare } from './shareEvaluation.ts
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { capabilitiesFor, SIM_MODEL } from './device/capabilities.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { applyCompletedCapture } from './captureAssessment.ts';
+import { captureSaveIds, withoutHalfSaved, applyCompletedCapture } from './captureAssessment.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyFinalizeCriteria } from './criteriaAssessment.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -66,14 +66,15 @@ function toEvaluation(row: Row): Evaluation {
   } as Evaluation;
 }
 
-/** So nội dung, không xét thứ tự trường (jsonb đổi thứ tự) và thời điểm ghi. */
-const contentKey = (value: unknown): string => JSON.stringify(value, (_key, v) => {
+/** So nội dung, không xét thứ tự trường (jsonb đổi thứ tự), thời điểm ghi, và mã khung hình tạm (sinh lại mỗi lần mở nháp). */
+const contentKey = (value: unknown): string => JSON.stringify(value, (key, v) => {
+  if (key === 'selectedFrameId') return undefined;
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) return undefined;
   return v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v;
 });
 
 /** Trường của biểu mẫu phác đồ máy chủ không có cột riêng. */
-const EXTRA = ['targetEnergyWh', 'reviewSchedule', 'timeWindow', 'secondsPerCm2', 'areaAtStart', 'reviewAtDay', 'confirmed', 'basisImageId', 'suggestedBasisImageId', 'checks'] as const;
+const EXTRA = ['targetEnergyWh', 'reviewSchedule', 'timeWindow', 'secondsPerCm2', 'areaAtStart', 'reviewAtDay', 'confirmed', 'basisImageId', 'suggestedBasisImageId', 'checks', 'checksFrom'] as const;
 
 function toPlan(row: Row): TreatmentPlan {
   const { extra, planKey, createdBy, createdAt, patientAckAt, supersededBy, title, ...rest } = row;
@@ -176,10 +177,10 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
    */
   const captures = new Map<string, string>();
   const captureIds = (draftId: string) => {
-    let base = /[0-9a-f]{8}-[0-9a-f-]{27}$/i.exec(draftId)?.[0] ?? captures.get(draftId);
-    if (!base) captures.set(draftId, base = newId());
-    const id = (n: number) => base.slice(0, -4) + ((parseInt(base.slice(-4), 16) + n) % 0x10000).toString(16).padStart(4, '0');
-    return { woundId: id(1), setId: id(2), evaluationId: id(3), visitId: id(4), imageIds: [5, 6, 7, 8, 9].map(id) };
+    const own = captureSaveIds(draftId);
+    if (own) return own;
+    if (!captures.has(draftId)) captures.set(draftId, newId());
+    return captureSaveIds(captures.get(draftId)!)!;
   };
   /**
    * Chốt cuối cho thao tác sửa nội dung cũ. Gửi lại từ bản gọn sẽ xóa viền, vùng mô, nội dung phiếu, nên hồ sơ phải đã tải đủ trước lúc bác sĩ xem và sửa.
@@ -221,11 +222,8 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
       const set = { ...input.set, id: ids.setId, supporting: input.set.supporting.map((s, i) => ({ ...s, id: ids.imageIds[i + 1] })) };
       // Lần trước máy chủ đã nhận bộ ảnh nhưng chưa nhận phiếu: tính lại như chưa lưu, các bước đã xong gửi lại cùng mã nên không tạo thêm.
       const all = data();
-      const half = all.captureSets?.some((s) => s.id === ids.setId && !s.assessmentId);
-      const before = !half ? all : {
-        ...all, captureSets: all.captureSets!.filter((s) => s.id !== ids.setId), images: all.images.filter((i) => i.captureSetId !== ids.setId),
-        wounds: all.wounds.filter((w) => w.id !== ids.woundId), visits: all.visits?.filter((v) => v.id !== ids.visitId),
-      };
+      const before = withoutHalfSaved(all, ids);
+      const half = before !== all;
       const r = applyCompletedCapture(before, { ...input, set }, {
         actor: actor(), now: now(), today: today(),
         ids: { patientId: newId(), researchCode: '', woundId: ids.woundId, imageId: ids.imageIds[0], evaluationId: ids.evaluationId, visitId: ids.visitId },

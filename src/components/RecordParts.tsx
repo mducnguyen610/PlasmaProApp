@@ -16,7 +16,8 @@ import { Text } from '@/components/Text';
 import { boxText, Bullets, Button, Field, Muted, Notice } from '@/components/ui';
 import { notify } from '@/lib/dialog';
 import { ACTION_LABEL, issue, type IssueAction, type IssueCode } from '@/lib/errorCatalog';
-import { fmtDate } from '@/lib/format';
+import { fmtDate, maskDateInput } from '@/lib/format';
+import { revisitDateBlocker } from '@/lib/woundStatus';
 import { C, T, radius, space } from '@/theme';
 
 export function IssueNotice({ code, onAction, actions, testID, tone = 'amber' }: {
@@ -131,6 +132,35 @@ const toIso = (dmy: string): string | null => {
   const dt = new Date(`${iso}T00:00:00Z`);
   return Number.isNaN(dt.getTime()) || dt.toISOString().slice(0, 10) !== iso ? null : iso;
 };
+
+/** 26/12/2026: đặt "Cần tái khám", kèm ngày hẹn nếu có. Lưu lần khám mới thì dấu tự hết. */
+export function RevisitSheet({ visible, target, today, onClose, onConfirm }: { visible: boolean; target: string; today: string; onClose: () => void; onConfirm: (date?: string) => Promise<void> }) {
+  const [date, setDate] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (busy) return;
+    const iso = date.trim() ? toIso(date) : undefined;
+    if (iso === null) { setError('Ngày hẹn theo dạng dd/mm/yyyy.'); return; }
+    const why = revisitDateBlocker(iso, today);
+    if (why) { setError(why); return; }
+    setBusy(true); setError('');
+    try { await onConfirm(iso); setDate(''); onClose(); }
+    catch (e) { notify('Chưa lưu được', e instanceof Error ? e.message : undefined); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Sheet centered visible={visible} title={'Đặt "Cần tái khám"?'} onClose={onClose} testID="hop-can-tai-kham"
+      footer={<View style={{ gap: space.s }}>
+        {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
+        <Button label="Đặt dấu" loading={busy} onPress={() => void submit()} />
+      </View>}>
+      <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{target}</Text>
+      <Muted>Dấu tự hết khi lưu lần khám mới của vết này.</Muted>
+      <Field label="Ngày hẹn" optional value={date} onChangeText={(v) => { setDate(maskDateInput(v)); setError(''); }} placeholder="dd/mm/yyyy" keyboardType="number-pad" maxLength={10} />
+    </Sheet>
+  );
+}
 
 export function ArchiveSheet({ visible, record, today, blocker, openPlans, woundLines, suggestions, onClose, onConfirm }: {
   visible: boolean; record: string; today: string; blocker: string | null; openPlans: string[]; woundLines: string[]; suggestions: readonly string[];

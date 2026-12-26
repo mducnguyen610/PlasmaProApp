@@ -3,7 +3,7 @@ import { patientTitle, patientTraits } from '@/lib/patientIdentity';
 import { FaceMeasure } from '@/components/capture/FaceMeasure';
 import { CaptureTraining, DirectionPicker } from '@/components/capture/CaptureTraining';
 import type { Edge } from '@/lib/capture/ghostFrame';
-import { ServerDraftNotice } from '@/components/server/ServerDrafts';
+import { CaptureSyncLine, ServerDraftNotice } from '@/components/server/ServerDrafts';
 import { Sheet } from '@/components/Sheet';
 import { CoverageReview, WarningShown, type Coverage } from '@/components/capture/CoverageReview';
 import { PreparePhoto, FramingReview, StampRetry, StampLabels } from '@/components/capture/FramingReview';
@@ -42,7 +42,7 @@ import { NavCircle } from '@/components/NavCircle';
 import { CompactTextContext, FontScaleContext, Text } from '@/components/Text';
 import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Field, Header, IdentityLine, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink } from '@/components/ui';
 import EvaluationForm, { type PendingAssessment } from '@/components/assessment/EvaluationForm';
-import { previewCapture, readIndependent } from '@/lib/captureAssessment';
+import { captureSaveIds, previewCapture, readIndependent, withoutHalfSaved } from '@/lib/captureAssessment';
 import type { CaptureRecordInput } from '@/lib/captureRecord';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { aiOffAfterCaptureForTest, getRecognizer, recognizeAt, recognizePhoto, TAP_ID, V5_ID, type RecognitionResult } from '@/lib/ai';
@@ -240,7 +240,7 @@ export default function CaptureFlow() {
   const [draftMenu, setDraftMenu] = useState(false);
   const dark = true;
   const K = inkFor(dark ? 'stage' : 'light');
-  const { data, me, saveCaptureRecord, saveImageMarks, setLabelDraft, saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft } = useStore();
+  const { data, me, server, saveCaptureRecord, saveImageMarks, setLabelDraft, saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft } = useStore();
   // 09/12/2026: ảnh đã có cần gán nhãn (đúng vết). Nạp một lần lúc mở; bản nháp làm dở hỏi trước khi dùng.
   const editIm = anh ? data.images.find((i) => i.id === anh && i.woundId === woundId) : undefined;
   const editing = !!anh;
@@ -1268,7 +1268,8 @@ export default function CaptureFlow() {
         },
         ...(setInput ? { set: setInput } : {}),
       };
-      const preview = previewCapture(data, input, me, new Date().toISOString(), today);
+      // Lần trước máy chủ đã nhận bộ ảnh mà chưa nhận phiếu: vẫn mở được phiếu để lưu nốt.
+      const preview = previewCapture(server && shotSet ? withoutHalfSaved(data, captureSaveIds(shotSet.id)) : data, input, me, new Date().toISOString(), today);
       const criteria = criteriaForMarks(shotSet?.annotation);
       setAssessment({ input, preview, criteria });
     } catch (e) {
@@ -1304,6 +1305,7 @@ export default function CaptureFlow() {
     const selectedShot=shots.find(s=>s.key===reviewPhoto) ?? shots[flaggedIndex] ?? browsing;
     const selectedIndex=shots.indexOf(selectedShot);
     return <EvaluationForm pending={{
+      draftId: shotSet?.id,
       photoWarnings: unseen,
       measured: { key: measured.key, uri: measured.uri },
       answer: photoAnswer,
@@ -2033,6 +2035,7 @@ export default function CaptureFlow() {
     onLayout={cameraOpen && !checking && !error && draftSave !== 'error' ? e => { const h = Math.ceil(e.nativeEvent.layout.height); setFooterHeight(old => Math.max(old, h)); } : undefined}>
     {error ? <Text accessibilityRole="alert" style={{ color: K.red }}>{error}</Text> : null}
     {draftSave === 'error' && shots.length > 0 ? <Text accessibilityRole="alert" style={{ color: K.red }}>Chưa lưu được bộ ảnh. Chọn “Thử lưu lại”.</Text> : null}
+    <CaptureSyncLine id={shotSet?.id} />
     {statusLine}
     {preview ? <ReviewActions onClose={previousStep} onRetake={() => startRetake(preview.key, false)} 
       // Mỗi ảnh hai mặt gắn với một mặt. Xóa ảnh giữa bộ sẽ đẩy ảnh sau sang sai mặt, nên chỉ cho chụp lại.
@@ -2205,7 +2208,7 @@ export default function CaptureFlow() {
               }} />
             </> : null}
             <Button label="Làm lại từ đầu" icon="refresh-outline" variant="secondary" onPress={startOver} />
-            {!editing && <ServerDraftNotice />}
+            {!editing && <ServerDraftNotice kind="capture" id={shotSet?.id} />}
             {editing && <Button label="Lưu phần đang sửa và thoát" icon="save-outline" disabled={pending || !!resumeDraft} onPress={() => void saveAndLeave()} />}
             <Button label={editing ? 'Hủy chỉnh nhãn' : 'Hủy lần chụp'} variant="ghost" icon="close" onPress={() => {
               setDraftMenu(false);
@@ -2229,7 +2232,7 @@ export default function CaptureFlow() {
           <Text testID="trang-thai-nhap" accessibilityLiveRegion="polite" style={{ color: draftSave === 'error' ? K.red : K.text, fontWeight: '700' }}>
             {draftSave === 'error' ? 'Chưa lưu được ảnh' : draftSave === 'saving' ? 'Đang lưu…' : 'Ảnh đã được giữ, lần khám chưa hoàn tất'}
           </Text>
-          {draftSave === 'saved' && <ServerDraftNotice />}
+          {draftSave === 'saved' && <ServerDraftNotice kind="capture" id={shotSet?.id} />}
           {draftSave === 'error' && <Button label="Thử lưu lại" icon="refresh-outline" disabled={pending} onPress={() => { if (shotRef.current) applySet(shotRef.current); }} />}
           <Button label="Bỏ các ảnh đã chụp" icon="trash-outline" variant="secondary" disabled={pending} onPress={() => { setDraftMenu(false); discardSet(); }} />
           </>}

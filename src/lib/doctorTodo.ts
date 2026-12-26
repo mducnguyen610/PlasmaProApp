@@ -14,7 +14,7 @@ import { evaluationList } from './evaluationList.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { doctorInProgress, type InProgressItem } from './inProgress.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { woundCareStatus } from './woundStatus.ts';
+import { lastExams, woundCareStatus } from './woundStatus.ts';
 import type { AppData } from './types.ts';
 
 export type TodoKind = 'unfinished' | 'retakes' | 'forms' | 'revisit' | 'unlabeled';
@@ -54,7 +54,8 @@ export function doctorTodo(data: AppData, doctorId: string | undefined, today: s
     href: t.unlabeled.length === 1 ? image(t.unlabeled[0].id) : group('unlabeled') });
   if (plan) {
     const mine = new Set(data.patients.filter((p) => p.doctorId === doctorId && !p.archivedAt).map((p) => p.id));
-    const due = data.wounds.filter((w) => mine.has(w.patientId) && woundCareStatus(w, data.plans) === 'revisit');
+    const exams = lastExams(data);
+    const due = data.wounds.filter((w) => mine.has(w.patientId) && woundCareStatus(w, data.plans, exams) === 'revisit');
     if (due.length) rows.push({ key: 'tai-kham', kind: 'revisit', title: 'Vết thương cần tái khám', count: due.length,
       href: due.length === 1 ? { pathname: '/wounds/[id]', params: { id: due[0].id } } : { pathname: '/doctor/patients', params: { loc: 'revisit' } } });
   }
