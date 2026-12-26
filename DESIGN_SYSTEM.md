@@ -583,6 +583,7 @@ Mỗi màu có một nghĩa ở cả ba vai trò:
 - Mỗi ngày chỉ có dấu khi có việc: dấu tích là đã làm, chấm là có buổi điều trị, dấu hỏi là chưa đủ dữ liệu, dấu nhân là đã hoãn hoặc hủy, tờ lịch là tái khám. Ngày nghỉ để trống. Chú giải chỉ nêu dấu đang có.
 - Hôm nay có nền `C.todaySoft`, ngày đang chọn có viền `C.primary`. Khối mức 1 dưới lịch là việc của ngày đang chọn, nên màn vẫn chỉ có một khối.
 - "Tiếp theo" liệt kê ba ngày có việc gần nhất, lấy từ toàn bộ lịch. Không cắt theo số ngày, vì cắt làm danh sách bỏ sót buổi.
+- Khối nền xanh "việc hôm nay" kèm nút làm chỉ có ở Trang chủ. Ở tab Lịch, hôm nay là một ngày như mọi ngày: thẻ trắng, tên việc, vị trí và lối "Xem việc hôm nay".
 - Trang chủ không lặp lại dải tuần. Trang chủ trả lời "hôm nay làm gì", tab Lịch trả lời "ngày nào làm gì".
 - Thanh tab xếp theo thứ tự dùng trong ngày: Trang chủ, Lịch, Máy, Hồ sơ. Bốn tab chia đều bề ngang. Tên đầy đủ vẫn dành cho trình đọc màn hình.
 
