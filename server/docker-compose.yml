@@ -48,6 +48,9 @@ services:
       HOST: 0.0.0.0
       NODE_ENV: ${NODE_ENV:-}
       TRUST_PROXY: ${TRUST_PROXY:-}
+      # Gửi thông báo đẩy. Trống là tắt.
+      PUSH_URL: ${PUSH_URL:-}
+      PUSH_ACCESS_TOKEN: ${PUSH_ACCESS_TOKEN:-}
     # API_BIND=0.0.0.0 để điện thoại cùng mạng Wi-Fi gọi được.
     ports: ['${API_BIND:-127.0.0.1}:${API_PORT:-3000}:3000']
     command: sh -c "npm run build && npm start"

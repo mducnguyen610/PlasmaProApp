@@ -34,6 +34,15 @@ export class DevicesController {
       : this.db.query(`${DEVICE} ORDER BY d.code`);
   }
 
+  /** Quản trị theo dõi sự cố của máy: 500 sự kiện gần nhất, chỉ có mã hồ sơ, không có mã phiên. */
+  @Roles('admin') @Get(':id/events')
+  async events(@Param('id', ParseUUIDPipe) id: string) {
+    if (!(await this.read(this.db.pool, id))) throw notFound();
+    return this.db.query(
+      `SELECT e.id, e.kind, e.code, e.data, e.source, e.at, e.received_at AS "receivedAt", pt.code AS "patientCode"
+       FROM device_event e JOIN patient pt ON pt.id = e.patient_id WHERE e.device_id = $1 ORDER BY e.at DESC, e.id LIMIT 500`, [id]);
+  }
+
   @Roles('admin') @Post()
   create(@CurrentUser() user: User, @Body() body: CreateDevice) {
     return this.db.transaction(async (tx) => {

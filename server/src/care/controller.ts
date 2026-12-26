@@ -5,9 +5,9 @@ import { CurrentUser, Roles } from '../auth/guard.js';
 import { logView } from '../views.js';
 import type { User } from '../auth/user.js';
 import { Db } from '../db.js';
-import { AckPlan, CreateLink, CreatePlan, CreateReport, CreateSession, HandleReport, PlanAction, SessionNote } from './dto.js';
+import { AckPlan, CreateDeviceEvent, CreateLink, CreatePlan, CreateReport, CreateSession, HandleReport, PlanAction, SessionNote } from './dto.js';
 import { isScheduled } from './schedule.js';
-import { CareService, NOTE, PLAN, REPORT, SESSION, settlePlans } from './service.js';
+import { CareService, EVENT, NOTE, PLAN, REPORT, SESSION, settlePlans } from './service.js';
 
 const day = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 
@@ -116,6 +116,20 @@ export class CareController {
   @Roles('doctor') @Patch('reports/:id')
   handle(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() _body: HandleReport) {
     return this.db.transaction((tx) => this.care.handleReport(tx, user, id));
+  }
+
+  @Roles('patient') @Post('device-events')
+  createEvent(@CurrentUser() user: User, @Body() body: CreateDeviceEvent) {
+    return this.db.transaction((tx) => this.care.createEvent(tx, user, body));
+  }
+
+  /** 500 sự kiện máy gần nhất của một hồ sơ, mới trước. */
+  @Roles('doctor', 'patient') @Get('patients/:patientId/device-events')
+  async events(@CurrentUser() user: User, @Param('patientId', ParseUUIDPipe) patientId: string) {
+    assertCanRead(user, patientId);
+    const [patient] = await this.db.query('SELECT 1 FROM patient WHERE id = $1', [patientId]);
+    if (!patient) throw notFound();
+    return this.db.query(`SELECT ${EVENT} FROM device_event p WHERE p.patient_id = $1 ORDER BY p.at DESC, p.id LIMIT 500`, [patientId]);
   }
 
   @Roles('doctor', 'patient') @Post('device-links')
