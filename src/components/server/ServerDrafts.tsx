@@ -8,6 +8,8 @@ import { Card, Notice, TextLink } from '@/components/ui';
 import { useInk } from '@/components/surface';
 import { View } from 'react-native';
 
+import { space } from '@/theme';
+
 /** Máy chủ bản cũ không giữ nháp: nháp chỉ ở bộ nhớ. */
 const SESSION_ONLY = 'Bản nháp sẽ mất khi đăng xuất hoặc đóng ứng dụng.';
 const ON_DEVICE = 'Bản nháp đang lưu trên điện thoại này.';
@@ -40,7 +42,7 @@ export function ServerDraftNotice({ kind, id }: { kind: DraftKind; id: string | 
   const draft = useDraftState(kind, id);
   if (!draft || draft.state === 'saving') return null;
   if (draft.state === 'synced') return <Notice tone="gray" icon="cloud-done-outline">{`${LABEL.synced}.`}</Notice>;
-  return <View style={{ gap: 4 }}>
+  return <View style={{ gap: space.xs }}>
     <Notice tone="amber" icon="alert-circle-outline">{draftProblem(draft) ?? (draft.onDevice ? ON_DEVICE : SESSION_ONLY)}</Notice>
     {draft.state === 'failed' ? <TextLink label="Gửi lại ngay" onPress={() => void retryDraftSync(kind, draft.id).catch(() => undefined)} /> : null}
   </View>;
@@ -54,7 +56,7 @@ export function CaptureSyncLine({ id }: { id: string | null | undefined }) {
   return text ? <Text testID="chua-gui-duoc" accessibilityRole="alert" style={{ color: K.amber, textAlign: 'center' }}>{text}</Text> : null;
 }
 
-const KIND: Record<DraftKind, string> = { capture: 'Bộ ảnh nháp', evaluation: 'Phiếu đánh giá nháp', plan: 'Phác đồ nháp' };
+const KIND: Record<DraftKind, string> = { capture: 'Lần khám chưa hoàn tất', evaluation: 'Phiếu chưa hoàn tất', plan: 'Phác đồ nháp' };
 
 /**
  * Nháp không tự gửi tiếp được: máy khác đã sửa, hoặc hồ sơ không còn mở để làm tiếp. Nháp giữ trên điện thoại không tự mất khi tắt ứng dụng,
@@ -78,7 +80,7 @@ export function StuckDrafts() {
   return stuck.map(({ kind, id, info, open, who }) => {
     const pick = (keep: 'mine' | 'server') => resolveDraftConflict(kind, id, keep);
     const drop = info.closed || !open;
-    return <Card key={kind + id} testID={'nhap-ket-' + id} style={{ gap: 8 }}>
+    return <Card key={kind + id} testID={'nhap-ket-' + id} style={{ gap: space.s }}>
       <Text style={{ fontWeight: '700' }}>{`${KIND[kind]} · ${who}`}</Text>
       <Notice tone="amber" icon="alert-circle-outline">{open ? info.error ?? LABEL.conflict : 'Hồ sơ đã đóng hoặc không còn do bác sĩ phụ trách, nên không gửi tiếp được nháp này.'}</Notice>
       {open ? <TextLink label="Giữ bản trên điện thoại này" onPress={() => confirmDanger('Giữ bản trên điện thoại này?', info.closed ? 'Nháp sẽ được mở lại trên máy chủ. Kiểm tra hồ sơ trước để không lưu hai lần.' : 'Bản nháp trên máy chủ sẽ được thay bằng bản này.', () => pick('mine'), 'Giữ bản này')} /> : null}

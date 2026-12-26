@@ -11,7 +11,7 @@ import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { clamp01, type Point } from '@/lib/photoMarks';
 import { quadProblem } from '@/lib/stampCalibration';
-import { C, numeric, stage, T, radius } from '@/theme';
+import { C, numeric, stage, T, radius, space } from '@/theme';
 
 const CORNER_COLOR = '#FFB020';
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -80,11 +80,11 @@ export function ManualStampEditor({ uri, width, height, corners, onCorners, focu
     </View>
   </MarkingFrame>;
 
-  return <View testID="man-hieu-chuan" style={{ gap: 10 }}>
+  return <View testID="man-hieu-chuan" style={{ gap: space.s }}>
     {frame}
-    <View testID="thanh-tem" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10 }}>
+    <View testID="thanh-tem" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, paddingVertical: space.s }}>
       <View testID="dem-goc-tem" accessible accessibilityLabel={`Đã chọn ${corners.length} trên 4 góc tem`}
-        style={{ minWidth: 52, height: 48, paddingHorizontal: 10, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? stage.surfaceHi : K.surfaceMuted }}>
+        style={{ minWidth: 52, height: 48, paddingHorizontal: space.s, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? stage.surfaceHi : K.surfaceMuted }}>
         <Text style={[{ color: corners.length === 4 && !problem ? K.green : K.text, fontWeight: '700' }, numeric]}>{`${corners.length}/4`}</Text>
       </View>
       <ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} />

@@ -24,7 +24,7 @@ import { extendBlocker, isOpenStatus, protocolsOfWound, versionStatusLabel, type
 import { protocolSlots, slotChangeBlocker, slotSummary, SLOT_STATUS, type Slot } from '@/lib/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device, DeviceEvent, DeviceSession, Patient, TreatmentPlan, Wound } from '@/lib/types';
-import { bar, C, numeric, radius, T } from '@/theme';
+import { bar, C, numeric, radius, T, space } from '@/theme';
 import { PLAN } from '@/theme.status';
 
 export const fromVnDate = (s: string) => {
@@ -115,9 +115,9 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
         <Notice tone={eligible ? 'green' : 'amber'}>{eligible ? 'Đã có ảnh đạt yêu cầu hôm nay.' : 'Cần ảnh đạt yêu cầu trong ngày để tạo phác đồ.'}</Notice>
         <Button label={eligible ? draft ? 'Tiếp tục thiết lập' : 'Tạo phác đồ' : 'Chụp ảnh'} onPress={eligible ? openNew : capture} />
           <Disclosure title="Điều kiện tạo phác đồ" icon="list-outline">
-            <View style={{ gap: 6, paddingBottom: 8 }}>
+            <View style={{ gap: space.s, paddingBottom: space.s }}>
               {['Có ảnh vết thương chụp hôm nay, chất lượng Đạt.', 'Đặt thông số, lịch và khung giờ.', 'Bệnh nhân xác nhận đã đọc trước buổi đầu tiên.'].map((t, i) => (
-                <View key={t} style={{ flexDirection: 'row', gap: 10 }}>
+                <View key={t} style={{ flexDirection: 'row', gap: space.s }}>
                   <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{i + 1}.</Text>
                   <Text style={{ flex: 1, color: C.text }}>{t}</Text>
                 </View>
@@ -141,12 +141,12 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
   const next = slots.find(s => !s.extra && (s.status === 'due_today' || s.status === 'upcoming'));
   const [, sched, window] = cur ? planSummaryLines(cur) : [];
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: space.m }}>
       {openView && cur ? (
         <>
         <Card testID="phac-do-dang-hoat-dong">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+            <View style={{ flex: 1, gap: space.xs }}>
               <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleM, color: C.text }}>{openView.title}</Text>
               <View style={{ flexDirection: 'row' }}><StatusChip status={PLAN[cur.status]} label={PLAN_STATUS[cur.status].label} /></View>
             </View>
@@ -185,15 +185,15 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
       )}
 
       {history.length > 0 && (
-        <Card testID="lich-su-phac-do" style={{ paddingVertical: 4 }}>
+        <Card testID="lich-su-phac-do" style={{ paddingVertical: space.xs }}>
           <Disclosure title={`Lịch sử phác đồ (${history.length})`}>
-            <View style={{ gap: 4, paddingBottom: 8 }}>
+            <View style={{ gap: space.xs, paddingBottom: space.s }}>
               {history.map((v) => {
                 const lastV = v.versions[v.versions.length - 1];
                 const label = versionStatusLabel(lastV) ?? PLAN_STATUS[v.current.status].label;
                 return (
                   <Disclosure key={v.protocolId} title={`${v.title}`} summary={`${fmtDate(v.startDate)} đến ${fmtDate(v.endDate)} · ${label} · ${account(v.createdBy)?.name ?? 'Không rõ người tạo'}`}>
-                    <View style={{ gap: 6, paddingBottom: 8 }}>
+                    <View style={{ gap: space.s, paddingBottom: space.s }}>
                       {planSummaryLines(v.current).map((l) => <Muted key={l}>{l}</Muted>)}
                       <SlotList slots={slotsOf(v)} plan={v.current} canChange={false} onChange={() => {}} />
                       <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: v.protocolId } })} />
@@ -257,16 +257,16 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
   const shown = all ? slots : slots.slice(start, start + limit);
   if (!slots.length) return <Muted>Chưa có buổi dự kiến.</Muted>;
   return (
-    <View style={{ gap: 2 }}>
+    <View style={{ gap: space.xxs }}>
       {shown.map((s) => {
         const st = SLOT_STATUS[s.status];
         const time = s.sessions[0] ? fmtDateTime(s.sessions[0].start).slice(0, 5) : plan?.timeWindow ? `${plan.timeWindow.from} đến ${plan.timeWindow.to}` : 'Chưa đặt giờ';
         const open = () => s.sessions[0] && router.push({ pathname: '/session-detail/[id]', params: { id: s.sessions[0].sessionId } });
         return (
-          <View key={`${s.date}-${s.originDate ?? ''}`} testID={`phien-${s.date}`} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider, gap: 4 }}>
+          <View key={`${s.date}-${s.originDate ?? ''}`} testID={`phien-${s.date}`} style={{ paddingVertical: space.s, borderTopWidth: 1, borderTopColor: C.divider, gap: space.xs }}>
             <Pressable disabled={!s.sessions[0]} onPress={open} accessibilityRole={s.sessions[0] ? 'button' : undefined}
               accessibilityLabel={`Buổi ${fmtDate(s.date)}, ${time}, ${st.label}${s.originDate ? `, hoãn từ ${fmtDate(s.originDate)}` : ''}`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
               <View style={{ flex: 1 }}>
                 <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{fmtDate(s.date)}</Text>
                 <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{time}{s.originDate ? ` · hoãn từ ${fmtDate(s.originDate)}` : ''}{s.extra ? ' · ngoài lịch' : ''}</Text>
@@ -275,7 +275,7 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
               <Chip label={st.label} tone={SLOT_TONE[st.tone]} />
             </Pressable>
             {canChange && (s.status === 'upcoming' || s.status === 'due_today') && (
-              <View style={{ flexDirection: 'row', gap: 16 }}>
+              <View style={{ flexDirection: 'row', gap: space.l }}>
                 <TextLink label="Hoãn" accessibilityLabel={`Hoãn buổi ${fmtDate(s.date)}`} onPress={() => onChange(s, 'postpone')} />
                 <TextLink label="Hủy" tone={C.red} accessibilityLabel={`Hủy buổi ${fmtDate(s.date)}`} onPress={() => onChange(s, 'cancel')} />
               </View>
@@ -327,8 +327,8 @@ function PlanProgress({ slots, today, expanded }: { expanded: boolean; slots: Sl
   const weekStatuses = SLOT_ORDER.filter((st) => days.some((d) => slots.find((x) => x.date === d && !x.extra)?.status === st));
   const pickedSlot = picked ? slots.find((x) => x.date === picked && !x.extra) : undefined;
   return (
-    <View testID="tien-do-phac-do" style={{ gap: 10, paddingTop: 4 }}>
-      {sum.planned ? <View style={{ gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={`Tiến độ: ${sum.completed} trên ${sum.planned} buổi · ${pct}% hoàn thành`}
+    <View testID="tien-do-phac-do" style={{ gap: space.s, paddingTop: space.xs }}>
+      {sum.planned ? <View style={{ gap: space.s }} accessible accessibilityRole="progressbar" accessibilityLabel={`Tiến độ: ${sum.completed} trên ${sum.planned} buổi · ${pct}% hoàn thành`}
         accessibilityValue={{ min: 0, max: sum.planned, now: sum.completed }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           <Text style={{ flex: 1, color: C.textSoft, fontSize: T.small }}>Tiến độ</Text>
@@ -339,9 +339,9 @@ function PlanProgress({ slots, today, expanded }: { expanded: boolean; slots: Sl
         </View>
       </View> : null}
       {/* 15/12/2026 (duyệt PR 98): mỗi trạng thái buổi một biểu tượng và màu riêng (SLOT_MARK), có chú giải; chạm một ngày để xem chi tiết. */}
-      {expanded && <View testID="lich-tuan" style={{ gap: 6 }}>
+      {expanded && <View testID="lich-tuan" style={{ gap: space.s }}>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>Tuần này · chạm ngày để xem</Text>
-        <View style={{ flexDirection: 'row', gap: 4 }}>
+        <View style={{ flexDirection: 'row', gap: space.xs }}>
           {days.map((d, i) => {
             const sl = slots.find((x) => x.date === d && !x.extra);
             const isToday = d === today;
@@ -349,19 +349,19 @@ function PlanProgress({ slots, today, expanded }: { expanded: boolean; slots: Sl
             return <Pressable key={d} testID={`ngay-lich-${d}`} accessibilityRole="button" accessibilityState={{ selected: on }}
               accessibilityLabel={`${WEEKDAY[i]} ${d.slice(8, 10)}/${d.slice(5, 7)}: ${sl ? SLOT_STATUS[sl.status].label : 'không có buổi'}`}
               onPress={() => setPicked(on ? null : d)}
-              style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 6, minHeight: 44, borderRadius: radius.s + 2, borderWidth: on ? 1.5 : 0, borderColor: C.primary, backgroundColor: isToday ? C.primarySoft : 'transparent' }}>
+              style={{ flex: 1, alignItems: 'center', gap: space.xs, paddingVertical: space.s, minHeight: 44, borderRadius: radius.s + 2, borderWidth: on ? 1.5 : 0, borderColor: C.primary, backgroundColor: isToday ? C.primarySoft : 'transparent' }}>
               <Text style={{ color: isToday ? C.primary : C.textSoft, fontSize: T.caption, fontWeight: isToday ? '700' : '500' }}>{WEEKDAY[i]}</Text>
               <Text style={[{ color: C.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{d.slice(8, 10)}</Text>
               {sl ? <SlotIcon status={sl.status} /> : <View style={{ width: 16, height: 16 }} />}
             </Pressable>;
           })}
         </View>
-        {picked ? <View testID="chi-tiet-ngay" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
+        {picked ? <View testID="chi-tiet-ngay" style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.s, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
           {pickedSlot ? <SlotIcon status={pickedSlot.status} /> : null}
           <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDate(picked)}: ${pickedSlot ? SLOT_STATUS[pickedSlot.status].label : 'Không có buổi theo lịch'}${pickedSlot?.originDate ? ` (hoãn từ ${fmtDate(pickedSlot.originDate)})` : ''}${pickedSlot?.sessions.length ? ` · ${pickedSlot.sessions.length} phiên máy báo về` : ''}${pickedSlot?.change?.reason ? ` · Lý do: ${pickedSlot.change.reason}` : ''}`}</Text>
         </View> : null}
-        <View testID="chu-giai-lich-tuan" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 6 }}>
-          {(fullLegend ? SLOT_ORDER : weekStatuses).map((st) => <View key={st} testID={`chu-giai-${st}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <View testID="chu-giai-lich-tuan" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m, rowGap: space.s }}>
+          {(fullLegend ? SLOT_ORDER : weekStatuses).map((st) => <View key={st} testID={`chu-giai-${st}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             <SlotIcon status={st} /><Text style={{ color: C.textSoft, fontSize: T.caption }}>{SLOT_STATUS[st].label}</Text>
           </View>)}
         </View>

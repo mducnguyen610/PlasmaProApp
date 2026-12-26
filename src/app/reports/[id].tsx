@@ -12,7 +12,7 @@ import { doctorReportText, reportTitle } from '@/lib/reportView';
 import { useLookups, useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
-import { C, T } from '@/theme';
+import { C, T, space } from '@/theme';
 
 /**
  * 09/12/2026 (tab Quản lý): một báo cáo bất thường của bệnh nhân (triệu chứng hoặc sự cố máy). Bác sĩ mở từ Thông báo hoặc từ dải
@@ -49,8 +49,8 @@ export default function ReportDetail() {
   return (
     <Screen header={<Header back title="Báo cáo bất thường" identity={identity} />}
       footer={canHandle && !r.handled ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" loading={busy} onPress={() => void handle()} /> : null}>
-      <Card testID={`bao-cao-${r.id}`} style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      <Card testID={`bao-cao-${r.id}`} style={{ gap: space.s }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           <Chip label={r.kind === 'device' ? 'Sự cố máy' : 'Triệu chứng'} tone={r.kind === 'device' ? 'teal' : 'red'} />
           <Chip label={r.handled ? 'Đã xử lý' : 'Chưa xử lý'} tone={r.handled ? 'green' : 'amber'} icon={r.handled ? 'checkmark' : 'time-outline'} />
         </View>

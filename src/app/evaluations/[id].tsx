@@ -27,7 +27,7 @@ import { PWAT_NOTE } from '@/lib/pwat';
 import { fmtDate, fmtDateTime, TREND } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
-import { C, numeric, T } from '@/theme';
+import { C, numeric, size, T, space } from '@/theme';
 import { evaluationHeadline, evaluationWhen, latestEvaluation } from '@/lib/evaluationView';
 
 /** 01/12/2026 (mục 12.3): chi tiết một lần đánh giá: nhãn, ảnh tham chiếu, dữ liệu lúc đánh giá, tiến triển của vết theo thời gian. */
@@ -92,9 +92,9 @@ export default function EvaluationDetail() {
         ? <Button label="Đo lại ảnh đại diện" icon="create-outline" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: w.id, anh: set.representativeImageId } })} />
         : canEdit ? <View testID="sua-danh-gia"><Button label={set!.needsReconfirm ? 'Xác nhận lại đánh giá' : 'Chỉnh sửa đánh giá'} icon="create-outline" variant={set!.needsReconfirm ? 'primary' : 'secondary'}
         onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, sua: e.id, imageId: set!.representativeImageId, visitId: set!.visitId } })} /></View> : null}
-      {versions.length > 1 ? <Card testID="lich-su-phien-ban" style={{ gap: 2 }}>
+      {versions.length > 1 ? <Card testID="lich-su-phien-ban" style={{ gap: space.xxs }}>
         <SectionTitle>{`Lịch sử phiên bản · ${versions.length} phiên bản`}</SectionTitle>
-        {versions.slice().reverse().map((v, i) => <View key={`${v.id}-${v.revision ?? 1}`} testID={`phien-ban-${v.revision ?? 1}`} style={{ paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, gap: 2 }}>
+        {versions.slice().reverse().map((v, i) => <View key={`${v.id}-${v.revision ?? 1}`} testID={`phien-ban-${v.revision ?? 1}`} style={{ paddingVertical: space.s, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, gap: space.xxs }}>
           <Text style={[{ color: i === 0 ? C.primary : C.text, fontWeight: '700' }, numeric]}>{`Phiên bản ${v.revision ?? 1}${i === 0 ? ' · đang hiệu lực' : ''}`}</Text>
           <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDateTime(v.updatedAt ?? v.evaluatedAt ?? v.date)} · ${account(v.updatedBy ?? v.doctorId)?.name ?? v.updatedBy ?? v.doctorId} · ảnh ${v.imageId ?? 'không gắn'} · ${v.areaCm2 != null ? formatAreaDisplay(v.areaCm2) : 'chưa có số đo'}`}</Text>
         </View>)}
@@ -110,7 +110,7 @@ export default function EvaluationDetail() {
     <Screen header={<Header back title="Phiếu đánh giá" identity={identity}
       rightInline right={a && <MoreMenu title="Thông tin phiếu" label="Thông tin phiếu" items={[]}>{details}</MoreMenu>} />}>
       {a ? <>
-        <View testID="phieu-dang-xem" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 }}>
+        <View testID="phieu-dang-xem" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.s }}>
           <Text style={[numeric, { color: C.textBody, fontSize: T.small }]}>{when}</Text>
           <Text style={{ color: C.textBody, fontSize: T.small }}>{account(e.doctorId)?.name ?? e.doctorId}</Text>
         </View>
@@ -122,7 +122,7 @@ export default function EvaluationDetail() {
         {actions}
       </> : <>
       {/* 08/12/2026: giữ rõ lượt khám và thang của phiếu đang xem, kể cả khi đã có phiếu mới hơn. */}
-      <Card testID="phieu-dang-xem" style={{ gap: 4 }}>
+      <Card testID="phieu-dang-xem" style={{ gap: space.xs }}>
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{when}</Text>
         <Text style={{ color: C.textBody }}>{evaluationHeadline(e, data)}</Text>
         {warning}
@@ -130,7 +130,7 @@ export default function EvaluationDetail() {
       {actions}
       {details()}
       {e.custom ? <CustomResultView custom={e.custom} recorder={`${account(e.custom.recordedBy)?.name ?? e.custom.recordedBy} · ${fmtDateTime(e.custom.recordedAt)}`} />
-      : e.labels ? <View style={{ gap: 6 }} testID="nhan-danh-gia">
+      : e.labels ? <View style={{ gap: space.s }} testID="nhan-danh-gia">
         <SavedAssessment labels={e.labels} testID="chi-tiet-danh-gia" />
         <Muted>{e.labels.pwat ? PWAT_NOTE : CATALOG_DISCLAIMER}</Muted>
       </View> : <Card>
@@ -148,8 +148,8 @@ export default function EvaluationDetail() {
         {timeline.map((x) => {
           const im = x.imageId ? data.images.find((i) => i.id === x.imageId) : undefined;
           const ref = x.snapshot ? x.snapshot.referenceAreaCm2 : im?.areaCm2 ?? x.areaCm2;
-          return <View key={x.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.divider }}>
-            <Text style={{ width: 92, color: x.id === e.id ? C.primary : C.textSoft, fontWeight: x.id === e.id ? '700' : '500', fontSize: T.small }}>{evaluationWhen(data, x, today)}</Text>
+          return <View key={x.id} style={{ flexDirection: 'row', gap: space.s, paddingVertical: space.s, borderTopWidth: 1, borderTopColor: C.divider }}>
+            <Text style={{ minWidth: size.timeColumn, color: x.id === e.id ? C.primary : C.textSoft, fontWeight: x.id === e.id ? '700' : '500', fontSize: T.small }}>{evaluationWhen(data, x, today)}</Text>
             <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>
               {x.criteria ? `${criteriaSummary(x.criteria, catalogAt(data, x.criteria.catalogVersion)?.label)} · ${x.areaCm2 != null ? withAreaStatus(formatAreaDisplay(x.areaCm2), x.criteria.areaMethod) : 'chưa đo'}` : x.custom ? customSummary(x.custom) : `${evaluationBadge(x.labels, x.severity)} · ${x.labels ? labelOf(PROGRESS_LEVELS, x.labels.progress) : TREND[x.trend].label} · ${ref != null ? formatAreaDisplay(ref) : 'chưa đo'}`}
             </Text>

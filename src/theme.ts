@@ -186,16 +186,11 @@ export const radius = { s: 6, m: 10, card: 16, sheet: 16 } as const;
 export const cardShape = () => ({ borderRadius: radius.card });
 
 /**
- * Bóng nhẹ của thẻ bao ngoài. 10/12/2026 (nền trắng): mọi thẻ bao ngoài có bóng này cùng viền rất mảnh (C.hairline);
- * thẻ lồng trong thẻ khác không đổ bóng. Bóng ngắn (bán kính 12, lệch 3) để lề 16 của màn không cắt bóng ở mép.
+ * Bóng của thẻ bao ngoài (27/12/2026). Hai lớp: lớp sát mép vẽ rõ cả bốn cạnh trên nền trắng, lớp dưới tạo độ nổi.
+ * Độ lan tối đa 10, ngắn hơn khoảng cách 16 giữa hai thẻ và lề màn, nên bóng không chồng lên thẻ kế và không bị cắt ở mép.
+ * Dùng boxShadow thay cho shadow* (chỉ iOS) và elevation (Android tự vẽ) để hai hệ máy và web ra cùng một bóng. Android 8 trở xuống không vẽ.
  */
-export const shadow = {
-  shadowColor: '#17324D',
-  shadowOpacity: 0.1,
-  shadowRadius: 14,
-  shadowOffset: { width: 0, height: 4 },
-  elevation: 3,
-} as const;
+export const shadow = { boxShadow: '0px 0px 2px rgba(23, 50, 77, 0.16), 0px 2px 8px rgba(23, 50, 77, 0.08)' } as const;
 
 /** Kiểu thẻ bao ngoài (10/12/2026): viền rất mảnh cộng bóng nhẹ. Dùng cho khối tự vẽ đóng vai thẻ (ô Trang chủ, lựa chọn lớn); thẻ lồng không dùng. */
 // 15/12/2026: thẻ tách nhau bằng bóng nhẹ, bỏ viền mảnh (hạn chế đường viền không cần thiết). Giữ borderWidth 0 để thẻ cũ có viền ghi đè vẫn đúng.
@@ -337,6 +332,8 @@ export const size = {
   /** Ký hiệu việc đánh giá ở góc ảnh. */
   evaluationMark: 18,
   touch: 44,
+  /** Cột ngày dd/mm/yyyy của dòng thời gian. */
+  timeColumn: 112,
   input: 48,
   /** 15/12/2026: nút cao 52 (nguyên tắc 52 đến 56 cho nút chính); vùng chạm tối thiểu vẫn 44. */
   button: 52,
@@ -352,10 +349,11 @@ export const size = {
 
 /** Bậc nổi (Stage 9A). 0: khối phẳng (viền); 1: khối chính của màn; 2: menu, nút nổi; 3: hộp thoại, bảng trượt. */
 export const elevation = {
-  0: { shadowOpacity: 0, elevation: 0 },
+  0: { boxShadow: 'none' },
   1: shadow,
-  2: { shadowColor: C.navy, shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  3: { shadowColor: C.navy, shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  2: { boxShadow: '0px 0px 2px rgba(23, 50, 77, 0.16), 0px 4px 12px rgba(23, 50, 77, 0.12)' },
+  // Bảng trượt mở từ đáy nên bóng hắt lên trên.
+  3: { boxShadow: '0px -4px 20px rgba(23, 50, 77, 0.16)' },
 } as const;
 
 /** Trạng thái tương tác dùng chung. disabled không dùng opacity: nền neutral + chữ textSoft (6,58:1) và luôn kèm lý do. */

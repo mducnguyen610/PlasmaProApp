@@ -118,6 +118,15 @@ assert.deepEqual([wd[0].onset_day, wd[0].surgery_day, wd[0].recurrent, wd[0].eve
 assert.equal(pl.length, 1, 'bản nháp không vào bảng');
 assert.deepEqual([pl[0].effective_day, pl[0].area_cm2, pl[0].area_image_id, pl[0].seconds_per_cm2, pl[0].phases, pl[0].goal, pl[0].moisture, pl[0].limb_pulse, pl[0].caution], ['2', '10', 'I1', '30', '2:30:n_per_week:3', 'both', 'unable', '', 'tumor|near_eye']);
 assert.equal(ss.length, 2);
+// 00:30 ngày 03/12 giờ Việt Nam vẫn là 02/12 theo UTC: ảnh chụp ngày 03/12 phải được tính cho phác đồ, phiên và báo cáo của ngày đó.
+{
+  const night = '2026-12-02T17:30:00Z';
+  const late = { ...data, images: data.images.map((i) => (i.id === 'I1' ? { ...i, captureDate: '2026-12-03' } : i)),
+    plans: data.plans.map((x) => ({ ...x, editedAt: night })), sessions: data.sessions.map((s) => ({ ...s, start: night })) };
+  const t = researchTables(late, late.images.filter((i) => i.patientId === 'p1'));
+  assert.deepEqual([table(t['plans.csv'])[0].area_cm2, table(t['sessions.csv'])[0].area_cm2], ['10', '10']);
+  assert.equal(table(t['sessions.csv'])[0].session_day, table(t['plans.csv'])[0].effective_day);
+}
 assert.deepEqual([ss[0].session_order, ss[0].ending, ss[0].energy_level, ss[0].seconds_per_cm2, ss[0].pain_max, ss[0].patient_pain_before, ss[0].patient_burning, ss[0].patient_stinging], ['1', 'full', '3', '30', '', '0', '0', '']);
 assert.deepEqual([ss[1].source, ss[1].ending, ss[1].pain_max, ss[1].skin_24h, ss[1].seconds_per_cm2, ss[1].energy_level], ['simulated', 'early', '0', 'redness|swelling', '24', '']);
 const START = Date.parse(data.wounds.find((w) => w.id === 'w1')!.startDate);

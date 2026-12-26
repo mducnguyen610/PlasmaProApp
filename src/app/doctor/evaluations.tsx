@@ -20,11 +20,11 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { inRange, type RangeKey } from '@/lib/imageRows';
 import { useStore } from '@/lib/store';
 import { doctorWoundName } from '@/lib/woundIdentity';
-import { C, numeric, radius, size, space, T } from '@/theme';
+import { C, navigation, numeric, radius, size, space, T } from '@/theme';
 import { EVALUATION_TODO } from '@/theme.status';
 
 const tabs = [{ value: 'pending', label: 'Cần đánh giá' }, { value: 'done', label: 'Đã đánh giá' }];
-const states = { none: 'Chưa đánh giá', draft: 'Bản nháp', reconfirm: 'Cần xác nhận lại' };
+const states = { none: 'Chưa đánh giá', draft: 'Chưa hoàn tất', reconfirm: 'Cần xác nhận lại' };
 
 function openRow({ action, wound }: EvaluationRow) {
   if (action.kind === 'read') return router.push({ pathname: '/evaluations/[id]', params: { id: action.id } });
@@ -145,10 +145,8 @@ function EvaluationList({ exact, history, retained, onRetain }: {
     items={survey && survey.status !== 'none' ? [{
       label: 'Khảo sát bộ tiêu chí · ' + SURVEY_STATUS_LABEL[survey.status] + (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),
       icon: 'chatbox-ellipses-outline', testID: 'the-khao-sat', onPress: () => router.push('/criteria-survey'),
-    }] : [{
-      label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'),
-    }]} />;
-  return <Screen scrollRef={scroll} scrollTools={bar.tools} rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" rightInline right={menu} />}>
+    }] : []} />;
+  return <Screen scrollRef={scroll} scrollTools={bar.tools} rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" back rightInline rightWidth={3 * navigation.touch} right={menu} />}>
     <View style={{ gap: space.s }}>
       <PatientScanRow
         selected={exact ? patientTitle(data.patients.find(p => p.id === exact && p.doctorId === me?.id && !p.archivedAt)) : undefined}

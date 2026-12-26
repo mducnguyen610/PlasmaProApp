@@ -109,9 +109,9 @@ export default function Compare() {
         {/* 08/12/2026: so sánh bộ ảnh nhóm ảnh theo lượt (mã lượt, ngày, giờ), mới trước; các kiểu khác nhóm theo ngày chụp. */}
         {(byVisit ? [...withVisit].reverse().map((v) => ({ key: v.key, label: vLabel(v.imageIds[0]) ?? '', images: images.filter((i) => v.imageIds.includes(i.id)) }))
           : groupImagesByDay(images, w.id).map((g) => ({ key: g.key, label: g.date ? `Chụp ${fmtDate(g.date)}` : 'Ngày chụp chưa rõ', images: g.images }))).map((g) => (
-          <View key={g.key} testID={`nhom-chon-${g.key}`} style={{ gap: 8 }}>
+          <View key={g.key} testID={`nhom-chon-${g.key}`} style={{ gap: space.s }}>
             <Text style={{ color: byVisit ? C.text : C.textSoft, fontWeight: '700', fontSize: byVisit ? T.body : T.small }}>{g.label} · {g.images.length} ảnh</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
               {g.images.map((im) => (
                 <HistoryPhotoTile key={im.id} image={im} width={tileW} grouped={!byVisit && me?.role === 'doctor'} selecting role="radio"
                   pick={im.id === current.id ? (picking === 0 ? 'Trước' : 'Sau') : null}
@@ -183,7 +183,7 @@ export default function Compare() {
       {same && <Notice tone="gray" icon="copy-outline">Hai bên đang là cùng một ảnh. Hãy đổi một bên để so sánh.</Notice>}
       {reversed && <Notice icon="swap-vertical-outline">{`Ảnh "Trước" (${byVisit ? vLabel(A.id) : dayText(A)}) chụp sau ảnh "Sau" (${byVisit ? vLabel(B.id) : dayText(B)}).${doctor ? ' Chênh lệch bên dưới đang tính ngược thời gian.' : ''}`}</Notice>}
       {warning && <Notice icon="alert-circle-outline">{warning}</Notice>}
-      {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: 4 }}>
+      {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: space.xs }}>
         <Segmented value={align ? 'on' : 'off'} onChange={(v) => setAlign(v === 'on')} options={[{ value: 'on', label: 'Căn theo hướng đầu' }, { value: 'off', label: 'Ảnh gốc' }]} />
         <Muted>{align ? `Ảnh "Sau" đang xoay ${rot}° cho cùng hướng đầu với ảnh "Trước".` : 'Hai ảnh hiển thị theo chiều gốc.'}</Muted>
       </View> : null}
@@ -195,7 +195,7 @@ export default function Compare() {
         {[A, B].map((im, i) => (
           <View key={i} testID={i === 0 ? 'anh-truoc' : 'anh-sau'} style={{flex:stacked ? undefined : 1,minWidth:0,gap:space.xs}}>
             <View style={{minHeight:headings.minHeight}}>
-            <View onLayout={e=>headings.measure(i,e.nativeEvent.layout.height)} style={{ alignItems: 'flex-start', gap: 4 }}>
+            <View onLayout={e=>headings.measure(i,e.nativeEvent.layout.height)} style={{ alignItems: 'flex-start', gap: space.xs }}>
               <Chip label={i === 0 ? 'Trước' : 'Sau'} tone={i === 0 ? 'gray' : 'blue'} />
               <Text style={[{ color: K.text, fontWeight: '600', fontSize: T.small }, numeric]}>{[vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định'), sharedAngles.length > 1 ? '' : angleName(i === 0 ? photoA : photoB)].filter(Boolean).join(' · ')}</Text>
             </View>
@@ -206,7 +206,7 @@ export default function Compare() {
                 <ExpandBadge compact={!stacked} />
               </View>
             </Pressable>
-            <View style={{ gap: 4, paddingTop: 2 }}>
+            <View style={{ gap: space.xs, paddingTop: space.xxs }}>
               <Text testID={i===0?'so-do-truoc':'so-do-sau'} style={[{ color: areaOf(im) === null ? K.textSoft : K.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
               {im.source === 'patient' && <Text style={{ color: K.textSoft, fontSize: T.small }}>Bệnh nhân gửi</Text>}
               {doctor && areaOf(im) !== null && !isStampMethod(methodOfArea(im)) && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}

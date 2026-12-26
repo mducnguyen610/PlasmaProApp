@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: mỗi câu hỏi của phiếu là một thẻ trắng, lựa chọn xếp lưới đều cột.
+ * 26/12/2026: mỗi câu hỏi của phiếu là một khối phẳng, lựa chọn xếp lưới đều cột.
  * - ChoiceGrid: 2, 3 hoặc 4 cột bằng nhau. Mục cuối kéo hết hàng nên không có hàng lồi thụt. Lựa chọn loại trừ ("Không có") chiếm cả hàng đầu
  *   khi danh sách dài. Chữ lớn hoặc màn hẹp thì giảm số cột, không cắt chữ.
  * - Trả lời xong chỉ thêm dấu tích cạnh tên câu hỏi, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ "Chưa chọn".
@@ -14,11 +14,13 @@ import { Text } from '@/components/Text';
 import { entryFor, STATUS_LABEL, toggleOption, type CriterionValue, type DraftEntry, type Effective } from '@/lib/criteriaAssessment';
 import { activeOptions, type CatalogCriterion } from '@/lib/criteriaCatalog';
 import { gridRows } from '@/lib/typography';
-import { C, groupCard, numeric, radius, size, space, T } from '@/theme';
+import { C, numeric, radius, size, space, T } from '@/theme';
 
-/** Thẻ trắng đổ bóng nhẹ trên nền trắng, như thẻ ngoài cùng của các màn khác. Rộng hơn lề trang một chút để ba cột vừa một dòng trên điện thoại 390. */
-export const cardBox = { backgroundColor: C.card, ...groupCard, marginHorizontal: -10, paddingHorizontal: space.s } as const;
-const CARD_EDGE = space.l - 10 + space.s;
+/** Mỗi câu một khối phẳng, chữ và ô chọn cùng lề trang với tiêu đề và nút chính, tách nhau bằng đường mảnh như các danh sách khác. */
+export const cardBox = { backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider } as const;
+/** Câu còn thiếu: viền đỏ quanh câu, nới ra ngoài lề để chữ và ô chọn không xê dịch. */
+export const cardError = { borderWidth: 2, borderColor: C.red, borderBottomWidth: 2, borderBottomColor: C.red, borderRadius: radius.m, marginHorizontal: -space.s, paddingHorizontal: space.s - 2 } as const;
+const CARD_EDGE = space.l;
 const GAP = 6;
 
 export interface Choice { code: string; label: string; dot?: string; note?: string }
@@ -29,19 +31,21 @@ export function ChoiceGrid({ items, value, onPick, multi, wide, columns, testID,
   wide?: string; columns?: number; testID?: string; label?: string; disabled?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
+  // Sáu ô ngắn một hàng: khe hẹp hơn để ô vẫn đủ 44 dp ở máy 320.
+  const gap = columns === 6 ? space.xs : GAP;
   const [measured, setMeasured] = useState(0);
   const available = measured || Math.min(width, size.maxContent) - 2 * CARD_EDGE;
   const first = items.find((o) => o.code === wide);
   const rest = items.filter((o) => o !== first);
   const { columns: cols, rows } = gridRows(rest.map((o) => o.label + (o.note ? ' ' + o.note : '') + (o.dot ? '   ' : '')), available, fontScale, columns);
-  const cell = (available - GAP * (cols - 1)) / cols;
+  const cell = (available - gap * (cols - 1)) / cols;
   const on = (code: string) => (Array.isArray(value) ? value.includes(code) : value === code);
   const box = (o: Choice, span: number) => {
     const picked = on(o.code);
     return <Pressable key={o.code} testID={testID ? `${testID}-${o.code}` : undefined} disabled={disabled} onPress={() => onPick(o.code)}
       accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityLabel={`${o.label}${o.note ? ' ' + o.note : ''}${picked ? ', đang chọn' : ''}`}
       accessibilityState={{ checked: picked, disabled }} aria-checked={picked}
-      style={({ pressed }) => ({ width: cell * span + GAP * (span - 1), minHeight: 48, paddingVertical: space.xs, opacity: pressed ? 0.8 : 1 })}>
+      style={({ pressed }) => ({ width: cell * span + gap * (span - 1), minHeight: 48, paddingVertical: space.xs, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ flexGrow: 1, minHeight: 40, paddingHorizontal: picked ? 0 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs,
         borderRadius: radius.m, borderWidth: picked ? 2 : 1, borderColor: picked ? C.primary : C.cardBorder, backgroundColor: picked ? C.primarySoft : C.card }}>
         {o.dot ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: o.dot }} /> : null}
@@ -51,7 +55,7 @@ export function ChoiceGrid({ items, value, onPick, multi, wide, columns, testID,
   };
   return <View accessibilityRole={multi ? undefined : 'radiogroup'} accessibilityLabel={label} onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}>
     {first ? box(first, cols) : null}
-    {rows.map((row, i) => <View key={i} style={{ flexDirection: 'row', gap: GAP }}>
+    {rows.map((row, i) => <View key={i} style={{ flexDirection: 'row', gap }}>
       {row.map(({ index, span }) => box(rest[index], span))}
     </View>)}
   </View>;
@@ -61,7 +65,7 @@ export function QuestionCard({ title, answered, optional, action, note, previous
   title: string; answered?: boolean; optional?: boolean; action?: ReactNode; note?: string | null;
   previous?: string | null; error?: string | null; children?: ReactNode; testID?: string;
 }) {
-  return <View testID={testID} style={[cardBox, error ? { borderWidth: 2, borderColor: C.red, paddingHorizontal: space.s - 2 } : null, { paddingTop: space.xs, paddingBottom: space.xs }]}>
+  return <View testID={testID} style={[cardBox, { paddingTop: space.xs, paddingBottom: space.s }, error ? cardError : null]}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, minHeight: 36 }}>
       <View style={{ flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
         <Text accessibilityRole="header" accessibilityLabel={`${title}${answered ? ', đã trả lời' : ''}`} style={{ flexShrink: 1, color: C.text, fontWeight: '700', fontSize: T.label }}>

@@ -4,12 +4,12 @@ import { Text } from '@/components/Text';
 import { Muted } from '@/components/ui';
 import { fmtDateTime } from '@/lib/format';
 import type { Activation } from '@/lib/store';
-import { C, radius, T } from '@/theme';
+import { C, radius, T, space } from '@/theme';
 
 /** Khung hiện mã kích hoạt của tài khoản máy chủ để đưa cho người dùng; mã chỉ hiện một lần. */
 export function ActivationCode({ activation }: { activation: Activation }) {
   return (
-    <View testID="ma-kich-hoat" style={{ gap: 8, backgroundColor: C.primarySoft, borderRadius: radius.m, padding: 14 }}>
+    <View testID="ma-kich-hoat" style={{ gap: space.s, backgroundColor: C.primarySoft, borderRadius: radius.m, padding: space.m }}>
       <Muted>Tên đăng nhập</Muted>
       <Text selectable style={{ fontSize: T.cardTitle, fontWeight: '700', color: C.text }}>{activation.username}</Text>
       <Muted>Mã kích hoạt</Muted>

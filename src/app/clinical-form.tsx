@@ -11,15 +11,15 @@ import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Header, Muted, Screen, TextLink } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { latestForm, problemsOf, questionsFor, sessionContext, type Answers, type FormKind } from '@/lib/clinicalQuestions';
+import { FACTORS, latestForm, problemsOf, questionsFor, sessionContext, type Answers, type FormKind } from '@/lib/clinicalQuestions';
 import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { doctorWoundName } from '@/lib/woundIdentity';
-import { C } from '@/theme';
+import { C, space } from '@/theme';
 
-const TITLE: Record<FormKind, string> = { patient: 'Yếu tố liền vết', wound: 'Phân loại vết', outcome: 'Kết cục của vết', session: 'Sau phiên plasma' };
-const SAVED: Record<FormKind, string> = { patient: 'Đã lưu yếu tố của bệnh nhân', wound: 'Đã lưu phân loại vết', outcome: 'Đã lưu kết cục', session: 'Đã lưu ghi nhận sau phiên' };
+const TITLE: Record<FormKind, string> = { patient: FACTORS, wound: 'Phân loại vết', outcome: 'Kết cục của vết', session: 'Sau phiên plasma' };
+const SAVED: Record<FormKind, string> = { patient: 'Đã lưu bệnh nền và thuốc', wound: 'Đã lưu phân loại vết', outcome: 'Đã lưu kết cục', session: 'Đã lưu ghi nhận sau phiên' };
 
 export default function ClinicalFormScreen() {
   const { kind, id } = useLocalSearchParams<{ kind: FormKind; id: string }>();
@@ -57,7 +57,7 @@ export default function ClinicalFormScreen() {
   };
   return <Screen scrollRef={scroll} header={<Header back title={TITLE[kind]} rightInline
     identity={{ patient: p, location: [w ? doctorWoundName(w, data) : null, session ? fmtDateTime(session.start) : null].filter(Boolean).join(' · ') || undefined }} />}
-    footer={<View style={{ gap: 8 }}>
+    footer={<View style={{ gap: space.s }}>
       {left ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{`Còn ${left} câu cần trả lời.`}</Text> : null}
       <Button label="Lưu" icon="save-outline" loading={busy} onPress={() => void save()} />
     </View>}>

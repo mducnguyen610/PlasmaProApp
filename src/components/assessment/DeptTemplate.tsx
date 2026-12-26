@@ -8,7 +8,7 @@ import {
   itemState, resultText, type CustomAssessment
 } from '@/lib/deptTemplate';
 import { PWAT_MAX } from '@/lib/pwat';
-import { C, T, groupCard, radius } from '@/theme';
+import { C, T, groupCard, radius, space } from '@/theme';
 
 /**
  * 08/12/2026 (mẫu đánh giá theo khoa): thành phần dùng chung của Đánh giá, Mẫu của khoa, tạo/chỉnh mẫu và phiếu theo mẫu.
@@ -23,13 +23,13 @@ export type Scale = 'push' | 'pwat' | 'dept';
  */
 export const PUSH_UNAVAILABLE = 'Chưa có xác nhận quyền tích hợp biểu mẫu PUSH 3.0 và bản tiếng Việt.';
 
-const cardStyle = { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, ...groupCard } as const;
+const cardStyle = { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m, ...groupCard } as const;
 
 function ScaleCard({ title, sub, onPress, testID }: { title: string; sub: string; onPress: () => void; testID: string }) {
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`}
       style={({ pressed }) => ({ ...cardStyle, backgroundColor: C.card, opacity: pressed ? 0.7 : 1 })}>
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: space.xxs }}>
         <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{title}</Text>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text>
       </View>
@@ -45,11 +45,11 @@ function ScaleCard({ title, sub, onPress, testID }: { title: string; sub: string
 function UnavailableScaleCard({ title, sub, reason, testID }: { title: string; sub: string; reason: string; testID: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <View testID={`${testID}-the`} style={{ ...cardStyle, alignItems: 'stretch', flexDirection: 'column', gap: 4, backgroundColor: C.surfaceMuted }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+    <View testID={`${testID}-the`} style={{ ...cardStyle, alignItems: 'stretch', flexDirection: 'column', gap: space.xs, backgroundColor: C.surfaceMuted }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, flexWrap: 'wrap' }}>
         {/* Nhóm tên + nhãn mang trạng thái vô hiệu; nút (i) đứng ngoài nhóm để vẫn bấm được (aria-disabled lan xuống phần tử con). */}
         <View testID={testID} accessible accessibilityRole="button" accessibilityState={{ disabled: true }} aria-disabled
-          accessibilityLabel={`${title}, ${sub}, Chưa dùng được`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          accessibilityLabel={`${title}, ${sub}, Chưa dùng được`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.titleM }}>{title}</Text>
           <Chip label="Chưa dùng được" tone="gray" />
         </View>
@@ -60,7 +60,7 @@ function UnavailableScaleCard({ title, sub, reason, testID }: { title: string; s
         </Pressable>
       </View>
       <Text aria-hidden importantForAccessibility="no" style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text>
-      {open ? <Text testID={`${testID}-ly-do-chu`} style={{ color: C.text, fontSize: T.small, marginTop: 4 }}>{reason}</Text> : null}
+      {open ? <Text testID={`${testID}-ly-do-chu`} style={{ color: C.text, fontSize: T.small, marginTop: space.xs }}>{reason}</Text> : null}
     </View>
   );
 }
@@ -68,7 +68,7 @@ function UnavailableScaleCard({ title, sub, reason, testID }: { title: string; s
 /** Ba lựa chọn thang khi bấm "Thêm đánh giá mới". */
 export function ScalePicker({ onPick, deptSub }: { onPick: (s: Scale) => void; deptSub: string }) {
   return (
-    <View style={{ gap: 10 }} testID="chon-thang">
+    <View style={{ gap: space.s }} testID="chon-thang">
       <UnavailableScaleCard testID="thang-push" title="PUSH 3.0" sub="Theo dõi loét do tì đè" reason={PUSH_UNAVAILABLE} />
       <ScaleCard testID="thang-pwat" title="revPWAT" sub={`8 tiêu chí · tối đa ${PWAT_MAX} điểm`} onPress={() => onPick('pwat')} />
       <ScaleCard testID="thang-mau-khoa" title="Mẫu của khoa" sub={deptSub} onPress={() => onPick('dept')} />
@@ -80,7 +80,7 @@ export function ScalePicker({ onPick, deptSub }: { onPick: (s: Scale) => void; d
 export function CheckRow({ label, checked, onToggle, first }: { label: string; checked: boolean; onToggle: () => void; first?: boolean }) {
   return (
     <Pressable onPress={onToggle} accessibilityRole="checkbox" accessibilityState={{ checked }} aria-checked={checked} accessibilityLabel={label}
-      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.m, borderTopWidth: first ? 0 : 1, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{label}</Text>
       <View style={{ width: 28, height: 28, borderRadius: radius.s, borderWidth: 2, borderColor: checked ? C.primary : C.border, backgroundColor: checked ? C.primary : C.card, alignItems: 'center', justifyContent: 'center' }}>
         {checked ? <Ionicons name="checkmark" size={20} color={C.onPrimary} /> : null}
@@ -95,15 +95,15 @@ export function UnusedGroup({ names, title = 'Tiêu chí chưa sử dụng', tes
   const [open, setOpen] = useState(false);
   if (!names.length) return null;
   return (
-    <Card testID={testID} style={{ paddingVertical: 4 }}>
+    <Card testID={testID} style={{ paddingVertical: space.xs }}>
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
-        accessibilityLabel={`${title} (${names.length})`} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        accessibilityLabel={`${title} (${names.length})`} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{`${title} (${names.length})`}</Text>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.textSoft} />
       </Pressable>
-      {open ? <View style={{ paddingBottom: 6 }}>
+      {open ? <View style={{ paddingBottom: space.s }}>
         {names.map((n) => (
-          <Text key={n} style={{ color: C.textSoft, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.divider }}>{n}</Text>
+          <Text key={n} style={{ color: C.textSoft, paddingVertical: space.s, borderTopWidth: 1, borderTopColor: C.divider }}>{n}</Text>
         ))}
       </View> : null}
     </Card>
@@ -113,13 +113,13 @@ export function UnusedGroup({ names, title = 'Tiêu chí chưa sử dụng', tes
 /** Kết quả đã lưu của một lần đánh giá theo mẫu (chỉ xem). Không có tổng điểm. */
 export function CustomResultView({ custom, recorder }: { custom: CustomAssessment; recorder: string }) {
   return (
-    <View style={{ gap: 12 }} testID="ket-qua-mau-khoa">
-      <Card style={{ gap: 4 }}>
+    <View style={{ gap: space.m }} testID="ket-qua-mau-khoa">
+      <Card style={{ gap: space.xs }}>
         <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{custom.templateName}</Text>
         <Muted>{`Mẫu của khoa · phiên bản ${custom.templateVersion} · ${custom.applied.length} tiêu chí áp dụng`}</Muted>
         <Muted>{`Người ghi: ${recorder}`}</Muted>
         {custom.applied.map((a, i) => (
-          <View key={a.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 10, borderTopWidth: i ? 1 : 1, borderTopColor: C.divider }}>
+          <View key={a.id} style={{ flexDirection: 'row', gap: space.s, paddingVertical: space.s, borderTopWidth: i ? 1 : 1, borderTopColor: C.divider }}>
             <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{a.label}</Text>
             <Text style={{ color: itemState(custom, a.id) === 'not_assessed' ? C.textSoft : C.text, fontWeight: '700', textAlign: 'right', maxWidth: '55%' }}>{resultText(a, custom.results[a.id])}</Text>
           </View>

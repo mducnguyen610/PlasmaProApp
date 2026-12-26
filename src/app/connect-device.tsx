@@ -155,7 +155,7 @@ export default function ConnectDevice() {
     </>
   );
   const footer = !selected ? null : (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: space.s }}>
       {sendNotices}
       {patientStep === 1 ? (
         <Button key="da-doc" label={reading.label} icon="checkmark-done-outline" onPress={reading.ack} loading={reading.busy} />

@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useActivityDay } from '@/components/ActivityHeading';
+import { AssessmentReport } from '@/components/assessment/AssessmentReport';
 import { ColorReview } from '@/components/capture/ColorReview';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { PhotoGallery } from '@/components/PhotoGallery';
@@ -15,7 +16,7 @@ import { ChangeSummary } from '@/components/PhotoPair';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Card, Chip, Header, Muted, Notice, Screen, TextLink } from '@/components/ui';
+import { Card, Chip, Header, Muted, Notice, Screen, SectionTitle, TextLink } from '@/components/ui';
 import { useVisitWork, visitFooter } from '@/components/WoundSets';
 import { openVisitSource } from '@/components/WoundVisits';
 import { recordMoment, visitMoment } from '@/lib/activityGroups';
@@ -79,8 +80,11 @@ export function DoctorVisit({ patient: p, wound: w, visit, initial, canEdit, eva
     if (rep && !work.blocked) menu.push({ label: 'Chỉnh đánh dấu ảnh đại diện', icon: 'create-outline', onPress: work.mark });
     if (set && list.length > 1) menu.push({ label: 'Đổi ảnh bìa', icon: 'image-outline', onPress: () => setCoverOpen(true) });
     if (set) menu.push({ label: 'Đổi ảnh đại diện', icon: 'swap-horizontal', testID: 'doi-dai-dien', onPress: () => setSwap(true) });
-    if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Chụp bộ ảnh mới', icon: 'add', onPress: work.start });
+    if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Chụp lần khám mới', icon: 'add', onPress: work.start });
   }
+  // 26/12/2026: phiếu hiện hành nằm ngay dưới ảnh. Ảnh đại diện vừa đổi thì phiếu cũ chỉ là một dòng, không trình bày như kết quả của ảnh mới.
+  const inline = work.evaluation?.criteria && !set?.needsReconfirm ? work.evaluation : undefined;
+  const rows = evaluations.filter(e => e.id !== inline?.id);
   return <Screen footer={visitFooter(work, canCapture)}
     header={<Header back help="visitDetail" title={pairDay(visitMoment(visit, today), today)} identity={{ patient: p, location: doctorWoundName(w, data) }} rightInline
       right={menu.length ? <MoreMenu testID="menu-bo-anh" label="Thao tác với bộ ảnh" title="Bộ ảnh" items={menu} /> : null} />}>
@@ -103,11 +107,16 @@ export function DoctorVisit({ patient: p, wound: w, visit, initial, canEdit, eva
         </View>
         {visit.areaMethod ? <Muted>{areaMethodText(visit.areaMethod)}</Muted> : null}
       </Card>
+      {inline?.criteria ? <View testID="phieu-trong-lan-kham" style={{ gap: space.s }}>
+        <SectionTitle>Phiếu đánh giá</SectionTitle>
+        <AssessmentReport key={inline.id} data={data} a={inline.criteria} />
+      </View> : null}
       <Card testID={`the-phieu-${w.code}`} style={{ paddingVertical: space.xs }}>
-        {evaluations.map((e, i) => <Row key={e.id} first={!i} testID={evaluations.length > 1 ? `xem-phieu-${w.code}-${e.id}` : `xem-phieu-${w.code}`}
+        {inline ? <Row first testID={`xem-phieu-${w.code}`} label="Sửa phiếu và lịch sử sửa" onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: inline.id } })} /> : null}
+        {rows.map((e, i) => <Row key={e.id} first={!i && !inline} testID={evaluations.length > 1 ? `xem-phieu-${w.code}-${e.id}` : `xem-phieu-${w.code}`}
           label={evaluations.length > 1 ? `Phiếu đánh giá ${i + 1}` : 'Phiếu đánh giá'} value={set?.needsReconfirm ? 'Trước khi đổi ảnh' : e.criteria ? 'Đã lưu' : scaleName(e, data)}
           onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })} />)}
-        {draft && canCapture ? <Row first={!evaluations.length} testID={`phieu-nhap-${w.code}`} label="Phiếu đánh giá" chip={<Chip label="Bản nháp" tone="amber" />} onPress={work.assess} />
+        {draft && canCapture ? <Row first={!evaluations.length} testID={`phieu-nhap-${w.code}`} label="Phiếu đánh giá" chip={<Chip label="Chưa hoàn tất" tone="amber" />} onPress={work.assess} />
           : !evaluations.length ? <Row first label="Phiếu đánh giá" value="Chưa có" /> : null}
         {visit.areaFrom ? <Row testID="nguon-do" label="Nguồn và cách đo" onPress={() => openVisitSource(visit, p.id)} /> : null}
         {before && rep ? <Row testID="so-sanh-hai-lan" label="So sánh với lần trước" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham', truoc: before.primary.id, sau: rep.id } })} /> : null}
@@ -118,7 +127,7 @@ export function DoctorVisit({ patient: p, wound: w, visit, initial, canEdit, eva
     <Sheet visible={coverOpen} title="Đổi ảnh bìa" onClose={() => setCoverOpen(false)}>
         <Muted>Chỉ đổi ảnh hiện đầu bộ. Ảnh đại diện, số đo, nhãn và phiếu đánh giá giữ nguyên.</Muted>
         {set && canCapture && list.map((x,i) => <Pressable key={x.id} accessibilityRole="button"
-          disabled={x.id === cover?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+          disabled={x.id === cover?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}
           onPress={async () => {
             try { await changeCover(set.id, x.id); select(x.id); setCoverOpen(false); success('Đã đổi ảnh bìa'); }
             catch (e) { notify('Chưa đổi được ảnh bìa', e instanceof Error ? e.message : 'Hãy thử lại.'); }
@@ -129,7 +138,7 @@ export function DoctorVisit({ patient: p, wound: w, visit, initial, canEdit, eva
       </Sheet>
       <Sheet visible={swap} title="Đổi ảnh đại diện" onClose={() => setSwap(false)}>
         {set && canCapture ? list.map((x,i) => <Pressable key={x.id} testID={`dat-dai-dien-${x.setSeq ?? i+1}`} accessibilityRole="button"
-          disabled={x.id === rep?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} onPress={() => {
+          disabled={x.id === rep?.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }} onPress={() => {
             setSwap(false);
             confirmDanger('Đổi ảnh đại diện?', 'Số đo và nhãn cũ vẫn được giữ trong lịch sử. Hãy kiểm tra lại số đo và phiếu đánh giá trên ảnh mới.', async () => {
               try { await changeRepresentative(set.id, x.id); select(x.id); success('Đã đổi ảnh đại diện'); }
@@ -158,9 +167,9 @@ export function PendingAssessment({ wound, canEdit, setId }: { wound: Wound; can
   const { data } = useStore();
   const pending = woundSets(data, wound.id).filter(s => s.needsReconfirm && (!setId || s.id === setId)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   if (!pending.length) return null;
-  return <View style={{ gap: 8 }}>{pending.map(s => {
+  return <View style={{ gap: space.s }}>{pending.map(s => {
     const measure = reconfirmReasons(data, s).includes('measure');
-    return <Card key={s.id} testID={`pending-${s.id}`} style={{ gap: 8 }}>
+    return <Card key={s.id} testID={`pending-${s.id}`} style={{ gap: space.s }}>
       <Text style={{ color: C.text, fontWeight: '600' }}>{`Đã đổi ảnh đại diện · ${recordMoment(s.capturedAt ?? s.createdAt, localDay())}`}</Text>
       {canEdit && wound.status !== 'closed' ? measure
         ? <TextLink label="Đo lại ảnh đại diện" onPress={() => router.push({ pathname: '/guided-capture', params: { woundId: wound.id, anh: s.representativeImageId } })} />

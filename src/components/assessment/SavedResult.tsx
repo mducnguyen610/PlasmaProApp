@@ -52,7 +52,7 @@ export function SavedResult({ evaluation: e, assessment: a, patient: p, wound: w
   const day = (v: { date: string }) => recordDay(v.date, today);
   const line = current ? changeLine(current, previous) : null;
   const menu: MenuItem[] = [
-    ...(canCapture ? [{ label: 'Chụp vết thương khác', icon: 'camera-outline' as const, onPress: () => router.replace({ pathname: '/capture', params: { bn: p.id } }) }] : []),
+    ...(canCapture ? [{ label: 'Chụp vết khác', icon: 'camera-outline' as const, onPress: () => router.replace({ pathname: '/patients/[id]', params: { id: p.id, chup: '1' } }) }] : []),
     { label: 'Về hồ sơ bệnh nhân', icon: 'person-outline', onPress: () => router.replace({ pathname: '/patients/[id]', params: { id: p.id } }) },
   ];
   return <Screen header={<Header back title="Đã lưu đánh giá" titleTestID="da-luu-phieu" identity={{ patient: p, location: doctorWoundName(w, data) }} rightInline
