@@ -54,11 +54,13 @@ import { DEMO_ACCOUNT_DEPARTMENT, DEPT_TEMPLATES_RETIRED, TemplateError, DEMO_CR
 import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, planDeleteBlocker } from './planVersion';
 import { applySavePlan } from './planSave';
 import { reportTarget, startBlocker } from './patientFlow';
-import { deviceHolderAt, recordSession, resolveSessionLink, sessionOwner, sessionsOfPatient as patientSessionsOf } from './patientSessions';
+import { recordSession, sessionOwner, sessionsOfPatient as patientSessionsOf } from './patientSessions';
 import { patientCanSeeImage } from './patientView';
+import { buildDeviceLink, buildDeviceSession, type SessionEntry } from './patientDeviceRecords';
+import { patientQueue, serverPatient } from './serverPatient';
 import { applyExtension, extendBlocker, isOpenStatus, pendingExtension, protocolVersions, runBlocker, settlePlans } from './planLifecycle';
 import { protocolSlots, slotChangeBlocker } from './sessionSchedule';
-import { runningStartAt, sharedSessionMemory } from './device/session-tracker';
+import { sharedSessionMemory } from './device/session-tracker';
 import type {
   Account, AppData, AuditEntry, CaptureSetDraft, Device, DeviceEvent, DeviceLifecycle, DeviceLinkLog, DeviceSession, Evaluation, Patient, SessionNote, SymptomReport, TreatmentPlan, Wound, WoundImage,
 } from './types';
@@ -309,7 +311,7 @@ interface Store {
    * Ghi một phiên điều trị nhận qua USB (STA running rồi done, stopped hoặc error); người bệnh của hồ sơ hoặc bác sĩ phụ trách.
    * Trả false khi hồ sơ chưa được giao máy, vì phiên phải gắn với một thiết bị.
    */
-  recordDeviceSession: (entry: { patientId: string; deviceId?: string; woundId?: string; linkId?: string; startedAt: string; endedAt?: string; durationSec: number; outcome: 'done' | 'stopped' | 'error' | 'unknown'; stopRequested?: boolean }) => Promise<boolean>;
+  recordDeviceSession: (entry: SessionEntry) => Promise<boolean>;
   /** Stage 9C (gói D): sự cố lưu trữ đang có (null là bình thường). Màn hình chung hiện thông báo khi khác null. */
   persistIssue: PersistIssue | null;
   /** Ghi lại bản dữ liệu đang hiển thị sau một lần ghi nền lỗi. */
@@ -353,7 +355,8 @@ const Ctx = createContext<Store | null>(null);
 /** Kho trên máy, chỉ ServerLayer đọc. */
 const DeviceCtx = createContext<DeviceStore | null>(null);
 
-const workspace = createServerWorkspace(serverClient, () => Crypto.randomUUID(), { draftFiles: serverDraftFiles });
+const patientOutbox = patientQueue(queueStorage, (...args) => serverClient.request(...args));
+const workspace = createServerWorkspace(serverClient, () => Crypto.randomUUID(), { draftFiles: serverDraftFiles, flush: patientOutbox.flush });
 // Lần trước tắt đột ngột có thể còn sót ảnh nháp trong bộ nhớ đệm.
 serverDraftFiles.clear();
 /** Kho trống cho hồ sơ máy chủ, có đủ danh mục tiêu chí như dữ liệu trên máy. */
@@ -379,6 +382,7 @@ const clinical = serverClinical({
     return (await fetch(shown)).blob();
   },
 });
+const patientActions = serverPatient({ workspace, data: serverData, request: (...args) => serverClient.request(...args), queue: patientOutbox, newId: () => Crypto.randomUUID(), now: nowIso });
 const ctxNow = () => ({ actor: serverData().accounts.find((a) => a.id === workspace.state()!.user.id) ?? null, now: nowIso() });
 /** Điều kiện của ảnh trước khi lưu, chung cho dữ liệu trên máy và máy chủ. */
 function checkCaptureInput(input: CaptureRecordInput) {
@@ -397,7 +401,20 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
     data, me: data.accounts.find((a) => a.id === server.user.id) ?? null,
     retryPersist: device.retryPersist, dismissPersistIssue: device.dismissPersistIssue,
     loginDemo: () => {}, logout: workspace.close, setSessionLive: () => {},
-    loadBlockerNow: () => 'Phần này chưa nối máy chủ.', startBlockerNow: () => 'Phần này chưa nối máy chủ.',
+    ...(server.user.role === 'patient' ? {
+      // Đọc thẳng trạng thái mới nhất: màn nạp tải lại phác đồ rồi mới kiểm. Không tải được thì không nạp: bác sĩ có thể vừa tạm dừng hay đổi phác đồ.
+      loadBlockerNow: (input: Parameters<Store['loadBlockerNow']>[0]) => workspace.state()?.error
+        ? 'Chưa kiểm tra được phác đồ mới nhất với máy chủ. Kiểm tra mạng rồi thử lại.'
+        : loadBlocker(serverData(), ctxNow().actor, { ...input, today: localDay(), changes: [] }),
+      startBlockerNow: (input: Parameters<Store['startBlockerNow']>[0]) => startBlocker(serverData(), ctxNow().actor, { ...input, now: nowIso() }),
+      acknowledgePlan: patientActions.acknowledgePlan, recordDeviceLink: patientActions.recordDeviceLink,
+      recordDeviceSession: patientActions.recordDeviceSession, addReport: patientActions.addReport,
+      // Nhật ký kết nối chưa có trên máy chủ; bỏ qua để màn nối máy không báo lỗi.
+      recordDeviceConnection: async () => {},
+    } : {
+      loadBlockerNow: () => 'Phần này chưa nối máy chủ.', startBlockerNow: () => 'Phần này chưa nối máy chủ.',
+      extendPlan: clinical.extendPlan, deletePlan: clinical.deletePlan,
+    }),
     recordDemographics: workspace.recordDemographics,
     finalizeCriteria: clinical.finalizeCriteria, saveClinicalForm: clinical.saveClinicalForm,
     saveImageLabel: (imageId, patch) => clinical.updateImage(imageId, (im) => withLabelPatch(im, patch, server.user.id, nowIso())),
@@ -1736,20 +1753,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const recordDeviceLink: Store['recordDeviceLink'] = async (entry) => {
-    const actor = meRef.current;
-    if (!actor || actor.locked) throw new Error('Chưa đăng nhập.');
-    if (actor.role === 'patient') {
-      if (actor.patientId !== entry.patientId) throw new Error('Chỉ ghi được nhật ký cho hồ sơ của mình.');
-    } else throw new Error('Chỉ bệnh nhân nạp phác đồ xuống máy của mình. Bác sĩ không điều khiển thiết bị.');
-    // Giai đoạn B (AU-04): chỉ ghi lần nạp của phiên bản bệnh nhân đã xác nhận đọc. Điều kiện "đang áp dụng" kiểm trước khi gửi
-    // (loadBlockerNow); ở đây ghi đúng sự việc máy đã trả lời, kể cả khi bác sĩ vừa ban hành phiên bản mới trong lúc chờ ACK.
-    const d0 = dataRef.current;
-    const loadedPlan = d0.plans.find((x) => x.id === entry.planId);
-    if (!loadedPlan || loadedPlan.patientId !== entry.patientId || loadedPlan.version !== entry.planVersion) throw new Error('Phiên bản đợt điều trị không khớp hồ sơ.');
-    if (entry.woundId && loadedPlan.woundId !== entry.woundId) throw new Error('Phiên bản đợt điều trị không thuộc vết thương này.');
-    if (!loadedPlan.confirmed || !loadedPlan.patientAckAt) throw new Error('Phiên bản này chưa được bệnh nhân xác nhận đọc.');
-    if (entry.deviceId && d0.patients.find((x) => x.id === entry.patientId)?.deviceId !== entry.deviceId) throw new Error('Máy không phải máy được giao cho hồ sơ này.');
-    const log: DeviceLinkLog = { ...entry, woundId: loadedPlan.woundId, protocolId: loadedPlan.protocolId, id: 'dl-' + Crypto.randomUUID(), at: nowIso(), by: actor.id };
+    const log = buildDeviceLink(dataRef.current, meRef.current, entry, 'dl-' + Crypto.randomUUID(), nowIso());
     await commit((d) => ({ ...d, deviceLinks: [...(d.deviceLinks ?? []), log] }));
     return log;
   };
@@ -1781,45 +1785,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const recordDeviceSession: Store['recordDeviceSession'] = async (entry) => {
-    const actor = meRef.current;
-    if (!actor || actor.locked) throw new Error('Chưa đăng nhập.');
-    if (actor.role === 'patient') {
-      if (actor.patientId !== entry.patientId) throw new Error('Chỉ ghi được phiên cho hồ sơ của mình.');
-    } else throw new Error('Chỉ bệnh nhân ghi phiên điều trị từ máy của mình. Bác sĩ chỉ xem lịch sử phiên.');
-    const d0 = dataRef.current;
-    const unknown = entry.outcome === 'unknown';
-    // 25/12/2026: màn theo dõi mở lại giữa phiên chỉ biết lúc mở lại. Lấy lúc bắt đầu thật để bản này nối vào bản "chưa đủ dữ liệu" trước đó.
-    const startedAt = (unknown && runningStartAt(entry.startedAt)) || entry.startedAt;
-    const durationSec = entry.durationSec + (new Date(entry.startedAt).getTime() - new Date(startedAt).getTime()) / 1000;
-    // 30/11/2026 (FR8): máy của phiên là máy màn theo dõi đã kết nối lúc phiên bắt đầu, không phải máy hồ sơ giữ lúc ghi. Bác sĩ thu hồi
-    // hoặc đổi máy trong lúc phiên chạy thì phiên vẫn thuộc máy đó; chỉ nhận khi bệnh nhân giữ máy đó lúc bắt đầu.
-    const devId = entry.deviceId ?? d0.patients.find((p) => p.id === entry.patientId)?.deviceId;
-    const dev = d0.devices.find((x) => x.id === devId);
-    if (!dev) return false;
-    const holder = deviceHolderAt(dev.id, startedAt, { devices: d0.devices, deviceEvents: d0.deviceEvents }) ?? dev.patientId;
-    if (holder !== entry.patientId) return false;
-    // Gói D: phiên chỉ gắn vết thương khi vết đó thuộc chính hồ sơ này. Không tự gán vết khi không rõ (woundId để trống).
-    if (entry.woundId && d0.wounds.find((w) => w.id === entry.woundId)?.patientId !== entry.patientId) throw new Error('Vết thương không thuộc hồ sơ này.');
-    // 27/11/2026 (FR8): vết và phiên bản lấy từ lần nạp CHÍNH máy này đã nhận cho hồ sơ này trước lúc bắt đầu (resolveSessionLink),
-    // không chọn lại phiên bản mới nhất. Không xác định được thì phiên vẫn được ghi, không gắn vết, kèm lý do để đối soát.
-    const resolved = resolveSessionLink({ links: d0.deviceLinks ?? [], plans: d0.plans, patientId: entry.patientId, deviceId: dev.id, startedAt, woundId: entry.woundId, linkId: entry.linkId });
-    // ICD chưa có mã phiên của máy: ghép mã thiết bị với mốc bắt đầu, sessionsOf bỏ bản ghi trùng theo mã này.
-    const session: DeviceSession = {
-      sessionId: `${dev.code}-${new Date(startedAt).getTime()}`,
-      deviceId: dev.id,
-      patientId: entry.patientId,
-      start: startedAt,
-      durationMin: Math.round(durationSec / 6) / 10,
-      energyWh: null,
-      status: entry.outcome === 'done' ? 'completed' : unknown ? 'unknown' : 'interrupted',
-      source: 'device',
-      // Logic chốt 25/11 (M27, M28, M25): thời điểm máy báo kết thúc, trạng thái kết thúc, nguyên nhân dừng lưu riêng.
-      ...(entry.endedAt && !unknown ? { endedAt: entry.endedAt } : {}),
-      ...(unknown ? {} : { endState: entry.outcome as 'done' | 'stopped' | 'error' }),
-      ...(entry.outcome === 'stopped' && entry.stopRequested ? { stopCause: 'patient_stop' as const } : {}),
-      ...(resolved.link ?? {}),
-      ...(resolved.issue ? { linkIssue: resolved.issue } : {}),
-    };
+    const session = buildDeviceSession(dataRef.current, meRef.current, entry);
+    if (!session) return false;
+    const dev = dataRef.current.devices.find((x) => x.id === session.deviceId)!;
     // Giai đoạn B (CN4 D5, D9, AU-28): máy báo lỗi thì máy tự chuyển Lỗi, lưu mã, mô tả, thời điểm, bệnh nhân đang giữ. Không gửi lệnh khắc phục.
     const isError = entry.outcome === 'error';
     const at = nowIso();

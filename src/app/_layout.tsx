@@ -54,7 +54,7 @@ function Root() {
           {/* Màn ngoài phạm vi của bản đang dựng thì về trang chủ, kể cả khi mở bằng đường dẫn. */}
           <TopNoticeHeight.Provider value={noticeHeight}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}
-            screenLayout={({ route, children }) => !routeAllowed(route.name) ? <Redirect href="/" /> : server && !serverRouteReady(route.name) ? <ServerNotReady /> : children} />
+            screenLayout={({ route, children }) => !routeAllowed(route.name) ? <Redirect href="/" /> : server && !serverRouteReady(route.name, server.user.role) ? <ServerNotReady /> : children} />
           </TopNoticeHeight.Provider>
           <DialogHost />
         </View>

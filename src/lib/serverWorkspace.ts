@@ -67,6 +67,7 @@ function toPatient(r: ServerRecord): Patient {
 
 /** Dựng dữ liệu cho các màn hình từ hồ sơ máy chủ. `empty` là kho trống (seed.createEmpty). */
 export function toAppData({ user, records, devices, files, drafts }: Pick<ServerState, 'user' | 'records'> & Partial<Pick<ServerState, 'devices' | 'files' | 'drafts'>>, empty: AppData): AppData {
+  const patient = user.role === 'patient';
   const names = new Map(records.flatMap((r) => r.tracking.map((e) => [e.by, e.byName] as const)));
   names.set(user.id, user.name);
   const clinical = toClinical(records, devices ?? [], files ?? {});
@@ -74,14 +75,21 @@ export function toAppData({ user, records, devices, files, drafts }: Pick<Server
     ...empty,
     ...clinical,
     ...drafts,
-    accounts: [...names].map(([id, name]): Account => ({ id, name, role: 'doctor', username: id === user.id ? user.username : '', locked: false })),
+    // Bệnh nhân: một tài khoản gắn hồ sơ của mình. Đã đăng nhập máy chủ thì không đi lại phần hướng dẫn lần đầu.
+    accounts: patient
+      ? [{ id: user.id, name: records[0]?.name ?? user.name, role: 'patient', username: user.username, locked: false, patientId: records[0]?.id, onboardingDoneAt: records[0]?.createdAt }]
+      : [...names].map(([id, name]): Account => ({ id, name, role: 'doctor', username: id === user.id ? user.username : '', locked: false })),
     patients: records.map((r) => ({ ...toPatient(r), ...(clinical.holders.has(r.id) ? { deviceId: clinical.holders.get(r.id) } : {}) })),
     wounds: records.flatMap((r) => r.wounds.map(toWound)),
     trackingEvents: records.flatMap((r) => r.tracking.map(({ byName: _byName, ...e }) => ({ ...compact(e), patientId: r.id }) as TrackingEvent)),
   };
 }
 
-export function createServerWorkspace(client: WorkspaceClient, newId: () => string, { draftFiles = memoryFiles, retryMs }: { draftFiles?: DraftFiles; retryMs?: number } = {}) {
+export function createServerWorkspace(client: WorkspaceClient, newId: () => string, { draftFiles = memoryFiles, retryMs, flush }: {
+  draftFiles?: DraftFiles; retryMs?: number;
+  /** Gửi các bản ghi bệnh nhân còn chờ, trước khi tải. Trả các câu máy chủ từ chối. */
+  flush?: (login: { url: string; user: ServerUser }) => Promise<string[]>;
+} = {}) {
   let state: ServerState | null = null;
   const listeners = new Set<() => void>();
   const set = (next: ServerState | null) => { state = next; listeners.forEach((f) => f()); };
@@ -133,15 +141,19 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
   };
 
   const fetchAll = async () => {
-    const [records, devices] = await Promise.all([client.request('/patients/mine'), client.request('/devices')]);
-    return { records: records as ServerRecord[], devices: (devices ?? []) as ServerDevice[] };
+    const login = client.current();
+    const patient = login?.user.role === 'patient';
+    // Gửi phần đang chờ trước, để bản tải về đã có nó. Mất mạng thì hàng đợi giữ nguyên và việc tải cũng báo lỗi.
+    const rejected = patient && flush ? await flush(login!) : [];
+    const [records, devices] = await Promise.all([client.request(patient ? '/patients/me' : '/patients/mine'), client.request('/devices')]);
+    return { records: (patient ? [records] : records) as ServerRecord[], devices: (devices ?? []) as ServerDevice[], rejected };
   };
   const load = async (at: Session) => {
     if (session !== at) return;
     try {
-      const got = await fetchAll();
+      const { rejected, ...got } = await fetchAll();
       // Chỉ thay phần lấy từ máy chủ: nháp và ảnh có thể đã đổi trong lúc chờ.
-      merge(at, () => ({ ...got, syncedAt: Date.now(), error: null }));
+      merge(at, () => ({ ...got, syncedAt: Date.now(), error: rejected.length ? rejected.join(' ') : null }));
       void fetchFiles(at);
     } catch (e) {
       merge(at, () => ({ error: client.current() ? (e as Error).message : 'Phiên đăng nhập máy chủ đã hết. Đăng xuất rồi đăng nhập lại.' }));
@@ -196,17 +208,17 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
       const at = closes;
       return serial(async () => {
         const login = client.current();
-        if (login?.user.role !== 'doctor') throw new ServerError('Chỉ mở được hồ sơ bằng tài khoản bác sĩ.');
-        // Hết phiên rồi đăng nhập lại đúng tài khoản khi hồ sơ còn mở: vẫn là phiên làm việc đó, giữ nháp và ảnh.
+        if (login?.user.role !== 'doctor' && login?.user.role !== 'patient') throw new ServerError('Chỉ mở được hồ sơ bằng tài khoản bác sĩ hoặc bệnh nhân.');
         const same = session && state?.url === login.url && state.user.id === login.user.id ? session : null;
         const next = same ?? newSession();
-        const [got, showDrafts] = await Promise.all([fetchAll(), next.sync.load()]);
+        // Nháp chỉ của bác sĩ.
+        const [{ rejected, ...got }, showDrafts] = await Promise.all([fetchAll(), login.user.role === 'doctor' ? next.sync.load() : null]);
         const now = client.current();
         if (closes !== at || now?.url !== login.url || now.user.id !== login.user.id) throw closed();
         if (!same) end(session);
         session = next;
-        set({ ...login, ...got, syncedAt: Date.now(), error: null, files: same ? state!.files : {}, drafts: same ? state!.drafts : {}, draftSync: same ? state!.draftSync : {} });
-        showDrafts();
+        set({ ...login, ...got, syncedAt: Date.now(), error: rejected.length ? rejected.join(' ') : null, files: same ? state!.files : {}, drafts: same ? state!.drafts : {}, draftSync: same ? state!.draftSync : {} });
+        showDrafts?.();
         void fetchFiles(next);
       });
     },
@@ -216,7 +228,7 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
         if (!at) return;
         await load(at);
         // Hồ sơ tải được mà danh sách nháp lỗi thì giữ nháp đang có, lần tải sau thử lại.
-        const show = await at.sync.load().catch(() => null);
+        const show = state?.user.role === 'doctor' ? await at.sync.load().catch(() => null) : null;
         if (session === at) show?.();
       });
     },
@@ -229,6 +241,9 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
       set(null);
       void client.logout();
     },
+
+    /** Bản ghi điện thoại vừa tạo (nạp máy, phiên, xác nhận đọc): hiện ngay, kể cả khi còn chờ gửi. */
+    edit: (change: (records: ServerRecord[]) => ServerRecord[]) => { if (state) set({ ...state, records: change(state.records) }); },
 
     /** Đổi phần nhập dở: hiện ngay, gửi máy chủ ở nền. Tình trạng gửi ở state().draftSync. */
     setDrafts: (drafts: LocalDrafts) => session?.sync.apply(drafts),
@@ -293,4 +308,9 @@ const SERVER_ROUTES = new Set([
   // Câu hỏi lâm sàng và phiên
   'clinical-form', 'session-detail/[id]',
 ]);
-export const serverRouteReady = (name: string) => SERVER_ROUTES.has(name);
+/** Màn của bệnh nhân đã nối máy chủ: phác đồ, nạp máy, theo dõi phiên. Ảnh, phiếu và lịch sử hồ sơ chưa nối. */
+const PATIENT_ROUTES = new Set([
+  'index', '+not-found', 'server', 'notifications', 'help', 'terms', 'compliance', 'report',
+  'patient', 'connect-device', 'session-monitor', 'plan-detail/[protocolId]', 'session-detail/[id]',
+]);
+export const serverRouteReady = (name: string, role: ServerUser['role'] = 'doctor') => (role === 'patient' ? PATIENT_ROUTES : SERVER_ROUTES).has(name);

@@ -22,6 +22,12 @@ export class PatientsController {
     return this.patients.mine(user);
   }
 
+  /** Hồ sơ của chính bệnh nhân đang đăng nhập. */
+  @Roles('patient') @Get('me')
+  own(@CurrentUser() user: User) {
+    return this.patients.own(user);
+  }
+
   @Roles('doctor') @Post()
   create(@CurrentUser() user: User, @Body() body: CreatePatient) {
     return this.patients.create(user, body);

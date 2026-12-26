@@ -33,7 +33,7 @@ import { C, space, T } from '@/theme';
  * 26/12/2026: bỏ "Truy cập nhanh" và "Hỗ trợ" vì trùng thanh tab, nút trợ giúp và menu ba chấm.
  */
 export default function PatientHome() {
-  const { data, me, addReport } = useStore();
+  const { data, me, server, addReport } = useStore();
   const { patient, account, woundsOf, coursePlan, sessionsOfPatient, device } = useLookups();
   const today = useActivityDay();
   const p = patient(me?.patientId);
@@ -88,7 +88,7 @@ export default function PatientHome() {
       notify('Chưa lưu được', `${e instanceof Error ? e.message : String(e)}\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
       return;
     }
-    success('Đã lưu báo cáo', 'Báo cáo chỉ lưu trên điện thoại này. Hãy gọi cho bác sĩ để hẹn khám.\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.');
+    success('Đã lưu báo cáo', `${server ? 'Báo cáo được gửi lên máy chủ (mất mạng thì gửi sau).' : 'Báo cáo chỉ lưu trên điện thoại này.'} Hãy gọi cho bác sĩ để hẹn khám.\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
   };
 
   return (

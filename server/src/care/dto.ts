@@ -35,7 +35,8 @@ export class CreatePlan {
 }
 
 export class PlanAction {
-  @ApiProperty({ enum: ['pause', 'resume', 'end'] }) @IsIn(['pause', 'resume', 'end']) action!: 'pause' | 'resume' | 'end';
+  @ApiProperty({ enum: ['pause', 'resume', 'end', 'extend', 'delete'] }) @IsIn(['pause', 'resume', 'end', 'extend', 'delete']) action!: 'pause' | 'resume' | 'end' | 'extend' | 'delete';
+  @ApiProperty({ ...opt, description: 'Ngày kết thúc mới, khi action = extend' }) @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) toEnd?: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
 }
 
@@ -87,6 +88,7 @@ export class CreateLink {
   @ApiProperty(opt) @IsOptional() @IsUUID() id?: string;
   @ApiProperty() @IsUUID() planId!: string;
   @ApiProperty(opt) @IsOptional() @IsUUID() deviceId?: string;
+  @ApiProperty({ ...opt, description: 'Lúc nạp theo điện thoại, khi gửi muộn' }) @IsOptional() @IsISO8601() at?: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(40) transport!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(40) result!: string;
   @ApiProperty() @IsInt() @Min(1) @Max(100) attempts!: number;

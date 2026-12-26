@@ -2,7 +2,7 @@
  * Hàng đợi thay đổi chờ gửi lên máy chủ (POST /sync/push). Ghi xuống máy trước khi gửi, nên mất mạng hoặc đóng ứng dụng
  * không làm mất. Gửi lại giữ nguyên changeId để máy chủ không tạo bản ghi thứ hai. Chạy được bằng node để kiểm thử.
  */
-export type ChangeType = 'session.create' | 'report.create' | 'plan.ack';
+export type ChangeType = 'session.create' | 'report.create' | 'plan.ack' | 'link.create';
 export interface QueuedChange { changeId: string; type: ChangeType; data: Record<string, unknown> }
 export interface PushResult { changeId: string; status: 'applied' | 'duplicate' | 'rejected'; message?: string }
 export interface QueueStorage { getItem(key: string): Promise<string | null>; setItem(key: string, value: string): Promise<void> }

@@ -23,7 +23,7 @@ export class CareController {
       assertCanRead(user, wound.patient_id);
       await settlePlans(tx, wound.patient_id);
       // Bệnh nhân chỉ đọc bản đang áp dụng (kể cả đang tạm dừng).
-      const only = user.role === 'patient' ? `AND p.status IN ('active', 'paused')` : '';
+      const only = user.role === 'patient' ? `AND p.status IN ('active', 'paused')` : `AND p.status <> 'deleted'`;
       return (await tx.query(`SELECT ${PLAN} FROM treatment_plan p WHERE p.wound_id = $1 ${only} ORDER BY p.created_at DESC, p.version DESC`, [woundId])).rows;
     });
   }

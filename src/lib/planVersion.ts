@@ -28,6 +28,15 @@ export function canLoadPlan(plan: TreatmentPlan | undefined | null): boolean {
   return !!plan && plan.status === 'active' && plan.confirmed && !!plan.patientAckAt;
 }
 
+/**
+ * Xếp bản mới trước: bản còn mở trước bản đã kết thúc, rồi ngày bắt đầu, số phiên bản, giờ sửa.
+ * Không xếp chỉ theo số phiên bản vì trên máy chủ mỗi phác đồ mới đếm lại từ 1.
+ */
+export function newestPlanFirst(a: TreatmentPlan, b: TreatmentPlan): number {
+  const open = (p: TreatmentPlan) => Number(p.status !== 'ended');
+  return open(b) - open(a) || b.startDate.localeCompare(a.startDate) || b.version - a.version || (b.editedAt ?? '').localeCompare(a.editedAt ?? '');
+}
+
 /** Phiên bản đang áp dụng (đã xác nhận) của một vết thương; phiên bản cao nhất nếu có nhiều. */
 export function activeVersionOf(plans: TreatmentPlan[], patientId: string, woundId: string | undefined): TreatmentPlan | undefined {
   if (!woundId) return undefined;
@@ -60,7 +69,7 @@ export function protocolIdFor(plans: TreatmentPlan[], patientId: string, woundId
   const prev = plans
     .filter((p) => p.patientId === patientId && (p.woundId ?? null) === (woundId ?? null))
     .sort((a, b) => b.version - a.version)[0];
-  return prev?.protocolId ?? makeId();
+  return openProtocolId(plans, patientId, woundId) ?? prev?.protocolId ?? makeId();
 }
 
 /**
@@ -88,10 +97,13 @@ export function migratePlans(plans: TreatmentPlan[], wounds: Wound[]): Treatment
  * (nháp, đang áp dụng hoặc tạm dừng). Không có thì lần lưu kế tiếp là phác đồ mới cho đợt khác.
  */
 export function openProtocolId(plans: TreatmentPlan[], patientId: string, woundId: string | undefined): string | undefined {
-  const latest = plans
-    .filter((p) => p.patientId === patientId && (p.woundId ?? null) === (woundId ?? null))
-    .sort((a, b) => b.version - a.version)[0];
-  return latest && latest.status !== 'ended' ? latest.protocolId : undefined;
+  // Xét phiên bản cao nhất của từng phác đồ: trên máy chủ mỗi phác đồ mới đếm lại phiên bản từ 1.
+  const latest = new Map<string | undefined, TreatmentPlan>();
+  for (const p of plans) {
+    if (p.patientId !== patientId || (p.woundId ?? null) !== (woundId ?? null)) continue;
+    if (p.version > (latest.get(p.protocolId)?.version ?? 0)) latest.set(p.protocolId, p);
+  }
+  return [...latest.values()].filter((p) => p.status !== 'ended').sort(newestPlanFirst)[0]?.protocolId;
 }
 
 /**
@@ -175,5 +187,5 @@ export function loadBlocker(
 export function inEffectVersion(plans: TreatmentPlan[], patientId: string, woundId: string, opts?: { patientView?: boolean }): TreatmentPlan | undefined {
   return plans
     .filter((p) => p.patientId === patientId && p.woundId === woundId && p.status !== 'draft' && p.status !== 'scheduled' && (!opts?.patientView || p.confirmed))
-    .sort((a, b) => b.version - a.version)[0];
+    .sort(newestPlanFirst)[0];
 }
