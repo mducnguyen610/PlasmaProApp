@@ -103,6 +103,13 @@ const table = (text: string) => { const [head, ...rows] = text.trim().split('\n'
 const out = researchTables(data, data.images.filter((i) => i.patientId === 'p1' || i.patientId === 'p2'));
 const all = Object.values(out).join('\n');
 for (const secret of ['PRIVATE', '2026-', '1960', 's1', 'cf-']) assert(!all.includes(secret), `lộ ${secret}`);
+// 18:00 giờ UTC là 1 giờ sáng hôm sau ở Việt Nam: ngày kê và ngày chạy phiên tính theo ngày Việt Nam.
+{
+  const at = { ...data, plans: [{ ...data.plans[0], editedAt: '2026-12-01T18:00:00Z' }], sessions: [{ ...data.sessions[0], start: '2026-12-01T18:00:00Z' }] };
+  const early = researchTables(at, data.images.filter((i) => i.patientId === 'p1'));
+  assert.equal(table(early['plans.csv'])[0].area_image_id, 'I1');
+  assert.deepEqual([table(early['sessions.csv'])[0].area_cm2, table(early['sessions.csv'])[0].session_day], ['10', '1']);
+}
 const [pt] = table(out['patients.csv']), wd = table(out['wounds.csv']), pl = table(out['plans.csv']), ss = table(out['sessions.csv']);
 assert.equal(table(out['patients.csv']).length, 1, 'người chưa đồng ý không vào bảng');
 assert.deepEqual([pt.age_group, pt.sex, pt.comorbidity, pt.smoking, pt.fitzpatrick], ['60-69', 'female', 'diabetes|pad', 'unable', '4']);
