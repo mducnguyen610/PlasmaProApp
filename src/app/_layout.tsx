@@ -29,11 +29,11 @@ if (Platform.OS !== 'web') {
 
 function Root() {
   const { ready, me, server } = useStore();
-  // Google Sans Flex đã ghép bộ Latin và Vietnamese từ gói font được cung cấp.
+  // Josefin Sans đã chỉnh cho tiếng Việt và chữ số (scripts/tao-font.py).
   const [fontsLoaded, fontError] = useFonts({
-    'GoogleSansFlex-Regular': require('../../assets/fonts/GoogleSansFlex-Regular.ttf'),
-    'GoogleSansFlex-Medium': require('../../assets/fonts/GoogleSansFlex-Medium.ttf'),
-    'GoogleSansFlex-Bold': require('../../assets/fonts/GoogleSansFlex-Bold.ttf'),
+    'PlasmaProSans-Regular': require('../../assets/fonts/PlasmaProSans-Regular.ttf'),
+    'PlasmaProSans-Medium': require('../../assets/fonts/PlasmaProSans-Medium.ttf'),
+    'PlasmaProSans-Bold': require('../../assets/fonts/PlasmaProSans-Bold.ttf'),
   });
   const [noticeHeight, setNoticeHeight] = useState(0);
   const done = ready && (fontsLoaded || !!fontError);

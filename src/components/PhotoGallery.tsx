@@ -19,6 +19,8 @@ type Props = {
   detached?: boolean;
   /** Bệnh nhân: không ghi vai trò ảnh trong bộ, vốn chỉ có nghĩa với bác sĩ. */
   plain?: boolean;
+  /** Ngày chụp đặt cùng số thứ tự ngay trên ảnh, thay cho dòng chữ dưới dải ảnh. */
+  caption?: string;
 };
 
 export function FullWoundPhoto({ image, title, overlay, close, swipe, rotate }: {
@@ -33,7 +35,7 @@ export function FullWoundPhoto({ image, title, overlay, close, swipe, rotate }: 
   </FullscreenPhoto>;
 }
 
-export function PhotoGallery({ images, selected, select, representative, coverId, context, withLabels, initialOverlay, title, replaced, plain, detached }: Props) {
+export function PhotoGallery({ images, selected, select, representative, coverId, context, withLabels, initialOverlay, title, replaced, plain, detached, caption }: Props) {
   // Ảnh đang mở toàn màn. Với `detached`, vuốt chỉ đổi ảnh trong lớp toàn màn, đóng lại mới báo ảnh đã chọn cho màn gọi.
   const [full, setFull] = useState<string | null>(null);
   const [overlay, setOverlay] = useState(!!initialOverlay);
@@ -103,6 +105,9 @@ export function PhotoGallery({ images, selected, select, representative, coverId
         onPressIn={() => { dragged.current = false; }} onPress={() => { if (!dragged.current) setFull(selected.id); }}>
         {width > 0 && <OverlayPhoto key={selected.id} im={selected} width={width} maxHeight={Math.max(176, height * (multiple ? 0.38 : 0.46))}
           testID={'anh-lon-' + selected.id} overlay={labelled && overlay} />}
+        {caption ? <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 8, maxWidth: '92%', borderRadius: radius.m, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: stage.bg }}>
+          <Text testID="so-thu-tu-anh" style={[{ color: stage.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{[multiple && `Ảnh ${count}`, caption].filter(Boolean).join(' · ')}</Text>
+        </View> : null}
         <ExpandBadge testID={context === 'album' ? 'album-phong-to' : 'phong-to-anh'} />
       </Pressable>
     </View>
@@ -122,9 +127,9 @@ export function PhotoGallery({ images, selected, select, representative, coverId
         </Pressable>} />
       {arrow(1)}
     </View>}
-    {(multiple || labelled || role) && <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-      <Text testID="so-thu-tu-anh" style={[{ color: C.textBody, fontWeight: '600', fontSize: T.small, flexGrow: 1 }, numeric]}>
-        {[`Ảnh ${count}`, plain ? '' : angleName(selected), role].filter(Boolean).join(' · ')}
+    {(caption ? labelled || role || angleName(selected) : multiple || labelled || role) && <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+      <Text testID={caption ? undefined : 'so-thu-tu-anh'} style={[{ color: C.textBody, fontWeight: '600', fontSize: T.small, flexGrow: 1 }, numeric]}>
+        {[!caption && `Ảnh ${count}`, plain ? '' : angleName(selected), role].filter(Boolean).join(' · ')}
       </Text>
       {labelled && <Pressable testID="bat-tat-lop-nhan" accessibilityRole="switch" accessibilityState={{ checked: overlay }}
         accessibilityLabel="Hiện đường viền và vùng mô" onPress={() => setOverlay(v => !v)}

@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 
 import { followUpDates } from './course';
 import { fmtDate } from './format';
+import { dayPast } from './patientDate';
 import { woundShortName } from './woundLocation';
 import type { AppData } from './types';
 
@@ -50,7 +51,7 @@ export function computeReminders(data: AppData, patientId: string, today: string
       if (due < today) due = today;
       out.push({ id: `photo-${w.id}`, date: due, kind: 'photo',
         homeTitle: `Hẹn bác sĩ chụp ảnh · ${woundShortName(w)}`,
-        shortBody: `${w.location} · Lần trước ${fmtDate(base)}`, title: 'Hẹn bác sĩ chụp ảnh', body: `Tái khám để bác sĩ chụp ảnh ${w.location} (lần trước ${fmtDate(base)}).` });
+        shortBody: `${w.location}. Lần trước ${dayPast(base, today)}.`, title: 'Hẹn bác sĩ chụp ảnh', body: `Tái khám để bác sĩ chụp ảnh ${w.location} (lần trước ${fmtDate(base)}).` });
     }
     for (const im of imgs.filter((i) => i.retakeRequested)) {
       out.push({ id: `retake-${im.id}`, date: today, kind: 'retake', title: 'Hẹn bác sĩ chụp lại ảnh', body: `${w.location}: ${im.retakeRequested!}` });

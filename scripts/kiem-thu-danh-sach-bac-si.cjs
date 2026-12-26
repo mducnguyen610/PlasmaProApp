@@ -125,7 +125,7 @@ async function checkServerList(p, shot) {
   assert.match(await row.innerText(), /18\/12\/2026/);
   assert.match(await row.innerText(), /Cập nhật.*22\/12/);
   assert.doesNotMatch(await row.innerText(), /Chưa có lần khám|VT01|TEST0/);
-  assert.deepEqual(await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts(), ['Tất cả', 'Tái khám']);
+  assert.deepEqual((await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), ['Tất cả', 'Tái khám', 'Có báo cáo']);
   for (const name of ['Hình ảnh', 'Đánh giá', 'Thiết bị']) await tab(name).waitFor();
   await p.waitForTimeout(400);
   await shot('may-chu');
@@ -275,7 +275,7 @@ async function check(browser, width) {
       await go('/' + route);
       await p.getByTestId('thanh-tieu-de').first().waitFor();
       if (['doctor/patients', 'doctor/images', 'doctor/evaluations'].includes(route)) await checkScrollFilters(p, route, shot);
-      if (route === 'doctor') await p.getByTestId('mo-benh-nhan').waitFor();
+      if (route === 'doctor') await p.getByTestId('menu-trang-chu').waitFor();
       if (route === 'doctor/patients') {
         await p.getByRole('tab', { name: 'Bệnh nhân', exact: true }).waitFor();
         const header = p.getByTestId('khung-tieu-de').last();
@@ -302,7 +302,7 @@ async function check(browser, width) {
       }
       for (const scale of [1,1.15,1.3]) {
         const overflow = await p.evaluate(k => {
-          const text = [...document.querySelectorAll('[dir="auto"],input,textarea')].filter(el => getComputedStyle(el).fontFamily.includes('GoogleSans'));
+          const text = [...document.querySelectorAll('[dir="auto"],input,textarea')].filter(el => getComputedStyle(el).fontFamily.includes('PlasmaProSans'));
           for (const el of text) {
             const cs = getComputedStyle(el);
             el.dataset.originalSize ||= cs.fontSize;

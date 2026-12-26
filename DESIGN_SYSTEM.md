@@ -108,8 +108,8 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
 Các quy tắc sau được chốt ở giao diện bác sĩ và áp dụng cho cả bệnh nhân, quản trị viên từ 22/12/2026. Buồng chụp và đánh dấu giữ nền tối, chữ nhắc thao tác 18 và kích thước vùng ảnh hiện có.
 
 - Hồ sơ, Đánh giá, Thiết bị và Thông báo dùng hàng phẳng phân cách bằng đường mảnh. Mỗi hàng mở đúng một mục. Mã chính bên trái, ngày bên phải. Vị trí và thời điểm chụp cùng dòng phụ khi đủ chỗ. Trạng thái có chữ, màu chỉ hỗ trợ. Không cắt mã khi tăng cỡ chữ.
-- Trang chủ, Hướng dẫn, Thông báo, Cài đặt, Khảo sát và biểu mẫu dùng thẻ trắng ngoài cùng bo 16 dp theo `doctorGroup`, bóng 10%, độ mờ 14 dp, lệch xuống 4 dp. Không đổ bóng cho hàng bên trong, thẻ lồng, thanh tiêu đề hoặc ô chọn. Trang chủ dùng lưới 2 × 2, ô cao tối thiểu 100 dp, biểu tượng 34 dp. Ẩn nhóm công việc khi trống.
-- Google Sans Flex. Sau quy đổi cỡ chữ bác sĩ, tiêu đề màn 24 Bold, tiêu đề nhóm 20 Bold, mã chính 18 Bold, nội dung và nút 18, dòng phụ 16, nhãn điều hướng 15–16. Giữ khả năng phóng chữ của hệ điều hành.
+- Trang chủ, Hướng dẫn, Thông báo, Cài đặt, Khảo sát và biểu mẫu dùng thẻ trắng ngoài cùng bo 16 dp theo `doctorGroup`, bóng 10%, độ mờ 14 dp, lệch xuống 4 dp. Không đổ bóng cho hàng bên trong, thẻ lồng, thanh tiêu đề hoặc ô chọn. Trang chủ theo ba mức ở mục 1.10. Ẩn nhóm công việc khi trống.
+- Font Plasma Pro Sans (mục 3.1). Cỡ hiển thị do `displaySize` trong `theme.ts` tính, gồm hệ số vai trò và phần bù theo font. Màn hình chỉ chọn token `T`, không tự bù. Giữ khả năng phóng chữ của hệ điều hành.
 - Nút quay lại bên trái trở về cấp vừa mở. Nút × bên phải đóng lớp phủ. Vòng tròn 40 dp, vùng chạm 48 dp. Hướng dẫn ở cấp đầu chỉ có ×, các cấp sau giữ lịch sử, từ khóa và vị trí cuộn. Màn độc lập như Thông báo có nút quay lại.
 - Màn chi tiết truyền hồ sơ vào `Header.identity` để hiện thông tin theo vai trò. Với bác sĩ, dùng thời điểm tạo hồ sơ nếu có, kèm vị trí vết. Mã hồ sơ nội bộ không xuất hiện trong nội dung, nhãn trợ năng, tìm kiếm hoặc xác nhận. Không nhắc lại vị trí khi tiêu đề đã nêu. Biểu mẫu giữ tên chức năng, hiển thị số bước và tên bước. Đưa phiên bản, đợt khảo sát vào dòng phụ.
 - Chừa khoảng trống theo chiều cao thực của thanh điều hướng khi chữ xuống dòng. Thử `scripts/kiem-thu-danh-sach-bac-si.cjs` với bản web cục bộ cùng `kiem-thu-quet-benh-nhan.cjs`, `kiem-thu-bo-anh-khao-sat.cjs` và `kiem-thu-thong-bao.cjs`. Kiểm tra bàn phím và chữ lớn trên Android thật trước khi đánh giá thao tác tại bệnh viện.
@@ -137,7 +137,7 @@ Ba vai trò dùng cùng màu, cỡ chữ, khoảng cách, tiêu đề, thẻ, n�
 | Loại màn | Khung dùng chung | Ghi chú |
 | --- | --- | --- |
 | Tab chính | `Header` có tiêu đề bên trái, `rightInline`, `TabActions` (trợ giúp, thông báo, menu ba chấm) | Thao tác ít dùng nằm trong menu |
-| Trang chủ | `HomeBar`, `HomeAlert`, `HomeTiles` (`HomeShell.tsx`): cảnh báo, việc cần làm, nội dung chính, truy cập nhanh, hỗ trợ | Ẩn cảnh báo khi không có. Mỗi vai trò tự chọn thứ tự nội dung. Bệnh nhân không dùng truy cập nhanh và hỗ trợ (mục 1.8) |
+| Trang chủ | `HomeBar`, `HomeAlert` (`HomeShell.tsx`), `LeadBlock`, `FlatRow` (`Lead.tsx`): cảnh báo, việc cần làm, nội dung chính, truy cập nhanh, hỗ trợ | Ẩn cảnh báo khi không có. Mỗi vai trò tự chọn thứ tự nội dung. Bệnh nhân không dùng truy cập nhanh và hỗ trợ (mục 1.8) |
 | Chi tiết, biểu mẫu | `Header back`, `help`, `identity` nếu gắn với bệnh nhân hoặc vết thương | Cần menu ba chấm thì dùng `MoreMenu`, không dùng `TabActions` vì ba nút sẽ đè tiêu đề |
 | Danh sách tra cứu | `SearchRow`, `ActiveFilters`, `FilterSheet`, nhóm, `LookupRow` | Phân biệt "chưa có dữ liệu" với "không tìm thấy". Khi không tìm thấy, có nút xóa tìm kiếm và bộ lọc |
 | Phần có tiêu đề | `Section` | Không lồng thêm thẻ khi nội dung đã là danh sách |
@@ -221,7 +221,7 @@ Quy tắc:
 
 ### 3.1 Typography (`typeScale`)
 
-Một họ chữ: Google Sans Flex (Regular, Medium, Bold; `src/components/Text.tsx` tự chọn tệp theo độ đậm). Chữ đơn cách `MONO` chỉ cho mã giao thức (Q05). Dùng token cỡ gốc trong component. `Text`, `TextInput` và `useScaledSize` áp dụng `displaySize` một lần. Cỡ tối thiểu là 14 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
+Một họ chữ: Plasma Pro Sans, dựng từ Josefin Sans bằng `scripts/tao-font.py` (thêm chữ số cùng bề rộng, tăng chiều cao dòng cho dấu tiếng Việt; đổi tên vì giấy phép OFL giữ riêng tên gốc). Chữ thường của font này thấp hơn font hệ thống 15 đến 19% nên `faceSize` bù 17% cho cỡ từ 18 trở xuống và 12% cho cỡ lớn hơn. Chiều cao dòng tối thiểu 1,27 lần cỡ chữ. Buồng chụp trên máy hẹp dưới 340 dp bỏ phần bù (`CompactTextContext`) để khung ngắm không bị thu nhỏ. Ba độ đậm (Regular, Medium, Bold; `src/components/Text.tsx` tự chọn tệp theo độ đậm). Chữ đơn cách `MONO` chỉ cho mã giao thức (Q05). Dùng token cỡ gốc trong component. `Text`, `TextInput` và `useScaledSize` áp dụng `displaySize` một lần. Cỡ tối thiểu là 14 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
 
 | Thành phần | Token gốc | Hệ số 1,0 | Trong phiên của cả ba vai trò |
 | --- | --- | --- | --- |
@@ -527,6 +527,31 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `P
 - "Phác đồ" là kế hoạch điều trị; "buổi" là lần hẹn trong lịch; "phiên" là một lần máy chạy. Không dùng "đợt điều trị", "liệu trình" cho phác đồ.
 - "Ảnh đại diện" là ảnh dùng để đo và đánh giá; "ảnh bìa" chỉ là ảnh hiển thị đầu bộ. Không dùng lẫn.
 - Bo góc lấy từ `radius`, cỡ chữ lấy từ `T`. ESLint báo lỗi khi viết số trực tiếp (`no-restricted-syntax` trong `eslint.config.js`).
+
+### 1.10 Ba mức thông tin, ngày của bệnh nhân và logo (26/12/2026)
+
+Ba mức thông tin trên mỗi màn:
+
+| Mức | Trả lời câu hỏi | Trình bày | Số lượng |
+|---|---|---|---|
+| 1 | Cần làm hoặc biết gì trước | `LeadBlock`: `now` nền navy khi có việc hôm nay, `next` nền xanh nhạt khi việc ở ngày sau | Một khối |
+| 2 | Đang ở đâu trong quá trình | Thẻ trắng có bóng | Tối đa hai thẻ |
+| 3 | Tra cứu thêm | `FlatRow` trong `FlatRows`: hàng phẳng, đường mảnh, không nền, không bóng | Không giới hạn |
+
+- Không đặt hai khối mức 1 trên một màn. Không có việc cần xử lý thì bỏ khối, không giữ khối trống.
+- Cách kiểm: làm mờ ảnh chụp màn. Nếu không còn một khối nổi hơn hẳn thì phân cấp chưa đạt.
+- Chi tiết ảnh: ảnh và số đo là mức 1, nhãn ảnh là mức 2, phần còn lại là hàng phẳng. Thao tác ít dùng nằm trong menu ⋮. Chân màn chỉ có So sánh và gán nhãn.
+
+Ngày ở màn của bệnh nhân lấy từ `src/lib/patientDate.ts`:
+
+- Sắp tới: "Hôm nay, thứ ba 22/12", "Ngày mai, thứ tư 23/12", sau đó "Thứ sáu, 25/12". Khác năm hiện tại thì thêm năm.
+- Đã qua: "6/12, 16 ngày trước".
+- Bác sĩ và quản trị viên giữ định dạng ở mục 1.5.
+
+Màu và logo:
+
+- `C.action` (navy) dành cho nút chính và khối mức 1. `C.primary` (xanh) dành cho liên kết, mục đang chọn và nút trong buồng chụp nền tối.
+- Logo chỉ xuất hiện ở biểu tượng cài đặt, màn mở đầu, màn chọn vai trò và đầu thanh bên của màn rộng. Không đặt logo trong nội dung. Hình vẽ ở `AppMark.tsx` phải khớp `scripts/tao-bieu-tuong.cjs`.
 
 ### Hướng dẫn động tác của bác sĩ
 

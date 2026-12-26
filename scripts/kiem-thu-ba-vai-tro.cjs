@@ -16,21 +16,21 @@ const PNG = (w, h) => { const zlib = require('zlib'); const crc = (b) => { let c
 
 async function benhNhan({ page: p, go, ids }) {
   await go('/patient');
-  const order = await p.evaluate(() => ['Buổi tiếp theo', 'Tuần này', 'Theo dõi vết thương', 'Ghi chú của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
+  const order = await p.evaluate(() => ['Hôm nay, thứ ba 22/12', 'Buổi điều trị tiếp theo', 'Tuần này', 'Lời dặn của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
   const tops = order.filter((x) => x !== null);
-  rec('BN-01', 'Trang chủ: buổi tiếp theo, tuần này, vết thương, ghi chú, báo bất thường đúng thứ tự', tops.length === 5 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
+  rec('BN-01', 'Trang chủ: việc hôm nay, buổi tiếp theo, tuần này, lời dặn, báo bất thường đúng thứ tự', tops.length === 5 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
   for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Thiết bị', '/patient/device'], ['Trang chủ', '/patient']]) {
     await vis(p.getByRole('tab', { name: new RegExp('^' + t) })).last().click(); await wait(p, 600);
     rec('BN-02 ' + t, 'Thanh tab mở đúng màn', new URL(p.url()).pathname === u, p.url());
   }
   await go('/patient/schedule');
-  rec('BN-03', 'Lịch tách phiên sắp tới và đã thực hiện; lịch tương lai không dùng nhóm thời gian quá khứ', await id(p, 'phan-sap-toi').isVisible() && !/3 ngày qua|7 ngày qua|Vừa thực hiện/.test(await body(p)), await body(p));
-  await vis(p.getByRole('tab', { name: 'Đã thực hiện' })).last().click(); await wait(p);
+  rec('BN-03', 'Lịch một danh sách theo ngày, các buổi đã làm thu gọn; lịch tương lai không dùng nhóm thời gian quá khứ', await id(p, 'phan-sap-toi').isVisible() && !/3 ngày qua|7 ngày qua|Vừa thực hiện/.test(await body(p)), await body(p));
+  await id(p, 'mo-buoi-da-lam').click(); await wait(p);
   const first = vis(p.locator('[data-testid^="phien-"]')).first(); await first.click(); await wait(p);
   await vis(p.getByRole('radio', { name: 'Đau trước phiên 7' })).last().click();
-  await vis(p.getByRole('tab', { name: 'Sắp tới' })).last().click(); await wait(p, 300);
-  await vis(p.getByRole('tab', { name: 'Đã thực hiện' })).last().click(); await wait(p, 300);
-  rec('BN-04', 'Đổi tab giữ mức đau chưa lưu', (await vis(p.getByRole('radio', { name: 'Đau trước phiên 7' })).last().getAttribute('aria-checked')) === 'true');
+  await id(p, 'mo-buoi-da-lam').click(); await wait(p, 300);
+  await id(p, 'mo-buoi-da-lam').click(); await wait(p, 300);
+  rec('BN-04', 'Thu gọn rồi mở lại giữ mức đau chưa lưu', (await vis(p.getByRole('radio', { name: 'Đau trước phiên 7' })).last().getAttribute('aria-checked')) === 'true');
   await btn(p, 'Lưu').click(); await wait(p, 700);
   rec('BN-05', 'Đau 7/10: lưu và cảnh báo gọi 115 hoặc đến cơ sở y tế, không hứa gửi bác sĩ', /115/.test(await body(p)) && !/Bác sĩ sẽ thấy/.test(await body(p)) && (await store(p)).sessionNotes.some((n) => n.painBefore === 7), await body(p));
 
