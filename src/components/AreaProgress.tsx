@@ -133,7 +133,6 @@ export function AreaProgress({ code, woundId, images, evaluations, today, isDoct
           <Text style={{ color: C.text }}>{isDoctor ? `Phương pháp: ${methodLabel(sel.method)}` : isStampMethod(sel.method) ? 'Số ước tính từ ảnh, bác sĩ đã xác nhận.' : 'Số bác sĩ đo.'}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {!isStampMethod(sel.method) && <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />}
-            {sel.source === 'demo' && <SimBadge />}
           </View>
           {isDoctor && <Muted>{sel.enteredBy ? `${isStampMethod(sel.method) ? 'Xác nhận' : 'Nhập'} bởi ${accountName(sel.enteredBy) ?? 'tài khoản không còn trong danh sách'}${sel.enteredAt ? ` lúc ${fmtDateTime(sel.enteredAt)}` : ''}` : 'Chưa ghi nhận người nhập.'}</Muted>}
           {(() => { const im = mine.find((i) => i.id === sel.imageId); return im ? <ImageTile image={im} width={160} /> : null; })()}

@@ -17,6 +17,7 @@ import { activityLabel, patientCardDate, type ActivityStamp } from '@/lib/activi
 import { useActivityDay } from '@/components/ActivityHeading';
 import { coverImage } from '@/lib/woundImages';
 import type { Patient, WoundImage } from '@/lib/types';
+import { photoName } from '@/lib/photoShape';
 import { bar, C, numeric, radius, size, T, space } from '@/theme';
 import { SEVERITY_ROLE, SOURCE } from '@/theme.status';
 import { TODAY_LABEL, type Attention, type TodayState } from '@/lib/attention';
@@ -141,7 +142,7 @@ export function ImageTile({ image, width = 150, showOwner, hideSource }: { image
           <Chip label="Chụp lại" tone="amber" icon="refresh" />
         </View>
       )}
-      <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600', marginTop: 6 }}>{imageCode(image.id)} · {image.capture?.sourceDateKnown === false ? 'Ngày chụp chưa rõ' : fmtDate(image.captureDate)}</Text>
+      <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600', marginTop: 6 }}>{photoName(image)}</Text>
       {showOwner ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={1}>{patientTitle(patient(image.patientId))} · {ownerWound ? woundShortName(ownerWound) : 'Chưa ghi vị trí'}</Text> : null}
       {/* Giai đoạn B (CN2 S1, A9): trạng thái nhãn và loại ảnh (ví dụ "Ảnh sau điều trị" bệnh nhân gửi). */}
       <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={1}>{[LABEL_STATE[labelState(image)].label, image.label?.imageType ? IMAGE_TYPE_LABEL[image.label.imageType] : null].filter(Boolean).join(' · ')}</Text>

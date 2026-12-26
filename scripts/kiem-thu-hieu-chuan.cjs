@@ -107,7 +107,7 @@ async function doctor(browser, base) {
   assert.doesNotMatch(await text(current), /Khám 22\/12\/2026/);
   await id(p, 'menu-ho-so-bn').click();
   await id(p, 'loi-vao-luu-tru').click();
-  await cardDates(id(p, 'the-bn-arch'), '00:05 20/12/2026', '20/12');
+  await cardDates(id(p, 'the-bn-arch'), '20/12/2026 00:05', '20/12');
   await p.setViewportSize(narrow);
   await go('/wound-cause/w-1');
   await p.getByText(/Phiếu đánh giá cũ vẫn ghi nguyên nhân/).first().waitFor();

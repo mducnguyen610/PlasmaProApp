@@ -63,8 +63,8 @@ export default function ClinicalFormScreen() {
       <Button label="Lưu" icon="save-outline" loading={busy} onPress={() => void save()} />
     </View>}>
     <QuestionList questions={questions} answers={answers} onChange={setAnswers} problems={problems} />
-    {kind === 'wound' && !w!.cause ? <View><Muted>Chưa ghi nguyên nhân nên chưa có câu theo loại vết.</Muted>
-      <TextLink label="Ghi nguyên nhân" onPress={() => router.push({ pathname: '/wound-cause/[id]', params: { id: w!.id } })} /></View> : null}
+    {kind === 'wound' && !w!.cause ? <View><Muted>{w!.group ? `Hồ sơ ghi nhóm “${w!.group}”. Xác nhận nguyên nhân để có câu hỏi theo loại vết.` : 'Chưa ghi nguyên nhân nên chưa có câu theo loại vết.'}</Muted>
+      <TextLink label={w!.group ? 'Xác nhận nguyên nhân' : 'Ghi nguyên nhân'} onPress={() => router.push({ pathname: '/wound-cause/[id]', params: { id: w!.id } })} /></View> : null}
     {saved ? <Muted>{`Lưu gần nhất ${fmtDateTime(saved.at)}`}</Muted> : null}
   </Screen>;
 }

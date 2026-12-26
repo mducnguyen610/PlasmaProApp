@@ -75,8 +75,8 @@ export default function EvaluationDetail() {
         {s?.location && s.location !== w.location ? <InfoRow label="Vị trí lúc đánh giá" value={s.location} /> : null}
         <InfoRow label="Nguyên nhân lúc đánh giá" value={causeText(s?.cause)} />
       </Card>
-      {img ? <Card onPress={() => { close?.(); router.push({ pathname: '/images/[id]', params: { id: img.id } }); }} accessibilityLabel={`Ảnh tham chiếu ${imageCode(img.id)}`}>
-        <SectionTitle>{`Ảnh tham chiếu ${imageCode(img.id)}`}</SectionTitle>
+      {img ? <Card onPress={() => { close?.(); router.push({ pathname: '/images/[id]', params: { id: img.id } }); }} accessibilityLabel="Ảnh tham chiếu">
+        <SectionTitle>Ảnh tham chiếu</SectionTitle>
         {!a && <PhotoPreview source={photoSource(img)} title="Ảnh đánh giá" label="Phóng to ảnh đánh giá" />}
         {s ? <>
           <InfoRow label="Nguồn ảnh" value={s.captureProfile ? CAPTURE_PROFILE_LABEL[s.captureProfile] : 'Ảnh cũ'} />

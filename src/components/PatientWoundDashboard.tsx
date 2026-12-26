@@ -24,7 +24,7 @@ import { NO_DOCTOR_EVALUATION } from '@/lib/patientView';
 import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
 import { pairDay, firstAndLatest } from '@/lib/woundPage';
-import { woundDisplayName } from '@/lib/woundLocation';
+import { woundDisplayName, woundShortName } from '@/lib/woundLocation';
 import { C, numeric, space, T } from '@/theme';
 import { WOUND } from '@/theme.status';
 import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
@@ -142,7 +142,7 @@ function PairCard({ wound: w, photos, evaluations, today, onOpen, onMeasure }: {
         {/* 26/12/2026: đường diện tích qua các lần đo, chỉ số và ngày; không ghi tăng giảm, tốt hay xấu hơn. */}
         {main.length >= 2 ? <View testID="bieu-do-dien-tich" style={{ gap: space.xs, paddingTop: space.s }}>
           <Text style={{ color: C.textSoft, fontSize: T.small }}>Diện tích qua các lần đo (cm²)</Text>
-          <AreaLineChart code={w.code} groups={[{ key: mainKey!, label: mainLabel!, shape: 'circle', points: main }]} from={main[0].date} to={today} unmeasuredDates={[]} selectedId={null} onSelect={onMeasure} height={180} />
+          <AreaLineChart code={woundShortName(w)} groups={[{ key: mainKey!, label: mainLabel!, shape: 'circle', points: main }]} from={main[0].date} to={today} unmeasuredDates={[]} selectedId={null} onSelect={onMeasure} height={180} />
         </View> : null}
         <Muted>{AREA_NOTE}</Muted>
       </>}
@@ -160,7 +160,7 @@ function PhotoTab({ photos, initial, wound: w, today, onCompare }: { photos: Wou
   const select = (id: string) => { setPicked(id); router.setParams({ anh: id }); };
   return <>
     <Card testID="the-anh-vet">
-      <PhotoGallery context="album" plain images={photos} selected={im} select={select} title={w.code} />
+      <PhotoGallery context="album" plain images={photos} selected={im} select={select} title={woundShortName(w)} />
       <View>
         <InfoRow label="Ngày chụp" value={photoDate(im, today)} />
         <InfoRow label="Diện tích" value={area === null ? 'Chưa đo' : stampArea(im) !== null ? shortAreaStatus(formatAreaDisplay(area), STAMP_METHOD) : formatAreaDisplay(area)} />

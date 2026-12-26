@@ -71,7 +71,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
     ? [image.capture?.capturedAt, image.capturedAt, image.captureDate].find(at =>
         recordTime(at) && localDay(activityTime(at)) === localDay(activityTime(image.captureDate)))
     : undefined;
-  const caption = grouped ? [imageCode(image.id), recordTime(time)].filter(Boolean).join(' · ') : `${imageCode(image.id)} · ${day}`;
+  const caption = grouped ? [angleName(image), recordTime(time)].filter(Boolean).join(' · ') || day : [day, angleName(image)].filter(Boolean).join(' · ');
   const when = [day, recordTime(time)].filter(Boolean).join(', ');
   const a11y = label ?? (role === 'button'
     ? `Xem ảnh ${imageCode(image.id)}, ${when}, ${area}`

@@ -11,6 +11,7 @@ import { sessionResultLabel, syncText } from '@/lib/patientSessions';
 import { useStore } from '@/lib/store';
 import type { DeviceSession, Wound } from '@/lib/types';
 import { woundDisplayName } from '@/lib/woundLocation';
+import { woundShortName } from '@/lib/woundLocation';
 import { C, numeric, space, T } from '@/theme';
 
 const PAGE = 20;
@@ -55,7 +56,7 @@ export function SessionHistory({ sessions, wounds, today, emptyText }: { session
                 onPress={() => setOpen(expanded ? null : s.sessionId)}
                 style={({ pressed }) => ({ minHeight: 56, paddingVertical: space.m, gap: space.xs, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-                  {wound && <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{wound.code}</Text>}
+                  {wound && <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{woundShortName(wound)}</Text>}
                   <Text style={[{ marginLeft: 'auto', color: C.textSoft, fontSize: T.caption }, numeric]}>{when.text}</Text>
                 </View>
                 <Text style={{ color: C.text, fontWeight: '500' }}>{name}</Text>

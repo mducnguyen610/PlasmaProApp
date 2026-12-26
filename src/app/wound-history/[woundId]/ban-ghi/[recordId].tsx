@@ -15,7 +15,7 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import { buildTimeline, findRecord } from '@/lib/woundHistory';
 import { C, T } from '@/theme';
-import { SOURCE } from '@/theme.status';
+import { PLAN, SOURCE } from '@/theme.status';
 import { areaMethodText } from '@/lib/areaLabel';
 import { stampArea, withStampArea } from '@/lib/stampArea';
 
@@ -156,7 +156,7 @@ export default function HistoryRecord() {
       <Screen header={head}>
         <Card hero>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            <Chip label={PLAN_STATUS[pl.status].label} tone={PLAN_STATUS[pl.status].tone} />
+            <StatusChip status={PLAN[pl.status]} label={PLAN_STATUS[pl.status].label} />
             <SaveStateChip kind="dot" state={entry.state} />
           </View>
           <InfoRow label="Phiên bản" value={String(pl.version)} />

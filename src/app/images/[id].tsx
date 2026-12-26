@@ -122,6 +122,8 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const isDoctor = me?.role === 'doctor';
   const faces = faceAreas(im.captureSetId ? data.images.filter(i => i.captureSetId === im.captureSetId).map(i => i.capture) : [im.capture]);
   const partialPhoto = !!im.frameFit && im.frameFit !== 'within';
+  // Đã hiện diện tích theo tem thì không kèm chip "Chưa có nhãn diện tích".
+  const stampShown = !!im.stampReview && im.status !== 'excluded' && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2;
   // Giai đoạn B (CN1 H9): bác sĩ khác xem ảnh và nhãn, không sửa. Sửa cần bác sĩ phụ trách và hồ sơ chưa lưu trữ.
   const canEditImg = isDoctor && !markProblem && p.doctorId === me?.id && !p.archivedAt;
   const woundName = isDoctor ? doctorWoundName(w, data) : w.code;
@@ -360,7 +362,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         {/* 02/12/2026 (tối ưu 22 màn, màn 15): một thẻ "Đo và kiểm chứng" thay hai thẻ. Số bác sĩ đo (lớn, có nguồn), kiểm chứng của bác sĩ,
             gợi ý AI (nền tím, ghi "chưa kiểm chứng") tách bằng nhãn rõ. Nguồn ảnh, thời điểm chụp, nhận diện chuyển vào "Thông tin lần chụp". */}
         {!measuring && <SectionTitle icon="resize-outline">Đo và kiểm chứng</SectionTitle>}
-        {im.stampReview && im.status !== 'excluded' && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2 && <>
+        {stampShown && im.stampReview && <>
           <InfoRow label="Diện tích" value={`${formatAreaDisplay(im.stampReview.areaCm2)} · ${STAMP_AREA_LABEL}`} />
           {im.stampReview.secondaryCm2.map((v,i) => v ? <InfoRow key={i} label={'Tem đối chiếu '+(i+2)} value={formatAreaDisplay(v)} /> : null)}
           {im.stampReview.distanceCm ? <InfoRow label="Khoảng cách AB" value={im.stampReview.distanceCm.toFixed(2).replace('.',',') + ' cm'} /> : null}
@@ -370,7 +372,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           {faces.total !== null && <InfoRow label="Tổng hai mặt" value={`${formatAreaDisplay(faces.total)} · ${STAMP_AREA_LABEL}`} />}
         </>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {(!partialPhoto || im.status === 'excluded') && <StatusChip status={LABEL[im.status]} label={LABEL_STATUS[im.status].label} />}
+          {(im.status === 'excluded' || (!partialPhoto && !stampShown)) && <StatusChip status={LABEL[im.status]} label={LABEL_STATUS[im.status].label} />}
           {im.retakeRequested && <Chip label="Đã yêu cầu chụp lại" tone="amber" icon="refresh" />}
         </View>
         {/* Khi chưa có số đo, chip trạng thái đã nói "Chưa có nhãn diện tích": không lặp lại ở dòng giá trị (A18). */}

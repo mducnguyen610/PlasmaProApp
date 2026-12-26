@@ -12,7 +12,8 @@ import { HistoryPhotoTile, KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STA
 import { BottomActionBar, Button, Card, Choices, Chip, Disclosure, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { features } from '@/lib/variant';
 import { localDay, sessionsForWound } from '@/lib/course';
-import { fmtDate, fmtDateTime, PLAN_STATUS, imageCode } from '@/lib/format';
+import { fmtDate, fmtDateTime, PLAN_STATUS } from '@/lib/format';
+import { angleName, photoName } from '@/lib/photoShape';
 import { measurementSource } from '@/lib/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
@@ -152,7 +153,7 @@ export default function WoundHistory() {
             <Button label="Chọn 2 ảnh để so sánh" variant="secondary" icon="git-compare-outline" onPress={() => router.setParams({ chonAnh: '1' })} />
           )}
           {selecting && (
-            <Muted>{pair ? `Đã chọn ${pair[0].id} (${photoDay(pair[0])}) và ${pair[1].id} (${photoDay(pair[1])}). Ảnh chụp sớm hơn là ảnh "Trước".` : 'Chọn hai ảnh để so sánh.'}</Muted>
+            <Muted>{pair ? `Đã chọn ảnh ${photoName(pair[0])} và ${photoName(pair[1])}. Ảnh chụp sớm hơn là ảnh "Trước".` : 'Chọn hai ảnh để so sánh.'}</Muted>
           )}
           {groupImagesByDay(images, w.id).map((g) => (
             <View key={g.key} style={{ gap: 8 }}>
@@ -187,7 +188,7 @@ export default function WoundHistory() {
                 {isDoctor ? 'Tiến triển diện tích' : 'Diện tích qua các lần đo'}
               </SectionTitle>
               {/* Cùng biểu đồ đường và tham số với giai đoạn 1 (P2-02d, QĐ-P2-5): vạch ngày bắt đầu từng đợt chỉ ở phía bác sĩ. */}
-              <AreaProgress code={isDoctor ? doctorWoundName(w, data) : w.code} woundId={w.id} images={images} evaluations={data.evaluations} today={localDay()} isDoctor={isDoctor} markers={isDoctor ? courseMarkers : []} accountName={(id) => account(id)?.name}  />
+              <AreaProgress code={isDoctor ? doctorWoundName(w, data) : woundShortName(w)} woundId={w.id} images={images} evaluations={data.evaluations} today={localDay()} isDoctor={isDoctor} markers={isDoctor ? courseMarkers : []} accountName={(id) => account(id)?.name}  />
             </Card>
           ) : (
             <MeasurementList doctor={isDoctor} today={today}
@@ -226,7 +227,7 @@ export default function WoundHistory() {
       const found = images.find((x) => x.id === entry.id);
       if (found) {
         const im = withStampArea(found);
-        title = `Ảnh ${imageCode(im.id)}`;
+        title = angleName(im) ? `Ảnh ${angleName(im)!.toLowerCase()}` : 'Ảnh chụp';
         sub = `${day} · ${im.areaCm2 === null ? 'chưa đo' : stampArea(found) !== null ? shortAreaStatus(formatAreaDisplay(im.areaCm2), im.measureMethod) : `${formatAreaDisplay(im.areaCm2)}, bác sĩ đo`}`;
       }
     } else if (entry.kind === 'dot') {
@@ -286,7 +287,7 @@ function MeasurementList({ entries, images, accountName, onOpen, today, doctor }
               icon={m.kind === 'tham-khao' ? 'sparkles-outline' : m.kind === 'danh-gia' ? 'clipboard-outline' : 'resize-outline'}
               tone={m.kind === 'tham-khao' ? 'violet' : 'teal'}
               title={m.kind === 'tham-khao' ? `${formatAreaDisplay(m.areaCm2)} (chưa kiểm chứng)` : shortAreaStatus(formatAreaDisplay(m.areaCm2), m.method)}
-              sub={`${day} · ${m.recordKind === 'anh' ? doctor ? `ảnh ${m.recordId}` : 'đo trên ảnh' : 'lần đánh giá'}`}
+              sub={`${day} · ${m.recordKind === 'anh' ? 'đo trên ảnh' : 'lần đánh giá'}`}
               accessibilityLabel={`${m.kind === 'tham-khao' ? `Ước lượng ${m.refSource === 'ai' ? 'AI' : 'AR'} tham khảo` : m.kind === 'danh-gia' ? 'Diện tích ghi trong đánh giá' : 'Số đo bác sĩ'} ${formatAreaDisplay(m.areaCm2)}, ${day}. Mở chi tiết`}
               onPress={() => onOpen(m)}
               below={

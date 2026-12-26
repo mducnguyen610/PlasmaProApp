@@ -59,7 +59,7 @@ const CA = {
     if (s.env.moi) {
       const t = await ds(s, 'kt-don');
       ok(t.ten === 'Gót chân phải' && t.chu.includes('1 vết thương'), 'thiếu vị trí hoặc số vết: ' + t.chu);
-      ok(t.tao === 'Tạo 20/12/2026' && t.sua === 'Cập nhật 10:00 20/12/2026', `ngày trên thẻ: ${t.tao} | ${t.sua}`);
+      ok(t.tao === 'Tạo 20/12/2026' && t.sua === 'Cập nhật 20/12/2026 10:00', `ngày trên thẻ: ${t.tao} | ${t.sua}`);
       // Hai mốc trùng nhau vẫn hiện đủ, không tự thêm giờ.
       await seed(p, "const w=d.wounds.find(x=>x.id==='kt-d'); delete w.cause; w.startDate='2026-12-20';");
       const trung = await ds(s, 'kt-don');
@@ -152,7 +152,7 @@ const CA = {
     const truoc = JSON.stringify(await store(p));
     if (s.env.moi) {
       const t = await ds(s, 'kt-coanh');
-      ok(t.tao === 'Tạo 10/12/2026' && t.sua === 'Cập nhật 14:20 18/12/2026', `thẻ: ${t.tao} | ${t.sua}`);
+      ok(t.tao === 'Tạo 10/12/2026' && t.sua === 'Cập nhật 18/12/2026 14:20', `thẻ: ${t.tao} | ${t.sua}`);
       ok(!/05\/12|14\/12|15\/12|16\/12/.test(`${t.tao} ${t.sua}`), 'dùng ngày bắt đầu, khám, chụp hoặc đánh giá thay hai mốc');
       await s.anh('the');
     } else bo('ngày trên thẻ hồ sơ');
@@ -161,7 +161,7 @@ const CA = {
     const c = gon(await moiChu(p)); ok(!/Bắt đầu (?!05\/12\/2026)\d/.test(c), 'danh sách ghi sai ngày bắt đầu');
     const sau = await store(p), goc = JSON.parse(truoc);
     for (const k of ['patients', 'wounds', 'images', 'evaluations', 'visits']) ok(JSON.stringify(sau[k]) === JSON.stringify(goc[k]), 'chỉ mở xem mà dữ liệu đổi: ' + k);
-    if (s.env.moi) { const t = await ds(s, 'kt-coanh'); ok(t.sua === 'Cập nhật 14:20 18/12/2026', 'mở xem làm đổi mốc cập nhật: ' + t.sua); }
+    if (s.env.moi) { const t = await ds(s, 'kt-coanh'); ok(t.sua === 'Cập nhật 18/12/2026 14:20', 'mở xem làm đổi mốc cập nhật: ' + t.sua); }
   }],
   HC04: ['Bộ lọc việc còn lại, lưu trữ và sắp xếp: lý do và ngày nhất quán sau thao tác', {}, async (s, ok, bo) => {
     const { p, go } = s;
@@ -254,7 +254,7 @@ for (const width of [320, 360, 390, 414, 430]) {
       await go('/doctor', 300); await seed(p, NHIEU_VET); await seed(p, "d.images.find(x=>x.id==='KTIMG1').retakeRequested='Ảnh mờ'; d.wounds.find(x=>x.id==='kt-dd').updatedAt='2026-12-21T18:09:00.000Z';");
       if (s.env.moi) {
         await go('/doctor/patients'); const a = the(p, 'kt-dai'); await a.scrollIntoViewIfNeeded(); await wait(p, 200);
-        const c = await docThe(p, 'kt-dai'); ok(c.ten.includes(L.DAI) && c.tao === 'Tạo 20/12/2026' && c.sua === 'Cập nhật 01:09 22/12/2026', `${noi} thẻ mất chữ: ${c.chu}`);
+        const c = await docThe(p, 'kt-dai'); ok(c.ten.includes(L.DAI) && c.tao === 'Tạo 20/12/2026' && c.sua === 'Cập nhật 22/12/2026 01:09', `${noi} thẻ mất chữ: ${c.chu}`);
         await xem('the');
         const more = id(p, 'mo-rong-vet-kt-nhieu');
         await more.click(); await wait(p, 200);
