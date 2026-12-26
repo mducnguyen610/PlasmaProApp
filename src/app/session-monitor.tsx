@@ -35,7 +35,7 @@ const STALE_AFTER_SEC = 5;
 export default function SessionMonitor() {
   // linkId (27/11/2026): lần nạp màn Chuẩn bị phiên vừa thực hiện; phiên gắn với đúng lần nạp đó nếu máy chưa nhận lần nạp nào khác.
   const params = useLocalSearchParams<{ patientId?: string; woundId?: string; linkId?: string }>();
-  const { data, me, recordDeviceSession, setSessionLive, startBlockerNow } = useStore();
+  const { data, me, server, recordDeviceSession, setSessionLive, startBlockerNow } = useStore();
   const { patient, wound, device, coursePlan } = useLookups();
   const p = patient(me?.role === 'patient' ? me.patientId : params.patientId);
   const canView = useCanView(p);
@@ -48,19 +48,21 @@ export default function SessionMonitor() {
       if (!p) return;
       try {
         // Logic chốt 25/11 (M28, M25): ghi thêm thời điểm máy báo kết thúc và việc bệnh nhân đã bấm Dừng (nguyên nhân dừng lưu riêng).
-        const ok = await recordDeviceSession({ patientId: p.id, deviceId: liveDevice.current ?? p.deviceId, woundId: params.woundId, linkId: params.linkId, startedAt: done.startedAt.toISOString(), endedAt: done.endedAt.toISOString(), durationSec: done.durationSec, outcome: done.outcome, stopRequested: stopAtRef.current !== null });
+        const ok = await recordDeviceSession({ patientId: p.id, deviceId: liveDevice.current ?? p.deviceId, woundId: params.woundId, linkId: params.linkId, startedAt: done.startedAt.toISOString(), endedAt: done.endedAt.toISOString(), durationSec: done.durationSec, outcome: done.outcome, stopRequested: stopAtRef.current !== null, simulated: link.kind === 'simulated' });
         setSaved(ok
           ? done.outcome === 'done'
             ? { kind: 'done', text: `Đã ghi phiên điều trị ${Math.round(done.durationSec / 6) / 10} phút vào nhật ký.`, startedAt: done.startedAt.toISOString() }
             : { kind: 'interrupted', text: 'Đã ghi vào nhật ký là phiên bị gián đoạn.' }
           : { kind: 'fail', text: 'Hồ sơ chưa được giao máy nên phiên chưa được ghi. Bác sĩ cần giao máy trên hồ sơ bệnh nhân.' });
-        if (ok) setSaved((x) => (x && x.kind !== 'fail' ? { ...x, text: `${x.text} Dữ liệu phiên chỉ lưu trên điện thoại này.` } : x));
+        if (ok) setSaved((x) => (x && x.kind !== 'fail' ? { ...x, text: `${x.text} ${server ? 'Phiên được gửi lên máy chủ; mất mạng thì gửi khi có lại.' : 'Dữ liệu phiên chỉ lưu trên điện thoại này.'}` } : x));
       } catch (e) {
         setSaved({ kind: 'fail', text: e instanceof Error ? e.message : String(e) });
       }
     },
   });
 
+  const simulatedRef = useRef(true);
+  useEffect(() => { simulatedRef.current = link.kind === 'simulated'; }, [link.kind]);
   // Giai đoạn B (CN4 D4): ghi nhật ký kết nối, ngắt kết nối; chỉ đọc trạng thái đường truyền.
   useConnectionLog(link.state, link.kind);
   // Đồng hồ một giây để phát hiện bản tin STA ngừng đến (P5).
@@ -91,8 +93,8 @@ export default function SessionMonitor() {
     liveStart.current = null;
     setSessionLive(null);
     const observedSec = Math.max(0, Math.round((Date.now() - new Date(startedAt).getTime()) / 1000));
-    recordDeviceSession({ patientId: p.id, deviceId: liveDevice.current ?? p.deviceId, woundId: params.woundId, linkId: params.linkId, startedAt, durationSec: observedSec, outcome: 'unknown' })
-      .then((ok) => setSaved(ok ? { kind: 'interrupted', text: 'Đã lưu trên điện thoại là phiên chưa đủ dữ liệu (chưa nhận trạng thái kết thúc từ máy).' } : { kind: 'fail', text: 'Chưa ghi được phiên.' }))
+    recordDeviceSession({ patientId: p.id, deviceId: liveDevice.current ?? p.deviceId, woundId: params.woundId, linkId: params.linkId, startedAt, durationSec: observedSec, outcome: 'unknown', simulated: simulatedRef.current })
+      .then((ok) => setSaved(ok ? { kind: 'interrupted', text: 'Đã lưu là phiên chưa đủ dữ liệu (chưa nhận trạng thái kết thúc từ máy).' } : { kind: 'fail', text: 'Chưa ghi được phiên.' }))
       .catch((e) => setSaved({ kind: 'fail', text: e instanceof Error ? e.message : String(e) }));
   }, [p, me?.role, params.woundId, params.linkId, recordDeviceSession, setSessionLive]);
   const unknownRef = useRef(recordUnknown);

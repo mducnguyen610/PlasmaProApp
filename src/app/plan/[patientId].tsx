@@ -14,7 +14,7 @@ import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/Plan
 import { usePatientToday } from '@/components/TodaySessions';
 import { weekDays, weekOf } from '@/lib/planWeek';
 import { scheduleItems } from '@/lib/sessionSchedule';
-import { needsPatientAck, openProtocolId, planPhotoCandidates } from '@/lib/planVersion';
+import { needsPatientAck, newestPlanFirst, openProtocolId, planPhotoCandidates } from '@/lib/planVersion';
 import { planDraftOf } from '@/lib/planCard';
 import { PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
@@ -211,7 +211,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const canView = useCanView(p);
   const wounds = p ? woundsOf(p.id) : [];
   // Giai đoạn B (AU-05): phiên bản cũ đã được gán vết thương khi đọc dữ liệu (migratePlans), không còn suy theo vị trí trong mảng.
-  const plans = data.plans.filter((x) => x.patientId === patientId && x.woundId === woundId).sort((a, b) => b.version - a.version);
+  const plans = data.plans.filter((x) => x.patientId === patientId && x.woundId === woundId).sort(newestPlanFirst);
   const latest = plans[0];
   const lastArea = woundId ? withStampAreas(imagesOf(woundId)).reverse().find((i) => i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting') : undefined;
 

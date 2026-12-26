@@ -18,7 +18,7 @@ before(async () => {
   admin = new pg.Client({ connectionString: databaseUrl });
   await admin.connect();
   await admin.query(`CREATE DATABASE ${name}`);
-  assert.equal((await migrate(url)).length, 10);
+  assert.equal((await migrate(url)).length, 11);
   assert.equal(await seed(url), true);
   db = new pg.Client({ connectionString: url });
   await db.connect();

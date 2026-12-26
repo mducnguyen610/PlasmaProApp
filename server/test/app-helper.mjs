@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createServerClient } from '../../src/lib/serverApi.ts';
 import { createServerWorkspace, toAppData } from '../../src/lib/serverWorkspace.ts';
 import { serverClinical } from '../../src/lib/serverClinical.ts';
+import { patientQueue, serverPatient } from '../../src/lib/serverPatient.ts';
 import { currentCatalog, newCriteriaDraft } from '../../src/lib/criteriaAssessment.ts';
 import { addShot, applySaveCaptureDraft, chooseRepresentative, draftScope, newDraft } from '../../src/lib/captureSet.ts';
 import { localDay } from '../../src/lib/course.ts';
@@ -18,13 +19,20 @@ globalThis.FileReader ??= class {
 
 const empty = emptyData();
 
+/** Bộ nhớ của điện thoại: hàng đợi chờ gửi nằm ở đây. */
+export function memory() {
+  const items = new Map();
+  return { getItem: async (k) => items.get(k) ?? null, setItem: async (k, v) => { items.set(k, v); } };
+}
+
 /** Một máy đã đăng nhập. intercept(url, init): trả Response hoặc ném lỗi để giả sự cố mạng; không trả gì thì gọi server thật. */
-export async function openApp(server, username, { intercept } = {}) {
+export async function openApp(server, username, { intercept, storage = memory() } = {}) {
   const app = { intercept };
   const base = new URL((await server.raw('/auth/me', 'x')).url).origin;
   const client = createServerClient(async (url, init) => (await app.intercept?.(String(url), init)) ?? fetch(url, init));
   await client.login(base, username, process.env.DEMO_PASSWORD);
-  const workspace = createServerWorkspace(client, randomUUID);
+  const queue = patientQueue(storage, (...args) => client.request(...args));
+  const workspace = createServerWorkspace(client, randomUUID, { flush: queue.flush });
   await workspace.open();
   const data = () => toAppData(workspace.state(), empty);
   const actor = () => data().accounts.find((a) => a.id === workspace.state().user.id);
@@ -32,7 +40,8 @@ export async function openApp(server, username, { intercept } = {}) {
     workspace, data, actorId: () => workspace.state().user.id, newId: randomUUID, now, today: localDay,
     readFile: async (uri) => (await fetch(uri)).blob(),
   });
-  return Object.assign(app, { base, client, workspace, clinical, data, actor });
+  const patient = serverPatient({ workspace, data, request: (...args) => client.request(...args), queue, newId: randomUUID, now });
+  return Object.assign(app, { base, client, workspace, clinical, patient, queue, storage, data, actor });
 }
 
 /** Nháp bộ ảnh đủ 5 ảnh, có phiếu, như lúc bấm lưu ở buồng chụp. */
