@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { Button, Card, Disclosure, Divider, Empty, InfoRow, Muted, Notice, Section, SectionTitle, SimBadge, StatusChip } from '@/components/ui';
-import { noteText } from '@/components/AdherenceCalendar';
+import { noteText } from '@/components/SessionNoteForm';
 import { DeviceHistoryCard, DeviceManageCard } from '@/components/DeviceManage';
 import { ProgressRows } from '@/components/CourseCard';
 import { courseProgress, isScheduled, localDay, sessionsForWound } from '@/lib/course';

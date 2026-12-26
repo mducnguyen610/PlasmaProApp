@@ -16,15 +16,23 @@ const PNG = (w, h) => { const zlib = require('zlib'); const crc = (b) => { let c
 
 async function benhNhan({ page: p, go, ids }) {
   await go('/patient');
-  const order = await p.evaluate(() => ['Hôm nay, thứ ba 22/12', 'Buổi điều trị tiếp theo', 'Tuần này', 'Lời dặn của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
+  const order = await p.evaluate(() => ['Hôm nay, thứ ba 22/12', 'Buổi điều trị tiếp theo', 'Xem lịch', 'Lời dặn của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
   const tops = order.filter((x) => x !== null);
-  rec('BN-01', 'Trang chủ: việc hôm nay, buổi tiếp theo, tuần này, lời dặn, báo bất thường đúng thứ tự', tops.length === 5 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
+  rec('BN-01', 'Trang chủ: việc hôm nay, buổi tiếp theo, lối vào lịch, lời dặn, báo bất thường đúng thứ tự', tops.length === 5 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
   for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Máy', '/patient/device'], ['Trang chủ', '/patient']]) {
     await vis(p.getByRole('tab', { name: new RegExp('^' + t) })).last().click(); await wait(p, 600);
     rec('BN-02 ' + t, 'Thanh tab mở đúng màn', new URL(p.url()).pathname === u, p.url());
   }
   await go('/patient/schedule');
   rec('BN-03', 'Lịch một danh sách theo ngày, các buổi đã làm thu gọn; lịch tương lai không dùng nhóm thời gian quá khứ', await id(p, 'phan-sap-toi').isVisible() && !/3 ngày qua|7 ngày qua|Vừa thực hiện/.test(await body(p)), await body(p));
+  const cells = () => vis(p.locator('[data-testid^="o-20"]')).count();
+  const week = await cells(); await id(p, 'doi-tuan-thang').click(); await wait(p, 300);
+  rec('LB-01', 'Lịch mở ở tuần này, mở rộng tại chỗ thành cả tháng', week === 7 && await cells() === 31, String(week));
+  await btn(p, 'Tháng sau').click(); await wait(p, 300);
+  await id(p, 'o-2027-01-01').click(); await wait(p, 300);
+  rec('LB-02', 'Buổi ở tháng sau có trong lịch, chạm ngày thì khối dưới đổi theo', /Thứ sáu, 1\/1\/2027[\s\S]*Buổi điều trị/.test((await id(p, 'ngay-dang-chon').innerText()).replace(/\u00a0/g, ' ')), await body(p));
+  await id(p, 've-hom-nay').click(); await wait(p, 300); await id(p, 'doi-tuan-thang').click(); await wait(p, 300);
+  rec('LB-03', 'Về hôm nay, thu gọn về tuần: bảy ngày và việc hôm nay', await cells() === 7 && await id(p, 'viec-hom-nay').isVisible(), await body(p));
   await id(p, 'mo-buoi-da-lam').click(); await wait(p);
   const first = vis(p.locator('[data-testid^="phien-"]')).first(); await first.click(); await wait(p);
   await vis(p.getByRole('radio', { name: 'Đau trước khi điều trị 7' })).last().click();

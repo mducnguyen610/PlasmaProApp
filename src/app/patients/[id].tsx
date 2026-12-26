@@ -15,7 +15,7 @@ import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
 import { canScanPatient, demoBarcodeMode } from '@/lib/barcodeVault';
 import { PatientBarcode } from '@/components/PatientBarcode';
-import { noteNeedsAttention, noteText } from '@/components/AdherenceCalendar';
+import { noteNeedsAttention, noteText } from '@/components/SessionNoteForm';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, Muted, Notice, Screen, SectionTitle, Segmented, TextLink, WoundPhoto } from '@/components/ui';
 import { formatAreaDisplay } from '@/lib/naming';

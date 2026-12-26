@@ -5,11 +5,11 @@ import { View } from 'react-native';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { HomeAlert, HomeBar } from '@/components/HomeShell';
 import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
-import { doseLine, ProgressLine, WeekCard } from '@/components/PlanWeek';
+import { doseLine, ProgressLine } from '@/components/PlanWeek';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { TodayLead, usePatientToday } from '@/components/TodaySessions';
-import { Button, LinkRow, ListCard, Screen, Section, SimBadge, TextLink } from '@/components/ui';
+import { Button, Card, LinkRow, ListCard, Screen, Section, SimBadge, TextLink } from '@/components/ui';
 import { addDays, courseProgress, followUpDates, localDay, sessionsForWound } from '@/lib/course';
 import { fmtDateTime } from '@/lib/format';
 import { dayLong, dayPast } from '@/lib/patientDate';
@@ -20,7 +20,6 @@ import { patientTasks } from '@/lib/patientTasks';
 import { woundDisplayName, woundInline, woundShortName } from '@/lib/woundLocation';
 import { computeReminders } from '@/lib/reminders';
 import { scheduleDays, scheduleItems } from '@/lib/sessionSchedule';
-import { weekDays, weekOf } from '@/lib/planWeek';
 import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import { woundVisits } from '@/lib/visits';
@@ -28,7 +27,7 @@ import { C, numeric, space, T } from '@/theme';
 
 /**
  * Trang chủ bệnh nhân, ba mức (DESIGN_SYSTEM.md mục 1.10). Mức 1: việc hôm nay, không có thì buổi tiếp theo. Mức 2: buổi tiếp theo,
- * tuần này và tiến độ; việc cần làm. Mức 3: lời dặn, vết thương, mốc hẹn, báo bất thường. Mục không có dữ liệu thì không hiện.
+ * và tiến độ, chạm để mở tab Lịch; việc cần làm. Mức 3: lời dặn, vết thương, mốc hẹn, báo bất thường. Mục không có dữ liệu thì không hiện.
  * 26/12/2026: bỏ "Truy cập nhanh" và "Hỗ trợ" vì trùng thanh tab, nút trợ giúp và menu ba chấm.
  */
 export default function PatientHome() {
@@ -50,8 +49,6 @@ export default function PatientHome() {
   }).filter((x) => x.status === 'upcoming'))[0];
   // Phiên bản chưa đọc đã có nút "Đọc phác đồ" ở buổi hôm nay thì không nhắc lại lần nữa.
   const unread = todo.plans.filter((plan) => !sessions.some((t) => t.step === 'read' && t.item.woundId === plan.woundId));
-  const week = weekOf(today);
-  const weekItems = scheduleItems({ plans: data.plans, wounds, patientId: p.id, sessions: sessionsOfPatient(p.id), changes: data.sessionChanges ?? [], live: data.liveSessions, today, from: week[0], to: week[6], confirmedOnly: true, reconciledThrough: reconciledThrough() });
   const nextPlan = nextDay?.items.length === 1 ? coursePlan(nextDay.items[0].woundId, { patientView: true }) : undefined;
   const nextWounds = nextDay?.items.map((x) => wounds.find((w) => w.id === x.woundId)).filter((w) => !!w).map(woundShortName).join(', ');
   const nextDetail = nextPlan ? doseLine(nextPlan) : `${nextDay?.items.length ?? 0} buổi`;
@@ -108,14 +105,15 @@ export default function PatientHome() {
         : <LeadBlock testID="viec-hom-nay" tone="next" icon={followUp ? "checkmark-circle-outline" : undefined} eyebrow={followUp ? "Theo dõi sau khi liền" : "Lịch điều trị"} long title={emptyText} lines={[followUp && (nextCheck ? `Lần kiểm tra tiếp theo: ${dayLong(nextCheck.date, today)}.` : 'Bạn đã qua hết các lần kiểm tra theo lịch.')]}>
           {followUp && <Button label="Báo vết thương mở lại" icon="alert-circle-outline" variant="secondary" onPress={() => void reopen()} />}
         </LeadBlock>}
-      {treatingAll.length > 0 && <WeekCard days={weekDays(weekItems, today)} today={today}
-        lead={busyToday && nextDay ? <View testID="buoi-tiep-theo" accessible style={{ gap: space.xxs, paddingBottom: space.s }}>
+      {((busyToday && nextDay) || progress) && <Card testID="the-lich">
+        {busyToday && nextDay && <View testID="buoi-tiep-theo" accessible style={{ gap: space.xxs }}>
           <Text style={{ color: C.textSoft, fontSize: T.small }}>Buổi điều trị tiếp theo</Text>
           <Text style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{dayLong(nextDay.date, today)}</Text>
           <Text style={{ color: C.textSoft, fontSize: T.small }}>{nextDetail}</Text>
-        </View> : undefined}>
+        </View>}
         {progress && <ProgressLine done={progress.done} total={progress.total} />}
-      </WeekCard>}
+        <TextLink label="Xem lịch" accessibilityLabel="Xem lịch điều trị" onPress={() => router.navigate('/patient/schedule')} />
+      </Card>}
 
       {(unread.length > 0 || todo.retakes.length > 0) && <Section testID="viec-can-lam" title="Việc cần làm">
         {unread.length > 0 && <ListCard>

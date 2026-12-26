@@ -7,7 +7,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { NoAccess, useCanManage, useCanView } from '@/components/Guard';
-import { noteText } from '@/components/AdherenceCalendar';
+import { noteText } from '@/components/SessionNoteForm';
 import { SessionNotePanel } from '@/components/SessionHistory';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { Text } from '@/components/Text';

@@ -57,7 +57,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
           if (!on && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
-        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, flex: twoLines ? 1 : label.length / 8, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 }}>
+        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, flex: twoLines || items.length <= 4 ? 1 : label.length / 8, alignItems: 'center', justifyContent: 'flex-start', gap: 6, paddingTop: 6, paddingBottom: 2 }}>
         <View>
           {on && <View style={{ position: 'absolute', left: -14, top: -4, width: 52, height: 32, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
           <View>
