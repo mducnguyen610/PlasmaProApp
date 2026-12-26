@@ -232,3 +232,45 @@ test('hồ sơ bác sĩ phụ trách: đủ vết, nguyên nhân, lịch sử; k
   const own = (await send('GET', `/patients/${ID.patient1}`, undefined, await token('bn001'))).body;
   assert.equal('tracking' in own, false);
 });
+
+test('ngày hẹn tái khám đi cùng dấu "Cần tái khám"', async () => {
+  const t = await token('bacsi1');
+  const send = (method, path, body, tk = t) => call(method, path, { token: tk, body });
+  const { id: patientId } = (await send('POST', '/patients', { identityMode: 'code_only', age: 61, demographicSex: 'male' })).body;
+  const made = (await send('POST', `/patients/${patientId}/wounds`, { location: 'Gót chân phải' })).body;
+  assert.equal(made.revisitDate, null);
+  let { version } = made;
+  const patch = async (body, status = 200) => {
+    const res = await send('PATCH', `/wounds/${made.id}`, { version, ...body });
+    assert.equal(res.status, status, JSON.stringify(res.body));
+    if (status === 200) version = res.body.version;
+    return res.body;
+  };
+  const day = (n) => new Date(Date.now() + 7 * 3600_000 + n * 86400_000).toISOString().slice(0, 10);
+
+  const set = await patch({ revisit: true, revisitDate: day(7) });
+  assert.ok(set.revisitAt);
+  assert.equal(set.revisitDate, day(7));
+  for (const path of ['/patients/mine', '/patients/mine?view=summary']) {
+    const wound = (await send('GET', path)).body.find((p) => p.id === patientId).wounds[0];
+    assert.deepEqual([wound.revisitDate, Date.parse(wound.revisitAt)], [day(7), Date.parse(set.revisitAt)], path);
+  }
+  assert.equal((await send('GET', `/patients/${patientId}/record`)).body.wounds[0].revisitDate, day(7));
+
+  const moved = await patch({ location: 'Gót chân trái' });
+  assert.deepEqual([moved.revisitDate, moved.revisitAt], [day(7), set.revisitAt], 'sửa phần khác không đụng tới ngày hẹn');
+  // Ứng dụng cũ không gửi revisitDate.
+  const old = await patch({ revisit: true });
+  assert.ok(old.revisitAt);
+  assert.equal(old.revisitDate, null, 'đặt lại dấu không kèm ngày thì bỏ ngày cũ');
+  assert.equal((await patch({ revisit: true, revisitDate: day(0) })).revisitDate, day(0), 'hẹn hôm nay được');
+  const off = await patch({ revisit: false });
+  assert.deepEqual([off.revisitAt, off.revisitDate], [null, null]);
+
+  await patch({ revisit: true, revisitDate: day(-1) }, 400);
+  await patch({ revisitDate: day(7) }, 400);
+  await patch({ revisit: false, revisitDate: day(7) }, 400);
+  for (const revisitDate of ['2099-02-30', '2099-1-5', '2099-01-05T00:00:00Z', 20990105]) await patch({ revisit: true, revisitDate }, 400);
+  assert.equal((await send('PATCH', `/wounds/${made.id}`, { version, revisit: true, revisitDate: day(7) }, await token('bacsi2'))).status, 403);
+  await assert.rejects(server.db.query('UPDATE wound SET revisit_date = $2 WHERE id = $1', [made.id, day(7)]), { constraint: 'wound_revisit_date_check' });
+});
