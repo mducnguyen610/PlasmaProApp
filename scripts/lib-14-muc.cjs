@@ -151,12 +151,13 @@ async function dienPhieu(p, { sections } = {}) {
   if (await mot(p, 'tc-course-progress-insufficient')) await tap(p, 'tc-course-progress-insufficient');
   await btn(p, 'Xem lại').click(); await wait(p, 900);
 }
-/** Lưu phiếu, xác nhận đã xem các cảnh báo nếu có. Trả về dữ liệu đã lưu. */
+/** Lưu phiếu, xác nhận đã xem các cảnh báo nếu có, trả lời ảnh đo Đạt. Trả về dữ liệu đã lưu. */
 async function luuPhieu(p, { sections } = {}) {
   if (sections) await vis(p.getByRole('radio', { name: 'Đã phủ đủ' })).last().click();
   await wait(p);
   await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 600);
   if (await btn(p, 'Đã xem, lưu phiếu').count()) await btn(p, 'Đã xem, lưu phiếu').click();
+  await btn(p, 'Đạt').click();
   await p.waitForURL(/\/evaluations\//); await wait(p, 900);
   return store(p);
 }

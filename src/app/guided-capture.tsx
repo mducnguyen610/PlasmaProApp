@@ -38,7 +38,7 @@ import { NoAccess, useCanManage } from '@/components/Guard';
 import { SurfaceContext, useInk } from '@/components/surface';
 import { NavCircle } from '@/components/NavCircle';
 import { FontScaleContext, Text } from '@/components/Text';
-import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink, SwitchRow } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink } from '@/components/ui';
 import EvaluationForm, { type PendingAssessment } from '@/components/assessment/EvaluationForm';
 import { previewCapture, readIndependent } from '@/lib/captureAssessment';
 import type { CaptureRecordInput } from '@/lib/captureRecord';
@@ -76,6 +76,7 @@ import { MEASURE_METHODS } from '@/lib/measureMethod';
 import type { Point } from '@/lib/imageLabel';
 import { formatAreaDisplay, parseArea } from '@/lib/naming';
 import { DEMO_ASSETS } from '@/lib/seed';
+import { unseenWarnings, warningKeys } from '@/lib/capture/reviewState';
 import { lessonsFor, missingLessons, type Lesson } from '@/lib/capture/lessons';
 import { captureTraining, todayIso, useLookups, useStore } from '@/lib/store';
 import { polygonArea, regionPath, selfIntersects, regionProblems, sameRegions, TISSUE_COLOR, TISSUE_LABEL, tissueState, tissueSummary, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
@@ -377,8 +378,8 @@ export default function CaptureFlow() {
   const [confirmedWound, confirmWound] = useState<string>();
   const [noMeasure, setNoMeasure] = useState(false);
   const [coverKey, setCoverKey] = useState(shotSet?.coverKey);
-  // Câu trả lời gắn với đúng tệp ảnh đo: chụp lại ảnh đo thì hỏi lại.
-  const [passedUri, setPassedUri] = useState<string | null>(null);
+  // Cảnh báo bác sĩ đã xem trong lần mở này (reviewState.ts): lúc lưu chỉ hỏi cảnh báo chưa xem. Mở lại nháp thì hỏi lại.
+  const [seenWarnings, setSeenWarnings] = useState<ReadonlySet<string>>(() => new Set());
   const coverageChoice = useRef<React.ComponentRef<typeof View>>(null);
   const [coverage, setCoverage] = useState<Coverage | undefined>(() => shotSet ? matchingCoverage(shotSet) : undefined);
   /** Ảnh vừa nhận đang chờ bác sĩ chọn chụp lại hay tiếp tục (nếu có cảnh báo). Nội dung cảnh báo luôn tính lại từ bộ ảnh. */
@@ -835,7 +836,9 @@ export default function CaptureFlow() {
   const layout = stageLayout({ width: screenWidth, ratio: stitched ? SQUARE_RATIO : WHOLE_RATIO, gap: space.s,
     available: screenHeight - (headerHeight || insets.top + nav.height) - (footerHeight || captureUI.shutter) - footerEdge.bottom(insets.bottom, screenHeight) - space.m - space.l
       - (deviceNoticeHeight && device && deviceWarnings(device).length ? deviceNoticeHeight + space.s : 0) });
+  const markSeen = (index: number) => setSeenWarnings(old => new Set([...old, ...warningKeys(shots.map(s => s.key), warned, index)]));
   const continueAfterNotice = () => {
+    markSeen(noticeIndex);
     setNoticeKey(null);
     if (shots.length < SET_MAX) { if (resumeAuto.current) setAuto(true); return; }
     const rep = shots.find(s => s.key === nextRep) ?? browsing;
@@ -1279,16 +1282,19 @@ export default function CaptureFlow() {
   }
   if (assessment && browsing) {
     const warnings = warned.map(warningText);
-    const flagged = warnings.flatMap((message,i)=>message ? [`Ảnh ${i+1} · ${message}`] : []);
+    const flagged = warnings.filter(Boolean);
+    const unseen = unseenWarnings(shots.map(s=>s.key), warned, seenWarnings).map(i=>`Ảnh ${i+1} · ${warnings[i]}`);
+    const measured = shots.find(s=>s.key===measuredKey) ?? browsing;
     const urgent = shots.findIndex(shot=>shot.capture.referenceOnly ||
       [shot.capture.quality.sharpness,shot.capture.quality.lighting,shot.capture.quality.reflection,shot.capture.quality.movement].some(s=>s==='warn'||s==='fail'));
     const flaggedIndex=urgent>=0?urgent:warnings.findIndex(Boolean);
     const selectedShot=shots.find(s=>s.key===reviewPhoto) ?? shots[flaggedIndex] ?? browsing;
     const selectedIndex=shots.indexOf(selectedShot);
     return <EvaluationForm pending={{
-      photoWarnings: flagged,
+      photoWarnings: unseen,
+      measured: { key: measured.key, uri: measured.uri },
       warningPhotos: shots.flatMap((shot,i)=>warnings[i]?[{
-        uri:shot.uri, message:`${stitched?'Phần':'Ảnh'} ${i+1} · ${warnings[i]}`, select:()=>{ setReviewPhoto(shot.key); setReviewSequence(n=>n+1); },
+        uri:shot.uri, message:`${stitched?'Phần':'Ảnh'} ${i+1} · ${warnings[i]}`, select:()=>{ markSeen(i); setReviewPhoto(shot.key); setReviewSequence(n=>n+1); },
       }]:[]),
       ready: !sections || coverageReady,
       reviewKey: JSON.stringify([coverage, coverKey]),
@@ -1307,8 +1313,6 @@ export default function CaptureFlow() {
           </Text>
           {!!flagged.length && <Button variant="secondary" label={'Kiểm tra '+flagged.length+' ảnh'} icon="images-outline" onPress={showWarnings}/>}
         </View>
-        <View testID="anh-dat"><SwitchRow label="Ảnh đo đạt chất lượng" detail="Cần để lập phác đồ hôm nay." value={!!passedUri && passedUri === shots.find(s => s.key === measuredKey)?.uri}
-          onChange={on => setPassedUri(on ? shots.find(s => s.key === measuredKey)?.uri ?? null : null)} /></View>
         {sections ? <CoverageReview mode={mode!} choiceRef={coverageChoice} measureCoverage={measureCoverage} key={reviewSequence} initial={reviewPhoto?selectedIndex:flaggedIndex} warnings={warnings} shots={shots} value={coverage} change={setCoverage} retake={retake} /> : <>
           <RepresentativeStrip views={views} mode={mode ?? 'standard'} shots={shots} index={selectedIndex} select={setReviewPhoto} warnings={warnings} />
           {!!warnings[selectedIndex] && <Text accessibilityLiveRegion="polite" style={{color:inkFor('light').amber}}>Ảnh {selectedIndex+1} · {warnings[selectedIndex]}</Text>}
@@ -1345,15 +1349,14 @@ export default function CaptureFlow() {
       back: step => {
         setInitialRegion(null); setAssessment(null); setReturnTo(null); setName(planes ? 'verify' : sections ? 'set' : step); setError('');
       },
-      finish: async () => {
+      finish: async quality => {
         const dr = shotRef.current;
         if (!dr) throw new Error('Bộ ảnh nháp không còn khả dụng.');
         const source = assessment.input;
         if (!source.set || (sections && !coverageReady)) throw new Error('Kiểm tra đủ bộ ảnh trước khi lưu.');
         const visualReview = {framing:true, lighting:true, sharpness:true, reviewedAt:new Date().toISOString()};
         const reviewed = (item: CaptureRecordInput['photo']) => ({...item, capture:{...item.capture,visualReview}});
-        const passed = !!passedUri && passedUri === shots.find(s => s.key === measuredKey)?.uri;
-        const input = {...source, ...(passed ? { imageQuality: 'pass' as const } : {}), photo:reviewed(source.photo), set:{...source.set,
+        const input = {...source, imageQuality: quality.quality, ...(quality.quality === 'fail' ? { imageQualityReason: quality.reason } : {}), photo:reviewed(source.photo), set:{...source.set,
           coverSeq:shots.findIndex(s=>s.key===coverKey)+1 || source.set.repSeq,
           supporting:source.set.supporting.map(s=>({...s,photo:reviewed(s.photo)})),
           ...(sections ? {coverageConfirmed:coverage?.status==='full',coverage} : {}),
