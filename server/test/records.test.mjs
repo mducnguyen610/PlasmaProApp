@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { ID } from '../db/seed.mjs';
+import { capture, CATALOG_VERSION, criteriaContent, HEIGHT, imageMeta as image, jpeg, segment, WIDTH } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
 
 let server, storage, call, token;
@@ -21,20 +22,18 @@ after(async () => {
 });
 
 const AT = '2026-12-20T02:00:00Z';
-const segment = (marker, body) => Buffer.concat([Buffer.from([0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 0xff]), body]);
-// JPEG tối thiểu đúng cấu trúc: SOI, APP0, SOS, dữ liệu, EOI. `extra` chèn sau SOI.
-const jpeg = (n = 0, ...extra) => Buffer.concat([Buffer.from([0xff, 0xd8]), ...extra, segment(0xe0, Buffer.from('JFIF\0')), segment(0xda, Buffer.from([1, 2])), Buffer.from([n, 0xff, 0, 3, 0xff, 0xd9])]);
 const files = async () => (await readdir(storage, { recursive: true, withFileTypes: true })).filter((f) => f.isFile()).length;
-const image = () => ({ id: randomUUID(), width: 30, height: 40 });
 const form = (meta, list, field = 'files') => {
   const body = new FormData();
   body.set('meta', JSON.stringify(meta));
   list.forEach((data, i) => body.append(field, new Blob([data], { type: 'image/jpeg' }), `anh${i}.jpg`));
   return body;
 };
-const setMeta = (extra = {}) => ({ id: randomUUID(), capturedAt: AT, representative: 2, images: Array.from({ length: 5 }, image), ...extra });
+const setMeta = (extra = {}) => ({ id: randomUUID(), capturedAt: AT, representative: 2, images: Array.from({ length: 5 }, () => image()), ...extra });
 const newPatient = (extra = {}) => ({ name: 'Người Thử Nghiệm', birthDate: '1970-01-31', sex: 'female', phone: '0912345678', woundLocation: 'Gót chân trái', ...extra });
-const evaluation = (extra = {}) => ({ content: { instructions: 'Giữ khô' }, evaluatedAt: AT, formKind: 'criteria', catalogVersion: '1', areaCm2: 3.5, ...extra });
+/** Nội dung phiếu khớp các cột gửi kèm. link: mã ảnh và bộ ảnh máy chủ sẽ ghi vào phiếu. */
+const content = (areaCm2 = 3.5, link = {}, extra = {}) => criteriaContent({ areaCm2, ...link, instructions: 'Giữ khô', ...extra });
+const evaluation = (extra = {}, link) => ({ content: content(3.5, link), evaluatedAt: AT, formKind: 'criteria', catalogVersion: CATALOG_VERSION, areaCm2: 3.5, ...extra });
 
 test('tạo hồ sơ: gửi lại không tạo trùng, trùng người thì báo, mã tự tăng', async () => {
   const t = await token('bacsi1');
@@ -127,7 +126,8 @@ test('phiếu đánh giá: một phiếu mỗi bộ, sửa theo revision, bệnh
   await call('POST', `/wounds/${ID.wound1}/capture-sets`, { token: t, form: form(set, Array.from({ length: 5 }, (_, i) => jpeg(i))) });
   const create = (body) => call('POST', `/wounds/${ID.wound1}/evaluations`, { token: t, body });
   const id = randomUUID();
-  const body = evaluation({ id, captureSetId: set.id });
+  const link = { captureSetId: set.id, imageId: set.images[1].id };
+  const body = evaluation({ id, captureSetId: set.id }, link);
   assert.equal((await create(evaluation({ captureSetId: set.id, imageId: set.images[0].id }))).status, 400);
   const saved = await create(body);
   assert.equal(saved.status, 201, JSON.stringify(saved.body));
@@ -138,7 +138,7 @@ test('phiếu đánh giá: một phiếu mỗi bộ, sửa theo revision, bệnh
   const patient = await token('bn001');
   const seen = async () => (await call('GET', `/wounds/${ID.wound1}/evaluations`, { token: patient })).body;
   assert.equal((await seen()).some((e) => e.id === id), false);
-  const edit = (revision) => call('PATCH', `/evaluations/${id}`, { token: t, body: { revision, content: { instructions: 'Giữ khô' }, areaCm2: 3, visibleToPatient: true } });
+  const edit = (revision) => call('PATCH', `/evaluations/${id}`, { token: t, body: { revision, content: content(3, link), areaCm2: 3, visibleToPatient: true } });
   assert.equal((await edit(1)).body.revision, 2);
   assert.equal((await edit(1)).status, 409);
   const mine = (await seen()).find((e) => e.id === id);
@@ -156,7 +156,7 @@ test('ảnh được gỡ siêu dữ liệu, còn hướng xoay; tệp sót lạ
   const t = await token('bacsi1');
   const wound = (await call('GET', `/patients/${ID.patient1}`, { token: t })).body.wounds[0].id;
   const meta = setMeta();
-  const photos = meta.images.map((_, i) => Buffer.concat([jpeg(i, exif(), segment(0xfe, Buffer.from('ghi chú'))), Buffer.from('GPS-sau-EOI')]));
+  const photos = meta.images.map((_, i) => Buffer.concat([jpeg(i, { extra: [exif(), segment(0xfe, Buffer.from('ghi chú'))] }), Buffer.from('GPS-sau-EOI')]));
   // Tệp sót lại từ một lần gửi bị ngắt giữa chừng.
   await mkdir(join(storage, ID.patient1), { recursive: true });
   await writeFile(join(storage, ID.patient1, `${meta.images[0].id}.jpg`), 'sót lại');
@@ -177,11 +177,11 @@ test('sửa phiếu không gửi trường nào thì giữ trường đó; gửi
   const meta = setMeta();
   const photos = () => meta.images.map((_, i) => jpeg(i));
   assert.equal((await call('POST', `/wounds/${woundId}/capture-sets`, { token: t, form: form(meta, photos()) })).status, 201);
-  const body = evaluation({ id: randomUUID(), visibleToPatient: true, trend: 'improving' });
+  const body = evaluation({ id: randomUUID(), visibleToPatient: true, trend: 'improving', content: content(3.5, {}, { values: { 'course-progress': { status: 'assessed', value: 'improving' } } }) });
   const made = (await call('POST', `/wounds/${woundId}/evaluations`, { token: t, body })).body;
-  const patched = (await call('PATCH', `/evaluations/${made.id}`, { token: t, body: { revision: made.revision, content: { instructions: 'Mới' } } })).body;
+  const patched = (await call('PATCH', `/evaluations/${made.id}`, { token: t, body: { revision: made.revision, content: content(3.5, {}, { instructions: 'Mới', values: { 'course-progress': { status: 'assessed', value: 'improving' } } }) } })).body;
   assert.deepEqual([patched.areaCm2, patched.trend, patched.visibleToPatient], [3.5, 'improving', true]);
-  const cleared = (await call('PATCH', `/evaluations/${made.id}`, { token: t, body: { revision: patched.revision, content: {}, areaCm2: null } })).body;
+  const cleared = (await call('PATCH', `/evaluations/${made.id}`, { token: t, body: { revision: patched.revision, content: content(null), areaCm2: null, trend: 'insufficient' } })).body;
   assert.equal(cleared.areaCm2, null);
 
   assert.equal((await call('POST', `/patients/${patientId}/archive`, { token: t, body: { reason: 'Kết thúc' } })).status, 200);
@@ -202,15 +202,15 @@ test('hồ sơ bác sĩ phụ trách: đủ vết, nguyên nhân, lịch sử; k
   assert.equal((await send('POST', `/patients/${full}/demographics`, { age: 62, sex: 'male' })).status, 400);
 
   const id = randomUUID();
-  const input = { id, location: 'Gót chân phải', locationCode: { region: 'foot' }, cause: { group: 'pressure', subtype: 'x' }, onsetDate: '2026-11' };
+  const input = { id, location: 'Gót chân phải', locationCode: { region: 'lower_limb', site: 'heel', side: 'right' }, cause: { group: 'pressure', subtype: 'pressure_shear' }, onsetDate: '2026-11' };
   const made = (await send('POST', `${path}/wounds`, input)).body;
   assert.deepEqual([made.onsetDate, made.causes.length, made.version], ['2026-11', 1, 1]);
   assert.equal((await send('POST', `${path}/wounds`, input)).body.causes.length, 1);
   assert.equal((await send('POST', `${path}/wounds`, { ...input, id: randomUUID(), onsetDate: '2099-01' })).status, 400);
 
-  const cause = { version: 1, cause: { group: 'venous' } };
+  const cause = { version: 1, cause: { group: 'vascular', subtype: 'venous' } };
   const changed = (await send('POST', `/wounds/${id}/causes`, cause)).body;
-  assert.deepEqual([changed.onsetDate, changed.causes.map((c) => c.group), changed.version], ['2026-11', ['pressure', 'venous'], 2]);
+  assert.deepEqual([changed.onsetDate, changed.causes.map((c) => c.group), changed.version], ['2026-11', ['pressure', 'vascular'], 2]);
   assert.equal((await send('POST', `/wounds/${id}/causes`, cause)).status, 409);
   const marked = (await send('PATCH', `/wounds/${id}`, { version: 2, revisit: true })).body;
   assert.ok(marked.revisitAt && marked.location === 'Gót chân phải');

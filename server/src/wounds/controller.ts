@@ -6,11 +6,12 @@ import { assertNotArchived, lockOwnedPatient, nextCode, stale, today, woundOf } 
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
+import { rules } from '../shared.js';
 import { PatientsService } from '../patients/service.js';
 import { WOUND_COLUMNS } from './columns.js';
 
 const optional = { required: false } as const;
-/** Mã nhóm, loại nguyên nhân theo src/lib/clinicalCatalog.ts của ứng dụng. Danh mục còn đổi nên máy chủ chỉ kiểm dạng. */
+/** Mã nhóm, loại nguyên nhân theo src/lib/clinicalCatalog.ts của ứng dụng. assertCodes kiểm mã thuộc danh mục. */
 class Cause {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(60) group!: string;
   @ApiProperty(optional) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(60) subtype?: string | null;
@@ -50,6 +51,11 @@ function onsetValues(body: Onset): [string | null, string | null, boolean] {
   return date.length === 7 ? [`${date}-01`, 'month', false] : [date, 'day', false];
 }
 
+function assertCodes(body: { locationCode?: object; cause?: Cause }) {
+  const problem = rules.woundCodesProblem(body);
+  if (problem) throw new BadRequestException(problem);
+}
+
 @ApiTags('Vết thương')
 @ApiBearerAuth()
 @Roles('doctor')
@@ -69,6 +75,7 @@ export class WoundsController {
         }
       }
       assertNotArchived(patient);
+      assertCodes(body);
       const { rows: [{ id }] } = await tx.query(
         `INSERT INTO wound (id, patient_id, code, location, location_code, start_date, onset_date, onset_precision, onset_unknown)
          VALUES (coalesce($1, uuidv7()), $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
@@ -82,6 +89,7 @@ export class WoundsController {
 
   @Patch('wounds/:id')
   update(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateWound) {
+    assertCodes(body);
     return this.change(user, id, body.version, 'wound_update', (tx) => tx.query(
       `UPDATE wound SET location = coalesce($2, location), location_code = coalesce($3, location_code),
          revisit_at = CASE WHEN $4::boolean IS NULL THEN revisit_at WHEN $4 THEN now() END WHERE id = $1`,
@@ -92,6 +100,7 @@ export class WoundsController {
   /** Nguyên nhân cũ được giữ lại. Không gửi onsetDate và onsetUnknown thì ngày xuất hiện không đổi. */
   @Post('wounds/:id/causes')
   setCause(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: SetCause) {
+    assertCodes(body);
     return this.change(user, id, body.version, 'wound_cause', async (tx) => {
       const keep = body.onsetDate === undefined && body.onsetUnknown === undefined;
       const [date, precision, unknown] = onsetValues(body);

@@ -1,4 +1,4 @@
-import { Body, ConflictException, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -8,7 +8,8 @@ import { DraftsService } from '../drafts/service.js';
 import { assertCanRead, assertNotArchived, lockOwnedPatient, notFound, stale, woundOf } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
-import { audit, Db } from '../db.js';
+import { audit, Db, type Queryable } from '../db.js';
+import { rules } from '../shared.js';
 
 const optional = { required: false } as const;
 
@@ -26,7 +27,8 @@ class CreateEvaluation extends EvaluationBody {
   @ApiProperty(optional) @IsOptional() @IsUUID() captureSetId?: string;
   @ApiProperty(optional) @IsOptional() @IsUUID() imageId?: string;
   @ApiProperty({ example: '2026-12-25T08:00:00Z' }) @IsISO8601() evaluatedAt!: string;
-  @ApiProperty({ enum: ['criteria', 'labels', 'dept_template'] }) @IsIn(['criteria', 'labels', 'dept_template']) formKind!: string;
+  /** Phiếu mới chỉ theo danh mục tiêu chí. Hai loại cũ còn trong bảng để đọc dữ liệu đã có. */
+  @ApiProperty({ enum: ['criteria'] }) @IsIn(['criteria']) formKind!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(100) catalogVersion!: string;
 }
 class UpdateEvaluation extends EvaluationBody {
@@ -39,6 +41,12 @@ export const EVALUATION_COLUMNS = `id, wound_id AS "woundId", visit_id AS "visit
 // Bệnh nhân chỉ thấy phiếu đã công bố và các trường ứng dụng cho họ xem, không thấy toàn bộ nội dung phiếu.
 const PATIENT_COLUMNS = `id, wound_id AS "woundId", evaluated_at AS "evaluatedAt", area_cm2::float8 AS "areaCm2", trend,
   to_char(next_review, 'YYYY-MM-DD') AS "nextReview", content->>'instructions' AS instructions`;
+
+async function assertValid(tx: Queryable, input: Record<string, unknown>) {
+  const { rows: [image] } = await tx.query(`SELECT capture->'framing'->>'whole' = 'false' AS partial FROM wound_image WHERE id = $1`, [input.imageId]);
+  const problem = rules.evaluationProblem(input, { now: Date.now(), partial: !!image?.partial });
+  if (problem) throw new BadRequestException(problem);
+}
 
 @ApiTags('Phiếu đánh giá')
 @ApiBearerAuth()
@@ -83,6 +91,7 @@ export class EvaluationsController {
         const { rowCount } = await tx.query('SELECT 1 FROM evaluation WHERE capture_set_id = $1', [captureSetId]);
         if (rowCount) throw new ConflictException('Bộ ảnh đã có phiếu. Sửa phiếu đó.');
       }
+      await assertValid(tx, { ...body, imageId, captureSetId });
       const { rows: [evaluation] } = await tx.query(
         `INSERT INTO evaluation (id, patient_id, wound_id, visit_id, capture_set_id, image_id, doctor_id, updated_by, evaluated_at, form_kind, catalog_version,
            content, area_cm2, trend, severity, next_review, visible_to_patient)
@@ -108,11 +117,17 @@ export class EvaluationsController {
       // Trường không gửi thì giữ giá trị đang có; gửi null mới xóa.
       const { rows: [old] } = await tx.query(`SELECT ${EVALUATION_COLUMNS} FROM evaluation WHERE id = $1`, [id]);
       const next = <T>(sent: T | undefined, current: T) => (sent === undefined ? current : sent);
+      if (old.revision !== body.revision) throw stale();
+      // Phiếu sửa bằng danh mục mới hơn thì cột phiên bản đổi theo nội dung.
+      const catalogVersion = String((body.content as any).criteria?.catalogVersion ?? old.catalogVersion);
+      const areaCm2 = next(body.areaCm2, old.areaCm2);
+      const trend = next(body.trend, old.trend) ?? 'insufficient';
+      if (old.formKind === 'criteria') await assertValid(tx, { ...old, evaluatedAt: null, content: body.content, catalogVersion, areaCm2, trend });
       const { rows: [evaluation] } = await tx.query(
-        `UPDATE evaluation SET content = $3, area_cm2 = $4, trend = $5, severity = $6, next_review = $7, visible_to_patient = $8, updated_by = $9
+        `UPDATE evaluation SET content = $3, area_cm2 = $4, trend = $5, severity = $6, next_review = $7, visible_to_patient = $8, updated_by = $9, catalog_version = $10
          WHERE id = $1 AND revision = $2 RETURNING ${EVALUATION_COLUMNS}`,
-        [id, body.revision, JSON.stringify(body.content), next(body.areaCm2, old.areaCm2), next(body.trend, old.trend) ?? 'insufficient',
-          next(body.severity, old.severity), next(body.nextReview, old.nextReview), next(body.visibleToPatient, old.visibleToPatient) ?? false, user.id],
+        [id, body.revision, JSON.stringify(body.content), areaCm2, trend,
+          next(body.severity, old.severity), next(body.nextReview, old.nextReview), next(body.visibleToPatient, old.visibleToPatient) ?? false, user.id, catalogVersion],
       );
       if (!evaluation) throw stale();
       await audit(tx, { actorId: user.id, action: 'evaluation_update', patientId: found.patient_id, targetType: 'evaluation', targetId: id });

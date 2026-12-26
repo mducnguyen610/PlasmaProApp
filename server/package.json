@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.9"
+    "node": ">=22.18"
   },
   "scripts": {
     "db:migrate": "node --env-file-if-exists=.env db/migrate.mjs",

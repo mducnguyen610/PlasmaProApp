@@ -3,6 +3,7 @@ import { lockOwnedPatient, nextCode, stale, today } from '../access.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
 import { NOTE, PLAN, SESSION, settlePlans } from '../care/service.js';
+import { CLINICAL_FORM } from '../clinical/controller.js';
 import { EVALUATION_COLUMNS } from '../evaluations/controller.js';
 import { IMAGE_COLUMNS, IMAGE_FROM } from '../images/service.js';
 import { LABEL_BLOCKERS, LATEST_LABEL, USE_BLOCKERS } from '../research/labels.js';
@@ -13,7 +14,7 @@ import type { AddDemographic, ArchivePatient, CreatePatient, UpdatePatient } fro
 const normalizeName = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ');
 const normalizePhone = (s: string) => s.replace(/\s/g, '');
 
-const RECORD = `SELECT p.id, p.code, p.identity_mode AS "identityMode", p.name, to_char(p.birth_date, 'YYYY-MM-DD') AS "birthDate", p.birth_year AS "birthYear",
+const RECORD = `SELECT p.id, p.code, p.research_code AS "researchCode", p.identity_mode AS "identityMode", p.name, to_char(p.birth_date, 'YYYY-MM-DD') AS "birthDate", p.birth_year AS "birthYear",
     p.sex, p.phone, p.doctor_id AS "doctorId", p.created_at AS "createdAt", p.version,
     p.archived_at AS "archivedAt", p.archived_by AS "archivedBy", p.archive_reason AS "archiveReason", to_char(p.archive_effective_date, 'YYYY-MM-DD') AS "archiveEffectiveDate",
     (SELECT c.granted FROM patient_consent_current c WHERE c.patient_id = p.id) AS "researchConsent",
@@ -50,8 +51,13 @@ export class PatientsService {
       `SELECT DISTINCT t.patient_id AS id FROM treatment_plan t JOIN patient p ON p.id = t.patient_id
        WHERE p.doctor_id = $1 AND ((t.status = 'scheduled' AND t.effective_from <= $2) OR (t.status = 'active' AND t.end_date < $2))`, [user.id, today()]);
     for (const { id } of due) await this.db.transaction((tx) => settlePlans(tx, id));
-    const records = await this.db.query(`${RECORD} WHERE p.doctor_id = $1 ORDER BY p.code`, [user.id]);
-    const ids = records.map((r) => r.id);
+    const ids = await this.db.query('SELECT id FROM patient WHERE doctor_id = $1', [user.id]);
+    return this.db.transaction((tx) => this.records(tx, ids.map((r) => r.id)));
+  }
+
+  /** Hồ sơ đủ nội dung, dạng ServerRecord trong src/lib/serverWorkspace.ts. Không kiểm quyền: nơi gọi phải kiểm trước. */
+  async records(tx: Queryable, ids: string[]): Promise<any[]> {
+    const { rows: records } = await tx.query(`${RECORD} WHERE p.id = ANY ($1) ORDER BY p.code`, [ids]);
     const children = {
       visits: 'SELECT p.patient_id AS "patientId", p.id, p.code, p.started_at AS "startedAt", p.started_by AS "startedBy" FROM visit p WHERE p.patient_id = ANY ($1) ORDER BY p.started_at',
       captureSets: `SELECT patient_id AS "patientId", id, wound_id AS "woundId", visit_id AS "visitId", doctor_id AS "doctorId", representative_image_id AS "representativeImageId",
@@ -67,9 +73,10 @@ export class PatientsService {
       sessionNotes: `SELECT ${NOTE} FROM session_note p WHERE p.patient_id = ANY ($1)`,
       evaluationRevisions: `SELECT e.patient_id AS "patientId", r.evaluation_id AS "evaluationId", r.revision, r.superseded_at AS "supersededAt", r.superseded_by AS "supersededBy", r.data
         FROM evaluation_revision r JOIN evaluation e ON e.id = r.evaluation_id WHERE e.patient_id = ANY ($1) ORDER BY r.evaluation_id, r.revision`,
+      clinicalForms: `SELECT ${CLINICAL_FORM} FROM clinical_form p WHERE p.patient_id = ANY ($1) ORDER BY p.seq`,
     };
     const rows = new Map<string, any[]>();
-    for (const [key, sql] of Object.entries(children)) rows.set(key, await this.db.query(sql, [ids]));
+    for (const [key, sql] of Object.entries(children)) rows.set(key, (await tx.query(sql, [ids])).rows);
     return records.map((r) => ({ ...r, ...Object.fromEntries([...rows].map(([key, list]) => [key, list.filter((x) => x.patientId === r.id)])) }));
   }
 
@@ -78,7 +85,7 @@ export class PatientsService {
     const [patient] = await this.db.query(`${RECORD} WHERE p.id = $1`, [id]);
     if (!patient) throw new NotFoundException('Không tìm thấy hồ sơ.');
     // Lý do lưu trữ, lịch sử theo dõi là ghi chú giữa các bác sĩ.
-    if (user.role === 'patient') for (const key of ['archiveReason', 'demographics', 'tracking']) delete patient[key];
+    if (user.role === 'patient') for (const key of ['researchCode', 'archiveReason', 'demographics', 'tracking']) delete patient[key];
     return { ...patient, canEdit: user.role === 'doctor' && patient.doctorId === user.id && !patient.archivedAt };
   }
 
