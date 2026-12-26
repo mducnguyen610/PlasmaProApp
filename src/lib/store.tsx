@@ -1,3 +1,4 @@
+import { applyShareEvaluation, type EvaluationShare } from './shareEvaluation';
 import { BarcodeError, barcodeOwner, barcodePlan, linkBarcode, type NativeReview, nativeDecision, assertSameScan, type ScanDecision } from './barcode';
 import { writeDemoPhoto, removeDemoPhoto, readDemoPhoto, pruneDemoPhotos } from './demoBarcodePhoto';
 import { demoPlan, saveDemoLink, type DemoScan } from './demoBarcode';
@@ -304,6 +305,8 @@ interface Store {
   startBlockerNow: (input: { patientId: string; woundId?: string; deviceId: string }) => string | null;
   /** 27/11/2026 (FR14): bác sĩ phụ trách duyệt hoặc bỏ duyệt cho bệnh nhân xem một ảnh trong hồ sơ. */
   setImageSharedWithPatient: (imageId: string, shared: boolean) => Promise<void>;
+  /** Công bố hoặc thu lại lời dặn và ảnh chính diện của một phiếu (thẻ "Cho bệnh nhân xem"). */
+  shareEvaluation: (evaluationId: string, share: EvaluationShare) => Promise<void>;
   /**
    * Ghi một phiên điều trị nhận qua USB (STA running rồi done, stopped hoặc error); người bệnh của hồ sơ hoặc bác sĩ phụ trách.
    * Trả false khi hồ sơ chưa được giao máy, vì phiên phải gắn với một thiết bị.
@@ -418,7 +421,7 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
     confirmImageLabel: (imageId) => clinical.updateImage(imageId, (im) => withLabelConfirmed(im, server.user.id, nowIso())),
     saveCaptureRecord: async (input, ref) => { checkCaptureInput(input); return clinical.saveCaptureRecord(input, ref); },
     savePlan: clinical.savePlan, setPlanPaused: clinical.setPlanPaused, endPlan: clinical.endPlan,
-    assignDevice: clinical.assignDevice, setLifecycle: clinical.setLifecycle, setImageSharedWithPatient: clinical.shareImage,
+    assignDevice: clinical.assignDevice, setLifecycle: clinical.setLifecycle, setImageSharedWithPatient: clinical.shareImage, shareEvaluation: clinical.shareEvaluation,
     // Phần đang nhập dở: giữ trong bộ nhớ và gửi máy chủ ở nền, không ghi xuống máy. Tình trạng gửi xem getDraftSyncInfo.
     saveCriteriaDraft: async (input) => {
       const r = applySaveCriteriaDraft(serverData(), input, { ...ctxNow(), ids: { draftId: 'dr-' + Crypto.randomUUID(), evaluationId: Crypto.randomUUID() } });
@@ -1772,6 +1775,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const shareEvaluation: Store['shareEvaluation'] = async (evaluationId, share) => {
+    const ev = dataRef.current.evaluations.find((e) => e.id === evaluationId);
+    if (!ev) throw new Error('Không tìm thấy phiếu đánh giá.');
+    const actor = requireDoctor(ev.patientId ?? dataRef.current.wounds.find((w) => w.id === ev.woundId)!.patientId);
+    const at = nowIso();
+    const by = actor.id;
+    await commit((d) => applyShareEvaluation(d, evaluationId, share, { by, now: at }));
+  };
+
   const recordDeviceSession: Store['recordDeviceSession'] = async (entry) => {
     const session = buildDeviceSession(dataRef.current, meRef.current, entry);
     if (!session) return false;
@@ -1808,7 +1820,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, recordDemographics, setWoundCause, saveClinicalForm, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
     saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeCover, changeRepresentative, recordExperience, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
-    setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, recordDeviceSession,
+    setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, shareEvaluation, recordDeviceSession,
     persistIssue, retryPersist, dismissPersistIssue,
   };
   return <DeviceCtx.Provider value={value}><ServerLayer>{children}</ServerLayer></DeviceCtx.Provider>;
