@@ -5,12 +5,12 @@
 export const C = {
   /** Xanh y tế dùng cho hành động và trạng thái chọn (đặc tả #2878B8, làm tối để chữ trắng và nền nhạt đạt 5,3:1 trở lên). */
   primary: '#1F67A3',
-  /** Navy sâu: thanh nhận diện, tiêu đề, nút giữa thanh tab. */
   /** Nền nút chính và khối nổi nhất của màn (26/12/2026, theo logo). primary dành cho liên kết và mục đang chọn. */
   action: '#17324D',
   /** Chữ phụ trên nền action (9,6:1). */
   onActionSoft: '#D3E0EC',
   primaryDark: '#17324D',
+  /** Navy sâu: thanh nhận diện, tiêu đề, nút giữa thanh tab. */
   navy: '#17324D',
   /** Logo trên nền trắng giữ màu đen của bản gốc. */
   logo: '#000000',
@@ -253,8 +253,10 @@ export const primaryActionWeight = { doctor: '700', patient: '700', admin: '700'
  * Chữ đọc bù 17%, tiêu đề bù 12% để câu dài không xuống dòng quá nhiều.
  */
 export const faceSize = (size: number) => Math.round(size * (size <= 18 ? 1.17 : 1.12));
-export function displaySize(size: number, scale: number) {
-  return faceSize(scaledSize(size, scale));
+/** compact bỏ phần bù: chỉ dùng ở buồng chụp trên máy rất hẹp, nơi khung ngắm cần chỗ hơn chữ. */
+export function displaySize(size: number, scale: number, compact = false) {
+  const base = scaledSize(size, scale);
+  return compact ? base : faceSize(base);
 }
 function scaledSize(size: number, scale: number) {
   if (scale === APP_SCALE) {

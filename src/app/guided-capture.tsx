@@ -37,7 +37,7 @@ import { OutlineEditor } from '@/components/OutlineEditor';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { SurfaceContext, useInk } from '@/components/surface';
 import { NavCircle } from '@/components/NavCircle';
-import { FontScaleContext, Text } from '@/components/Text';
+import { CompactTextContext, FontScaleContext, Text } from '@/components/Text';
 import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle, TextLink, SwitchRow } from '@/components/ui';
 import EvaluationForm, { type PendingAssessment } from '@/components/assessment/EvaluationForm';
 import { previewCapture, readIndependent } from '@/lib/captureAssessment';
@@ -2227,7 +2227,7 @@ export default function CaptureFlow() {
       </View>
     </Modal>
   </Header>;
-  return <FontScaleContext.Provider value={FONT_SCALE}><SurfaceContext.Provider value={dark ? 'stage' : 'light'}>
+  return <FontScaleContext.Provider value={FONT_SCALE}><CompactTextContext.Provider value={screenWidth / fontScale < 340}><SurfaceContext.Provider value={dark ? 'stage' : 'light'}>
     <Spotlight menu={draftMenu} paused={name==='capture' || auto || preparing || !!candidate || (name === 'fit' && !!currentFrame) || !!resumeDraft || !!preview || pending || manualNow || noStampOpen || !!error ||
       (name === 'fit' && (blurry || analyzing))}
       automatic={name !== 'review' && !(name === 'fit' && !stampEdit && !!frameFit)}
@@ -2274,7 +2274,7 @@ export default function CaptureFlow() {
         warnings={warned.map(warningText)} mode={mode ?? 'standard'} views={views} shots={shots}
         instructionTitle={guidance?.title} activeKey={retakeKey} checking={checking} locked={restoring || !!cameraActions?.busy || !!retakeKey} selectedKey={notice && shots.length >= SET_MAX ? shots[noticeIndex].key : null} onPress={key => { setAuto(false); setPickedShot(key); }} /></View> : null}
     </View> : body}
-  </Screen></Spotlight></SurfaceContext.Provider></FontScaleContext.Provider>;
+  </Screen></Spotlight></SurfaceContext.Provider></CompactTextContext.Provider></FontScaleContext.Provider>;
 }
 
 /** Tin ngắn trong ảnh: hiện 6 giây rồi nhường chỗ cho hướng dẫn chụp. */
