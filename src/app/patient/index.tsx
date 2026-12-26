@@ -1,18 +1,16 @@
 import { inform, notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useActivityDay } from '@/components/ActivityHeading';
-import { CheckRow } from '@/components/Consent';
-import { HomeAlert, HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
-import { PlanAckCard } from '@/components/PlanAckCard';
-import { ScheduleItemList, scheduleDays } from '@/components/ScheduleItemList';
+import { HomeAlert, HomeBar } from '@/components/HomeShell';
+import { doseLine, NextSession, WeekCard } from '@/components/PlanWeek';
+import { scheduleDays } from '@/components/ScheduleItemList';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { TodaySessions, usePatientToday } from '@/components/TodaySessions';
-import { Button, Card, Disclosure, LinkRow, ListCard, Muted, Screen, Section, SimBadge, TextLink } from '@/components/ui';
+import { Button, Card, LinkRow, ListCard, Muted, Screen, Section, SimBadge, TextLink } from '@/components/ui';
 import { WoundRecordCard } from '@/components/WoundRecordCard';
 import { recordDay } from '@/lib/activityGroups';
 import { addDays, followUpDates, localDay } from '@/lib/course';
@@ -24,28 +22,19 @@ import { patientTasks } from '@/lib/patientTasks';
 import { woundShortName } from '@/lib/woundLocation';
 import { computeReminders } from '@/lib/reminders';
 import { scheduleItems } from '@/lib/sessionSchedule';
+import { weekDays, weekOf } from '@/lib/planWeek';
 import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import { C, space, T } from '@/theme';
 
-// Nội dung có sẵn của bản trình diễn, cần bác sĩ trong nhóm duyệt. Không tự thêm bước mới ở đây.
-const BEFORE = ['Rửa tay, thay băng và làm sạch vết thương theo dặn', 'Không lau khô hẳn vết thương', 'Lắp đầu phát riêng của mình'];
-
-const TILES: HomeTile[] = [
-  { key: 'schedule', title: 'Lịch điều trị', icon: 'calendar-outline', href: '/patient/schedule' },
-  { key: 'history', title: 'Hồ sơ', icon: 'document-text-outline', href: '/patient/history' },
-  { key: 'device', title: 'Thiết bị', icon: 'plasma-device', href: '/patient/device' },
-  { key: 'report', title: 'Báo bất thường', icon: 'warning-outline', href: '/report?kind=symptom' },
-];
-
 /**
- * Trang chủ bệnh nhân. Thứ tự theo mức cần thiết: cảnh báo, nhắc hẹn hôm nay, phiên gần nhất, việc cần làm, vết thương đang theo dõi,
- * ghi chú của bác sĩ, truy cập nhanh, hỗ trợ. Mục không có dữ liệu thì không hiện, trừ phiên điều trị.
+ * Trang chủ bệnh nhân. Thứ tự theo mức cần thiết: cảnh báo, nhắc hẹn hôm nay, phiên hôm nay hoặc buổi tiếp theo, tuần này,
+ * việc cần làm, vết thương đang theo dõi, ghi chú của bác sĩ, báo bất thường. Mục không có dữ liệu thì không hiện, trừ phiên điều trị.
+ * 26/12/2026: bỏ "Truy cập nhanh" và "Hỗ trợ" vì trùng thanh tab, nút trợ giúp và menu ba chấm.
  */
 export default function PatientHome() {
   const { data, me, addReport } = useStore();
   const { patient, account, woundsOf, coursePlan, sessionsOfPatient, device } = useLookups();
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
   const today = useActivityDay();
   const p = patient(me?.patientId);
   const sessions = usePatientToday(p?.id);
@@ -56,11 +45,16 @@ export default function PatientHome() {
   const { treatingAll, followUp, awaiting } = patientHomeCourses(wounds.map((w) => ({ w, plan: coursePlan(w.id, { patientView: true }) })));
   const dev = device(p.deviceId);
   const stale = !!dev && sessions.length > 0 && (dev.lastSync ? localDay(dev.lastSync) : null) !== today;
-  const toPrepare = sessions.some((t) => t.step === 'read' || t.step === 'load' || t.step === 'loaded');
   const nextDay = sessions.length ? undefined : scheduleDays(scheduleItems({
     plans: data.plans, wounds, patientId: p.id, sessions: sessionsOfPatient(p.id), changes: data.sessionChanges ?? [], live: data.liveSessions,
     today, from: addDays(today, 1), to: addDays(today, 30), confirmedOnly: true, reconciledThrough: reconciledThrough(),
   }).filter((x) => x.status === 'upcoming'))[0];
+  // Phiên bản chưa đọc đã có nút "Đọc phác đồ" ở phiên hôm nay thì không nhắc lại lần nữa.
+  const unread = todo.plans.filter((plan) => !sessions.some((t) => t.step === 'read' && t.item.woundId === plan.woundId));
+  const week = weekOf(today);
+  const weekItems = scheduleItems({ plans: data.plans, wounds, patientId: p.id, sessions: sessionsOfPatient(p.id), changes: data.sessionChanges ?? [], live: data.liveSessions, today, from: week[0], to: week[6], confirmedOnly: true, reconciledThrough: reconciledThrough() });
+  const nextPlan = nextDay?.items.length === 1 ? coursePlan(nextDay.items[0].woundId, { patientView: true }) : undefined;
+  const nextDetail = nextPlan ? doseLine(nextPlan) : `${nextDay?.items.length ?? 0} phiên`;
   const visits = computeReminders(data, p.id, today).filter(r => r.date >= today && r.kind !== 'retake');
   const due = visits.filter(r => r.date === today);
   const reminders = due.length ? due : visits.slice(0, 1);
@@ -109,9 +103,8 @@ export default function PatientHome() {
       </View>}
 
       {leadWithReminder && reminderCard}
-      <Section testID="viec-hom-nay" title={sessions.length || !nextDay ? 'Phiên hôm nay' : 'Phiên sắp tới'}
-        right={nextDay ? <Text style={{ color: C.textSoft, fontSize: T.small, fontWeight: '600' }}>{longDay(nextDay.date, today)}</Text> : undefined}>
-        {nextDay ? <ScheduleItemList items={nextDay.items} wounds={wounds} today={today} /> : <Card>
+      {nextDay ? <View testID="viec-hom-nay"><NextSession date={nextDay.date} today={today} detail={nextDetail} /></View> : <Section testID="viec-hom-nay" title="Phiên hôm nay">
+        <Card>
           {sessions.length ? <TodaySessions tasks={sessions} /> : (
             <View testID="viec-hom-nay-trong" style={{ gap: space.xs }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
@@ -121,19 +114,20 @@ export default function PatientHome() {
               {followUp && <Muted>{nextCheck ? `Lần kiểm tra tiếp theo: ${fmtDate(nextCheck.date)}.` : 'Đã qua các mốc kiểm tra.'}</Muted>}
             </View>
           )}
-          {toPrepare && <Disclosure icon="list" title="Trước khi điều trị" summary={`Đã làm ${BEFORE.filter((t) => checked[t]).length}/${BEFORE.length} bước`}>
-            {BEFORE.map((t) => <CheckRow key={t} label={t} checked={!!checked[t]} onChange={(on) => setChecked({ ...checked, [t]: on })} />)}
-            <Muted>Nội dung tham khảo. Hãy làm theo hướng dẫn của bác sĩ.</Muted>
-          </Disclosure>}
           {stale && <TextLink label="Chưa nhận dữ liệu hôm nay" onPress={() => inform('Chưa nhận dữ liệu hôm nay',
             `${dev?.lastSync ? `Điện thoại nhận dữ liệu từ máy lần cuối lúc ${fmtDateTime(dev.lastSync)}.` : 'Điện thoại chưa nhận dữ liệu từ máy.'}\nPhiên chỉ được ghi khi điện thoại nối cáp với máy trong lúc điều trị.`)} />}
           {followUp && <Button label="Báo vết thương mở lại" icon="alert-circle-outline" variant="secondary" onPress={() => void reopen()} />}
-        </Card>}
-      </Section>
+        </Card>
+      </Section>}
+      {treatingAll.length > 0 && <WeekCard days={weekDays(weekItems, today)} today={today} />}
       {!leadWithReminder && reminderCard}
 
-      {todo.total > 0 && <Section testID="viec-can-lam" title="Việc cần làm">
-        {todo.plans.map((plan) => <Card key={plan.id}><PlanAckCard plan={plan} wound={wounds.find((w) => w.id === plan.woundId)} /></Card>)}
+      {(unread.length > 0 || todo.retakes.length > 0) && <Section testID="viec-can-lam" title="Việc cần làm">
+        {unread.length > 0 && <ListCard>
+          {unread.map((plan) => <LinkRow key={plan.id} testID="doc-phac-do" icon="document-text-outline" tone="amber" title="Đọc phác đồ mới"
+            sub={woundShortName(wounds.find((w) => w.id === plan.woundId) ?? wounds[0])}
+            onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, ...(plan.woundId ? { woundId: plan.woundId } : {}) } })} />)}
+        </ListCard>}
         {todo.retakes.length > 0 && <ListCard>
           {todo.retakes.map((im) => {
             const w = wounds.find((x) => x.id === im.woundId);
@@ -155,14 +149,9 @@ export default function PatientHome() {
         </Card>
       </Section>}
 
-      <Section title="Truy cập nhanh"><HomeTiles tiles={TILES} /></Section>
-
-      <Section title="Hỗ trợ">
-        <ListCard>
-          <LinkRow testID="loi-vao-huong-dan" icon="help-circle-outline" tone="blue" title="Hướng dẫn sử dụng" onPress={() => router.push('/help')} />
-          <LinkRow testID="loi-vao-cai-dat" icon="settings-outline" tone="blue" title="Cài đặt" onPress={() => router.navigate('/patient/account')} />
-        </ListCard>
-      </Section>
+      <ListCard>
+        <LinkRow testID="loi-vao-bao-bat-thuong" icon="warning-outline" tone="amber" title="Báo bất thường" onPress={() => router.push({ pathname: '/report', params: { kind: 'symptom' } })} />
+      </ListCard>
       <SimBadge />
     </Screen>
   );

@@ -46,8 +46,8 @@ async function phacDo({ p, go, rec }) {
 
 async function phien({ p, go, rec }) {
   await go('/connect-device?woundId=w-1'); await btn(p, 'Kết nối').click(); await btn(p, 'Nạp phác đồ vào máy').waitFor(); await wait(p, 1500);
-  await btn(p, 'Nạp phác đồ vào máy').click(); await btn(p, 'Theo dõi phiên điều trị').waitFor(); await wait(p, 1000);
-  await btn(p, 'Theo dõi phiên điều trị').click(); await btn(p, 'Bắt đầu điều trị').click(); await id(p, 'dung-phien').waitFor(); await wait(p, 1200);
+  await btn(p, 'Nạp phác đồ vào máy').click(); await btn(p, 'Bắt đầu điều trị').waitFor(); await wait(p, 1000);
+  await btn(p, 'Bắt đầu điều trị').click(); await id(p, 'dung-phien').waitFor(); await wait(p, 1200);
   await hetCho(p);
   await id(p, 'dung-phien').click(); await btn(p, 'Báo bất thường').waitFor(); await wait(p, 900);
   const text = await body(p);
