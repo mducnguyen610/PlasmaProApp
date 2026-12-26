@@ -3,9 +3,10 @@ import { View } from 'react-native';
 
 import { useActivityDay } from '@/components/ActivityHeading';
 import { NoAccess } from '@/components/Guard';
-import { HomeAlert, HomeBar, HomeTiles, type HomeTile } from '@/components/HomeShell';
+import { HomeBar } from '@/components/HomeShell';
+import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
 import { TabActions } from '@/components/TabActions';
-import { LinkRow, ListCard, Muted, Screen, Section, StatGrid } from '@/components/ui';
+import { LinkRow, ListCard, Muted, Screen, Section } from '@/components/ui';
 import { recordMoment } from '@/lib/activityGroups';
 import { adminTasks } from '@/lib/adminTasks';
 import { recentAdminActivity } from '@/lib/adminView';
@@ -14,14 +15,10 @@ import { eligibleImages } from '@/lib/imageLabel';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme';
 
-// Chức năng chỉ mở từ Trang chủ. Tài khoản, Thiết bị, Dữ liệu và Lỗi đồng bộ đã có tab riêng.
-const TILES: HomeTile[] = [
-  { key: 'criteria', title: 'Tiêu chí đánh giá', icon: 'assessment-list', href: '/admin-criteria' },
-  { key: 'survey', title: 'Khảo sát và góp ý', icon: 'chatbox-ellipses-outline', href: '/admin-survey' },
-];
+const openFaults = () => router.navigate({ pathname: '/admin/devices', params: { loc: 'fault', request: String(Date.now()) } });
 
 /**
- * Trang chủ quản trị. Thứ tự: cảnh báo cần xử lý, việc đang chờ, số liệu chính, nhóm chức năng quản lý, hoạt động gần đây.
+ * Trang chủ quản trị. Thứ tự: cảnh báo cần xử lý, việc đang chờ, số liệu và chức năng quản lý thành dòng phẳng, hoạt động gần đây.
  * Chỉ hiện mã hồ sơ và số đếm, không có dữ liệu lâm sàng.
  */
 export default function AdminHome() {
@@ -30,7 +27,12 @@ export default function AdminHome() {
   if (!me || me.role !== 'admin') return <NoAccess />;
   const t = adminTasks(data);
   const recent = recentAdminActivity(data, 5);
-  const devices = data.devices.length;
+  const [urgent, ...others] = [
+    ...(t.errors.length ? [{ testID: 'canh-bao-dong-bo', icon: 'cloud-offline-outline' as const, title: `${t.errors.length} lỗi đồng bộ chưa xử lý`, onPress: () => router.navigate('/admin/logs') }] : []),
+    ...(t.faults.length ? [{ testID: 'canh-bao-may', icon: 'plasma-device' as const, title: `${t.faults.length} máy đang báo lỗi`,
+      onPress: openFaults }] : []),
+    ...(t.reports.length ? [{ testID: 'canh-bao-su-co', icon: 'warning-outline' as const, title: `${t.reports.length} sự cố máy do bệnh nhân báo`, onPress: () => router.push('/notifications') }] : []),
+  ];
   return (
     <Screen rememberScroll="home" header={<HomeBar subtitle={me.name} right={
       <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên Trang chủ" items={[
@@ -38,11 +40,9 @@ export default function AdminHome() {
         { label: 'Chẩn đoán kết nối', icon: 'pulse-outline', onPress: () => router.push('/device-diagnostics'), testID: 'menu-chan-doan' },
         { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/admin/account'), testID: 'menu-cai-dat' },
       ]} />} />}>
-      {t.errors.length + t.faults.length + t.reports.length > 0 && <View style={{ gap: space.s }} testID="canh-bao">
-        {t.errors.length > 0 && <HomeAlert tone="red" icon="cloud-offline-outline" testID="canh-bao-dong-bo" text={`${t.errors.length} lỗi đồng bộ chưa xử lý`} onPress={() => router.navigate('/admin/logs')} />}
-        {t.faults.length > 0 && <HomeAlert tone="red" icon="plasma-device" testID="canh-bao-may" text={`${t.faults.length} máy đang báo lỗi`}
-          onPress={() => router.navigate({ pathname: '/admin/devices', params: { loc: 'fault', request: String(Date.now()) } })} />}
-        {t.reports.length > 0 && <HomeAlert testID="canh-bao-su-co" text={`${t.reports.length} sự cố máy do bệnh nhân báo`} onPress={() => router.push('/notifications')} />}
+      {urgent && <View testID="canh-bao" style={{ gap: space.s }}>
+        <LeadBlock tone="now" eyebrow="Cần xử lý" title={urgent.title} testID={urgent.testID} onPress={urgent.onPress} />
+        {others.length > 0 && <FlatRows>{others.map((x) => <FlatRow key={x.testID} testID={x.testID} icon={x.icon} title={x.title} onPress={x.onPress} />)}</FlatRows>}
       </View>}
 
       {t.pending.length + t.unassigned.length === 0
@@ -56,19 +56,17 @@ export default function AdminHome() {
         </ListCard>
       </Section>}
 
-      <Section title="Tổng quan" testID="tong-quan">
-        <StatGrid items={[
-          { label: 'Tài khoản', value: data.accounts.length },
-          { label: 'Hồ sơ bệnh nhân', value: data.patients.filter((p) => !p.archivedAt).length },
-          { label: 'Máy đang giao', value: `${data.devices.filter((d) => d.patientId).length}/${devices}` },
-          { label: 'Ảnh đủ điều kiện xuất', value: eligibleImages(data).length },
-        ]} />
-      </Section>
-
-      <Section title="Quản lý"><HomeTiles tiles={TILES} /></Section>
+      <FlatRows testID="tong-quan">
+        <FlatRow title="Tài khoản" value={String(data.accounts.length)} />
+        <FlatRow title="Hồ sơ bệnh nhân" value={String(data.patients.filter((p) => !p.archivedAt).length)} />
+        <FlatRow title="Máy đang giao" value={`${data.devices.filter((d) => d.patientId).length}/${data.devices.length}`} />
+        <FlatRow title="Ảnh đủ điều kiện xuất" value={String(eligibleImages(data).length)} />
+        <FlatRow testID="o-criteria" icon="assessment-list" title="Tiêu chí đánh giá" onPress={() => router.push('/admin-criteria')} />
+        <FlatRow testID="o-survey" icon="chatbox-ellipses-outline" title="Khảo sát và góp ý" onPress={() => router.push('/admin-survey')} />
+      </FlatRows>
 
       {recent.length > 0 && <Section title="Hoạt động gần đây" testID="hoat-dong-gan-day">
-        <ListCard>
+        <ListCard flat>
           {recent.map((r) => {
             const code = data.devices.find((d) => d.id === r.deviceId)?.code;
             const title = r.kind === 'sync' ? 'Lỗi đồng bộ' : DEVICE_EVENT_LABEL[r.kind];
