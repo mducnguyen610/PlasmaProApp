@@ -1,6 +1,6 @@
 // Chạy: node src/lib/captureSet.test.ts
 // 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX, XI, XIII A01..A16): bộ ảnh 1 đến 5 ảnh, một ảnh đại diện.
-import { applyCompletedCapture, previewCapture, readIndependent } from './captureAssessment.ts';
+import { applyCompletedCapture, captureSaveIds, previewCapture, readIndependent, withoutHalfSaved } from './captureAssessment.ts';
 import { currentCatalog, newCriteriaDraft, type CriteriaDraft } from './criteriaAssessment.ts';
 import assert from 'node:assert/strict';
 import { applyCaptureRecord, applyImageMarks, exportReasons, type CaptureRecordInput } from './captureRecord.ts';
@@ -96,6 +96,24 @@ t('Phiếu tạm chưa xác nhận ảnh, lưu thật phải kiểm chứng đ�
   assert.doesNotThrow(() => previewCapture(d,input,doctor,now,ctx.today));
   images[4].capture.framing!.stamps = [];
   assert.throws(() => previewCapture(d,input,doctor,now,ctx.today), /đủ tem/);
+});
+
+t('Máy chủ đã nhận bộ ảnh mà chưa nhận phiếu: nháp của bộ đó vẫn mở được phiếu', () => {
+  const ids = captureSaveIds('cd-00000000-0000-4000-8000-0000000000a0')!;
+  assert.deepEqual([ids.woundId, ids.setId, ids.imageIds[4]], ['00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000a9']);
+  assert.equal(captureSaveIds('cd-1'), null);
+  const input = setInput(5, 1), ctx = sctx('IMG0021');
+  input.set!.id = ids.setId;
+  const d = base(), half = applyCaptureRecord(d, input, ctx).data;
+  assert.equal(half.captureSets!.at(-1)!.id, ids.setId);
+  assert.throws(() => previewCapture(half, input, doctor, now, ctx.today), /đã được lưu/);
+  const clean = withoutHalfSaved(half, ids);
+  assert.equal(clean.images.length, d.images.length);
+  assert.doesNotThrow(() => previewCapture(clean, input, doctor, now, ctx.today));
+  // Đã có phiếu, hoặc bộ của nháp khác: giữ nguyên, vẫn báo đã lưu.
+  const done = { ...half, captureSets: half.captureSets!.map((x) => (x.id === ids.setId ? { ...x, assessmentId: 'e' } : x)) };
+  assert.equal(withoutHalfSaved(done, ids), done);
+  assert.equal(withoutHalfSaved(half, captureSaveIds('cd-00000000-0000-4000-8000-0000000000b0')), half);
 });
 
 t('Bộ mới chỉ được ghi cùng phiếu đủ mục, đúng bộ và đúng ảnh đại diện', () => {
