@@ -86,6 +86,7 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `GET`, `POST /images/:id/annotations` | Bác sĩ xem; bác sĩ phụ trách gán nhãn |
 | `GET`, `POST /datasets`, `GET /datasets/eligibility`, `GET /datasets/:id/export` | Bác sĩ được cấp quyền dữ liệu nghiên cứu |
 | `GET /accounts`, `PATCH /accounts/:id`, `PATCH /patients/:id/doctor` | Quản trị |
+| `POST /accounts` (tạo bác sĩ), `/accounts/:id/activation` (cấp mã kích hoạt hoặc đặt lại mật khẩu bác sĩ) | Quản trị |
 
 Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ và lịch sử nhưng không sửa (`src/app/patients/[id].tsx`), quản trị không mở được hồ sơ lâm sàng (`src/lib/adminView.ts`).
 
@@ -106,13 +107,25 @@ docker compose --profile https up -d api https
 ```
 
 - Ứng dụng nhập địa chỉ `https://<DOMAIN>` ở màn đăng nhập máy chủ.
-- `setup` vẫn nạp tài khoản mô phỏng với mật khẩu `DEMO_PASSWORD` ngẫu nhiên. Tạo tài khoản riêng cho bác sĩ, quản trị (mật khẩu từ 12 ký tự, đặt trong biến `NEW_PASSWORD` của cửa sổ lệnh):
+- `setup` vẫn nạp tài khoản mô phỏng với mật khẩu `DEMO_PASSWORD` ngẫu nhiên. Tạo tài khoản quản trị đầu tiên bằng lệnh dưới (mật khẩu từ 12 ký tự, đặt trong biến `NEW_PASSWORD` của cửa sổ lệnh), rồi làm theo mục “Cấp tài khoản”:
 
 ```bash
-docker compose run -e NEW_PASSWORD setup node db/create-account.mjs doctor bs.an "BS. An"
+docker compose run -e NEW_PASSWORD setup node db/create-account.mjs admin qt.an "Quản trị An"
 ```
 
 - `NODE_ENV=production` tắt trang `/docs`. `TRUST_PROXY=1` chỉ đặt khi có đúng một proxy phía trước.
+
+## Cấp tài khoản
+
+Làm trong ứng dụng, màn **Đăng nhập máy chủ**. Người dùng mới chọn **Tôi có mã kích hoạt**, nhập mã 6 chữ số (hạn 7 ngày, thử tối đa 5 lần) và tự đặt mật khẩu.
+
+- **Bác sĩ:** quản trị đăng nhập, mở **Thêm tài khoản bác sĩ**, đưa tên đăng nhập và mã cho bác sĩ. Chưa kích hoạt thì cấp lại mã được.
+- **Bệnh nhân:** bác sĩ phụ trách bấm **Cấp mã đăng nhập cho bệnh nhân** ở hồ sơ. Cấp lại cũng là cách đặt lại mật khẩu.
+- **Quản trị:** chỉ tạo được bằng `db/create-account.mjs` trên máy chủ.
+- **Đổi mật khẩu:** đăng nhập máy chủ, mở **Đổi mật khẩu**. Các máy khác bị đăng xuất.
+- **Bác sĩ quên mật khẩu:** quản trị bấm **Đặt lại mật khẩu** ở thẻ tài khoản, đưa mã (hạn 1 ngày) cho bác sĩ. Mật khẩu cũ mất hiệu lực khi mã được dùng.
+- **Quản trị quên mật khẩu:** tạo tài khoản quản trị khác bằng `db/create-account.mjs`.
+- Quản trị cấp mã nên có thể tự dùng mã để vào tài khoản bác sĩ và xem hồ sơ lâm sàng. Nhật ký `GET /audit` ghi ai tạo (`account_create`) và ai cấp mã đặt lại (`password_reset_issue`); bác sĩ bị chiếm tài khoản sẽ thấy mật khẩu cũ không vào được. Chỉ giao quyền quản trị cho người được tin cậy.
 
 ## Bảng
 

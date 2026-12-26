@@ -41,6 +41,7 @@ export async function startServer() {
     return res.body;
   };
   return {
+    base,
     db, call, raw, login,
     token: async (username) => (await login(username)).accessToken,
     async stop() {
