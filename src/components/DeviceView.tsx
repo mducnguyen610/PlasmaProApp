@@ -3,10 +3,11 @@ import { notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { FlatRow, FlatRows } from '@/components/Lead';
 import { Text } from '@/components/Text';
 
-import { Button, Card, Disclosure, Divider, Empty, InfoRow, Muted, Notice, Section, SectionTitle, SimBadge, StatusChip } from '@/components/ui';
-import { noteText } from '@/components/AdherenceCalendar';
+import { Button, Card, Disclosure, Divider, Empty, InfoRow, Muted, Notice, Section, SectionTitle, SimBadge } from '@/components/ui';
+import { noteText } from '@/components/SessionNoteForm';
 import { DeviceHistoryCard, DeviceManageCard } from '@/components/DeviceManage';
 import { ProgressRows } from '@/components/CourseCard';
 import { courseProgress, isScheduled, localDay, sessionsForWound } from '@/lib/course';
@@ -83,7 +84,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
       ) : (
         <>
           <ProgressRows pr={pr} />
-          <Muted>Ngày nghỉ không tính là bỏ lỡ.</Muted>
+          {pr.missed > 0 && <Muted>Ngày nghỉ không tính là bỏ lỡ.</Muted>}
         </>
       )}
     </Card>
@@ -106,14 +107,15 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
         <DeviceManageCard device={device} />
       </View>}
       {doctorView && !doctorLog && owner && progressCard}
-      {doctorView && !doctorLog && <Card>
-        <SectionTitle>Thông tin máy</SectionTitle>
-        <View style={{ alignItems: 'flex-start' }}><StatusChip status={cloud} label={cloud.label} /></View>
-        <InfoRow label="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng đồng bộ'} />
-        <InfoRow label="Trạng thái nguồn" value={powerLabel} />
-        <InfoRow label="Đầu phát dùng riêng" value={device.tip ? `${device.tip.code} · cấp ${fmtDate(device.tip.issuedAt)}` : 'Chưa cấp'} />
-        <Disclosure icon="hardware-chip-outline" title="Thông tin kỹ thuật">{techRows}</Disclosure>
-      </Card>}
+      {doctorView && !doctorLog && <FlatRows>
+        <FlatRow title="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng'} />
+        <FlatRow title="Kết nối mạng" value={cloud.label} />
+        <FlatRow title="Nguồn" value={powerLabel} />
+        <Disclosure title="Thông tin kỹ thuật">
+          <InfoRow label="Đầu phát dùng riêng" value={device.tip ? `${device.tip.code} · cấp ${fmtDate(device.tip.issuedAt)}` : 'Chưa cấp'} />
+          {techRows}
+        </Disclosure>
+      </FlatRows>}
       {tech && tab === 'care' && <Section title="Chăm sóc máy"><Card>
         {care.map((c) => {
           const pct = Math.max(0, Math.min(1, c.remaining / c.item.everySessions));
@@ -157,21 +159,19 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
 
 
       {tech && tab === 'overview' && <>
-        <Section title="Vận hành"><Card>
-          <View style={{ alignItems: 'flex-start' }}><StatusChip status={cloud} label={cloud.label} /></View>
-          <InfoRow label="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng đồng bộ'} />
-          <InfoRow label="Trạng thái nguồn" value={powerLabel} />
-          <InfoRow label="Số phiên đã ghi" value={`${sessions.length} phiên · ${totalMin} phút`} />
-          <InfoRow label="Tiến độ của phác đồ" value={pr ? `${pr.done}/${pr.total} buổi` : 'Chưa có phác đồ đang áp dụng'} />
-        </Card></Section>
-        <Card style={{ paddingVertical: space.xs }}>
-          <Disclosure icon="hardware-chip-outline" title="Thông tin kỹ thuật" summary="Số sê-ri, dòng máy, firmware, đầu phát">
+        <Section title="Vận hành"><FlatRows>
+          <FlatRow title="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng'} />
+          <FlatRow title="Kết nối mạng" value={cloud.label} />
+          <FlatRow title="Nguồn" value={powerLabel} />
+          <FlatRow title="Số phiên đã ghi" value={`${sessions.length} phiên · ${totalMin} phút`} />
+          <FlatRow title="Tiến độ phác đồ" value={pr ? `${pr.done}/${pr.total} buổi` : 'Chưa có'} />
+          <Disclosure title="Thông tin kỹ thuật">
             <View style={{ paddingBottom: space.s }}>
               {techRows}
               <InfoRow label="Đầu phát dùng riêng" value={device.tip ? `${device.tip.code} · cấp ${fmtDate(device.tip.issuedAt)}` : 'Chưa cấp'} />
             </View>
           </Disclosure>
-        </Card>
+        </FlatRows></Section>
       </>}
       {tech && tab === 'log' && rawCount !== sessions.length && (
         <Muted>Đã bỏ {rawCount - sessions.length} bản ghi trùng do máy gửi lại.</Muted>

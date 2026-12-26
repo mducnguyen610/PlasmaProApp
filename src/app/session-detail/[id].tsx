@@ -4,14 +4,15 @@
  * Mọi giá trị lấy từ bản ghi máy báo về (DeviceSession); không suy ra kết quả khi máy chưa báo.
  */
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { NoAccess, useCanManage, useCanView } from '@/components/Guard';
-import { noteText } from '@/components/AdherenceCalendar';
-import { SessionNotePanel } from '@/components/SessionHistory';
+import { noteText } from '@/components/SessionNoteForm';
+import { SessionNotePanel, SessionPhotoButton } from '@/components/SessionHistory';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section, SectionTitle } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section, SectionTitle, TextLink } from '@/components/ui';
 import { answerText, latestForm, sessionContext, sessionQuestions } from '@/lib/clinicalQuestions';
 import { fmtDuration } from '@/lib/course';
 import { fmtDateTime } from '@/lib/format';
@@ -21,7 +22,7 @@ import { sessionEndedAt } from '@/lib/sessionSchedule';
 import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { useLookups, useStore } from '@/lib/store';
-import { C, space } from '@/theme';
+import { C, numeric, space, T } from '@/theme';
 
 const RESULT = { done: 'Máy báo hoàn thành', stopped: 'Máy báo dừng trước khi hoàn thành', error: 'Máy báo lỗi' } as const;
 
@@ -30,6 +31,7 @@ export default function SessionDetail() {
   const { data, me } = useStore();
   const { device, patient, wound, ownerOf } = useLookups();
   const today = useActivityDay();
+  const [editing, setEditing] = useState(false);
   const s = data.sessions.find((x) => x.sessionId === id);
   const w = wound(s?.woundId);
   const dev = device(s?.deviceId);
@@ -55,6 +57,7 @@ export default function SessionDetail() {
 
   // 22/12/2026: bệnh nhân xem kết quả bằng lời thường; phần đối soát kỹ thuật chỉ còn ở giao diện nhân viên.
   if (me?.role === 'patient') {
+    const felt = data.sessionNotes.find((x) => x.sessionId === s.sessionId);
     const outcome = s.status === 'unknown' ? 'Ứng dụng chưa nhận được kết quả từ máy. Lần này không tính là hoàn thành và cũng không tính là bỏ lỡ.'
       : s.status === 'completed' ? 'Đã điều trị đủ thời gian.'
       : s.endState === 'error' ? 'Máy báo lỗi và dừng trước khi đủ thời gian.'
@@ -67,14 +70,19 @@ export default function SessionDetail() {
             <Chip label={status} tone={tone} />
           </View>
           <Text style={{ color: C.textBody }}>{outcome}</Text>
-          <InfoRow label="Thời lượng" value={fmtDuration(Math.round(s.durationMin * 60))} />
-          <InfoRow label="Máy đã dùng" value={dev?.code ?? 'Không rõ'} />
+          <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${fmtDuration(Math.round(s.durationMin * 60))}, máy ${dev?.code ?? 'không rõ'}`}</Text>
           {!w && <Muted>Chưa rõ lần điều trị này của vết thương nào nên chưa tính vào số buổi đã làm. Bác sĩ sẽ kiểm tra lại.</Muted>}
           <Muted>{syncText(s, 'patient')}</Muted>
         </Card>
-        <Section title="Cảm giác sau điều trị"><Card><SessionNotePanel session={s} onDone={() => router.back()} /></Card></Section>
+        <Section title="Cảm giác sau điều trị"><Card>
+          {felt && !editing ? <View testID="cam-giac-da-ghi">
+            <Text style={{ color: C.text }}>{noteText(felt)}</Text>
+            <TextLink label="Sửa cảm giác" onPress={() => setEditing(true)} />
+            <SessionPhotoButton session={s} />
+          </View> : <SessionNotePanel session={s} onDone={() => felt ? setEditing(false) : router.back()} />}
+        </Card></Section>
         {earlier.length > 0 && <Section title="Các lần điều trị trước">
-          <ListCard>
+          <ListCard flat>
             {earlier.map((x) => <LinkRow key={x.sessionId} icon="pulse-outline" tone={x.status === 'completed' ? 'green' : x.status === 'unknown' ? 'gray' : 'amber'} title={recordMoment(x.start, today)}
               sub={`${sessionResultLabel(x)} · ${fmtDuration(Math.round(x.durationMin * 60))}`}
               onPress={() => router.replace({ pathname: '/session-detail/[id]', params: { id: x.sessionId } })} />)}
@@ -103,13 +111,14 @@ export default function SessionDetail() {
         <InfoRow label="Thời lượng thực tế" value={fmtDuration(Math.round(s.durationMin * 60))} />
         {plan?.durationSec != null ? <InfoRow label="Thời lượng dự kiến" value={fmtDuration(plan.durationSec)} /> : null}
         <InfoRow label="Máy đã dùng" value={dev?.code ?? s.deviceId} />
-        <InfoRow label="Kết quả hoặc lỗi" value={result} />
+        {s.status !== 'completed' && <InfoRow label="Kết quả hoặc lỗi" value={result} />}
         {s.stopCause === 'patient_stop' ? <InfoRow label="Nguyên nhân dừng" value="Bệnh nhân chạm “Dừng điều trị” trong ứng dụng" /> : null}
-        <InfoRow label="Vết thương" value={w ? me?.role === 'doctor' ? doctorWoundName(w, data) : `${w.code}: ${w.location}` : 'Chưa gắn vết thương, không tính tiến độ'} />
+        {/* Vết đã gắn nằm ở dòng nhận diện của bác sĩ, không lặp lại trong thẻ. */}
+        {!(w && me?.role === 'doctor') && <InfoRow label="Vết thương" value={w ? `${w.code}: ${w.location}` : 'Chưa gắn vết thương, không tính tiến độ'} />}
         {s.linkIssue && <InfoRow label="Lý do chưa gắn" value={LINK_ISSUE_TEXT[s.linkIssue]} />}
         {s.planVersion ? <InfoRow label="Phác đồ đã nạp" value={`Phiên bản ${s.planVersion}`} /> : null}
-        {missing.length ? <InfoRow label="Thiếu dữ liệu từ máy" value={missing.join(', ')} /> : null}
-        <Disclosure title="Thông tin kỹ thuật">
+        <Disclosure title="Thông tin kỹ thuật" summary={missing.length ? `Máy chưa gửi ${missing.join(', ')}` : undefined}>
+          {s.status === 'completed' && <InfoRow label="Kết quả" value={result} />}
           {dev ? <InfoRow label="Dòng máy" value={dev.model} /> : null}
           <InfoRow label="Đồng bộ" value={syncText(s, 'doctor')} />
           <InfoRow label="Nguồn" value={s.source === 'simulated' ? 'Máy giả lập' : s.source === 'manual' ? 'Nhập tay' : 'Máy'} />
@@ -121,15 +130,13 @@ export default function SessionDetail() {
         {after ? sessionQuestions(s, sessionContext(data, s).hasEarlier).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, after[q.id])} />) : <Muted>Bác sĩ chưa ghi nhận sau phiên.</Muted>}
         {canWrite ? <Button label={after ? 'Sửa ghi nhận sau phiên' : 'Ghi nhận sau phiên'} icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/clinical-form', params: { kind: 'session', id: s.sessionId } })} /> : null}
       </Card> : null}
-      <Card>
-        <SectionTitle>Các lần điều trị trước</SectionTitle>
-        {earlier.length === 0 && <Muted>Chưa có lần điều trị nào trước đó.</Muted>}
+      {earlier.length > 0 && <Section title="Các lần điều trị trước"><ListCard flat>
         {earlier.map((x) => (
           <LinkRow key={x.sessionId} icon="pulse-outline" tone={x.status === 'completed' ? 'green' : x.status === 'unknown' ? 'gray' : 'amber'} title={fmtDateTime(x.start)}
             sub={`${sessionResultLabel(x)} · ${fmtDuration(Math.round(x.durationMin * 60))}`}
             onPress={() => router.replace({ pathname: '/session-detail/[id]', params: { id: x.sessionId } })} />
         ))}
-      </Card>
+      </ListCard></Section>}
     </Screen>
   );
 }

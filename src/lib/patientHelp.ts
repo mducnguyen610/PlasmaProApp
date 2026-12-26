@@ -10,15 +10,15 @@ export const lessons = {
     quick: [
       'Xem cảnh báo và buổi điều trị tiếp theo ở đầu trang.',
       'Làm các mục trong “Việc cần làm”.',
-      'Chọn mục ở thanh dưới để xem lịch, hồ sơ hoặc máy.',
+      'Chọn mục ở thanh dưới để xem lịch, máy hoặc hồ sơ.',
     ],
     purpose: 'Cho biết hôm nay cần làm gì và nơi xem thông tin của bạn.',
     steps: [
       'Đọc cảnh báo ở đầu trang, nếu có.',
       'Đọc khối đầu tiên để biết việc của hôm nay hoặc buổi tiếp theo. Chạm nút trong khối để bắt đầu.',
-      'Xem “Tuần này”: dấu tích là ngày đã làm, chấm là ngày có lịch.',
+      'Chạm thẻ buổi điều trị tiếp theo để xem các buổi của tuần này hoặc cả tháng.',
       'Hoàn thành các mục trong “Việc cần làm”, chẳng hạn đọc phác đồ mới.',
-      'Chọn “Lịch điều trị”, “Hồ sơ” hoặc “Máy” ở thanh dưới khi cần xem thêm.',
+      'Chọn “Lịch”, “Máy” hoặc “Hồ sơ” ở thanh dưới khi cần xem thêm.',
     ],
     result: 'Việc đã xong không còn trong “Việc cần làm”.',
     note: 'Ứng dụng không thay thế cấp cứu. Khi khẩn cấp, hãy gọi 115 hoặc đến cơ sở y tế gần nhất.',
@@ -26,15 +26,15 @@ export const lessons = {
   schedule: {
     title: 'Lịch điều trị',
     quick: [
-      'Xem việc của hôm nay hoặc ngày gần nhất ở đầu trang.',
-      'Kéo xuống để xem các buổi trong 7 ngày tới.',
+      'Lịch mở ra ở tuần này. Chạm “Cả tháng” để mở rộng.',
+      'Chạm một ngày để xem việc của ngày đó ngay bên dưới.',
       'Mở “Các buổi đã làm” để xem lại.',
     ],
     purpose: 'Xem lịch bác sĩ đặt và các buổi đã làm.',
     steps: [
-      'Đọc khối đầu trang để biết ngày và vết thương của buổi gần nhất.',
-      'Nếu hôm nay có buổi điều trị, chạm nút trong khối để bắt đầu.',
-      'Mở “Lịch tháng” để xem cả tháng. Chạm một ngày để đọc chi tiết.',
+      'Xem dấu trên lịch: dấu tích là đã làm, chấm là có buổi điều trị, hình tờ lịch là ngày tái khám.',
+      'Đọc khối dưới lịch để biết việc của ngày đang chọn. Nếu hôm nay có buổi điều trị, chạm nút trong khối để bắt đầu.',
+      'Chạm “Cả tháng” hoặc hai mũi tên để xem các ngày khác.',
       'Mở “Các buổi đã làm” để xem kết quả hoặc ghi cảm giác.',
     ],
     result: 'Bạn biết ngày điều trị tiếp theo và những buổi đã làm.',
@@ -78,13 +78,13 @@ export const lessons = {
   sessionNote: {
     title: 'Ghi cảm giác sau điều trị',
     quick: [
-      'Mở “Lịch điều trị”, rồi mở “Các buổi đã làm”.',
+      'Mở “Lịch”, rồi mở “Các buổi đã làm”.',
       'Chạm một lần điều trị để ghi cảm giác.',
       'Chọn mức đau và triệu chứng, rồi lưu.',
     ],
     purpose: 'Ghi lại cảm giác sau mỗi lần điều trị để bác sĩ xem khi tái khám.',
     steps: [
-      'Mở “Lịch điều trị”, rồi mở “Các buổi đã làm”.',
+      'Mở “Lịch”, rồi mở “Các buổi đã làm”.',
       'Chạm lần điều trị có dòng “Chưa ghi cảm giác”.',
       'Chọn cảm giác của bạn và lưu ghi chú.',
     ],

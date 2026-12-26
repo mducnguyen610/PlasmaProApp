@@ -6,7 +6,7 @@ import { NoAccess } from '@/components/Guard';
 import { HomeBar } from '@/components/HomeShell';
 import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
 import { TabActions } from '@/components/TabActions';
-import { LinkRow, ListCard, Muted, Screen, Section } from '@/components/ui';
+import { LinkRow, ListCard, Screen, Section } from '@/components/ui';
 import { recordMoment } from '@/lib/activityGroups';
 import { adminTasks } from '@/lib/adminTasks';
 import { recentAdminActivity } from '@/lib/adminView';
@@ -26,7 +26,7 @@ export default function AdminHome() {
   const today = useActivityDay();
   if (!me || me.role !== 'admin') return <NoAccess />;
   const t = adminTasks(data);
-  const recent = recentAdminActivity(data, 5);
+  const recent = recentAdminActivity(data, 3);
   const [urgent, ...others] = [
     ...(t.errors.length ? [{ testID: 'canh-bao-dong-bo', icon: 'cloud-offline-outline' as const, title: `${t.errors.length} lỗi đồng bộ chưa xử lý`, onPress: () => router.navigate('/admin/logs') }] : []),
     ...(t.faults.length ? [{ testID: 'canh-bao-may', icon: 'plasma-device' as const, title: `${t.faults.length} máy đang báo lỗi`,
@@ -45,9 +45,7 @@ export default function AdminHome() {
         {others.length > 0 && <FlatRows>{others.map((x) => <FlatRow key={x.testID} testID={x.testID} icon={x.icon} title={x.title} onPress={x.onPress} />)}</FlatRows>}
       </View>}
 
-      {t.pending.length + t.unassigned.length === 0
-        ? <View testID="viec-dang-cho"><Muted>Không có tài khoản chờ duyệt hoặc hồ sơ chờ phân công.</Muted></View>
-        : <Section title="Việc đang chờ" testID="viec-dang-cho">
+      {t.pending.length + t.unassigned.length > 0 && <Section title="Việc đang chờ" testID="viec-dang-cho">
         <ListCard>
           {t.pending.length > 0 && <LinkRow testID="cho-duyet" icon="person-add-outline" tone="amber" title={`${t.pending.length} tài khoản chờ duyệt`}
             onPress={() => router.navigate({ pathname: '/admin/accounts', params: { loc: 'pending', request: String(Date.now()) } })} />}

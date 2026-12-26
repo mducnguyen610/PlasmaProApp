@@ -37,7 +37,7 @@ Kết quả gộp: trong 18 FR có 9 FR đạt phần lớn, 8 FR đạt một p
 | NFR2 IEC 62304, ISO 14971, IEC 62366-1 | Một phần | 26 tệp kiểm thử trong `npm test` (`package.json`); `src/lib/compliance.ts` liệt kê căn cứ | Hồ sơ rủi ro, hồ sơ vòng đời phần mềm |
 | NFR3 Hợp đồng thiết bị và thiết bị giả lập | Có | `src/lib/device/transport.ts` (hợp đồng), `simulated.ts` (giả lập), `usb-android-core.ts` và mô-đun gốc `modules/plasma-usb` (USB thật), `getTransport` trong `index.ts` | Bản USB Android chưa thử với mạch thật; chưa có bản iOS |
 | NFR4 Giao diện dễ đọc | Phần lớn | `src/theme.ts`, `src/theme.contrast.test.ts` | Chưa thử với người bệnh trên 60 tuổi |
-| NFR5 Mốc "hôm nay" theo giờ Việt Nam | Có | `localDay` trong `src/lib/course.ts` (cộng 7 giờ rồi lấy ngày UTC), `fmtDateTime` trong `src/lib/format.ts`, `dayOf` trong `adherence.ts`; `src/lib/localDay.test.ts` thử với múi giờ New York, UTC, Tokyo | Nhắc lịch (`reminders.ts`) vẫn đặt giờ báo theo múi giờ điện thoại |
+| NFR5 Mốc "hôm nay" theo giờ Việt Nam | Có | `localDay` trong `src/lib/course.ts` (cộng 7 giờ rồi lấy ngày UTC), `fmtDateTime` trong `src/lib/format.ts`, `dayOf` trong `planWeek.ts`; `src/lib/localDay.test.ts` thử với múi giờ New York, UTC, Tokyo | Nhắc lịch (`reminders.ts`) vẫn đặt giờ báo theo múi giờ điện thoại |
 | NFR6 Hạ tầng lưu dữ liệu và AI | Chưa có | Không | Chờ pháp chế bệnh viện |
 | NFR7 Triển khai thêm bệnh viện bằng cấu hình | Chưa có | Không | Chưa có cấu hình theo đơn vị |
 

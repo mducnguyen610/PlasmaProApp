@@ -74,7 +74,7 @@ export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
 }
 
 /**
- * Khối mức 1 cho việc hôm nay, dùng ở Trang chủ và Lịch điều trị: buổi điều trị, mốc hẹn, hoặc cả hai. Không có việc hôm nay thì không hiện.
+ * Khối mức 1 cho việc hôm nay, chỉ dùng ở Trang chủ (tab Lịch không lặp lại khối này): buổi điều trị, mốc hẹn, hoặc cả hai. Không có việc hôm nay thì không hiện.
  * Mọi buổi đã xong thì khối đổi sang nền trắng, biểu tượng xanh lục.
  */
 export function TodayLead({ tasks, due, today, children }: { tasks: TodayTask[]; due: Reminder[]; today: string; children?: ReactNode }) {
