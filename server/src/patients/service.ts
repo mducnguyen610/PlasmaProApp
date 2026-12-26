@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { lockOwnedPatient, nextCode, stale, today } from '../access.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
-import { NOTE, PLAN, SESSION, settlePlans } from '../care/service.js';
+import { LINK, NOTE, PLAN, SESSION, settlePlans } from '../care/service.js';
 import { CLINICAL_FORM } from '../clinical/controller.js';
 import { EVALUATION_COLUMNS } from '../evaluations/controller.js';
 import { IMAGE_COLUMNS, IMAGE_FROM } from '../images/service.js';
@@ -55,6 +55,23 @@ export class PatientsService {
     return this.db.transaction((tx) => this.records(tx, ids.map((r) => r.id)));
   }
 
+  /**
+   * Phần bệnh nhân cần để đọc phác đồ, nạp xuống máy và xem phiên, cùng dạng ServerRecord.
+   * Không có ảnh, phiếu, câu hỏi lâm sàng, lịch sử theo dõi và phiên bản phác đồ chưa tới ngày áp dụng.
+   */
+  async own(user: User) {
+    return this.db.transaction(async (tx) => {
+      await settlePlans(tx, user.patientId!);
+      const [record] = await this.records(tx, [user.patientId!]);
+      if (!record) throw new NotFoundException('Không tìm thấy hồ sơ.');
+      const hidden = ['visits', 'captureSets', 'images', 'evaluations', 'evaluationRevisions', 'clinicalForms', 'demographics', 'tracking'];
+      for (const key of hidden) record[key] = [];
+      for (const key of ['researchCode', 'archiveReason']) record[key] = null;
+      record.plans = record.plans.filter((p: { status: string }) => p.status !== 'scheduled');
+      return record;
+    });
+  }
+
   /** Hồ sơ đủ nội dung, dạng ServerRecord trong src/lib/serverWorkspace.ts. Không kiểm quyền: nơi gọi phải kiểm trước. */
   async records(tx: Queryable, ids: string[]): Promise<any[]> {
     const { rows: records } = await tx.query(`${RECORD} WHERE p.id = ANY ($1) ORDER BY p.code`, [ids]);
@@ -68,12 +85,13 @@ export class PatientsService {
           'blockers', ${LABEL_BLOCKERS} || ${USE_BLOCKERS}) AS research ${IMAGE_FROM} ${LATEST_LABEL}
         WHERE i.patient_id = ANY ($1) ORDER BY i.captured_at, i.set_seq`,
       evaluations: `SELECT patient_id AS "patientId", ${EVALUATION_COLUMNS} FROM evaluation WHERE patient_id = ANY ($1) ORDER BY evaluated_at`,
-      plans: `SELECT ${PLAN} FROM treatment_plan p WHERE p.patient_id = ANY ($1) ORDER BY p.created_at, p.version`,
+      plans: `SELECT ${PLAN} FROM treatment_plan p WHERE p.patient_id = ANY ($1) AND p.status <> 'deleted' ORDER BY p.created_at, p.version`,
       sessions: `SELECT ${SESSION} FROM treatment_session p WHERE p.patient_id = ANY ($1) ORDER BY p.started_at`,
       sessionNotes: `SELECT ${NOTE} FROM session_note p WHERE p.patient_id = ANY ($1)`,
       evaluationRevisions: `SELECT e.patient_id AS "patientId", r.evaluation_id AS "evaluationId", r.revision, r.superseded_at AS "supersededAt", r.superseded_by AS "supersededBy", r.data
         FROM evaluation_revision r JOIN evaluation e ON e.id = r.evaluation_id WHERE e.patient_id = ANY ($1) ORDER BY r.evaluation_id, r.revision`,
       clinicalForms: `SELECT ${CLINICAL_FORM} FROM clinical_form p WHERE p.patient_id = ANY ($1) ORDER BY p.seq`,
+      deviceLinks: `SELECT ${LINK} FROM device_link_log p WHERE p.patient_id = ANY ($1) ORDER BY p.at`,
     };
     const rows = new Map<string, any[]>();
     for (const [key, sql] of Object.entries(children)) rows.set(key, (await tx.query(sql, [ids])).rows);

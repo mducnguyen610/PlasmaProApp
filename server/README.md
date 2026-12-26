@@ -69,6 +69,7 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `POST /patients/:id/activation` | Bác sĩ phụ trách |
 | `POST /patients`, `PATCH /patients/:id` | Bác sĩ tạo; bác sĩ phụ trách sửa |
 | `GET /patients/mine` | Bác sĩ: hồ sơ mình phụ trách, kèm vết thương và lịch sử theo dõi |
+| `GET /patients/me` | Bệnh nhân: hồ sơ của mình để xem phác đồ, nạp máy và xem phiên |
 | `POST /patients/:id/demographics` | Bác sĩ phụ trách, hồ sơ theo mã |
 | `POST /patients/:id/archive`, `/restore` | Bác sĩ phụ trách |
 | `POST /patients/:id/wounds`, `PATCH /wounds/:id` | Bác sĩ phụ trách |
@@ -88,7 +89,30 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 
 Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ và lịch sử nhưng không sửa (`src/app/patients/[id].tsx`), quản trị không mở được hồ sơ lâm sàng (`src/lib/adminView.ts`).
 
-Trước khi chạy máy chủ thật: đặt `NODE_ENV=production`, dùng `.env` riêng cho máy đó, đặt HTTPS phía trước. Chưa có lệnh tạo tài khoản quản trị đầu tiên và cấu hình proxy. Hai phần này làm ở bước triển khai.
+## Đưa lên máy chủ có tên miền
+
+Để bác sĩ kê phác đồ từ nơi khác. Mới dùng cho dữ liệu mô phỏng: chưa có mã hóa bản sao lưu, lịch sao lưu và đánh giá an toàn thông tin.
+
+Cần một máy Linux có Docker, một tên miền trỏ tới máy đó, mở cổng 80 và 443. Trên máy đó, sau lệnh `make-env`, thêm vào `.env`:
+
+```
+DOMAIN=plasma.example.vn
+NODE_ENV=production
+TRUST_PROXY=1
+```
+
+```bash
+docker compose --profile https up -d api https
+```
+
+- Ứng dụng nhập địa chỉ `https://<DOMAIN>` ở màn đăng nhập máy chủ.
+- `setup` vẫn nạp tài khoản mô phỏng với mật khẩu `DEMO_PASSWORD` ngẫu nhiên. Tạo tài khoản riêng cho bác sĩ, quản trị (mật khẩu từ 12 ký tự, đặt trong biến `NEW_PASSWORD` của cửa sổ lệnh):
+
+```bash
+docker compose run -e NEW_PASSWORD setup node db/create-account.mjs doctor bs.an "BS. An"
+```
+
+- `NODE_ENV=production` tắt trang `/docs`. `TRUST_PROXY=1` chỉ đặt khi có đúng một proxy phía trước.
 
 ## Bảng
 
@@ -220,7 +244,7 @@ Mọi API nằm dưới `/api/v1`, ví dụ `POST /api/v1/auth/login`. Trang `/d
 - Phiếu nháp, phác đồ nháp và bộ ảnh đang chụp được gửi lên máy chủ ở nền (xem **Nháp**). Phần chưa gửi xong chỉ ở bộ nhớ: đăng xuất hoặc đóng ứng dụng là mất. Hồ sơ phải có trước khi chụp.
 - Nhãn ảnh gán ở màn chính được ghi vào `marks` và thành phiên bản trong `image_label` ở cùng một giao dịch. Lý do tạm dừng phác đồ không hiện lại sau khi tải lại.
 - Ảnh được tải toàn bộ về bộ nhớ, chỉ hợp với lượng dữ liệu thử.
-- Chưa nối: loại ảnh, yêu cầu chụp lại, sửa diện tích tay, sửa đường viền ảnh đã lưu, gia hạn và xóa phác đồ, hoãn và hủy phiên, xác nhận liền thương, đăng ký và chăm sóc máy, báo cáo của bệnh nhân, tệp độ sâu. Ứng dụng báo rõ và không ghi.
+- Chưa nối: loại ảnh, yêu cầu chụp lại, sửa diện tích tay, sửa đường viền ảnh đã lưu, hoãn và hủy phiên, xác nhận liền thương, đăng ký và chăm sóc máy, báo cáo của bệnh nhân, tệp độ sâu. Ứng dụng báo rõ và không ghi.
 - Ứng dụng và máy chủ phải cập nhật cùng lúc (migration 010, bộ câu hỏi và danh mục tiêu chí đúng phiên bản).
 
 ### Nháp
@@ -233,6 +257,17 @@ Bảng `draft`, `draft_file` (migration 009), API `/drafts`, ứng dụng dùng 
 - Lưu phiếu, bộ ảnh, phác đồ mới gửi kèm `draft`: nháp đóng trong cùng giao dịch. Lưu lỗi thì nháp còn nguyên.
 - Đóng nháp thì xóa nội dung và tệp, chỉ giữ mã. Tệp nằm ở thư mục con `drafts/` của `STORAGE_DIR`; tệp mồ côi được dọn lúc khởi động và mỗi giờ.
 - Chạy migration 009 trước khi chạy máy chủ mới. Ứng dụng mới gặp máy chủ cũ thì nháp chỉ ở bộ nhớ (`sessionOnly`). Ứng dụng cũ vẫn chạy với máy chủ mới.
+
+## Bệnh nhân trên hồ sơ máy chủ
+
+Đăng nhập tài khoản bệnh nhân rồi bấm **Mở hồ sơ trên máy chủ**. Trang chủ, Lịch điều trị, Thiết bị, nạp phác đồ xuống máy và theo dõi phiên dùng hồ sơ máy chủ (`src/lib/serverPatient.ts`). Ảnh, phiếu và lịch sử hồ sơ chưa nối.
+
+- Ngay trước khi nạp, ứng dụng tải lại phác đồ. Không tải được thì không nạp.
+- Lần nạp, phiên và báo cáo ghi vào hàng đợi trên điện thoại rồi mới gửi. Mất mạng thì gửi ở lần tải sau.
+- Phiên "chưa đủ dữ liệu" được bổ sung một lần khi máy báo kết thúc (migration 011).
+- Phiên từ máy giả lập mang `source = simulated`.
+- Ứng dụng không tự báo khi có phác đồ mới. Bệnh nhân thấy khi mở ứng dụng hoặc tải lại.
+- Gia hạn đổi ngày kết thúc và ghi vào `extensions`, bệnh nhân phải xác nhận lại. Xóa chỉ được khi chưa nạp xuống máy và chưa có phiên, dòng vẫn còn trong cơ sở dữ liệu với trạng thái `deleted`.
 
 ## Thử phác đồ và phiên trên ứng dụng
 
@@ -279,4 +314,4 @@ Danh sách và định dạng yêu cầu xem ở `/docs` khi chạy phát triể
 - Đồng bộ: `POST /sync/push` nhận `changes: [{ changeId, type, data }]`, `type` là `plan.create`, `plan.ack`, `session.create`, `session.note`, `report.create`, `link.create`. Gửi lại giữ nguyên `changeId`. `GET /sync/pull?since=` trả thay đổi có `seq` lớn hơn, lần sau dùng `next`. Đổi bác sĩ phụ trách thì máy chủ phát lại dữ liệu của hồ sơ đó với `seq` mới.
 - Yêu cầu bị từ chối vì ngoài quyền được ghi vào nhật ký, quản trị xem ở `GET /audit`.
 
-Chưa có: gia hạn, hoãn và hủy phiên dự kiến; điều kiện ảnh căn cứ khi lập phác đồ mới; đồng bộ ảnh và phiếu; `GET /doctor/overview`.
+Chưa có: hoãn và hủy phiên dự kiến; điều kiện ảnh căn cứ khi lập phác đồ mới; đồng bộ ảnh và phiếu; `GET /doctor/overview`.
