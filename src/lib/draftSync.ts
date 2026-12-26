@@ -67,6 +67,9 @@ const fromContent = (content: DraftRecord): DraftRecord =>
   ('shots' in content ? { ...content, shots: content.shots.map((s) => ({ ...s, uri: NO_IMAGE })) } : content);
 
 export const draftSyncInfo = (state: DraftsState, kind: DraftKind, id: string): DraftSyncInfo | undefined => state.draftSync[keyOf(kind, id)];
+/** Câu báo khi nháp chưa an toàn trên máy chủ vì mất mạng hoặc máy khác sửa. Các trạng thái khác không cần báo. */
+export const draftProblem = ({ state, error }: Pick<DraftSyncInfo, 'state' | 'error'>): string | null =>
+  state === 'failed' ? 'Chưa gửi được nháp lên máy chủ. Đừng đóng ứng dụng. Nháp tự gửi lại khi có mạng.' : state === 'conflict' ? error ?? 'Máy khác đã sửa nháp này.' : null;
 export function draftSummary(state: DraftsState): DraftSummary {
   const jobs = new Map<string, DraftSyncState[]>();
   for (const kind of KINDS) {
