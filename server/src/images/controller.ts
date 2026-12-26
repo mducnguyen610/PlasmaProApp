@@ -72,6 +72,11 @@ export class ImagesController {
     return new StreamableFile(createReadStream(path), { type: image.mime });
   }
 
+  @Roles('doctor') @Get('images/:id/results')
+  results(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.images.results(user, id);
+  }
+
   @Roles('doctor') @Patch('images/:id/marks')
   marks(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: Marks) {
     return this.images.setMarks(user, id, body.version, body.marks, body.annotation);

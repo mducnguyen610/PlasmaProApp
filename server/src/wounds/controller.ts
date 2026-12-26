@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, ConflictException, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { assertNotArchived, lockOwnedPatient, nextCode, stale, today, woundOf } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
@@ -32,6 +32,8 @@ class UpdateWound {
   @ApiProperty(optional) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(200) location?: string;
   @ApiProperty(optional) @IsOptional() @IsObject() locationCode?: object;
   @ApiProperty({ ...optional, description: 'Đặt hoặc bỏ dấu Cần tái khám' }) @IsOptional() @IsBoolean() revisit?: boolean;
+  @ApiProperty({ ...optional, example: '2027-01-15', description: 'Ngày hẹn tái khám, chỉ gửi cùng revisit: true. Đặt dấu mà không gửi ngày thì ngày hẹn cũ bị bỏ' })
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsISO8601({ strict: true }) revisitDate?: string | null;
 }
 class SetCause extends Onset {
   @ApiProperty() @IsInt() version!: number;
@@ -90,10 +92,13 @@ export class WoundsController {
   @Patch('wounds/:id')
   update(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateWound) {
     assertCodes(body);
+    if (body.revisitDate && !body.revisit) throw new BadRequestException('Ngày hẹn chỉ gửi kèm khi đặt "Cần tái khám".');
+    if (body.revisitDate && body.revisitDate < today()) throw new BadRequestException('Ngày hẹn phải từ hôm nay trở đi.');
     return this.change(user, id, body.version, 'wound_update', (tx) => tx.query(
       `UPDATE wound SET location = coalesce($2, location), location_code = coalesce($3, location_code),
-         revisit_at = CASE WHEN $4::boolean IS NULL THEN revisit_at WHEN $4 THEN now() END WHERE id = $1`,
-      [id, body.location, body.locationCode && JSON.stringify(body.locationCode), body.revisit],
+         revisit_at = CASE WHEN $4::boolean IS NULL THEN revisit_at WHEN $4 THEN now() END,
+         revisit_date = CASE WHEN $4::boolean IS NULL THEN revisit_date WHEN $4 THEN $5::date END WHERE id = $1`,
+      [id, body.location, body.locationCode && JSON.stringify(body.locationCode), body.revisit, body.revisitDate],
     ));
   }
 

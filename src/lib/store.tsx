@@ -424,8 +424,7 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
       startBlockerNow: (input: Parameters<Store['startBlockerNow']>[0]) => startBlocker(serverData(), ctxNow().actor, { ...input, now: nowIso() }),
       acknowledgePlan: patientActions.acknowledgePlan, recordDeviceLink: patientActions.recordDeviceLink,
       recordDeviceSession: patientActions.recordDeviceSession, addReport: patientActions.addReport,
-      // Nhật ký kết nối chưa có trên máy chủ; bỏ qua để màn nối máy không báo lỗi.
-      recordDeviceConnection: async () => {},
+      recordDeviceConnection: patientActions.recordDeviceConnection,
     } : {
       loadBlockerNow: () => 'Phần này chưa nối máy chủ.', startBlockerNow: () => 'Phần này chưa nối máy chủ.',
       extendPlan: clinical.extendPlan, deletePlan: clinical.deletePlan, setReportHandled: clinical.handleReport,
