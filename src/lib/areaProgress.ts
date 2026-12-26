@@ -219,5 +219,5 @@ export function chartLabel(code: string, drawn: AreaPoint[], axisMax: number): s
   if (drawn.length === 0) return `Biểu đồ đường diện tích vết thương ${code}. Chưa có lần đo.`;
   const a = drawn[0], b = drawn[drawn.length - 1];
   return `Biểu đồ đường diện tích vết thương ${code}. ${drawn.length} lần đo từ ${spokenDate(a.date)} đến ${spokenDate(b.date)}. `
-    + `Trục dọc từ 0 đến ${String(axisMax).replace('.', ',')} xăng ti mét vuông. Lần đầu ${fmtArea(a.areaCm2).replace(' cm²', '')}; gần nhất ${fmtArea(b.areaCm2).replace(' cm²', '')}.`;
+    + `Trục dọc từ 0 đến ${String(axisMax).replace('.', ',')} xăng ti mét vuông. Lần đầu ${fmtArea(a.areaCm2).replace(' cm²', '')}, gần nhất ${fmtArea(b.areaCm2).replace(' cm²', '')}.`;
 }

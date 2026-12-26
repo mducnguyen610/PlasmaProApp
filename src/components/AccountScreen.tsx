@@ -62,7 +62,7 @@ export function AccountScreen() {
         {own && <InfoRow label="Mã hồ sơ" value={own.code} />}
         {!doctor && <InfoRow label="Tên đăng nhập" value={`@${me.username}`} />}
         {me.role === 'admin' && !server && <InfoRow label="Quyền truy cập dữ liệu nghiên cứu" value={<Chip label={me.researchAccess ? 'Đã cấp' : 'Chưa cấp'} tone={me.researchAccess ? 'green' : 'gray'} />} />}
-        <Muted>{server ? `Hồ sơ lưu trên máy chủ ${server.url}, không lưu trên thiết bị này.` : 'Ứng dụng chỉ lưu dữ liệu trên thiết bị này và không đồng bộ với máy chủ.'}</Muted>
+        <Muted>{server ? `Hồ sơ lưu trên máy chủ ${server.url}, không lưu trên điện thoại này.` : 'Dữ liệu chỉ lưu trên điện thoại này, không gửi đi nơi khác.'}</Muted>
       </Card>
       <Card style={{ paddingVertical: space.xs, gap: 0 }}>
         <Row last={doctor} icon="notifications-outline" title="Thông báo" value={[total ? `${total} ${mine}` : '', alerts ? `${alerts} cảnh báo để theo dõi` : ''].filter(Boolean).join(', ') || `Không có ${mine}`} onPress={() => router.push('/notifications')} />
@@ -73,7 +73,7 @@ export function AccountScreen() {
         <SwitchRow label="Dùng ảnh cho nghiên cứu" detail={consent ? 'Đang cho phép' : 'Không cho phép'} value={consent} onChange={setConsent} />
         <Disclosure title="Ảnh được dùng như thế nào?">
           <Muted>Chỉ dùng ảnh bác sĩ đã kiểm tra và đã bỏ thông tin nhận dạng.</Muted>
-          <Muted>Khi bạn tắt lựa chọn này, ứng dụng ngừng dùng ảnh mới. Tệp đã tải trước đó không tự thu hồi được.</Muted>
+          <Muted>Khi bạn tắt lựa chọn này, ứng dụng ngừng dùng ảnh mới. Tệp đã tải trước đó không thu hồi được.</Muted>
         </Disclosure>
       </Card>}
       <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="cai-dat-thong-tin">
@@ -83,15 +83,15 @@ export function AccountScreen() {
           <InfoRow label="Thông báo trong ứng dụng" value="Luôn bật" />
           <Row icon="shield-checkmark-outline" title="Điều khoản sử dụng" value={!doctor && me.termsAcceptedAt ? `Đã đồng ý ngày ${fmtDate(localDay(me.termsAcceptedAt))}` : undefined} onPress={() => router.push('/terms')} />
           <Row icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last={!serverRow} />
-          {serverRow && <Row last icon="cloud-outline" title="Máy chủ (bản thử)" value={server ? 'Phác đồ, thiết bị, báo cáo' : 'Hồ sơ trên máy chủ, tách khỏi máy này'} onPress={() => router.push('/server')} />}
+          {serverRow && <Row last icon="cloud-outline" title="Máy chủ (bản thử)" value={server ? 'Phác đồ, máy, báo cáo' : 'Hồ sơ trên máy chủ, tách khỏi điện thoại này'} onPress={() => router.push('/server')} />}
         </Disclosure>
       </Card>
       {/* Khôi phục xóa dữ liệu của mọi vai trò trên máy: chỉ quản trị viên thấy, nằm trong mục thu gọn, tách khỏi nút Đăng xuất. */}
       {me.role === 'admin' && <Card style={{ paddingVertical: space.xs, gap: 0 }} testID="du-lieu-trinh-dien">
         <Disclosure icon="server-outline" title="Dữ liệu trình diễn" summary="Khôi phục dữ liệu mô phỏng ban đầu">
-          <Muted>Xóa mọi thay đổi của cả ba vai trò trên thiết bị này. Không thể hoàn tác.</Muted>
+          <Muted>Xóa mọi thay đổi của cả ba vai trò trên điện thoại này. Không thể hoàn tác.</Muted>
           <Button label="Khôi phục dữ liệu mô phỏng" variant="danger" icon="refresh"
-            onPress={() => confirmDanger('Khôi phục dữ liệu mô phỏng?', 'Mọi thay đổi của bác sĩ, bệnh nhân và quản trị viên trên thiết bị này sẽ bị xóa. Thao tác này không thể hoàn tác.', resetDemo, 'Khôi phục')} />
+            onPress={() => confirmDanger('Khôi phục dữ liệu mô phỏng?', 'Mọi thay đổi của bác sĩ, bệnh nhân và quản trị viên trên điện thoại này sẽ bị xóa. Thao tác này không thể hoàn tác.', resetDemo, 'Khôi phục')} />
           <View style={{ height: space.s }} />
         </Disclosure>
       </Card>}
@@ -100,7 +100,7 @@ export function AccountScreen() {
       <View style={{ height: 12 }} />
       <Sheet centered visible={askLogout} title="Đăng xuất?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
         {logoutWarning && <Notice tone="amber">{logoutWarning}</Notice>}
-        <Muted>{server ? 'Hồ sơ vẫn ở trên máy chủ.' : 'Dữ liệu vẫn được lưu trên thiết bị này.'}</Muted>
+        <Muted>{server ? 'Hồ sơ vẫn ở trên máy chủ.' : 'Dữ liệu vẫn được lưu trên điện thoại này.'}</Muted>
         <DialogActions ok="Đăng xuất" cancel="Hủy" danger onCancel={() => setAskLogout(false)} onOk={() => { setAskLogout(false); logout(); router.replace('/'); }} />
         {doctor && !server && <Button variant="ghost" label="Góp ý về trải nghiệm sử dụng" onPress={() => { setAskLogout(false); router.push('/experience-survey'); }} />}
       </Sheet>

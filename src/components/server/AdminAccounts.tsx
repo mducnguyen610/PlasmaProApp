@@ -10,7 +10,7 @@ import { serverClient } from '@/lib/serverApi';
 import type { Activation } from '@/lib/store';
 
 interface Account { id: string; role: 'doctor' | 'patient' | 'admin'; name: string; username: string; locked: boolean; activated: boolean; lockedUntil: string | null }
-const ROLE = { doctor: 'Bác sĩ', patient: 'Bệnh nhân', admin: 'Quản trị' };
+const ROLE = { doctor: 'Bác sĩ', patient: 'Bệnh nhân', admin: 'Quản trị viên' };
 
 /** Quản trị trên máy chủ: tạo tài khoản bác sĩ, cấp mã khi chưa kích hoạt hoặc quên mật khẩu, khóa và mở khóa. */
 export function AdminAccounts({ userId, username: myName, busy, run, plainText }: {

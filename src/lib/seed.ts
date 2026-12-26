@@ -132,7 +132,7 @@ export function createSeed(): AppData {
       {
         id: 'pl-1', patientId: 'p-1', woundId: 'w-1', version: 2, status: 'active', sessionsPerDay: 1, minIntervalMin: null, targetEnergyWh: null,
         ...plan1, doseLevel: 4, treatmentMode: 'cold', durationSec: 180, secondsPerCm2: 20, areaAtStart: 12.5, reviewAtDay: 28,
-        reviewSchedule: 'Tái đánh giá mỗi 7 ngày',
+        reviewSchedule: 'Tái khám mỗi 7 ngày',
         notes: 'Mức năng lượng, thời gian và lịch là giá trị mô phỏng, không phải chỉ định điều trị.',
         editedBy: DOCTOR, editedAt: at(D(-16), '09:00'), reason: 'Vết thương cải thiện: chuyển sang 3 buổi mỗi tuần', confirmed: true,
         // Giai đoạn B: dữ liệu mẫu coi như bệnh nhân đã đọc phiên bản này ngay sau khi bác sĩ áp dụng.
@@ -141,7 +141,7 @@ export function createSeed(): AppData {
       {
         id: 'pl-2', patientId: 'p-2', woundId: 'w-2', version: 1, status: 'paused', sessionsPerDay: 1, minIntervalMin: null, targetEnergyWh: null,
         ...plan2, doseLevel: 3, treatmentMode: 'cold', durationSec: 120, secondsPerCm2: 15, areaAtStart: 8, reviewAtDay: 28,
-        reviewSchedule: 'Tái đánh giá mỗi 7 ngày', notes: 'Giá trị mô phỏng.',
+        reviewSchedule: 'Tái khám mỗi 7 ngày', notes: 'Giá trị mô phỏng.',
         editedBy: DOCTOR, editedAt: at(D(-15), '09:00'), reason: 'Biểu mô đã khép lần 1, dừng điều trị chờ xác nhận', confirmed: true,
         protocolId: 'pr-demo-2', patientAckAt: at(D(-36), '19:00'),
       },

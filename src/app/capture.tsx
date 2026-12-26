@@ -69,7 +69,7 @@ export default function PickCaptureTarget() {
             const last = coverImage(imagesOf(w.id), w.id, data.visits);
             const name = woundShortName(w);
             const start = woundIdentity(w, data).mark ? startText(w) : '';
-            const latest = last ? 'Ghi nhận gần nhất ' + fmtDate(last.captureDate) : 'Chưa có ảnh';
+            const latest = last ? 'Khám gần nhất ' + fmtDate(last.captureDate) : 'Chưa có ảnh';
             return <Pressable key={w.id} testID={`vet-${w.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={start ? [name, start, latest].join(', ') : name}
               onPress={() => setWid(w.id)}
               style={({ pressed }) => ({ borderRadius: radius.card, padding: 12, backgroundColor: on ? C.primarySoft : C.card, ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorOption), opacity: pressed ? 0.85 : 1 })}>

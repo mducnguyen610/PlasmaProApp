@@ -23,10 +23,10 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
       'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để tiếp tục bản nháp, mở mục “Đang thực hiện” trên Trang chủ.',
       'Mở “Dữ liệu” để xem ảnh đủ điều kiện và xuất tệp ZIP.',
     ],
-    note: 'Dữ liệu chỉ lưu trên thiết bị này. Đặt khóa màn hình để người khác không mở được hồ sơ.',
+    note: 'Dữ liệu chỉ lưu trên điện thoại này. Đặt khóa màn hình để người khác không mở được hồ sơ.',
   },
   storage: {
-    quick: ['Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Xuất dữ liệu thường xuyên để có bản ngoài thiết bị.', 'Không gỡ ứng dụng khi chưa xuất dữ liệu.'],
+    quick: ['Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Xuất dữ liệu thường xuyên để có bản ngoài điện thoại.', 'Không gỡ ứng dụng khi chưa xuất dữ liệu.'],
   },
   position: { result: 'Ảnh và phiếu đánh giá được lưu riêng cho từng vết thương.' },
   wound: {
@@ -34,7 +34,7 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
     steps: [
       'Kiểm tra vị trí, bên cơ thể và mô tả vết trong hồ sơ đang mở.',
       'Trong danh sách lần khám, chạm một lần để xem bộ ảnh, số đo và phiếu.',
-      'Nút ở cuối màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã lành, kết thúc hoặc mở lại theo dõi.',
+      'Nút ở cuối màn là việc còn thiếu của lần chụp gần nhất. Mở menu ba chấm để đánh dấu đã liền, kết thúc hoặc mở lại theo dõi.',
     ],
   },
 };

@@ -179,40 +179,41 @@ Biểu đồ tròn tỷ lệ mô (`TissueDonut`, `src/lib/tissueChart.ts`) chỉ
 
 ## 2. Màu sắc
 
-### 2.1 Màu gốc (giữ nguyên)
+### 2.1 Màu gốc
 
-Màu chính mòng két hợp bối cảnh y tế: lạnh, yên, không trùng màu cảnh báo. Mọi cặp chữ/nền dưới đây đạt tối thiểu 4,5:1 (kiểm trong `theme.contrast.test.ts`).
+Lấy từ `src/theme.ts`. Mọi cặp chữ và nền đạt tối thiểu 4,5:1 (kiểm trong `theme.contrast.test.ts`). Nghĩa của từng màu ở mục 1.11.
 
 | Token | Mã | Dùng cho | Tương phản |
 | --- | --- | --- | --- |
-| `C.primary` | #0B6B6F | Nút chính, mục đang chọn, liên kết | Chữ trắng 6,27:1; trên nền `bg` 5,73:1 |
-| `C.primaryDark` | #06454A | Gradient nút giữa thanh tab | |
-| `C.primarySoft` | #DFF1EF | Nền nhấn nhẹ, nút ở thanh tiêu đề | `primary` trên nó 5,37:1 |
-| `C.bg` | #F3F5F4 | Nền màn | |
-| `C.card` | #FFFFFF | Nền thẻ, ô chọn | |
-| `C.surfaceMuted` | #F5F8F7 | Nền ô nhập, khối mã | |
-| `C.text` | #15232A | Tiêu đề, giá trị | |
-| `C.textBody` | #253840 | Thân bài (mặc định của `Text`) | |
-| `C.textSoft` | #3F5764 | Nhãn, mô tả | ≥ 6,4:1 trên mọi nền sáng |
-| `C.textFaint` | #52626E | Gợi ý, placeholder | ≥ 5,3:1 |
-| `C.border` | #E1E7E6 | Vạch chia trong thẻ | Trang trí, không mang thông tin |
-| `C.cardBorder` | #BFCAC8 | Viền thẻ phẳng, viền ô nhập | 1,53:1 trên `bg`: chấp nhận vì viền không mang thông tin |
+| `C.action` | #17324D | Nút chính | Chữ trắng 13,1:1 |
+| `C.primary` | #1F67A3 | Liên kết, mục đang chọn, biểu tượng | Trên nền trắng 6,0:1 |
+| `C.primarySoft` | #EAF3FA | Nền mục đang chọn, biểu tượng | `primary` trên nó 5,3:1 |
+| `C.todaySoft` | #DCECF9 | Nền khối việc hôm nay | `primary` 4,9:1, `textBody` 10,5:1 |
+| `C.bg` | #FFFFFF | Nền màn |  |
+| `C.card` | #FFFFFF | Nền thẻ, ô chọn |  |
+| `C.surfaceMuted` | #F1F5F9 | Nền ô số liệu, khối mã |  |
+| `C.text` | #17324D | Tiêu đề, giá trị | 13,1:1 |
+| `C.textBody` | #243447 | Thân bài (mặc định của `Text`) | 12,7:1 |
+| `C.textSoft` | #526173 | Nhãn, mô tả | 6,3:1 |
+| `C.textFaint` | #5B6B7E | Gợi ý, placeholder | 5,5:1 |
+| `C.border` | #E2E8F0 | Vạch chia trong thẻ | Trang trí, không mang thông tin |
+| `C.cardBorder` | #D6DEE8 | Viền khung nội dung, ô nhập | Trang trí, không mang thông tin |
 
 ### 2.2 Vai trò ngữ nghĩa (`semantic`)
 
 | Vai trò | `fg` trên `bg` | `solid` (chữ trắng) | Nghĩa duy nhất | Ví dụ |
 | --- | --- | --- | --- | --- |
-| `success` | #2E7031 trên #E8F4E5, 5,32:1 | #2E7031 | Hoàn thành, đạt | Máy đã nhận cấu hình, buổi chiếu xong, đã có diện tích |
-| `warning` | #A5590F trên #FDEFE0, 4,61:1 | không có | Cần chú ý, chưa nguy hiểm | Bỏ lỡ, buổi gián đoạn, ngoại tuyến, chưa đo, độ tin cậy AI thấp |
-| `danger` | #CD203A trên #FDE7EB, 4,61:1 | #CD203A, 5,44:1 | Lỗi, nguy hiểm, không thể hoàn tác | NAK, lỗi trên máy, mức Nặng, nút Dừng chiếu, Xóa |
-| `info` | #1E5FA8 trên #E4EEF9, 5,49:1 | #1E5FA8 | Đang diễn ra, thông tin có nhấn | Đang chiếu, đợt đang áp dụng, lịch hẹn, gợi ý của AI |
+| `success` | #1F7A50 trên #E6F4EC, 4,7:1 | #1F7A50 | Hoàn thành, đạt | Máy đã nhận cấu hình, buổi chiếu xong, đã có diện tích |
+| `warning` | #9A5A12 trên #FBF0E2, 4,9:1 | không có | Cần chú ý, chưa nguy hiểm | Bỏ lỡ, buổi gián đoạn, ngoại tuyến, chưa đo, độ tin cậy AI thấp |
+| `danger` | #B8323F trên #FBE9EB, 5,0:1 | #B8323F, 5,9:1 | Lỗi, nguy hiểm, không thể hoàn tác | NAK, lỗi trên máy, mức Nặng, nút Dừng chiếu, Xóa |
+| `info` | #1F67A3 trên #EAF3FA, 5,3:1 | #1F67A3 | Đang diễn ra, thông tin có nhấn | Đang chiếu, đợt đang áp dụng, lịch hẹn, gợi ý của AI |
 | `neutral` | #3F5764 trên #ECEFEE, 6,58:1 | không có | Không hoạt động, không mang trạng thái | Chưa kết nối, nháp, kết thúc, mức Nhẹ, nút bị khóa, ô số liệu |
 
 Mỗi vai trò có thêm `bar` (vạch biểu đồ) và `tone` (tên tông để truyền vào `Chip`, `Notice`, `IconBadge`, `NumberTile`).
 
 Quy tắc:
 
-- `violet` và `blue` (tông `primary`) không dùng cho trạng thái. `violet` chỉ còn cho chuỗi thứ hai trong biểu đồ nếu cần.
+- `blue` (tông `primary`) không dùng cho trạng thái.
 - Ô số liệu (`NumberTile`, `Stat`, `StatGrid`) mặc định `neutral`; chỉ đổi vai trò khi chính con số cần xử lý (bỏ lỡ > 0 thành `warning`, lỗi chưa xử lý > 0 thành `danger`).
 - Một thẻ chỉ có một thông báo cho một sự kiện. Không đặt thông báo `success` và `warning` liền nhau cho cùng một việc (V03).
 - `Dữ liệu mô phỏng` (`SimBadge`) giữ tông `warning`: đây là lời nhắc thật cho người dùng.
@@ -246,7 +247,7 @@ Một họ chữ: Plasma Pro Sans, dựng từ Josefin Sans bằng `scripts/tao-
 | `boxBody` | 16 / 23 (hiển thị 18 / 26) | 400 | Nội dung hộp thông báo giữa màn hình | Đúng |
 | `cardTitle` | 16 / 24 | 700 | Tiêu đề thẻ (bằng `T.cardTitle`) | Đúng |
 | `stat` | 28 / 34 | 700 | Số trong ô số liệu (`NumberTile`) | Đúng |
-| `statCompact` | 24 / 30 | 700 | Số trong vòng tiến độ (`Ring`) và `StatGrid` (bằng `T.stat`) | Đúng |
+| `statCompact` | 24 / 30 | 700 | Số trong `StatGrid` (bằng `T.stat`) | Đúng |
 | `body` | 16 / 24 | 400 | Thân bài | Đúng |
 | `bodyStrong` | 16 / 24 | 500 | Giá trị thông số điều trị | Đúng ở `InfoRow` |
 | `label` | 16 / 24 | 500 | Nhãn ô nhập, nhãn thông số, chữ lựa chọn | Đúng |
@@ -524,7 +525,13 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `P
 - Người dùng nhận ra hồ sơ và ảnh theo nội dung, không theo mã: bác sĩ thấy "Hồ sơ tạo dd/mm/yyyy" và vị trí vết; ảnh gọi theo ngày chụp và góc chụp; bệnh nhân thấy vị trí vết. Mã vết chỉ xuất hiện khi hai vết của một người trùng vị trí (`woundDisplayName`). Quản trị viên chỉ thấy mã.
 - Thông tin phục vụ nghiên cứu (điều kiện xuất, kiểm chứng, AI) nằm trong mục mở rộng "Dữ liệu nghiên cứu", đóng sẵn ở bản đầy đủ và mở sẵn ở bản thu thập. Không có dữ liệu thì không hiện dòng trống.
 - Ngày đứng trước giờ.
-- "Phác đồ" là kế hoạch điều trị; "buổi" là lần hẹn trong lịch; "phiên" là một lần máy chạy. Không dùng "đợt điều trị", "liệu trình" cho phác đồ.
+- "Phác đồ" là kế hoạch điều trị. "Buổi điều trị" là lần hẹn trong lịch. Một lần máy chạy gọi là "lần điều trị" với bệnh nhân, "phiên" với bác sĩ và quản trị viên. Không dùng "đợt điều trị", "liệu trình" cho phác đồ.
+- "Máy" là máy plasma, "điện thoại" là nơi lưu hồ sơ. Không dùng "thiết bị" cho cả hai.
+- "Lần khám" thay cho "lần ghi nhận", "lượt khám". "Tái khám" thay cho "tái đánh giá với bác sĩ" ở màn của bệnh nhân. Vết thương "liền", không dùng "lành".
+- "Chạm" là thao tác trong ứng dụng. "Bấm" dành cho nút trên máy và nút chụp.
+- Câu báo nói việc đã xảy ra rồi đến việc cần làm: "Không gửi được ảnh. Hãy kiểm tra mạng rồi thử lại." Dùng "Không thành công" thay "Thất bại", "Không còn" thay "không khả dụng". Mỗi câu một ý, không dùng dấu chấm phẩy.
+- Bệnh nhân được dặn "gọi bác sĩ". Không viết như thể ứng dụng tự báo cho bác sĩ khi hồ sơ chỉ lưu trên điện thoại.
+- Tên nút trích trong hướng dẫn phải trùng nhãn đang hiện.
 - "Ảnh đại diện" là ảnh dùng để đo và đánh giá; "ảnh bìa" chỉ là ảnh hiển thị đầu bộ. Không dùng lẫn.
 - Bo góc lấy từ `radius`, cỡ chữ lấy từ `T`. ESLint báo lỗi khi viết số trực tiếp (`no-restricted-syntax` trong `eslint.config.js`).
 
@@ -534,7 +541,7 @@ Ba mức thông tin trên mỗi màn:
 
 | Mức | Trả lời câu hỏi | Trình bày | Số lượng |
 |---|---|---|---|
-| 1 | Cần làm hoặc biết gì trước | `LeadBlock`: `now` nền navy khi có việc hôm nay, `next` nền xanh nhạt khi việc ở ngày sau | Một khối |
+| 1 | Cần làm hoặc biết gì trước | `LeadBlock`, màu theo mục 1.11 | Một khối |
 | 2 | Đang ở đâu trong quá trình | Thẻ trắng có bóng | Tối đa hai thẻ |
 | 3 | Tra cứu thêm | `FlatRow` trong `FlatRows`: hàng phẳng, đường mảnh, không nền, không bóng | Không giới hạn |
 
@@ -550,8 +557,26 @@ Ngày ở màn của bệnh nhân lấy từ `src/lib/patientDate.ts`:
 
 Màu và logo:
 
-- `C.action` (navy) dành cho nút chính và khối mức 1. `C.primary` (xanh) dành cho liên kết, mục đang chọn và nút trong buồng chụp nền tối.
+- `C.action` (navy) dành cho nút chính. Khối mức 1 dùng màu ở mục 1.11. `C.primary` (xanh) dành cho liên kết, mục đang chọn và nút trong buồng chụp nền tối.
 - Logo chỉ xuất hiện ở biểu tượng cài đặt, màn mở đầu, màn chọn vai trò và đầu thanh bên của màn rộng. Không đặt logo trong nội dung. Hình vẽ ở `AppMark.tsx` phải khớp `scripts/tao-bieu-tuong.cjs`.
+
+### 1.11 Nghĩa của màu (26/12/2026)
+
+Mỗi màu có một nghĩa ở cả ba vai trò:
+
+| Màu | Nghĩa | `LeadBlock` |
+|---|---|---|
+| Xanh nhạt `C.todaySoft` | Việc hôm nay | `today` |
+| Trắng | Việc sắp tới, thông tin thường | `next` |
+| Xanh lục | Đã xong | `done` |
+| Cam nhạt `C.amberSoft` | Báo cáo bất thường, việc cần xử lý | `attention` |
+| Đỏ nhạt `C.redSoft` | Khẩn cấp, máy báo lỗi | `danger` |
+| Navy `C.action` | Nút chính, chữ tiêu đề | không dùng làm nền khối |
+
+- Màu luôn đi kèm chữ. `LeadBlock` bắt buộc có `eyebrow` và biểu tượng, để người khó phân biệt màu vẫn hiểu.
+- Không tô cam hoặc đỏ cho việc bình thường như lịch khám, phiên bản phác đồ hay hồ sơ lưu trên điện thoại.
+- Nền navy còn giữ ở thanh bên màn rộng và bảng đếm giờ khi máy đang chạy (`session-monitor`), vì hai chỗ này không phải thông báo.
+- Không có tông tím. Chuỗi thứ hai trong biểu đồ phân biệt bằng nét và nhãn.
 
 ### Hướng dẫn động tác của bác sĩ
 

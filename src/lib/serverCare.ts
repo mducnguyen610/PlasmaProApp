@@ -14,9 +14,9 @@ export interface TodayItem { planId: string; woundId: string; status: string; ne
 
 export const PLAN_STATUS: Record<CarePlan['status'], string> = { scheduled: 'Chờ áp dụng', active: 'Đang áp dụng', paused: 'Tạm dừng', expired: 'Hết hạn', ended: 'Kết thúc' };
 export const TODAY_STATUS: Record<string, string> = {
-  completed: 'Hoàn thành', due_today: 'Đến lịch hôm nay', interrupted: 'Bị gián đoạn', failed: 'Thất bại', no_data: 'Chưa đủ dữ liệu', paused: 'Tạm dừng', rest: 'Không có lịch hôm nay',
+  completed: 'Hoàn thành', due_today: 'Đến lịch hôm nay', interrupted: 'Bị gián đoạn', failed: 'Không thành công', no_data: 'Chưa đủ dữ liệu', paused: 'Tạm dừng', rest: 'Không có lịch hôm nay',
 };
-export const SESSION_STATUS: Record<string, string> = { completed: 'Hoàn thành', interrupted: 'Bị gián đoạn', over_limit: 'Máy không phát', unknown: 'Chưa đủ dữ liệu' };
+export const SESSION_STATUS: Record<string, string> = { completed: 'Hoàn thành', interrupted: 'Bị gián đoạn', over_limit: 'Máy không chạy', unknown: 'Chưa đủ dữ liệu' };
 
 const get = <T>(path: string): Promise<T> => serverClient.request(path);
 const post = <T>(path: string, body?: unknown): Promise<T> => serverClient.request(path, 'POST', body);

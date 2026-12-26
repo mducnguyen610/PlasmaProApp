@@ -405,7 +405,7 @@ t('Trang chủ không đề nghị tiếp tục nhãn trên ảnh đã mất vai
   assert.ok(has(change(change(d, 'IMG-B'), 'IMG-A')));
 });
 
-t('Bộ ảnh trùng hoặc sai bệnh nhân, vết, lượt khám không được dùng đánh giá', () => {
+t('Bộ ảnh trùng hoặc sai bệnh nhân, vết, lần khám không được dùng đánh giá', () => {
   for (const patch of [{ patientId: 'p-2' }, { woundId: 'w-2' }, { visitId: 'V-0' }, { captureSetId: 'other' }]) {
     const d = base();
     Object.assign(img(d, 'IMG-B'), patch);

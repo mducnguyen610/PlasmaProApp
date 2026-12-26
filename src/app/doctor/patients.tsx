@@ -100,7 +100,7 @@ export default function PatientList() {
     ...(features.plan ? [{ key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
       ...(['not_treated', 'treating', 'revisit', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
     { key: 'plan', label: 'Phác đồ', options: [{ value: 'all', label: 'Tất cả' },
-      { value: 'has', label: `Có phác đồ hoạt động (${count(hasActive)})`, short: 'Có phác đồ hoạt động' }, { value: 'none', label: `Chưa có phác đồ hoạt động (${count((id) => !hasActive(id))})`, short: 'Chưa có phác đồ hoạt động' }] }] : []),
+      { value: 'has', label: `Đang có phác đồ (${count(hasActive)})`, short: 'Đang có phác đồ' }, { value: 'none', label: `Không có phác đồ (${count((id) => !hasActive(id))})`, short: 'Không có phác đồ' }] }] : []),
   ];
 
   const applyFilters = (values: FilterValues) => {
@@ -130,7 +130,7 @@ export default function PatientList() {
     return (
       <Screen rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
         {canScanPatient && !server && <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push({ pathname: '/patients/new', params: { from: 'archive' } })} />}
-        <Muted>Hồ sơ chỉ cho phép xem. Mở hồ sơ để khôi phục.</Muted>
+        <Muted>Hồ sơ lưu trữ chỉ xem được. Mở hồ sơ để khôi phục.</Muted>
         {archivedList.length === 0 && <Empty icon="archive-outline" text={'Chưa có hồ sơ nào được lưu trữ.'} />}
         <View>
           {archivedList.map(patientCard)}
@@ -149,7 +149,7 @@ export default function PatientList() {
       <View style={{ gap: space.s }}>
         {firstRecord && <Empty icon="barcode-outline" text={canScanPatient
           ? 'Chưa có hồ sơ bệnh nhân. Chọn “Quét mã bệnh nhân” để quét mã vạch bệnh viện và tạo hồ sơ đầu tiên.'
-          : 'Chưa có hồ sơ bệnh nhân. Để tạo hồ sơ đầu tiên, hãy quét mã vạch bệnh viện trong ứng dụng trên điện thoại hỗ trợ.'} />}
+          : 'Chưa có hồ sơ bệnh nhân. Để tạo hồ sơ đầu tiên, hãy mở ứng dụng trên điện thoại và quét mã vạch bệnh viện.'} />}
         {firstRecord ? (canScanPatient && <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push('/patients/new')} />) :
           <PatientScanRow
             onAdd={server ? () => router.push('/patient-info') : undefined}

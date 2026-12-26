@@ -44,7 +44,7 @@ export default function ScanPatient() {
     </>}
   </Card></Screen>;
   if (!permission?.granted) return <Screen header={header}><Card>
-    <Muted>{demoBarcodeMode ? 'Cho phép dùng camera để quét mã thử nghiệm. Không quét mã bệnh nhân thật.' : lookup ? 'Cho phép dùng camera để tra cứu mã đã liên kết.' : `Cho phép dùng camera để quét mã ${features.demoData ? 'thử nghiệm' : 'bệnh nhân'}. Chỉ lưu ảnh mã sau khi xác nhận.`}</Muted>
+    <Muted>{demoBarcodeMode ? 'Cho phép dùng camera để quét mã thử nghiệm. Không quét mã bệnh nhân thật.' : lookup ? 'Cho phép dùng camera để tìm hồ sơ theo mã.' : `Cho phép dùng camera để quét mã ${features.demoData ? 'thử nghiệm' : 'bệnh nhân'}. Chỉ lưu ảnh mã sau khi xác nhận.`}</Muted>
     {permission && <Button label={permission.canAskAgain ? 'Cấp quyền camera' : 'Mở cài đặt'}
       onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings()).catch(() => setError('Chưa mở được camera.'))} />}
     {error && <Muted>{error}</Muted>}

@@ -50,7 +50,7 @@ export default function Compliance() {
   return (
     <Screen header={<Header back title="Căn cứ pháp lý" subtitle={`${all.length} văn bản, ${verified} đã đối chiếu nguồn`} />}>
       <Notice tone="gray" icon="information-circle-outline">
-        Danh sách được đối chiếu số hiệu, ngày ban hành với nguồn ngày 12/10/2026. Đây không phải tư vấn pháp lý; cần đọc văn bản gốc trước khi triển khai thật.
+        Danh sách được đối chiếu số hiệu, ngày ban hành với nguồn ngày 12/10/2026. Đây không phải tư vấn pháp lý. Cần đọc văn bản gốc trước khi triển khai thật.
       </Notice>
       {LEGAL_GROUPS.map((g) => (
         <View key={g.group} style={{ gap: 10 }}>

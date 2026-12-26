@@ -92,10 +92,10 @@ export function reconciledThrough(): string | null {
 
 export type LinkIssue = NonNullable<DeviceSession['linkIssue']>;
 export const LINK_ISSUE_TEXT: Record<LinkIssue, string> = {
-  no_load: 'Không có lần nạp phác đồ nào được ghi cho máy này trước phiên',
-  uncertain_load: 'Sau lần máy nhận phác đồ còn lần gửi chưa có xác nhận, chưa biết máy đang giữ phác đồ nào',
-  wound_mismatch: 'Phác đồ máy đang giữ thuộc vết khác với vết đang mở trên màn theo dõi',
-  patient_mismatch: 'Lần nạp gần nhất máy đã nhận là của hồ sơ khác (máy chưa được nạp cho hồ sơ này)',
+  no_load: 'Trước lần điều trị này, máy chưa được nạp phác đồ nào',
+  uncertain_load: 'Lần nạp cuối chưa được máy xác nhận nên không rõ máy đang giữ phác đồ nào',
+  wound_mismatch: 'Máy đang giữ phác đồ của vết thương khác',
+  patient_mismatch: 'Máy đang giữ phác đồ của hồ sơ khác',
 };
 
 export interface ResolvedLink {
@@ -143,16 +143,16 @@ export function deviceHolderAt(deviceId: string, at: string, ctx: OwnerCtx): str
 
 /** Câu trạng thái đồng bộ của một phiên theo bằng chứng có trên máy này (FR11, FR12). */
 export function syncText(s: Pick<DeviceSession, 'syncedAt' | 'source'>, viewer: 'patient' | 'doctor'): string {
-  if (s.syncedAt) return 'Đã đồng bộ máy chủ';
+  if (s.syncedAt) return 'Đã gửi lên máy chủ';
   if (s.source === 'simulated') return 'Dữ liệu mô phỏng';
-  return viewer === 'patient' ? 'Đã lưu trên điện thoại, chưa đồng bộ máy chủ' : 'Chỉ có trên máy này, chưa qua máy chủ';
+  return viewer === 'patient' ? 'Mới lưu trên điện thoại này' : 'Mới lưu trên điện thoại này, chưa lên máy chủ';
 }
 
 /** Kết quả phiên theo điều máy báo; không suy ra khi máy chưa báo trạng thái cuối. */
 export function sessionResultLabel(s: Pick<DeviceSession, 'status' | 'endState'>): string {
-  if (s.status === 'unknown') return 'Chưa đủ dữ liệu (chưa nhận trạng thái kết thúc)';
+  if (s.status === 'unknown') return 'Chưa đủ dữ liệu';
   if (s.status === 'completed') return 'Hoàn thành';
-  if (s.status === 'over_limit') return 'Vượt giới hạn (không tính)';
-  if (s.endState === 'error') return 'Thất bại';
+  if (s.status === 'over_limit') return 'Vượt giới hạn, không tính';
+  if (s.endState === 'error') return 'Không thành công';
   return 'Bị gián đoạn';
 }

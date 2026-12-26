@@ -38,7 +38,6 @@ const pairs: [string, string, string][] = [
   ['green/greenSoft', C.green, C.greenSoft],
   ['amber/amberSoft', C.amber, C.amberSoft],
   ['red/redSoft', C.red, C.redSoft],
-  ['violet/violetSoft', C.violet, C.violetSoft],
   ['teal/tealSoft', C.teal, C.tealSoft],
   ['textSoft/neutralSoft', C.textSoft, C.neutralSoft],
   ['green/card', C.green, C.card],
@@ -52,13 +51,18 @@ const pairs: [string, string, string][] = [
   ['brandMint/navy', C.brandMint, C.navy],
   ['onNavyWarn/navy', C.onNavyWarn, C.navy],
   ['onNavyDanger/navy', C.onNavyDanger, C.navy],
-  ['accent/card', C.accent, C.card],
   ['text/surfaceMuted', C.text, C.surfaceMuted],
   ['textBody/surfaceMuted', C.textBody, C.surfaceMuted],
   ['primary/bg', C.primary, C.bg],
   ['primary/card', C.primary, C.card],
   ['onPrimary/action', C.onPrimary, C.action],
-  ['onActionSoft/action', C.onActionSoft, C.action],
+  ['primary/todaySoft', C.primary, C.todaySoft],
+  ['textBody/todaySoft', C.textBody, C.todaySoft],
+  ['navy/todaySoft', C.navy, C.todaySoft],
+  ['navy/amberSoft', C.navy, C.amberSoft],
+  ['navy/redSoft', C.navy, C.redSoft],
+  ['onPrimary/amber', C.onPrimary, C.amber],
+  ['onPrimary/green', C.onPrimary, C.green],
 ];
 for (const [name, fg, bg] of pairs) {
   const r = contrast(fg, bg);

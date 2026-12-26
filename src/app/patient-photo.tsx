@@ -68,7 +68,7 @@ export default function PatientPhoto() {
     let alive = true;
     void analyzeImage(tempUri, DEFAULT_ROI).then((q) => {
       const problems = [q.sharpness === 'warn' && 'mờ', q.lighting === 'warn' && 'tối hoặc chói'].filter(Boolean).join(', ');
-      if (alive && problems) setCheck({ uri: tempUri, text: `Ảnh có vẻ bị ${problems}. Phóng to để xem lại, nên chụp lại nếu không rõ.` });
+      if (alive && problems) setCheck({ uri: tempUri, text: `Ảnh có vẻ bị ${problems}. Hãy phóng to để xem, rồi chụp lại nếu không rõ.` });
     });
     return () => { alive = false; };
   }, [tempUri]);
@@ -79,10 +79,10 @@ export default function PatientPhoto() {
   if (!sessionId) {
     const own = data.sessions.filter((s) => ownerOf(s) === p.id && !!s.woundId).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 10);
     return <Screen header={<Header back help="afterPhoto" title="Ảnh sau điều trị" identity={{ patient: p }} />}>
-      {own.length ? <Section title="Chọn phiên điều trị" testID="chon-phien"><ListCard>
+      {own.length ? <Section title="Chọn lần điều trị" testID="chon-phien"><ListCard>
         {own.map((s) => { const x = wound(s.woundId); return <LinkRow key={s.sessionId} testID={`chon-phien-${s.sessionId}`} icon="camera-outline" tone="blue" title={recordMoment(s.start, today)}
           sub={x ? woundShortName(x) : undefined} onPress={() => router.setParams({ sessionId: s.sessionId })} />; })}
-      </ListCard></Section> : <Empty icon="camera-outline" text="Chưa có phiên điều trị nào để lưu ảnh." />}
+      </ListCard></Section> : <Empty icon="camera-outline" text="Chưa có lần điều trị nào để lưu ảnh." />}
     </Screen>;
   }
   if (!ses || ownerOf(ses) !== p.id) return <NoAccess notFound />;
@@ -167,7 +167,7 @@ export default function PatientPhoto() {
           : photo
           ? <BottomActionBar>
             <Button label="Chọn lại" variant="secondary" disabled={busy} onPress={() => setPhoto(null)} />
-            <Button label="Lưu ảnh" icon="save-outline" loading={busy} disabled={!woundId} reason="Phiên này chưa gắn với vết thương nào." onPress={send} />
+            <Button label="Lưu ảnh" icon="save-outline" loading={busy} disabled={!woundId} reason="Lần điều trị này chưa gắn với vết thương nào." onPress={send} />
           </BottomActionBar>
           : !woundId ? null : <BottomActionBar>
             <Button label="Chọn ảnh" icon="images-outline" variant="secondary" onPress={() => void pick('library')} />
@@ -175,9 +175,9 @@ export default function PatientPhoto() {
           </BottomActionBar>}
       </View>}>
       <Card>
-        <InfoRow label="Phiên điều trị" value={recordMoment(ses.start, today)} />
+        <InfoRow label="Lần điều trị" value={recordMoment(ses.start, today)} />
       </Card>
-      {!woundId && <Notice icon="link-outline">Chưa lưu được ảnh vì phiên này chưa gắn với vết thương nào. Hãy liên hệ bác sĩ.</Notice>}
+      {!woundId && <Notice icon="link-outline">Chưa lưu được ảnh vì chưa rõ lần điều trị này của vết thương nào. Hãy gọi bác sĩ.</Notice>}
       {device ? deviceWarnings(device).map((c) => <IssueNotice key={c} code={c} />) : null}
       {saved && state ? <View testID="trang-thai-gui" style={{ gap: space.s }}>
         <Notice tone={state === 'sent' || state === 'saved_local' ? 'green' : state === 'failed' ? 'red' : state === 'sending' ? 'blue' : 'amber'} icon={state === 'failed' ? 'alert-circle-outline' : state === 'sending' ? 'time-outline' : 'checkmark-circle-outline'}>
@@ -194,9 +194,9 @@ export default function PatientPhoto() {
       {/* 08/12/2026: hướng dẫn an toàn ngắn khi chụp tại nhà (tham khảo tài liệu Minuteful for Wound tr. 6). Không đổi quy trình dùng máy plasma. */}
       <Section title="Lưu ý khi chụp tại nhà" testID="huong-dan-tai-nha">
         <Card>
-          {!saved && <Text style={{ color: C.textBody }}>Ảnh chỉ lưu trên máy. Liên hệ trực tiếp nếu cần bác sĩ xem ảnh.</Text>}
-          <Text style={{ color: C.textBody }}>{`Vết thương đau hơn, sưng đỏ, chảy dịch hoặc có mùi bất thường: hãy liên hệ ${contact}.`}</Text>
-          <Muted>Lưu ảnh không thay thế lần khám. Hãy tái khám đúng hẹn.</Muted>
+          {!saved && <Text style={{ color: C.textBody }}>Ảnh mới lưu trên điện thoại này. Muốn bác sĩ xem, hãy mang theo khi tái khám hoặc gọi trực tiếp.</Text>}
+          <Text style={{ color: C.textBody }}>{`Nếu vết thương đau hơn, sưng đỏ, chảy dịch hoặc có mùi lạ, hãy gọi ${contact}.`}</Text>
+          <Muted>Chụp ảnh tại nhà không thay cho đi khám. Hãy tái khám đúng hẹn.</Muted>
         </Card>
       </Section>
     </Screen>

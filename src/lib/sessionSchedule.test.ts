@@ -65,9 +65,9 @@ assert.deepEqual(sum, { planned: 6, completed: 1, failedOrInterrupted: 2, missed
 const due = slots.find((s) => s.date === '2026-11-04');
 assert.equal(slotChangeBlocker(due, 'cancel', 'bận', null, today), null);
 assert.equal(slotChangeBlocker(due, 'cancel', ' ', null, today), 'Nhập lý do hủy.');
-assert.equal(slotChangeBlocker(due, 'postpone', 'bận', '2026-11-04', today), 'Ngày mới phải sau ngày của phiên.');
+assert.equal(slotChangeBlocker(due, 'postpone', 'bận', '2026-11-04', today), 'Ngày mới phải sau ngày của buổi này.');
 assert.equal(slotChangeBlocker(due, 'postpone', 'bận', '2026-11-08', today), null);
-assert.equal(slotChangeBlocker(slots[0], 'cancel', 'x', null, today), 'Chỉ hoãn hoặc hủy phiên chưa diễn ra.');
+assert.equal(slotChangeBlocker(slots[0], 'cancel', 'x', null, today), 'Chỉ hoãn hoặc hủy được buổi chưa diễn ra.');
 
 // Thời điểm máy hoàn thành: trường riêng, phiên cũ tính từ start + thời lượng
 assert.deepEqual(sessionEndedAt(S({ endedAt: '2026-11-02T02:03:30Z' })), { at: '2026-11-02T02:03:30Z', estimated: false });

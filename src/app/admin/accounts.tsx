@@ -150,7 +150,7 @@ function Accounts({ loc }: { loc?: string }) {
           <Text style={{ ...boxText.body, fontWeight: '600', color: C.text }}>{ROLE_LABEL[r]}</Text>
           <Bullets items={ROLE_PERMISSIONS[r]} />
         </View>)}
-        <Muted>Không thể đổi vai trò của tài khoản trong ứng dụng.</Muted>
+        <Muted>Vai trò của tài khoản không đổi được trong ứng dụng.</Muted>
       </Sheet>
     </Screen>
   );

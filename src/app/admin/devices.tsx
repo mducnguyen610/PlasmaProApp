@@ -15,10 +15,10 @@ export default function AdminDevices() {
   if (me?.role !== 'admin') return <NoAccess />;
   return <>
     <DeviceList key={request ?? loc} tab initial={loc === 'fault' ? 'fault' : 'all'} actions={[
-      { label: 'Đăng ký thiết bị', icon: 'add-circle-outline', testID: 'dang-ky-thiet-bi', onPress: () => setAdding(true) },
+      { label: 'Đăng ký máy', icon: 'add-circle-outline', testID: 'dang-ky-thiet-bi', onPress: () => setAdding(true) },
       { label: 'Chẩn đoán kết nối', icon: 'pulse-outline', testID: 'chan-doan-ket-noi', onPress: () => router.push('/device-diagnostics') },
     ]}>
-      <Muted>Bác sĩ giao, thu hồi, khử khuẩn và xử lý lỗi máy.</Muted>
+      <Muted>Bác sĩ là người giao, thu hồi, khử khuẩn và xử lý lỗi máy.</Muted>
       <SimBadge />
     </DeviceList>
     <DeviceForm visible={adding} onClose={() => setAdding(false)} />

@@ -31,13 +31,13 @@ function ScanDevice({ devices, close, manual }: { manual: () => void; devices: D
   const locked = useRef(false);
   const focused = useIsFocused();
   const failed = () => setError('Không mở được camera. Có thể nhập mã máy hoặc số sê-ri.');
-  return <Sheet visible title="Quét mã thiết bị" onClose={close}>
+  return <Sheet visible title="Quét mã máy" onClose={close}>
     {Platform.OS === 'web' ? <Muted>Trên trình duyệt, hãy nhập mã máy hoặc số sê-ri vào ô tìm kiếm.</Muted>
       : error ? <>
         <Muted>{error}</Muted>
         <Button label="Thử lại" onPress={() => { locked.current = false; setError(''); }} />
       </> : !permission?.granted ? <>
-        <Muted>Cho phép dùng camera để tìm thiết bị theo mã máy hoặc số sê-ri.</Muted>
+        <Muted>Cho phép dùng camera để tìm máy theo mã máy hoặc số sê-ri.</Muted>
         {permission && <Button label={permission.canAskAgain ? 'Cấp quyền camera' : 'Mở cài đặt'}
           onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings()).catch(failed)} />}
       </> : <>
@@ -48,7 +48,7 @@ function ScanDevice({ devices, close, manual }: { manual: () => void; devices: D
             locked.current = true;
             const hits = devices.filter(d => deviceMatches(d, data, undefined, true));
             if (hits.length !== 1) {
-              setError(hits.length ? 'Có nhiều thiết bị trùng mã. Hãy kiểm tra lại số sê-ri.' : 'Không tìm thấy thiết bị đã đăng ký với mã này.');
+              setError(hits.length ? 'Có nhiều máy trùng mã. Hãy kiểm tra lại số sê-ri.' : 'Không tìm thấy máy đã đăng ký với mã này.');
               return;
             }
             close();
@@ -85,17 +85,17 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
   ] }];
   const show = (status: Filter) => { setQuery(''); setAssignment('all'); setFilter(status); };
   return <Screen rememberScroll="devices" header={tab
-    ? <Header title="Thiết bị" rightInline right={
-        <TabActions topic="devices" title="Thiết bị" label="Thao tác khác trong mục Thiết bị" testID="menu-thiet-bi" items={[
+    ? <Header title="Máy" rightInline right={
+        <TabActions topic="devices" title="Máy" label="Thao tác khác trong mục Máy" testID="menu-thiet-bi" items={[
           ...(actions ?? []),
           { label: 'Máy báo lỗi (' + faults + ')', icon: 'warning-outline', testID: 'loc-may-loi', onPress: () => show('fault') },
-          { label: 'Tất cả thiết bị', icon: 'list-outline', testID: 'tat-ca-thiet-bi', onPress: () => show('all') },
+          { label: 'Tất cả máy', icon: 'list-outline', testID: 'tat-ca-thiet-bi', onPress: () => show('all') },
         ]} />
       } />
-    : <Header back help="devices" title="Thiết bị" />}>
+    : <Header back help="devices" title="Máy" />}>
     <SearchRow inputRef={search} label={admin ? 'Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân' : 'Tìm theo mã máy hoặc số sê-ri'} placeholder={admin ? 'Tìm mã' : 'Tìm máy'} value={query} onChangeText={setQuery}
-      scanTestID="quet-ma-may" scanLabel="Quét mã thiết bị" onScan={() => setScan(true)}
-      filterLabel="Lọc thiết bị" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
+      scanTestID="quet-ma-may" scanLabel="Quét mã máy" onScan={() => setScan(true)}
+      filterLabel="Lọc máy" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />
     {me?.role === 'doctor' && <DoctorQuickTabs value={filter === 'all' ? assignment : filter} options={[
       {value:'all',label:'Tất cả'},{value:'assigned',label:'Đã giao'},{value:'free',label:'Chưa giao'},{value:'fault',label:'Báo lỗi'}]}
       onChange={v=>{setAssignment(v==='fault'?'all':v);setFilter(v==='fault'?'fault':'all');}} />}
@@ -111,7 +111,7 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
       setScan(false);
       requestAnimationFrame(() => search.current?.focus());
     }} />}
-    {!shown.length && <Empty icon={data.devices.length ? 'search' : 'plasma-device'} text={data.devices.length ? 'Không tìm thấy thiết bị phù hợp.' : 'Chưa có thiết bị.'} />}
+    {!shown.length && <Empty icon={data.devices.length ? 'search' : 'plasma-device'} text={data.devices.length ? 'Không tìm thấy máy phù hợp.' : 'Chưa có máy.'} />}
     {order.map(st => {
       const devices = shown.filter(d => deviceStatus(d) === st);
       if (!devices.length) return null;

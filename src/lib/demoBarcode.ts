@@ -20,7 +20,7 @@ export function demoPlan(d: AppData, actor: string, site: string, scan: DemoScan
   if (!account || account.role !== 'doctor' || account.locked || account.pendingApproval) throw new BarcodeError('Cần quyền bác sĩ.');
   if (!/^[a-f0-9]{64}$/.test(scan.digest)) throw new BarcodeError('Mã không hợp lệ.');
   const links = d.demoBarcodeLinks ?? [];
-  if (links.some(l => l.site !== site)) throw new BarcodeError('Mã trên máy thuộc cơ sở khác.');
+  if (links.some(l => l.site !== site)) throw new BarcodeError('Mã trên điện thoại này thuộc cơ sở khác.');
   const hits = links.filter(l => l.digest === scan.digest);
   if (hits.length > 1) throw new BarcodeError('Mã trùng hồ sơ. Cần kiểm tra dữ liệu.');
   const hit = hits[0];

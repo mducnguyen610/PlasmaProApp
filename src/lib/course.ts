@@ -162,7 +162,7 @@ export interface CourseStatus {
 
 /** Câu chính cho trang chủ bệnh nhân. `fmt` định dạng ngày (truyền từ giao diện). */
 export function courseStatus(pr: CourseProgress, fmt: (iso: string) => string): CourseStatus {
-  const nextText = pr.next ? `Buổi tiếp theo: ${fmt(pr.next)}.` : 'Không còn buổi nào theo lịch.';
+  const nextText = pr.next ? `Buổi tiếp theo: ${fmt(pr.next)}.` : 'Đã hết các buổi theo lịch.';
   if (pr.today === 'before') return { kind: 'before', title: 'Phác đồ chưa bắt đầu', detail: nextText };
   if (pr.today === 'after') return { kind: 'after', title: 'Đã qua ngày dự kiến của phác đồ', detail: 'Bác sĩ sẽ xem lại vết thương và quyết định kết thúc hay kéo dài phác đồ.' };
   if (pr.today === 'rest' && pr.todayCount > 0) return { kind: 'over', title: 'Hôm nay là ngày nghỉ theo lịch', detail: `Đã ghi nhận ${pr.todayCount} lần điều trị. Hãy báo bác sĩ phụ trách.` };

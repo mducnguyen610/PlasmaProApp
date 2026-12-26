@@ -46,17 +46,17 @@ export default function PatientDevice() {
     else if (t.kind === 'choose') router.push('/connect-device');
     else router.push('/session-monitor');
   };
-  const doCare = (id: string, label: string) => confirm(`Đã làm xong “${label}”?`, 'Chỉ ghi nhận khi đã làm sau phiên gần nhất.', async () => {
+  const doCare = (id: string, label: string) => confirm(`Đã làm xong “${label}”?`, 'Chỉ xác nhận khi bạn đã làm sau lần điều trị gần nhất.', async () => {
     try { await markCareDone(d!.id, id); success('Đã ghi nhận'); } catch (e) { notify('Chưa ghi được', e instanceof Error ? e.message : String(e)); }
   }, 'Đã làm xong');
 
   return (
-    <Screen rememberScroll="device" header={<Header title="Thiết bị" rightInline right={
-      <TabActions topic="device" title="Thiết bị" label="Thao tác khác trong mục Thiết bị" testID="menu-thiet-bi" items={[
-        ...(d ? [{ label: 'Theo dõi phiên điều trị', icon: 'pulse-outline' as const, testID: 'menu-theo-doi', onPress: openMonitor }] : []),
-        { label: 'Báo sự cố thiết bị', icon: 'warning-outline', testID: 'menu-bao-su-co', onPress: report },
+    <Screen rememberScroll="device" header={<Header title="Máy" rightInline right={
+      <TabActions topic="device" title="Máy" label="Thao tác khác trong mục Máy" testID="menu-thiet-bi" items={[
+        ...(d ? [{ label: 'Theo dõi điều trị', icon: 'pulse-outline' as const, testID: 'menu-theo-doi', onPress: openMonitor }] : []),
+        { label: 'Báo sự cố máy', icon: 'warning-outline', testID: 'menu-bao-su-co', onPress: report },
       ]} />} />}>
-      {!d ? <Card testID="may-duoc-giao"><Empty icon="plasma-device" text="Bạn chưa được giao máy điều trị. Hãy liên hệ bác sĩ phụ trách." /></Card> : <Card testID="may-duoc-giao">
+      {!d ? <Card testID="may-duoc-giao"><Empty icon="plasma-device" text="Bạn chưa được giao máy điều trị. Hãy gọi bác sĩ phụ trách." /></Card> : <Card testID="may-duoc-giao">
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.m }}>
           <AppIcon name="plasma-device" size={size.icon.l} color={C.primary} />
           <View style={{ flexGrow: 1 }}>
@@ -67,11 +67,11 @@ export default function PatientDevice() {
         </View>
         {d.fault && <View testID="may-loi" style={{ gap: space.m }}>
           <Notice tone="red" icon="warning-outline">{`Máy báo lỗi ${recordMoment(d.fault.at, today)}. ${d.fault.message}`}</Notice>
-          <Text style={{ color: C.text }}>Hãy báo sự cố, rồi gọi cho bác sĩ phụ trách để được hướng dẫn.</Text>
-          <Button label="Báo sự cố thiết bị" icon="warning-outline" onPress={report} />
+          <Text style={{ color: C.text }}>Chạm “Báo sự cố máy”, rồi gọi bác sĩ phụ trách để được hướng dẫn.</Text>
+          <Button label="Báo sự cố máy" icon="warning-outline" onPress={report} />
         </View>}
         <View>
-          <InfoRow label="Nhận dữ liệu gần nhất" value={d.lastSync ? recordMoment(d.lastSync, today) : 'Chưa có'} />
+          <InfoRow label="Lần cuối nhận dữ liệu từ máy" value={d.lastSync ? recordMoment(d.lastSync, today) : 'Chưa có'} />
           {d.tip && <InfoRow label="Đầu phát riêng của bạn" value={d.tip.code} />}
         </View>
       </Card>}
@@ -85,11 +85,11 @@ export default function PatientDevice() {
           <Text style={{ color: C.text, fontWeight: '700' }}>{item.label}</Text>
           <Muted>{item.howTo}</Muted>
           {item.doneBy === 'patient' ? <Button label="Tôi đã làm xong" icon="checkmark" variant="secondary" onPress={() => doCare(item.id, item.label)} />
-            : <Muted>Bác sĩ sẽ làm khi tái khám.</Muted>}
+            : <Muted>Bác sĩ sẽ làm khi bạn tái khám.</Muted>}
         </Card>)}
       </Section>}
 
-      {!d?.fault && <Button label="Báo sự cố thiết bị" variant="secondary" icon="warning-outline" onPress={report} />}
+      {!d?.fault && <Button label="Báo sự cố máy" variant="secondary" icon="warning-outline" onPress={report} />}
     </Screen>
   );
 }

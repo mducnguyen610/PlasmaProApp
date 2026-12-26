@@ -51,7 +51,7 @@ async function run() {
       await take();
       await button('Lưu ảnh').click();
       const status = page.getByTestId('trang-thai-gui');
-      await status.getByText('Đã lưu trên máy').waitFor();
+      await status.getByText('Đã lưu trên điện thoại').waitFor();
       assert.doesNotMatch(await status.innerText(), /đã đến nơi/);
       await button('Xong').click();
       await button(/ảnh sau điều trị/i).click();
@@ -59,12 +59,12 @@ async function run() {
       await page.evaluate(() => localStorage.setItem('plasmapro.test.sendMode', 'offline'));
       await take();
       await button('Lưu ảnh').click();
-      await status.getByText('Gửi thất bại').waitFor();
+      await status.getByText('Chưa gửi được', { exact: true }).waitFor();
       assert.doesNotMatch(await status.innerText(), /đã đến nơi/);
       await page.evaluate(() => localStorage.setItem('plasmapro.test.sendMode', 'ok'));
       await button('Gửi lại').click();
-      await status.getByText(/Bên nhận xác nhận ảnh đã đến nơi/).waitFor();
-      assert.doesNotMatch(await page.locator('body').innerText(), /Ảnh chỉ lưu trên máy/);
+      await status.getByText(/Máy chủ đã nhận được ảnh/).waitFor();
+      assert.doesNotMatch(await page.locator('body').innerText(), /Ảnh chỉ lưu trên điện thoại/);
       await page.evaluate(() => localStorage.removeItem('plasmapro.test.sendMode'));
       await button('Xong').click();
       await page.waitForTimeout(800);

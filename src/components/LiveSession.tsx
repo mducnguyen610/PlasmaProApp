@@ -126,13 +126,13 @@ export function LiveParams({ items }: { items: { label: string; value: string }[
   );
 }
 
-/** Nút "Dừng phiên" màu navy. Khi đã gửi yêu cầu, nút khóa và ghi "Đang yêu cầu dừng" cho tới khi máy trả lời. */
+/** Nút "Dừng điều trị" màu navy. Khi đã gửi yêu cầu, nút khóa và ghi "Đang yêu cầu dừng" cho tới khi máy trả lời. */
 export function StopPill({ busy, onPress }: { busy: boolean; onPress: () => void }) {
   return (
-    <Pressable testID="dung-phien" onPress={busy ? undefined : onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={busy ? 'Đang yêu cầu dừng' : 'Dừng phiên'} accessibilityState={{ disabled: busy, busy }}
+    <Pressable testID="dung-phien" onPress={busy ? undefined : onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={busy ? 'Đang yêu cầu dừng' : 'Dừng điều trị'} accessibilityState={{ disabled: busy, busy }}
       style={({ pressed }) => ({ minHeight: 56, borderRadius: 999, backgroundColor: C.navy, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 20, opacity: busy ? 0.72 : pressed ? 0.85 : 1 })}>
       {busy ? <ActivityIndicator color={C.onPrimary} /> : <View style={{ width: 16, height: 16, borderRadius: 3, backgroundColor: C.onPrimary }} />}
-      <Text style={{ color: C.onPrimary, fontSize: T.body, fontWeight: '800' }}>{busy ? 'Đang yêu cầu dừng' : 'Dừng phiên'}</Text>
+      <Text style={{ color: C.onPrimary, fontSize: T.body, fontWeight: '800' }}>{busy ? 'Đang yêu cầu dừng' : 'Dừng điều trị'}</Text>
     </Pressable>
   );
 }

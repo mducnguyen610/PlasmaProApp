@@ -89,7 +89,7 @@ assert.deepEqual(c16.map((p) => p.evaluationId), [null, 'e1', null, null, null])
 assert.deepEqual(niceAxis(12), { max: 15, step: 5 }); assert.deepEqual(niceAxis(8.4), { max: 10, step: 2 }); assert.deepEqual(niceAxis(0), { max: 1, step: 0.2 }); assert.deepEqual(niceAxis(0.7), { max: 0.8, step: 0.2 });
 // Nhãn trợ năng: ngày đầy đủ, không từ chủ quan.
 const lbl = chartLabel('VT01', d5, 15);
-assert.equal(lbl, 'Biểu đồ đường diện tích vết thương VT01. 5 lần đo từ ngày 1 tháng 10 năm 2026 đến ngày 29 tháng 10 năm 2026. Trục dọc từ 0 đến 15 xăng ti mét vuông. Lần đầu 12,0; gần nhất 7,8.');
+assert.equal(lbl, 'Biểu đồ đường diện tích vết thương VT01. 5 lần đo từ ngày 1 tháng 10 năm 2026 đến ngày 29 tháng 10 năm 2026. Trục dọc từ 0 đến 15 xăng ti mét vuông. Lần đầu 12,0, gần nhất 7,8.');
 for (const w of ['lành', 'hồi phục', 'tốt lên', 'xấu đi', 'cải thiện']) {
   assert.ok(!lbl.includes(w));
   for (const s of [s5, c3, c10, m2, one]) { const t = summaryText(s); assert.ok(!`${t.headline} ${t.detail}`.includes(w), w); }

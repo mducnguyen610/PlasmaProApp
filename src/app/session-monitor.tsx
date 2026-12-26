@@ -26,7 +26,7 @@ import { C, footerEdge, radius, semantic, space, T, typeScale } from '@/theme';
 import { woundShortName } from '@/lib/woundLocation';
 
 /**
- * Theo dõi phiên điều trị qua bản tin trạng thái máy phát mỗi giây.
+ * Theo dõi điều trị qua bản tin trạng thái máy phát mỗi giây.
  * Khi thấy STA chuyển từ running sang done, stopped hoặc error, ghi một phiên vào nhật ký (FR4), để tổng quan bác sĩ thấy "Đã chiếu" (FR10).
  * Phiên chỉ được ghi khi màn này đang mở; mất kết nối giữa phiên thì không ghi.
  */
@@ -51,10 +51,10 @@ export default function SessionMonitor() {
         const ok = await recordDeviceSession({ patientId: p.id, deviceId: liveDevice.current ?? p.deviceId, woundId: params.woundId, linkId: params.linkId, startedAt: done.startedAt.toISOString(), endedAt: done.endedAt.toISOString(), durationSec: done.durationSec, outcome: done.outcome, stopRequested: stopAtRef.current !== null, simulated: link.kind === 'simulated' });
         setSaved(ok
           ? done.outcome === 'done'
-            ? { kind: 'done', text: `Đã ghi phiên điều trị ${Math.round(done.durationSec / 6) / 10} phút vào nhật ký.`, startedAt: done.startedAt.toISOString() }
-            : { kind: 'interrupted', text: 'Đã ghi vào nhật ký là phiên bị gián đoạn.' }
-          : { kind: 'fail', text: 'Hồ sơ chưa được giao máy nên phiên chưa được ghi. Bác sĩ cần giao máy trên hồ sơ bệnh nhân.' });
-        if (ok) setSaved((x) => (x && x.kind !== 'fail' ? { ...x, text: `${x.text} ${server ? 'Phiên được gửi lên máy chủ; mất mạng thì gửi khi có lại.' : 'Dữ liệu phiên chỉ lưu trên điện thoại này.'}` } : x));
+            ? { kind: 'done', text: `Đã ghi lại ${String(Math.round(done.durationSec / 6) / 10).replace('.', ',')} phút điều trị.`, startedAt: done.startedAt.toISOString() }
+            : { kind: 'interrupted', text: 'Đã ghi lại là bị gián đoạn.' }
+          : { kind: 'fail', text: 'Bạn chưa được giao máy nên lần này chưa được ghi. Hãy gọi bác sĩ phụ trách.' });
+        if (ok) setSaved((x) => (x && x.kind !== 'fail' ? { ...x, text: `${x.text} ${server ? 'Kết quả sẽ được gửi cho bác sĩ khi có mạng.' : 'Kết quả mới lưu trên điện thoại này, bác sĩ chưa nhận được.'}` } : x));
       } catch (e) {
         setSaved({ kind: 'fail', text: e instanceof Error ? e.message : String(e) });
       }
@@ -94,7 +94,7 @@ export default function SessionMonitor() {
     setSessionLive(null);
     const observedSec = Math.max(0, Math.round((Date.now() - new Date(startedAt).getTime()) / 1000));
     recordDeviceSession({ patientId: p.id, deviceId: liveDevice.current ?? p.deviceId, woundId: params.woundId, linkId: params.linkId, startedAt, durationSec: observedSec, outcome: 'unknown', simulated: simulatedRef.current })
-      .then((ok) => setSaved(ok ? { kind: 'interrupted', text: 'Đã lưu là phiên chưa đủ dữ liệu (chưa nhận trạng thái kết thúc từ máy).' } : { kind: 'fail', text: 'Chưa ghi được phiên.' }))
+      .then((ok) => setSaved(ok ? { kind: 'interrupted', text: 'Đã ghi là “Chưa đủ dữ liệu” vì chưa nhận được kết quả từ máy.' } : { kind: 'fail', text: 'Chưa ghi lại được lần điều trị.' }))
       .catch((e) => setSaved({ kind: 'fail', text: e instanceof Error ? e.message : String(e) }));
   }, [p, me?.role, params.woundId, params.linkId, recordDeviceSession, setSessionLive]);
   const unknownRef = useRef(recordUnknown);
@@ -117,17 +117,17 @@ export default function SessionMonitor() {
   }, [running, freshRunning, linkLostNow, p, me?.role, params.woundId, setSessionLive, recordUnknown]);
   // Rời màn khi máy còn đang chạy: lần ghi cuối là "Chưa đủ dữ liệu".
   useEffect(() => () => unknownRef.current(), []);
-  // Người dùng đã chọn "Vẫn rời màn": tắt chặn để không hỏi lại lần nữa (tránh vòng lặp xác nhận).
+  // Người dùng đã chọn "Vẫn rời đi": tắt chặn để không hỏi lại lần nữa (tránh vòng lặp xác nhận).
   const [leaving, setLeaving] = useState(false);
   // Stage 7 (an toàn): hỏi lại ngay trong chân màn thay cho hộp thoại, để không có hộp thoại nào che nút Dừng điều trị.
-  // Nội dung câu hỏi và hai lựa chọn giữ như Đợt 8; chọn "Vẫn rời màn" thì rời đúng một lần.
+  // Nội dung câu hỏi và hai lựa chọn giữ như Đợt 8; chọn "Vẫn rời đi" thì rời đúng một lần.
   const [leaveAsk, setLeaveAsk] = useState(false);
   const repeatRef = useRef<(() => void) | null>(null);
   usePreventRemove(running && !leaving, ({ repeat }) => {
     repeatRef.current = repeat;
     setLeaveAsk(true);
   });
-  // Chọn "Vẫn rời màn": đợi lần vẽ đã tắt chặn rồi mới cho rời, để không bị hỏi lần hai.
+  // Chọn "Vẫn rời đi": đợi lần vẽ đã tắt chặn rồi mới cho rời, để không bị hỏi lần hai.
   useEffect(() => {
     if (!leaving || !repeatRef.current) return;
     const r = repeatRef.current;
@@ -200,14 +200,14 @@ export default function SessionMonitor() {
         <View testID="leave-ask" accessibilityRole="alert" style={{ gap: 8, padding: 12, borderRadius: radius.card, borderWidth: 1.5, borderColor: C.amber, backgroundColor: C.amberSoft }}>
           <Text style={{ fontWeight: '700', color: C.text }}>Rời màn hình theo dõi?</Text>
           <Text style={{ color: C.text }}>{linkLost
-            ? 'Đã mất kết nối với máy nên không biết máy còn đang điều trị hay không. Phiên này được ghi là "Chưa đủ dữ liệu".'
+            ? 'Mất kết nối nên không rõ máy còn đang chạy hay không. Lần này được ghi là “Chưa đủ dữ liệu”.'
             : isPatient
-            ? 'Máy vẫn đang điều trị. Nếu rời màn hình này, phiên chỉ được ghi là “Chưa đủ dữ liệu” vì ứng dụng không nhận được kết quả cuối.'
-            : 'Phiên đang chạy. Nếu rời màn này, phiên chỉ được ghi là "Chưa đủ dữ liệu".'}</Text>
-          <Muted>Rời màn hình không làm máy dừng.</Muted>
+            ? 'Máy vẫn đang chạy. Nếu rời màn hình này, ứng dụng không nhận được kết quả và chỉ ghi là “Chưa đủ dữ liệu”.'
+            : 'Máy đang chạy. Nếu rời màn hình này, ứng dụng chỉ ghi là “Chưa đủ dữ liệu”.'}</Text>
+          <Muted>Rời màn hình không làm máy dừng lại.</Muted>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button label="Ở lại" variant="secondary" onPress={() => setLeaveAsk(false)} style={{ flex: 1 }} />
-            <Button label="Vẫn rời màn" variant="ghost" onPress={() => { setLeaveAsk(false); setLeaving(true); }} style={{ flex: 1 }} />
+            <Button label="Vẫn rời đi" variant="ghost" onPress={() => { setLeaveAsk(false); setLeaving(true); }} style={{ flex: 1 }} />
           </View>
         </View>
       );
@@ -215,14 +215,14 @@ export default function SessionMonitor() {
   const stopWaitNotice = stopWaitSec !== null && (
         stopWaitSec <= STALE_AFTER_SEC
           ? <Notice tone={semantic.info.tone} icon="hourglass-outline">Đã gửi yêu cầu dừng. Đang chờ máy xác nhận…</Notice>
-          : <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{`Chưa nhận xác nhận dừng từ máy sau ${stopWaitSec} giây. Chưa coi là đã dừng. Kiểm tra máy trực tiếp.`}</Notice>
+          : <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{`Sau ${stopWaitSec} giây, máy chưa báo đã dừng. Hãy nhìn máy và bấm nút dừng trên máy nếu máy còn chạy.`}</Notice>
       );
 
   // Không có lệnh dừng qua cáp trong giao thức hiện tại (chỉ giả lập có): nói rõ, không tự tạo cơ chế thay thế.
   const noStopNotice = running && !canStop ? (
     <Notice tone={semantic.danger.tone} icon="hand-left-outline">{linkLost
-      ? 'Mất kết nối nên ứng dụng không gửi được yêu cầu dừng. Muốn dừng ngay, dùng nút dừng trên máy.'
-      : 'Muốn dừng, dùng nút dừng trên máy.'}</Notice>
+      ? 'Đang mất kết nối nên không dừng được từ ứng dụng. Muốn dừng ngay, hãy bấm nút dừng trên máy.'
+      : 'Muốn dừng, hãy bấm nút dừng trên máy.'}</Notice>
   ) : null;
   const connectButton = linkLost ? <Button label="Kết nối" icon="link-outline" onPress={link.connect} loading={link.state === 'connecting'} variant={running ? 'secondary' : 'primary'} /> : null;
 
@@ -233,7 +233,7 @@ export default function SessionMonitor() {
   if (isPatient && live.show) {
     const woundOk = w && w.patientId === p.id ? w : null;
     const lastSeen = st?.remainingSec != null ? `Lần cuối còn ${mmss(st.remainingSec)}${link.lastStatusAt ? ` lúc ${fmtClock(link.lastStatusAt)}` : ''}.` : '';
-    const hint = live.tone === 'lost' ? `Hãy cắm lại cáp. ${lastSeen}`.trim() : live.tone === 'stale' ? `Kiểm tra cáp còn cắm chặt. ${lastSeen}`.trim() : null;
+    const hint = live.tone === 'lost' ? `Hãy cắm lại cáp. ${lastSeen}`.trim() : live.tone === 'stale' ? `Kiểm tra cáp còn cắm chặt không. ${lastSeen}`.trim() : null;
     // Vòng tròn lấy phần chiều cao còn lại (đo thật sau lần vẽ đầu); trước khi đo dùng ước lượng theo cửa sổ.
     const measured = liveHeaderH > 0 && liveFooterH > 0 && liveRestH > 0;
     const avail = win.height - liveHeaderH - (liveFooterH + space.m + 1 + footerEdge.bottom(insets.bottom, win.height)) - liveRestH - space.l * 5; // đệm trên, đệm dưới và ba khoảng cách của thân màn (hai ô đệm, vòng, phần dưới)
@@ -263,7 +263,7 @@ export default function SessionMonitor() {
             { label: 'Thời lượng', value: plan?.durationSec != null ? fmtDuration(plan.durationSec) : '–' },
           ]} />
           {saved?.kind === 'fail' && <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{saved.text}</Notice>}
-          {saved?.kind === 'interrupted' && <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Phiên điều trị chưa đủ thời gian. ${saved.text}`}</Notice>}
+          {saved?.kind === 'interrupted' && <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Chưa điều trị đủ thời gian. ${saved.text}`}</Notice>}
         </View>
       </Screen>
     );
@@ -306,7 +306,7 @@ export default function SessionMonitor() {
         {/* Phác đồ vừa đổi thì không dặn bấm máy: chỉ còn một thông báo là đọc và nạp lại. */}
         {!ackMissing && <View style={{ backgroundColor: C.primarySoft, borderRadius: radius.card, padding: space.xl, gap: space.s }}>
           <Text style={{ fontSize: T.titleL, fontWeight: '700', color: C.navy, textAlign: 'center' }}>Bấm nút bắt đầu trên máy</Text>
-          <Text style={{ color: C.text, textAlign: 'center' }}>Giữ màn hình này mở đến khi xong để phiên được ghi lại.</Text>
+          <Text style={{ color: C.text, textAlign: 'center' }}>Giữ màn hình này mở đến khi máy chạy xong để kết quả được ghi lại.</Text>
         </View>}
         {ackMissing && <Notice tone={semantic.warning.tone} icon="document-text-outline">Bác sĩ đã đổi phác đồ. Hãy đọc, xác nhận và nạp lại phác đồ trước khi điều trị.</Notice>}
         {startGate.reason && <Notice tone={semantic.info.tone} icon="information-circle-outline">{startGate.reason}</Notice>}
@@ -317,7 +317,7 @@ export default function SessionMonitor() {
           </View>
         )}
         {saved?.kind === 'fail' && <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{saved.text}</Notice>}
-        {saved?.kind === 'interrupted' && <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Phiên điều trị chưa đủ thời gian. ${saved.text}`}</Notice>}
+        {saved?.kind === 'interrupted' && <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Chưa điều trị đủ thời gian. ${saved.text}`}</Notice>}
       </Screen>
     );
   }
@@ -337,10 +337,10 @@ export default function SessionMonitor() {
       )}
       {/* Giai đoạn B (CN2 A9): ảnh sau điều trị gắn đúng phiên vừa ghi. */}
       {!running && !linkLost && st?.state === 'done' && isPatient && justRecorded && (
-        <Button label="Chụp ảnh vết sau điều trị" variant="secondary" icon="camera-outline" onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: justRecorded.sessionId } })} />
+        <Button label="Chụp ảnh sau điều trị" variant="secondary" icon="camera-outline" onPress={() => router.push({ pathname: '/patient-photo', params: { sessionId: justRecorded.sessionId } })} />
       )}
       {!running && st?.state === 'stopped' && isPatient && <Button label="Báo bất thường" variant="secondary" icon="chatbubble-ellipses-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'symptom', ...(w && w.patientId === p.id ? { woundId: w.id } : {}) } })} />}
-      {!running && st?.state === 'error' && isPatient && <Button label="Báo sự cố thiết bị" variant="secondary" icon="construct-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })} />}
+      {!running && st?.state === 'error' && isPatient && <Button label="Báo sự cố máy" variant="secondary" icon="construct-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })} />}
       {/* Phản hồi yêu cầu dừng đặt cuối chân màn: nút Dừng biến mất khi máy xác nhận, chỗ đó thành dòng thông báo,
           nên bấm thêm một lần vào chỗ cũ không mở màn khác hay bắt đầu phiên mới. */}
       {stopWaitNotice}
@@ -351,28 +351,28 @@ export default function SessionMonitor() {
   return (
     <Screen
       header={
-        <Header back help="monitor" title="Theo dõi phiên điều trị"
+        <Header back help="monitor" title="Theo dõi điều trị"
           identity={{ patient: p, ...(w && w.patientId === p.id ? { wound: w.code, location: woundShortName(w) } : { location: 'Chưa chọn vết thương' }) }}>
           <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}><DeviceStatusBar status={status} deviceCode={deviceCode} linkState={link.state} simulated={link.kind === 'simulated'} sessionText={sessionText} updatedAt={link.lastStatusAt} /></View>
         </Header>
       }
       footer={footer}>
-      {lost && shown.view === 'lost' && <Notice tone="red">{st?.state === 'running' ? 'Mất kết nối với máy trong lúc phiên đang chạy. Hãy cắm lại cáp.' : 'Mất kết nối với máy. Hãy cắm lại cáp.'}</Notice>}
-      {stale && <Notice>{`Chưa nhận trạng thái từ máy ${staleSec} giây. Kiểm tra cáp còn cắm chặt.`}</Notice>}
+      {lost && shown.view === 'lost' && <Notice tone="red">{st?.state === 'running' ? 'Mất kết nối khi máy đang chạy. Hãy cắm lại cáp.' : 'Mất kết nối với máy. Hãy cắm lại cáp.'}</Notice>}
+      {stale && <Notice>{`Đã ${staleSec} giây chưa nhận được tin từ máy. Kiểm tra cáp còn cắm chặt không.`}</Notice>}
       {/* Stage 9A: bảng điều khiển phiên riêng cho thao tác thiết bị (không phải thẻ số liệu chung): phần trên nền navy hiện
           trạng thái máy và đồng hồ đếm ngược theo bản tin máy gửi, phần dưới nền trắng là dữ liệu đối chiếu. Logic hiển thị giữ nguyên. */}
       <Card hero style={{ padding: 0, gap: 0, overflow: 'hidden' }} testID="bang-dieu-khien-phien">
         <View style={{ backgroundColor: C.navy, paddingHorizontal: 16, paddingVertical: 20, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: st?.state === 'running' && !unknownNow ? C.brandMint : st?.state === 'error' ? C.onNavyDanger : unknownNow ? C.onNavyWarn : C.onPrimarySoft }} />
-            <Text style={{ color: C.onPrimarySoft, fontSize: T.caption, fontWeight: '600' }}>{`Phiên trên máy${deviceCode ? ` · ${deviceCode}` : ''}`}</Text>
+            <Text style={{ color: C.onPrimarySoft, fontSize: T.caption, fontWeight: '600' }}>{`Trạng thái máy${deviceCode ? ` · ${deviceCode}` : ''}`}</Text>
           </View>
         {st && unknownNow ? (
           // P0 DV-01: không đếm ngược theo bản tin cũ, không giả định máy đã dừng hay vẫn chạy.
-          <View testID="session-unknown" accessible accessibilityLabel={`Không rõ trạng thái hiện tại của máy. Trạng thái cuối nhận được: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}`} style={{ alignItems: 'center', gap: 6, paddingVertical: 12 }}>
+          <View testID="session-unknown" accessible accessibilityLabel={`Không rõ máy đang chạy hay đã dừng. Lần cuối máy báo: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}`} style={{ alignItems: 'center', gap: 6, paddingVertical: 12 }}>
             <Ionicons name="help-circle-outline" size={36} color={C.onNavyWarn} />
-            <Text style={{ fontSize: typeScale.sectionTitle.size, fontWeight: '700', color: C.onPrimary, textAlign: 'center' }}>Không rõ trạng thái hiện tại của máy</Text>
-            <Text style={{ color: C.onPrimarySoft, textAlign: 'center' }}>{`Trạng thái cuối nhận được: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}${link.lastStatusAt ? ` lúc ${fmtClock(link.lastStatusAt)}` : ''}. Số này không còn cập nhật.`}</Text>
+            <Text style={{ fontSize: typeScale.sectionTitle.size, fontWeight: '700', color: C.onPrimary, textAlign: 'center' }}>Không rõ máy đang chạy hay đã dừng</Text>
+            <Text style={{ color: C.onPrimarySoft, textAlign: 'center' }}>{`Lần cuối máy báo: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}${link.lastStatusAt ? ` lúc ${fmtClock(link.lastStatusAt)}` : ''}. Thời gian này không còn cập nhật.`}</Text>
           </View>
         ) : st && st.state !== 'stopped' && st.state !== 'error' && st.remainingSec != null ? (
           <View accessible accessibilityLabel={`${SESSION_LABEL[st.state]}, còn ${fmtRemaining(st.remainingSec)}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 8 }}>
@@ -394,10 +394,10 @@ export default function SessionMonitor() {
           <>
             {/* Bệnh nhân đã thấy trạng thái ở khung trên, chỉ cần biết phiên đã được lưu hay chưa. */}
             {!isPatient && <InfoRow label="Máy báo" value={SESSION_LABEL[st.state]} />}
-            <InfoRow label={isPatient ? 'Lưu phiên vào hồ sơ' : 'Nhật ký ứng dụng'} value={!saved ? 'Chưa ghi phiên này' : saved.kind === 'fail' ? 'Chưa ghi được' : saved.kind === 'done' ? 'Đã ghi (đủ thời gian)' : 'Đã ghi (gián đoạn)'} />
+            <InfoRow label={isPatient ? 'Lưu vào hồ sơ' : 'Lưu kết quả'} value={!saved ? 'Chưa lưu' : saved.kind === 'fail' ? 'Chưa lưu được' : saved.kind === 'done' ? 'Đã lưu, đủ thời gian' : 'Đã lưu, bị gián đoạn'} />
           </>
         )}
-        {!st && <Muted>Bắt đầu phiên trên máy. Giữ màn hình này mở đến khi xong để phiên được ghi lại.</Muted>}
+        {!st && <Muted>Bấm nút bắt đầu trên máy. Giữ màn hình này mở đến khi máy chạy xong để kết quả được ghi lại.</Muted>}
         {/* Chỉ thiết bị giả lập có nút bắt đầu trên ứng dụng. Nút này ở thân màn, không ở chỗ nút Dừng (chân màn). */}
         {ackMissing && <Notice tone={semantic.warning.tone} icon="document-text-outline">Bác sĩ đã đổi phác đồ. Hãy đọc, xác nhận và nạp lại phác đồ trước khi điều trị.</Notice>}
         {startGate.reason && <Notice tone={semantic.info.tone} icon="information-circle-outline">{startGate.reason}</Notice>}
@@ -420,20 +420,20 @@ export default function SessionMonitor() {
         <Notice tone={semantic.success.tone} icon="checkmark-circle-outline">{saved.text}</Notice>
       )}
       {saved?.kind === 'interrupted' && st?.state !== 'stopped' && st?.state !== 'error' && (
-        <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Phiên điều trị chưa đủ thời gian. ${saved.text}`}</Notice>
+        <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Chưa điều trị đủ thời gian. ${saved.text}`}</Notice>
       )}
       {/* Việc tiếp theo sau khi phiên kết thúc (wireframe T02, P1 đến P3); nút đi kèm nằm ở chân màn. */}
       {st?.state === 'done' && isPatient && (
-        <Notice tone={semantic.success.tone} icon="checkmark-circle-outline">{saved?.kind === 'done' ? `Đã xong phiên điều trị. ${saved.text}` : 'Đã xong phiên điều trị.'}</Notice>
+        <Notice tone={semantic.success.tone} icon="checkmark-circle-outline">{saved?.kind === 'done' ? `Đã điều trị xong. ${saved.text}` : 'Đã điều trị xong.'}</Notice>
       )}
       {st?.state === 'stopped' && (
-        <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Phiên điều trị dừng trước khi đủ thời gian.${saved?.kind === 'interrupted' ? ` ${saved.text}` : ''} Nếu bạn đau hoặc khó chịu, hãy liên hệ bác sĩ.`}</Notice>
+        <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Máy dừng trước khi đủ thời gian.${saved?.kind === 'interrupted' ? ` ${saved.text}` : ''} Nếu bạn đau hoặc khó chịu, hãy gọi bác sĩ.`}</Notice>
       )}
       {st?.state === 'error' && (
-        <Notice tone={semantic.danger.tone}>{`Máy báo lỗi.${saved?.kind === 'interrupted' ? ` ${saved.text}` : ''} Tắt máy rồi bật lại. Nếu vẫn lỗi, chạm “Báo sự cố thiết bị”.`}</Notice>
+        <Notice tone={semantic.danger.tone}>{`Máy báo lỗi.${saved?.kind === 'interrupted' ? ` ${saved.text}` : ''} Tắt máy rồi bật lại. Nếu vẫn lỗi, chạm “Báo sự cố máy”.`}</Notice>
       )}
       {/* Máy và phác đồ của phiên: chỉ đọc. Thông số là của phác đồ bác sĩ đã xác nhận, không phải số máy gửi về. */}
-      <Section title="Phác đồ của phiên">
+      <Section title="Phác đồ đang dùng">
         <Card>
           <InfoRow label="Máy" value={deviceCode ?? 'Chưa giao máy'} />
           {plan ? (
@@ -441,10 +441,10 @@ export default function SessionMonitor() {
               <InfoRow label="Thời gian mỗi lần điều trị" value={plan.durationSec != null ? fmtDuration(plan.durationSec) : '–'} />
               <InfoRow label="Mức năng lượng" value={plan.doseLevel != null ? `Mức ${plan.doseLevel}` : '–'} />
               {!isPatient && <InfoRow label="Chế độ điều trị" value={plan.treatmentMode ? modeLabel(plan.treatmentMode) : '–'} />}
-              <Muted>{`Theo phác đồ ${isPatient ? 'bác sĩ đã kê' : `phiên bản ${plan.version}`}. Đây không phải số máy gửi về.`}</Muted>
+              <Muted>{`Theo phác đồ ${isPatient ? 'bác sĩ đã kê' : `phiên bản ${plan.version}`}. Đây không phải số do máy báo.`}</Muted>
             </>
           ) : (
-            <Muted>Chưa chọn vết thương nên chưa có phác đồ. Hãy mở phiên từ Lịch điều trị.</Muted>
+            <Muted>Chưa chọn vết thương nên chưa có phác đồ. Hãy bắt đầu từ Trang chủ.</Muted>
           )}
         </Card>
       </Section>

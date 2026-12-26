@@ -49,14 +49,14 @@ export function IssueNotice({ code, onAction, actions, testID, tone = 'amber' }:
 
 export function UndoNotice({ text, onUndo, onClose, busy, testID = 'thong-bao-hoan-tac' }: { text: string; onUndo: () => void; onClose: () => void; busy?: boolean; testID?: string }) {
   return (
-    <View testID={testID} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: radius.m, backgroundColor: C.navy }}>
-      <Ionicons name="checkmark-circle" size={20} color={C.onPrimary} />
-      <Text style={{ flex: 1, color: C.onPrimary, fontWeight: '600' }}>{text}</Text>
+    <View testID={testID} accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: radius.m, backgroundColor: C.greenSoft }}>
+      <Ionicons name="checkmark-circle" size={20} color={C.green} />
+      <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{text}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel="Hoàn tác" disabled={busy} onPress={onUndo} style={{ minHeight: 44, minWidth: 44, paddingHorizontal: 8, justifyContent: 'center', opacity: busy ? 0.5 : 1 }}>
-        <Text style={{ color: C.onPrimary, fontWeight: '700', textDecorationLine: 'underline' }}>Hoàn tác</Text>
+        <Text style={{ color: C.primary, fontWeight: '700', textDecorationLine: 'underline' }}>Hoàn tác</Text>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Đóng thông báo" onPress={onClose} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="close" size={20} color={C.onPrimary} />
+        <Ionicons name="close" size={20} color={C.textSoft} />
       </Pressable>
     </View>
   );
@@ -146,7 +146,7 @@ export function ArchiveSheet({ visible, record, today, blocker, openPlans, wound
     const iso = toIso(date);
     if (reason.trim().length < 3) { setError('Nhập lý do lưu trữ.'); return; }
     if (!iso) { setError('Ngày hiệu lực theo dạng dd/mm/yyyy.'); return; }
-    if (!confirmed) { setError('Đánh dấu ô đồng ý lưu trữ.'); return; }
+    if (!confirmed) { setError('Hãy đánh dấu ô đồng ý lưu trữ.'); return; }
     setBusy(true); setError('');
     try { await onConfirm({ reason: reason.trim(), effectiveDate: iso, confirmed }); setReason(''); setConfirmed(false); onClose(); }
     catch (e) { notify('Chưa lưu trữ được', e instanceof Error ? e.message : undefined); }
@@ -154,8 +154,8 @@ export function ArchiveSheet({ visible, record, today, blocker, openPlans, wound
   };
   const consequences = [
     'Hồ sơ rời danh sách đang theo dõi và chỉ xem được. Không thêm được ảnh, phiếu đánh giá, vết thương, phác đồ hay giao máy.',
-    'Dữ liệu lâm sàng giữ nguyên. Không vết nào bị đánh dấu đã lành.',
-    'Có thể khôi phục hồ sơ sau. Khôi phục không tự giao lại máy hay khởi động lại điều trị.',
+    'Dữ liệu lâm sàng giữ nguyên. Không vết nào bị đánh dấu đã liền.',
+    'Có thể khôi phục hồ sơ sau. Sau khi khôi phục, cần giao lại máy và lập lại phác đồ nếu điều trị tiếp.',
   ];
   return (
     <Sheet centered visible={visible} title={`Lưu trữ hồ sơ này? · ${record}`} onClose={onClose} testID="hop-luu-tru"

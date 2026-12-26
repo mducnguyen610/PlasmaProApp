@@ -46,7 +46,7 @@ export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: 
   // Bệnh nhân chỉ thấy ngày của ảnh và nhận xét bác sĩ đã chia sẻ.
   const evaluations = ownFile ? data.evaluations.filter((e) => e.visibleToPatient) : data.evaluations;
   const latest = woundVisits(wound.id, images, evaluations, ownFile ? [] : data.visits).at(-1);
-  const date = latest ? ownFile ? `Khám gần nhất ${dayPast(latest.date, today)}` : visitMoment(latest, today) : ownFile ? 'Chưa có ảnh hoặc nhận xét' : server ? `Theo dõi từ ${fmtDate(wound.startDate)}` : 'Chưa có ghi nhận';
+  const date = latest ? ownFile ? `Khám gần nhất ${dayPast(latest.date, today)}` : visitMoment(latest, today) : ownFile ? 'Chưa có ảnh hoặc nhận xét' : server ? `Theo dõi từ ${fmtDate(wound.startDate)}` : 'Chưa có lần khám';
   const doctor = me?.role === 'doctor';
   const name = doctor ? doctorWoundName(wound, data) : woundDisplayName(wound, data.wounds);
   const status = ownFile ? wound.status === 'active' ? null : WOUND_STATUS[wound.status].label : wound.status === 'closed' || wound.status === 'awaiting_closure'
@@ -63,7 +63,7 @@ export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: 
           <Text style={{ color: C.text, fontWeight: doctor ? '700' : '500', fontSize: T.body }}>{name}</Text>
           {doctor && latest && <Text style={{color:C.textBody,fontSize:T.small}}>
             {latest.areaCm2 != null ? withAreaStatus(formatAreaDisplay(latest.areaCm2), latest.areaMethod) : 'Chưa có số đo'}
-            {draft ? ' · Bộ ảnh nháp' : latest.evaluationIds.length ? ' · Có phiếu' : ' · Chưa có phiếu'}
+            {draft ? ' · Bộ ảnh nháp' : latest.evaluationIds.length ? ' · Đã đánh giá' : ' · Chưa đánh giá'}
           </Text>}
           {(doctor || !latest) && <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{date}</Text>}
           {status && <Text style={{ color: C.textBody, fontWeight: '600', fontSize: T.small }}>{status}</Text>}

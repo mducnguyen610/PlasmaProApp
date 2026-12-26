@@ -266,7 +266,7 @@ export function assessmentSourceProblem(d: Pick<AppData, 'images' | 'captureSets
   if (x.visitId && im.visitId && im.visitId !== x.visitId) return 'Ảnh thuộc lần khám khác.';
   if (!usable(im)) return 'Ảnh đã bị loại hoặc đã được thay, không dùng để đánh giá.';
   if (!im.captureSetId && !im.setRole) return null;
-  if (im.setRole === 'supporting') return 'Ảnh bổ sung chỉ để xem tham khảo. Muốn dùng ảnh này để đo và đánh giá, đổi ảnh đại diện của bộ ảnh trước.';
+  if (im.setRole === 'supporting') return 'Ảnh bổ sung chỉ để xem tham khảo. Muốn đo và đánh giá trên ảnh này, hãy đổi ảnh đại diện của bộ trước.';
   const set = setOf(d, im.captureSetId) ?? null;
   if (!set) return 'Không tìm thấy bộ ảnh của ảnh này.';
   const wound = d.wounds.find((w) => w.id === x.woundId);

@@ -38,7 +38,7 @@ export default function PatientEdit() {
   if (p.archivedAt) {
     return (
       <Screen header={<Header back title="Chỉnh sửa hồ sơ" identity={{ patient: p }} />}>
-        <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ ở màn hồ sơ bệnh nhân trước khi sửa.</Notice>
+        <Notice tone="gray" icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Hãy khôi phục hồ sơ trước khi sửa.</Notice>
         <Button label="Quay lại hồ sơ" variant="secondary" onPress={() => leave()} />
       </Screen>
     );
@@ -100,11 +100,11 @@ export default function PatientEdit() {
           </View>
         </View>
       </Card>
-      <SectionTitle>Không đổi ở màn này</SectionTitle>
+      <SectionTitle>Không đổi được ở đây</SectionTitle>
       <Card>
         <InfoRow label="Giới tính" value={p.sex} />
         <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
-        <Muted>Đổi bác sĩ phụ trách do quản trị thực hiện.</Muted>
+        <Muted>Quản trị viên là người đổi bác sĩ phụ trách.</Muted>
       </Card>
     </Screen>
   );

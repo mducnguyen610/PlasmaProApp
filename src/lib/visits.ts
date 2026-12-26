@@ -281,7 +281,7 @@ export function areaTrend(visits: Visit[]): { measured: number; count: number; h
     if (ok(prev)) lines.push({ label: 'So với lần trước', text: compareText(compareVisits(last, prev)) });
     if (n >= 3 && ok(visits[0])) lines.push({ label: 'So với lần đầu', text: compareText(compareVisits(last, visits[0])) });
   }
-  return { measured, count: n, headline: `Đã đo ${measured} trong ${n} lần ghi nhận`, lines };
+  return { measured, count: n, headline: `Đã đo ${measured} trong ${n} lần khám`, lines };
 }
 
 export function compareText(c: CompareLine): string {
@@ -328,7 +328,7 @@ export function shortVisitDate(iso: string, today: string): string {
 export type PatientSort = 'default' | 'recent' | 'oldest' | 'code';
 export const PATIENT_SORT_LABEL: Record<PatientSort, string> = {
   default: 'Mặc định (hồ sơ của mình, mới cập nhật trước)',
-  recent: 'Mới ghi nhận nhất',
+  recent: 'Mới khám nhất',
   oldest: 'Lâu chưa cập nhật',
   code: 'Theo mã hồ sơ',
 };
