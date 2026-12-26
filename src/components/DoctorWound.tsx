@@ -72,7 +72,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
     finally { setUndoBusy(false); }
   };
 
-  // 26/12/2026: câu hỏi một lần của vết và kết cục. Máy chủ chưa có chỗ lưu nên ẩn khi mở hồ sơ máy chủ.
+  // 26/12/2026: câu hỏi một lần của vết và kết cục.
   const profile = latestForm(data, { kind: 'wound', patientId: p.id, woundId: w.id })?.answers;
   const outcome = latestForm(data, { kind: 'outcome', patientId: p.id, woundId: w.id })?.answers;
   const openForm = (kind: 'wound' | 'outcome') => router.push({ pathname: '/clinical-form', params: { kind, id: w.id } });
@@ -82,10 +82,8 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
     { label: 'Chỉnh sửa vị trí', icon: 'create-outline', testID: 'menu-sua-vi-tri', onPress: () => router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } }) },
     // 01/12/2026 (mục 10): sửa nguyên nhân sau; nguyên nhân cũ vào lịch sử, đánh giá cũ không đổi.
     { label: w.cause ? 'Sửa nguyên nhân' : 'Ghi nguyên nhân', icon: 'git-branch-outline', testID: 'menu-sua-nguyen-nhan', onPress: () => router.push({ pathname: '/wound-cause/[id]', params: { id: w.id } }) },
-    ...(server ? [] : [
-      { label: 'Phân loại vết', icon: 'clipboard-outline' as const, testID: 'menu-phan-loai', onPress: () => openForm('wound') },
-      { label: 'Ghi kết cục', icon: 'checkmark-done-outline' as const, testID: 'menu-ket-cuc', onPress: () => openForm('outcome') },
-    ]),
+    { label: 'Phân loại vết', icon: 'clipboard-outline', testID: 'menu-phan-loai', onPress: () => openForm('wound') },
+    { label: 'Ghi kết cục', icon: 'checkmark-done-outline', testID: 'menu-ket-cuc', onPress: () => openForm('outcome') },
     { label: w.revisitAt ? 'Bỏ "Cần tái khám"' : 'Đặt "Cần tái khám"', icon: 'flag-outline', testID: 'menu-tai-kham', onPress: () => {
       setWoundRevisit(w.id, !w.revisitAt).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
     } },
@@ -155,7 +153,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
       </View>
       {tabNow === 'anh' ? <WoundPhotosTab selection={selection} patient={p} wound={w} canEdit={canEdit} initialImage={initialImage} />
         : tabNow === 'danh-gia' ? <View style={{ gap: space.s }}>
-          <FormPrompt testID="ghi-phan-loai" label="Phân loại vết" left={canEdit && !server ? profileLeft : 0} onPress={() => openForm('wound')} />
+          <FormPrompt testID="ghi-phan-loai" label="Phân loại vết" left={canEdit ? profileLeft : 0} onPress={() => openForm('wound')} />
           <WoundAssessTab selection={selection} patient={p} wound={w} canEdit={canEdit} />
         </View>
         : <WoundPlanTab patient={p} wound={w} canEdit={canEdit} onEndTracking={askEnd} onReopen={() => setReopenOpen(true)} />}

@@ -5,6 +5,7 @@ import { assertCanRead, lockOwnedPatient, notFound, outOfScope, today, woundOf }
 import type { User } from '../auth/user.js';
 import { closeDraft } from '../drafts/close.js';
 import { audit, type Queryable } from '../db.js';
+import { questions } from '../shared.js';
 import type { AckPlan, CreateLink, CreatePlan, CreateReport, CreateSession, PlanAction, PushSessionNote } from './dto.js';
 
 export const PLAN = `p.id, p.plan_key AS "planKey", p.version, p.patient_id AS "patientId", p.wound_id AS "woundId", p.status, p.title,
@@ -39,6 +40,16 @@ export async function settlePlans(tx: Queryable, patientId: string) {
     await tx.query('UPDATE treatment_plan SET status = $2 WHERE id = $1', [v.id, older.some((o) => o.status === 'paused') ? 'paused' : 'active']);
   }
   await tx.query(`UPDATE treatment_plan SET status = 'expired' WHERE patient_id = $1 AND status = 'active' AND end_date < $2`, [patientId, day]);
+}
+
+/** Câu trả lời phải thuộc bộ câu hỏi, đủ câu bắt buộc. Trả bản đã bỏ câu không còn hiện. */
+export function assertAnswers(list: { id: string }[], answers: unknown, day: string): object {
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) throw new BadRequestException('Câu trả lời không hợp lệ.');
+  const known = new Set(list.map((q) => q.id));
+  if (Object.keys(answers).some((id) => !known.has(id))) throw new BadRequestException('Có câu trả lời không thuộc bộ câu hỏi.');
+  const [first] = Object.entries(questions.problemsOf(list, answers, day));
+  if (first) throw new BadRequestException(`Câu ${first[0]}: ${first[1]}`);
+  return questions.cleanAnswers(list, answers);
 }
 
 @Injectable()
@@ -83,6 +94,11 @@ export class CareService {
     const effectiveFrom = version === 1 ? body.startDate : (body.effectiveFrom ?? day);
     if (body.endDate < body.startDate || effectiveFrom > body.endDate) throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu và ngày áp dụng.');
     if (body.endDate < day) throw new BadRequestException('Ngày kết thúc đã qua.');
+    const checks = (body.extra as any)?.checks;
+    if (checks !== undefined) {
+      const { rows: [{ locationCode }] } = await tx.query('SELECT location_code AS "locationCode" FROM wound WHERE id = $1', [body.woundId]);
+      assertAnswers(questions.planQuestions({ locationCode }), checks, day);
+    }
     if (version > 1 && effectiveFrom < day) throw new BadRequestException('Ngày bắt đầu áp dụng không được trước hôm nay.');
     const waits = version > 1 && effectiveFrom > day;
     const id = body.id ?? randomUUID();

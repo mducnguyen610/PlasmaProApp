@@ -18,6 +18,8 @@ export type Answer = string | string[] | number;
 export type Answers = Record<string, Answer>;
 /** Bác sĩ đã xem câu hỏi nhưng không trả lời được. Khác với chưa hỏi (không có khóa). */
 export const UNABLE = 'unable';
+/** Phiên bản bộ câu hỏi, ghi kèm mỗi lần lưu. Tăng khi thêm, bỏ hoặc sửa câu hỏi hay lựa chọn. */
+export const QUESTION_VERSION = 1;
 
 export interface ClinicalForm {
   id: string;
@@ -29,6 +31,8 @@ export interface ClinicalForm {
   answers: Answers;
   at: string;
   by: string;
+  /** Phiên bản bộ câu hỏi lúc trả lời. Bản ghi trước khi có trường này là phiên bản 1. */
+  version?: number;
 }
 
 export interface Question {
@@ -132,6 +136,17 @@ export function sessionContext(d: Pick<AppData, 'sessions' | 'devices' | 'device
   return { patientId, hasEarlier };
 }
 
+export interface QuestionContext { cause?: Wound['cause'] | null; session?: Pick<DeviceSession, 'status'>; hasEarlier?: boolean }
+/** Bộ câu hỏi của một loại bản ghi. Ứng dụng và máy chủ cùng dùng để kiểm câu trả lời. */
+export function questionsFor(kind: FormKind, { cause, session, hasEarlier = false }: QuestionContext): Question[] {
+  switch (kind) {
+    case 'patient': return patientQuestions();
+    case 'wound': return woundQuestions({ cause: cause ?? undefined });
+    case 'outcome': return outcomeQuestions();
+    default: return sessionQuestions(session!, hasEarlier);
+  }
+}
+
 /** Câu đang hiện theo câu trả lời hiện có. */
 export const visibleQuestions = (list: readonly Question[], a: Answers) =>
   list.filter((q) => !q.when || (Array.isArray(a[q.when.id]) && (a[q.when.id] as string[]).includes(q.when.has)));
@@ -210,11 +225,11 @@ export function applyClinicalForm(d: AppData, input: FormTarget & { answers: Ans
   if (input.kind === 'session' && !s) throw new Error('Không tìm thấy phiên điều trị.');
   const context = s ? sessionContext(d, s) : undefined;
   if (s && (context!.patientId !== input.patientId || s.woundId !== input.woundId)) throw new Error('Phiên không thuộc hồ sơ này.');
-  const list = input.kind === 'patient' ? patientQuestions() : input.kind === 'wound' ? woundQuestions(w!) : input.kind === 'outcome' ? outcomeQuestions() : sessionQuestions(s!, context!.hasEarlier);
+  const list = questionsFor(input.kind, { cause: w?.cause, session: s, hasEarlier: context?.hasEarlier });
   if (Object.keys(problemsOf(list, input.answers, ctx.today)).length) throw new Error('Còn câu chưa trả lời hoặc chưa hợp lệ.');
   const form: ClinicalForm = {
     id: ctx.id, kind: input.kind, patientId: input.patientId, ...(input.woundId ? { woundId: input.woundId } : {}), ...(input.sessionId ? { sessionId: input.sessionId } : {}),
-    answers: cleanAnswers(list, input.answers), at: ctx.now, by: ctx.actor.id,
+    answers: cleanAnswers(list, input.answers), at: ctx.now, by: ctx.actor.id, version: QUESTION_VERSION,
   };
   return { ...d, clinicalForms: [...(d.clinicalForms ?? []), form] };
 }

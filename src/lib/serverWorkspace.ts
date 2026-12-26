@@ -26,7 +26,7 @@ export interface ServerWoundRecord {
   causes: (Pick<WoundCause, 'group' | 'subtype' | 'at' | 'by'> & { confirmation: WoundCause['confirmation'] | null })[];
 }
 export interface ServerRecord extends ServerChildren {
-  id: string; code: string; identityMode: 'full' | 'code_only'; name: string | null; birthDate: string | null; birthYear: number | null; sex: ServerSex | null; phone: string | null;
+  id: string; code: string; researchCode?: string | null; identityMode: 'full' | 'code_only'; name: string | null; birthDate: string | null; birthYear: number | null; sex: ServerSex | null; phone: string | null;
   doctorId: string; createdAt: string; version: number; archivedAt: string | null; archivedBy: string | null; archiveReason: string | null; archiveEffectiveDate: string | null;
   researchConsent: boolean | null; consentAt: string | null;
   demographics: { age: number; sex: ServerSex; date: string; by: string }[];
@@ -58,7 +58,7 @@ function toWound({ causes, version: _version, ...row }: ServerWoundRecord): Woun
 
 function toPatient(r: ServerRecord): Patient {
   return compact({
-    id: r.id, code: r.code, identity: r.identityMode === 'code_only' ? 'code_only' as const : null, name: r.name, birthDate: r.birthDate, birthYear: r.birthYear,
+    id: r.id, code: r.code, researchCode: r.researchCode, identity: r.identityMode === 'code_only' ? 'code_only' as const : null, name: r.name, birthDate: r.birthDate, birthYear: r.birthYear,
     sex: r.sex === 'male' ? 'Nam' as const : r.sex === 'female' ? 'Nữ' as const : null, phone: r.phone, doctorId: r.doctorId, createdAt: vnTimestamp(Date.parse(r.createdAt)),
     researchConsent: !!r.researchConsent, consentDate: r.consentAt, archivedAt: r.archivedAt, archivedBy: r.archivedBy, archiveReason: r.archiveReason,
     archiveEffectiveDate: r.archiveEffectiveDate, demographics: r.demographics.map((d) => ({ ...d, sex: SEX[d.sex] })),
@@ -290,5 +290,7 @@ const SERVER_ROUTES = new Set([
   'evaluate/[woundId]', 'evaluations/[id]', 'new-evaluation/[woundId]', 'wound-assessments/[woundId]',
   // Phác đồ và thiết bị
   'plan/[patientId]', 'plan-detail/[protocolId]', 'devices/index', 'devices/[id]',
+  // Câu hỏi lâm sàng và phiên
+  'clinical-form', 'session-detail/[id]',
 ]);
 export const serverRouteReady = (name: string) => SERVER_ROUTES.has(name);

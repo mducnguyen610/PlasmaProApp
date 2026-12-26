@@ -1,16 +1,21 @@
 import type { WoundImage } from './types';
 
-/** Chuỗi ngắn ổn định đại diện cho dữ liệu đo của ảnh (đường bao, diện tích xác nhận, dài rộng, số đo độc lập). */
-export function measureVersionOf(im: WoundImage | undefined): string | null {
-  if (!im) return null;
+/** Khóa của từng đối tượng theo thứ tự cố định: jsonb của máy chủ trả lại khóa theo thứ tự khác lúc gửi. */
+const sorted = (_key: string, v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+function versionOf(im: WoundImage, prefix: 'm' | 'n'): string {
   const src = JSON.stringify([im.label?.outline ?? null, im.verification?.referenceAreaCm2 ?? im.areaCm2 ?? null, im.dims ?? null, im.independentArea?.areaCm2 ?? null, im.frameFit ?? null,
     ...(im.stampReview ? [im.stampReview.accepted, im.stampReview.version, im.stampReview.areaCm2,
       im.stampReview.secondaryCm2, im.stampReview.segment, im.stampReview.distanceCm,
-      im.stamp?.corners, im.stamp?.invalidatedAt, im.capture?.framing] : [])]);
+      im.stamp?.corners, im.stamp?.invalidatedAt, im.capture?.framing] : [])], prefix === 'n' ? sorted : undefined);
   let h = 5381;
   for (let i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
-  return `m${(h >>> 0).toString(36)}`;
+  return `${prefix}${(h >>> 0).toString(36)}`;
 }
+/** Chuỗi ngắn ổn định đại diện cho dữ liệu đo của ảnh (đường bao, diện tích xác nhận, dài rộng, số đo độc lập). */
+export const measureVersionOf = (im: WoundImage | undefined): string | null => (im ? versionOf(im, 'n') : null);
+/** Số đo của ảnh còn đúng bản đã ghi. Phiếu lưu trước 26/12/2026 mang mã "m", tính theo thứ tự khóa lúc lưu. */
+export const sameMeasure = (version: string | null | undefined, im: WoundImage | undefined): boolean =>
+  (version ?? null) === (im ? versionOf(im, version?.startsWith('m') ? 'm' : 'n') : null);
 export const tissueVersionOf = (im: WoundImage | undefined): number | null => (im?.tissue ? im.tissue.version : null);
 
 /** Diện tích đã xác nhận của ảnh (một nguồn): diện tích bác sĩ kiểm chứng; ảnh một phần dùng số đo độc lập toàn vết. */
