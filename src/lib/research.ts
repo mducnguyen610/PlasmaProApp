@@ -271,7 +271,7 @@ export function researchCaptureMetadata(images: WoundImage[]) {
 /** 09/12/2026: bảng mã mô của tissue_regions (tissue_code → tên), ghi vào labels.json của tệp xuất. */
 export const TISSUE_CODES = TISSUE_LABEL;
 
-/** 09/12/2026: kích thước ảnh từ phần đầu tệp PNG hoặc JPEG; null nếu không đọc được. */
+/** 09/12/2026: kích thước ảnh từ phần đầu tệp PNG, JPEG hoặc WebP; null nếu không đọc được. */
 export function imageSize(b: Uint8Array): { width: number; height: number } | null {
   if (b.length > 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
     const v = (i: number) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
@@ -286,6 +286,14 @@ export function imageSize(b: Uint8Array): { width: number; height: number } | nu
       if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { height: (b[i + 5] << 8) + b[i + 6], width: (b[i + 7] << 8) + b[i + 8] };
       i += 2 + len;
     }
+  }
+  const tag = (i: number) => String.fromCharCode(...b.subarray(i, i + 4));
+  if (b.length > 29 && tag(0) === 'RIFF' && tag(8) === 'WEBP') {
+    // Ba dạng khung đầu tiên theo RFC 9649: VP8X, VP8L, VP8.
+    const kind = tag(12);
+    if (kind === 'VP8X') return { width: 1 + b[24] + (b[25] << 8) + (b[26] << 16), height: 1 + b[27] + (b[28] << 8) + (b[29] << 16) };
+    if (kind === 'VP8L') return { width: 1 + b[21] + ((b[22] & 0x3f) << 8), height: 1 + (b[22] >> 6) + (b[23] << 2) + ((b[24] & 0x0f) << 10) };
+    if (kind === 'VP8 ') return { width: b[26] + ((b[27] & 0x3f) << 8), height: b[28] + ((b[29] & 0x3f) << 8) };
   }
   return null;
 }

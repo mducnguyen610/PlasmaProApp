@@ -7,12 +7,11 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import JSZip from 'jszip';
 import { ID } from '../db/seed.mjs';
+import { imageMeta, jpeg } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
 
 let server, storage, call, doctor, other, patient, admin;
 const ok = (res, status = 200) => { assert.equal(res.status, status, JSON.stringify(res.body)); return res.body; };
-const segment = (marker, body) => Buffer.concat([Buffer.from([0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 0xff]), body]);
-const jpeg = (n) => Buffer.concat([Buffer.from([0xff, 0xd8]), segment(0xe0, Buffer.from('JFIF\0')), segment(0xda, Buffer.from([1, 2])), Buffer.from([n, 1, 3, 0xff, 0xd9])]);
 const level = (l) => ({ level: l, note: 'ghi chú riêng' });
 const label = (extra = {}) => ({
   baseVersion: 0, imageType: 'follow_up', outline: [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]], outlineSource: 'manual', note: 'Bệnh nhân mô phỏng A',
@@ -21,7 +20,7 @@ const label = (extra = {}) => ({
 });
 async function addSet(token, patientId) {
   const wound = ok(await call('GET', `/patients/${patientId}`, { token })).wounds[0].id;
-  const meta = { id: randomUUID(), capturedAt: '2026-12-20T02:00:00Z', representative: 1, images: Array.from({ length: 5 }, () => ({ id: randomUUID(), width: 30, height: 40 })) };
+  const meta = { id: randomUUID(), capturedAt: '2026-12-20T02:00:00Z', representative: 1, images: Array.from({ length: 5 }, () => imageMeta()) };
   const form = new FormData();
   form.set('meta', JSON.stringify(meta));
   meta.images.forEach((_, i) => form.append('files', new Blob([jpeg(i)]), `${i}.jpg`));

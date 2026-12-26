@@ -18,6 +18,8 @@ import { applySavePlan, type PlanInput } from './planSave.ts';
 import { annotationFor, annotationProblem } from './labelSync.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { NO_IMAGE } from './draftSync.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { applyClinicalForm, latestForm, QUESTION_VERSION, type Answers, type ClinicalForm, type FormTarget } from './clinicalQuestions.ts';
 import type { CaptureRecordInput } from './captureRecord';
 import type { DraftRef } from './captureAssessment';
 import type { createServerWorkspace, LocalDrafts } from './serverWorkspace';
@@ -27,7 +29,7 @@ type Row = Record<string, any>;
 /** Phần của GET /patients/mine ngoài hồ sơ và vết thương. */
 export interface ServerChildren {
   visits?: Row[]; captureSets?: Row[]; images?: Row[]; evaluations?: Row[]; evaluationRevisions?: Row[];
-  plans?: Row[]; sessions?: Row[]; sessionNotes?: Row[];
+  plans?: Row[]; sessions?: Row[]; sessionNotes?: Row[]; clinicalForms?: Row[];
 }
 export interface ServerDevice { id: string; code: string; serial: string; model: string; lifecycle: DeviceLifecycle; patientId: string | null; assignedAt: string | null }
 
@@ -98,6 +100,8 @@ export function toClinical(records: (ServerChildren & { id: string; code: string
   const byDeviceSession = new Map(all('sessions').map((s) => [s.id, s.deviceSessionId as string]));
   return {
     images, evaluations, plans, captureSets, holders,
+    // Phiên trên màn hình mang mã do máy phát sinh, bản ghi của máy chủ trỏ tới khóa của phiên.
+    clinicalForms: all('clinicalForms').map((f) => compact({ ...f, sessionId: f.sessionId && byDeviceSession.get(f.sessionId) }) as ClinicalForm),
     visits: all('visits') as VisitRecord[],
     evaluationRevisions: all('evaluationRevisions').map((r): EvaluationRevision => ({
       ...toEvaluation({ ...(r.data as Row).content && r.data, id: r.evaluationId, patientId: r.patientId, woundId: r.data.wound_id, doctorId: r.data.doctor_id,
@@ -235,6 +239,16 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
         await createEvaluation(request, evaluation, captureSet.id, workspace.draftRef('capture', ref.id));
       }, drop);
       return out;
+    },
+
+    /** Bản cũ giữ nguyên, mỗi lần lưu thêm một bản ghi. Máy khác vừa lưu bản mới hơn thì máy chủ trả 409. */
+    async saveClinicalForm(input: FormTarget & { answers: Answers }) {
+      const next = applyClinicalForm(data(), input, { actor: actor(), id: '', now: now(), today: today() });
+      const { answers } = next.clinicalForms!.at(-1)!;
+      const session = input.sessionId ? workspace.state()!.records.flatMap((r) => r.sessions ?? []).find((s) => s.deviceSessionId === input.sessionId && s.patientId === input.patientId) : undefined;
+      await workspace.send(({ create }) => create(`/patients/${input.patientId}/clinical-forms`, {
+        kind: input.kind, woundId: input.woundId, sessionId: session?.id, version: QUESTION_VERSION, answers, basedOn: latestForm(data(), input)?.id,
+      }));
     },
 
     async savePlan(input: PlanInput) {
