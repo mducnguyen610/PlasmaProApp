@@ -85,14 +85,14 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
   ] }];
   const show = (status: Filter) => { setQuery(''); setAssignment('all'); setFilter(status); };
   return <Screen rememberScroll="devices" header={tab
-    ? <Header title="Máy" rightInline right={
+    ? <Header title="Máy plasma" rightInline right={
         <TabActions topic="devices" title="Máy" label="Thao tác khác trong mục Máy" testID="menu-thiet-bi" items={[
           ...(actions ?? []),
           { label: 'Máy báo lỗi (' + faults + ')', icon: 'warning-outline', testID: 'loc-may-loi', onPress: () => show('fault') },
           { label: 'Tất cả máy', icon: 'list-outline', testID: 'tat-ca-thiet-bi', onPress: () => show('all') },
         ]} />
       } />
-    : <Header back help="devices" title="Máy" />}>
+    : <Header back help="devices" title="Máy plasma" />}>
     <SearchRow inputRef={search} label={admin ? 'Tìm theo mã máy, số sê-ri hoặc mã bệnh nhân' : 'Tìm theo mã máy hoặc số sê-ri'} placeholder={admin ? 'Tìm mã' : 'Tìm máy'} value={query} onChangeText={setQuery}
       scanTestID="quet-ma-may" scanLabel="Quét mã máy" onScan={() => setScan(true)}
       filterLabel="Lọc máy" filtered={filter !== 'all'} onFilter={() => setSheet(true)} />

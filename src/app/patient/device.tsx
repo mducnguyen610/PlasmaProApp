@@ -51,7 +51,7 @@ export default function PatientDevice() {
   }, 'Đã làm xong');
 
   return (
-    <Screen rememberScroll="device" header={<Header title="Máy" rightInline right={
+    <Screen rememberScroll="device" header={<Header title="Máy plasma" rightInline right={
       <TabActions topic="device" title="Máy" label="Thao tác khác trong mục Máy" testID="menu-thiet-bi" items={[
         ...(d ? [{ label: 'Theo dõi điều trị', icon: 'pulse-outline' as const, testID: 'menu-theo-doi', onPress: openMonitor }] : []),
         { label: 'Báo sự cố máy', icon: 'warning-outline', testID: 'menu-bao-su-co', onPress: report },
