@@ -476,7 +476,7 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
     addWound: (patientId, location, _group, locationCode, extra) => workspace.addWound(patientId, { location, locationCode, ...extra }),
     updateWound: (id, { location, locationCode }) => workspace.updateWound(id, { location, locationCode }),
     setWoundCause: workspace.setCause,
-    setWoundRevisit: (id, revisit) => workspace.updateWound(id, { revisit }),
+    setWoundRevisit: (id, revisit, revisitDate) => workspace.updateWound(id, { revisit, revisitDate }),
     endWoundTracking: async ({ woundId, reason, note }) => { await workspace.endWound(woundId, reason, note); return woundId; },
     reopenWoundTracking: ({ woundId, reason }) => workspace.reopenWound(woundId, reason),
   };
