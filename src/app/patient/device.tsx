@@ -22,7 +22,7 @@ const LINK = {
 } as const;
 
 /**
- * Tab Thiết bị của bệnh nhân: máy được giao, lỗi và bước cần làm, phiên hôm nay, việc vệ sinh máy, lối báo sự cố.
+ * Tab Thiết bị của bệnh nhân: máy được giao, lỗi và bước cần làm, buổi hôm nay, việc vệ sinh máy, lối báo sự cố.
  * Không hiện thông số kỹ thuật. Trạng thái cáp lấy từ kết nối dùng chung của ứng dụng, chỉ đọc.
  */
 export default function PatientDevice() {
@@ -76,8 +76,8 @@ export default function PatientDevice() {
         </View>
       </Card>}
 
-      {d && <Section title="Phiên hôm nay" testID="n07-hom-nay">
-        <Card>{tasks.length ? <TodaySessions tasks={tasks} /> : <Muted>Hôm nay không có phiên theo lịch.</Muted>}</Card>
+      {d && <Section title="Buổi hôm nay" testID="n07-hom-nay">
+        <Card>{tasks.length ? <TodaySessions tasks={tasks} /> : <Muted>Hôm nay không có buổi theo lịch.</Muted>}</Card>
       </Section>}
 
       {care.length > 0 && <Section title="Vệ sinh máy" testID="cham-soc-may">

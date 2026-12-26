@@ -81,7 +81,7 @@ export default function PlanDetail() {
       {live ? <WeekCard days={weekDays(slots, today)} today={today}>{progress}</WeekCard> : <Card testID="the-tien-do">{progress}</Card>}
       {cur.notes ? <Section title="Ghi chú cho bệnh nhân"><Card><Text style={{ color: C.text }}>{cur.notes}</Text></Card></Section> : null}
       <Card testID="chi-tiet-phac-do" style={{ paddingVertical: 6 }}>
-        <Disclosure title="Lịch cả đợt" summary={`${fmtDate(view.startDate)} đến ${fmtDate(cur.endDate)}`}>
+        <Disclosure title="Lịch cả phác đồ" summary={`${fmtDate(view.startDate)} đến ${fmtDate(cur.endDate)}`}>
           <PhaseList plan={cur} current={live && phase >= 0 ? phase : undefined} />
           <InfoRow label="Khung giờ thực hiện" value={cur.timeWindow ? `${cur.timeWindow.from} đến ${cur.timeWindow.to}` : 'Chưa đặt'} />
         </Disclosure>
@@ -89,7 +89,7 @@ export default function PlanDetail() {
           <DoseRows plan={cur} />
           {cur.minIntervalMin != null ? <InfoRow label="Giãn cách giữa các lần" value={`${cur.minIntervalMin} phút`} /> : null}
         </Disclosure>
-        <Disclosure title="Kết quả từng phiên" summary={gaps.join(' · ') || `${slots.length} phiên`}>
+        <Disclosure title="Kết quả từng buổi" summary={gaps.join(' · ') || `${slots.length} buổi`}>
           {sum.noData ? <Muted>Chưa đủ dữ liệu là chưa đối soát với máy, không tính bỏ lỡ.</Muted> : null}
           <SlotList slots={slots} plan={cur} canChange={false} onChange={() => {}} limit={14} />
         </Disclosure>

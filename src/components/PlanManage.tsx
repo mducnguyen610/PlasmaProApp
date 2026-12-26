@@ -1,18 +1,16 @@
-import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, WoundPhoto } from '@/components/ui';
+import { Button, Card, InfoRow, Muted, Notice, SectionTitle, WoundPhoto } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
-import { fmtDateTime, PLAN_STATUS, imageCode } from '@/lib/format';
-import { planDeleteBlocker } from '@/lib/planVersion';
-import { useLookups, useStore } from '@/lib/store';
-import type { TreatmentPlan, WoundImage } from '@/lib/types';
+import { fmtDateTime } from '@/lib/format';
+import { useStore } from '@/lib/store';
+import type { WoundImage } from '@/lib/types';
 import { photoName } from '@/lib/photoShape';
-import { C, T } from '@/theme';
+import { C, T, radius } from '@/theme';
 
 /**
  * Giai đoạn B (CN3 P1, P3; AU-06): kiểm tra điều kiện trước khi lập phác đồ mới. Liệt kê ảnh hợp lệ của vết chụp hôm nay,
@@ -38,8 +36,8 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
           const on = im.id === value;
           return (
             <Pressable key={im.id} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} accessibilityLabel={`Ảnh căn cứ ${im.id}${i === 0 ? ', đề xuất' : ''}`}
-              onPress={() => onChange(im.id)} style={{ width: 120, gap: 4, borderRadius: 12, borderWidth: 2, borderColor: on ? C.primary : 'transparent', padding: 2 }}>
-              <WoundPhoto image={im} fit="contain" style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: 10 }} />
+              onPress={() => onChange(im.id)} style={{ width: 120, gap: 4, borderRadius: radius.m, borderWidth: 2, borderColor: on ? C.primary : 'transparent', padding: 2 }}>
+              <WoundPhoto image={im} fit="contain" style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.m }} />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={16} color={on ? C.primary : C.textSoft} />
                 <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600' }}>{photoName(im)}</Text>
@@ -49,69 +47,6 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
           );
         })}
       </View>
-    </Card>
-  );
-}
-
-/**
- * Giai đoạn B (CN3 P8, P9; AU-08, AU-09): tạm dừng, tiếp tục phiên bản đang áp dụng với lý do bắt buộc; xóa phác đồ chưa có phiên.
- * Chỉ bác sĩ phụ trách. Lành lần 1 tự tạm dừng đợt giữ như cũ (XN-05).
- */
-export function PlanManageCard({ plan }: { plan: TreatmentPlan }) {
-  const { data, setPlanPaused, deletePlan } = useStore();
-  const { account } = useLookups();
-  const [reason, setReason] = useState('');
-  const [delReason, setDelReason] = useState('');
-  const busy = useRef(false);
-  const [working, setWorking] = useState(false);
-  const run = async (op: () => Promise<void>, done: string) => {
-    if (busy.current) return;
-    busy.current = true; setWorking(true);
-    try { await op(); success(done, ''); }
-    catch (e) { notify('Chưa thực hiện được', e instanceof Error ? e.message : String(e)); }
-    finally { busy.current = false; setWorking(false); }
-  };
-  const canToggle = plan.status === 'active' || plan.status === 'paused';
-  const blocker = plan.protocolId ? planDeleteBlocker(data.plans, data.sessions, data.deviceLinks ?? [], plan.protocolId) : 'Phác đồ chưa có mã.';
-  const log = [...(plan.statusLog ?? [])].reverse();
-  return (
-    <Card testID="quan-ly-phac-do" style={{ gap: 10 }}>
-      <SectionTitle icon="options-outline">Quản lý phác đồ</SectionTitle>
-      <View style={{ flexDirection: 'row' }}><Chip label={`Phiên bản ${plan.version} · ${PLAN_STATUS[plan.status].label}`} tone={PLAN_STATUS[plan.status].tone} /></View>
-      {canToggle && (
-        <>
-          <Field label={plan.status === 'active' ? 'Lý do tạm dừng' : 'Lý do tiếp tục'} value={reason} onChangeText={setReason}
-            placeholder={plan.status === 'active' ? 'Ví dụ: da quanh vết kích ứng, theo dõi thêm' : 'Ví dụ: hết kích ứng'} />
-          <Button label={plan.status === 'active' ? 'Tạm dừng phác đồ' : 'Tiếp tục phác đồ'} icon={plan.status === 'active' ? 'pause-outline' : 'play-outline'} variant="secondary"
-            loading={working} disabled={!reason.trim()} reason="Nhập lý do trước."
-            onPress={() => confirm(plan.status === 'active' ? 'Tạm dừng phác đồ?' : 'Tiếp tục phác đồ?',
-              plan.status === 'active' ? 'Bệnh nhân không nạp được phác đồ và không bắt đầu được phiên cho tới khi bác sĩ tiếp tục.\nTrạng thái vết thương không đổi.' : 'Bệnh nhân sẽ điều trị lại theo phiên bản này.',
-              () => run(async () => { await setPlanPaused(plan.id, plan.status === 'active', reason); setReason(''); }, plan.status === 'active' ? 'Đã tạm dừng phác đồ' : 'Đã tiếp tục phác đồ'),
-              plan.status === 'active' ? 'Tạm dừng' : 'Tiếp tục')} />
-        </>
-      )}
-      {log.length > 0 && (
-        <Disclosure icon="time-outline" title="Nhật ký tạm dừng, tiếp tục" summary={`${log.length} lần`}>
-          {log.map((e, i) => (
-            <View key={i} style={{ gap: 2, paddingVertical: 4 }}>
-              <Text style={{ fontSize: T.small, fontWeight: '600', color: C.text }}>{`${fmtDateTime(e.at)} · ${e.action === 'pause' ? 'Tạm dừng' : 'Tiếp tục'} · ${account(e.by)?.name ?? '—'}`}</Text>
-              <Muted>{`Lý do: ${e.reason}`}</Muted>
-            </View>
-          ))}
-        </Disclosure>
-      )}
-      <Disclosure icon="trash-outline" title="Xóa phác đồ" summary={blocker ? 'Không xóa được' : 'Chỉ khi chưa có phiên'}>
-        {blocker ? <Muted>{blocker}</Muted> : (
-          <View style={{ gap: 8 }}>
-            <Muted>Phác đồ chưa có phiên điều trị. Thao tác này sẽ xóa tất cả phiên bản.</Muted>
-            <Muted>Nhật ký vẫn lưu mã phác đồ, người xóa, thời điểm và lý do.</Muted>
-            <Field label="Lý do xóa" value={delReason} onChangeText={setDelReason} placeholder="Ví dụ: lập nhầm vết thương" />
-            <Button label="Xóa phác đồ" icon="trash-outline" variant="danger" loading={working} disabled={!delReason.trim()} reason="Nhập lý do xóa."
-              onPress={() => confirmDanger('Xóa phác đồ?', `Cả ${data.plans.filter((x) => x.protocolId === plan.protocolId).length} phiên bản của phác đồ này sẽ bị xóa. Thao tác này không thể hoàn tác.`,
-                () => run(async () => { await deletePlan(plan.protocolId!, delReason); setDelReason(''); }, 'Đã xóa phác đồ'), 'Xóa')} />
-          </View>
-        )}
-      </Disclosure>
     </Card>
   );
 }

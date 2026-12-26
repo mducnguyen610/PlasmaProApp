@@ -39,7 +39,7 @@ export function HomeTiles({ tiles }: { tiles: HomeTile[] }) {
       {tiles.map((t) => (
         <Pressable key={t.key} testID={`o-${t.key}`} accessibilityRole="button" accessibilityLabel={`${t.title.replace('\n', ' ')}${t.badge ? `, ${t.badge} ${t.badgeLabel ?? 'việc chờ'}` : ''}`} onPress={() => router.navigate(t.href as never)}
           style={(st) => ({ flexGrow: 1, flexBasis: '40%', minHeight: TILE_H, backgroundColor: st.pressed || (st as { hovered?: boolean }).hovered ? C.primarySoft : C.card, ...groupCard, alignItems: 'center', justifyContent: 'center', gap: space.xs, padding: space.s })}>
-          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 40, height: 40, borderRadius: radius.m, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
             <AppIcon name={t.icon} size={34} color={C.primary} />
             {t.badge ? <View testID={`huy-hieu-${t.key}`} style={{ position: 'absolute', top: -8, right: -12, minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: C.red, borderWidth: 2, borderColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700', lineHeight: 16 }}>{t.badge > 99 ? '99+' : String(t.badge)}</Text>

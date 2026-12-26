@@ -66,10 +66,10 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 /** Mốc xem lại hiệu quả ở ngày 28 của đợt. Chỉ gợi ý, bác sĩ quyết định. */
 export function ReviewNote({ review, forPatient }: { review: AreaReview; forPatient?: boolean }) {
   if (review.state === 'no_data') {
-    return <Muted>{forPatient ? 'Chưa đủ số đo để so với đầu đợt.' : `Chưa đủ số đo để so với đầu đợt. Mốc xem lại hiệu quả: ${fmtDate(review.reviewDate)}.`}</Muted>;
+    return <Muted>{forPatient ? 'Chưa đủ số đo để so với đầu phác đồ.' : `Chưa đủ số đo để so với đầu phác đồ. Mốc xem lại hiệu quả: ${fmtDate(review.reviewDate)}.`}</Muted>;
   }
   const change = review.reduction! >= 0 ? `giảm ${pct(review.reduction!)}` : `tăng ${pct(-review.reduction!)}`;
-  const line = `Diện tích ${String(review.baseline).replace('.', ',')} → ${String(review.latest).replace('.', ',')} cm², ${change} so với đầu đợt.`;
+  const line = `Diện tích ${String(review.baseline).replace('.', ',')} → ${String(review.latest).replace('.', ',')} cm², ${change} so với đầu phác đồ.`;
   if (forPatient) return <Text style={{ color: C.text }}>{line}</Text>;
   const low = review.state === 'low';
   return (
@@ -81,7 +81,7 @@ export function ReviewNote({ review, forPatient }: { review: AreaReview; forPati
           {review.state === 'pending'
             ? `Mốc xem lại hiệu quả: ${fmtDate(review.reviewDate)}.`
             : low
-              ? `Đã qua mốc ${fmtDate(review.reviewDate)} mà giảm chưa tới ${pct(REVIEW_MIN_REDUCTION)}: cân nhắc xem lại liệu trình và nguyên nhân. Ngưỡng tham khảo cho loét bàn chân đái tháo đường (Sheehan 2003).`
+              ? `Đã qua mốc ${fmtDate(review.reviewDate)} mà giảm chưa tới ${pct(REVIEW_MIN_REDUCTION)}: cân nhắc xem lại phác đồ và nguyên nhân. Ngưỡng tham khảo cho loét bàn chân đái tháo đường (Sheehan 2003).`
               : `Đã qua mốc ${fmtDate(review.reviewDate)}, giảm từ ${pct(REVIEW_MIN_REDUCTION)} trở lên.`}
         </Text>
       </View>

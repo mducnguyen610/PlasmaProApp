@@ -1392,7 +1392,7 @@ export default function CaptureFlow() {
   }
 
   // 14/12/2026: ảnh thu nhỏ hiện trọn ảnh gốc (contain), không cắt.
-  const thumb = (size: number) => photo ? <View style={{ width: size, height: size, backgroundColor: '#000000', borderRadius: 10, overflow: 'hidden' }}>
+  const thumb = (size: number) => photo ? <View style={{ width: size, height: size, backgroundColor: '#000000', borderRadius: radius.m, overflow: 'hidden' }}>
     <Image source={{ uri: photo.uri }} style={{ width: '100%', height: '100%' }} contentFit="contain" accessibilityLabel="Ảnh chưa lưu" />
   </View> : null;
 
@@ -2149,7 +2149,7 @@ export default function CaptureFlow() {
     <Modal visible={draftMenu} transparent animationType="fade" onRequestClose={() => setDraftMenu(false)}>
       <View style={{ flex: 1, backgroundColor: K.scrim, paddingTop: insets.top + space.l, paddingHorizontal: space.l, paddingBottom: insets.bottom + space.l }}>
         <Pressable accessibilityLabel="Đóng danh sách thao tác" accessibilityRole="button" style={{ position: 'absolute', inset: 0 }} onPress={() => setDraftMenu(false)} />
-        <ScrollView style={{ flexGrow: 0, backgroundColor: K.card, borderRadius: 16 }} contentContainerStyle={{ padding: space.l, gap: space.s }}>
+        <ScrollView style={{ flexGrow: 0, backgroundColor: K.card, borderRadius: radius.card }} contentContainerStyle={{ padding: space.l, gap: space.s }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text accessibilityRole="header" style={{ color: K.text, fontSize: T.titleL, fontWeight: '700', flex: 1 }}>{shooting?'Bộ ảnh đang chụp':'Tùy chọn'}</Text>
             <NavCircle action="close" dark={dark} onPress={() => setDraftMenu(false)} />

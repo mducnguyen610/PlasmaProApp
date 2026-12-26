@@ -17,7 +17,7 @@ import { cutRegion, eraseRegions, placeRegion, restOf } from '@/lib/tissueGeomet
 import { centroid, inRegion, labelPoint, newRegionId, polygonProblem, REGION_CHOICES, regionArea, regionPath, TISSUE_COLOR, TISSUE_LABEL, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
 import { cropPixels } from '@/lib/capture/analyzeImage';
 import { fillCrop, fillDetail, fillTissue, type Crop, type Pixels } from '@/lib/capture/tissueFill';
-import { C as LIGHT, stage, T } from '@/theme';
+import { C as LIGHT, stage, T, radius } from '@/theme';
 
 
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
@@ -31,7 +31,6 @@ export interface TissueEditorControl {
   undo: () => void; redo: () => void;
   back: () => boolean; draft: () => TissueRegion | null;
 }
-export const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** Nhãn vùng mô của một ảnh. Tô và tẩy lưu vào nháp ngay; sửa một vùng đã có vẫn cần xác nhận. */
 export function TissueRegionEditor({ source, width, height, outline, value: saved, onChange, readOnly, onPhase, control, initial }: {
@@ -268,7 +267,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
   const frame = <MarkingFrame ratio={ratio} >
     <View onLayout={(e) => setBox(e.nativeEvent.layout.width)} style={{ width: '100%' }}>
       {box > 0 ? <View testID="khung-vung-mo" accessibilityLabel="Ảnh gán vùng mô"
-        style={{ width: w, height: h, backgroundColor: onStage ? stage.bg : C.photoPlaceholder, borderRadius: 12, overflow: 'hidden' }}>
+        style={{ width: w, height: h, backgroundColor: onStage ? stage.bg : C.photoPlaceholder, borderRadius: radius.m, overflow: 'hidden' }}>
         <Image draggable={false} pointerEvents="none" source={source} style={{ position: 'absolute', left: 0, top: 0, width: w, height: h }} contentFit="fill" accessibilityLabel="Ảnh vết thương" />
         <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
           {outline && outline.length >= 3 ? <Polygon points={pts(outline)} fill="none" stroke="#FFFFFF" strokeWidth={0.004} strokeDasharray="0.014,0.01" /> : null}
@@ -295,7 +294,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
         const on = sel.tissue === t.code;
         return <Pressable key={t.code} testID={`doi-mo-${t.code}`} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t.label}
           onPress={() => { if (!on) { push(); setWorking({ ...sel, tissue: t.code }); } setChanging(false); }}
-          style={{ width: '48.5%', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.border }}>
+          style={{ width: '48.5%', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, borderRadius: radius.card, borderWidth: on ? 2 : 1, borderColor: on ? C.primary : C.border }}>
           <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: TISSUE_COLOR[t.code], borderWidth: 1, borderColor: edge }} />
           <Text style={{ flex: 1, color: C.text, fontWeight: on ? '700' : '500', fontSize: T.small }}>{t.label}</Text>
           {on ? <Ionicons name="checkmark" size={20} color={C.primary} /> : null}
@@ -343,7 +342,7 @@ function IconAct({ label, icon, onPress, disabled, testID }: { label: string; ic
   const onStage = useSurface() === 'stage';
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
-      style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? (pressed ? stage.border : stage.surfaceHi) : pressed ? C.primarySoft : C.surfaceMuted, opacity: disabled ? 0.45 : 1 })}>
+      style={({ pressed }) => ({ width: 48, height: 48, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', backgroundColor: onStage ? (pressed ? stage.border : stage.surfaceHi) : pressed ? C.primarySoft : C.surfaceMuted, opacity: disabled ? 0.45 : 1 })}>
       <AppIcon name={icon} size={22} color={onStage ? stage.text : C.primary} />
     </Pressable>
   );

@@ -45,11 +45,3 @@ export function previousMeasuredImage<T extends Prev>(images: T[], current: { id
     .filter((i) => i.woundId === current.woundId && i.id !== current.id && i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting' && i.captureDate <= current.captureDate)
     .sort((a, b) => b.captureDate.localeCompare(a.captureDate))[0] ?? null;
 }
-
-/** P1-06b: ảnh liền trước và liền sau trong cùng vết, theo ngày chụp rồi mã ảnh. Không bao giờ trả ảnh của vết khác. */
-export function neighbourImages<T extends { id: string; woundId: string; captureDate: string }>(images: T[], current: { id: string; woundId: string }): { prev: T | null; next: T | null } {
-  const same = images.filter((i) => i.woundId === current.woundId).sort((a, b) => a.captureDate.localeCompare(b.captureDate) || a.id.localeCompare(b.id));
-  const k = same.findIndex((i) => i.id === current.id);
-  if (k < 0) return { prev: null, next: null };
-  return { prev: same[k - 1] ?? null, next: same[k + 1] ?? null };
-}

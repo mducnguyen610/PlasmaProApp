@@ -24,8 +24,8 @@ type IconName = keyof typeof Ionicons.glyphMap;
 export const KIND_META: Record<RecordKind, { label: string; icon: IconName; tone: Tone }> = {
   'danh-gia': { label: 'Đánh giá', icon: 'clipboard-outline', tone: 'violet' },
   anh: { label: 'Ảnh chụp', icon: 'image-outline', tone: 'teal' },
-  dot: { label: 'Đợt điều trị', icon: 'flash-outline', tone: 'violet' },
-  buoi: { label: 'Buổi điều trị', icon: 'time-outline', tone: 'teal' },
+  dot: { label: 'Phác đồ', icon: 'flash-outline', tone: 'violet' },
+  buoi: { label: 'Phiên điều trị', icon: 'time-outline', tone: 'teal' },
 };
 
 /** Nhãn trạng thái lưu theo loại bản ghi. Chỉ đặt tên cho trạng thái có sẵn trong dữ liệu, không thêm trạng thái mới. */

@@ -102,7 +102,7 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`Ngày ${day} tháng ${Number(m)}${k ? `: ${k.detail ?? k.label}${c.kind !== 'unsynced' ? `, ${c.count} lần` : ''}` : ''}${hasReminder ? ', có mốc dự kiến' : ''}`}
                 style={{ width: `${100 / 7}%`, height: 52, padding: 2 }}>
-                <View style={{ flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: k ? k.bg : 'transparent', borderWidth: on ? 2 : 0, borderColor: C.primary }}>
+                <View style={{ flex: 1, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', backgroundColor: k ? k.bg : 'transparent', borderWidth: on ? 2 : 0, borderColor: C.primary }}>
                   {hasReminder && <Ionicons name="calendar" size={12} color={C.primary} style={{ position: 'absolute', top: 3, right: 4 }} />}
                   {/* Ô lịch: số ngày cỡ 15 và một biểu tượng thay cho chữ cỡ 10 (đề xuất 3); chữ đầy đủ ở accessibilityLabel và ô chi tiết. */}
                   <Text maxFontSizeMultiplier={1.3} style={{ fontSize: T.label, fontWeight: '700', color: k && c.kind !== 'rest' ? C.text : C.textFaint }}>{day}</Text>
@@ -122,14 +122,14 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
           {(['met', 'planned', 'rest', 'none', 'unsynced'] as const).map((kind) => (
             <View key={kind} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
               {/* Chú giải dùng đúng biểu tượng của ô lịch, không chỉ ô màu (V17). */}
-              <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: KIND[kind].bg, borderWidth: 1, borderColor: kind === 'rest' ? C.cardBorder : KIND[kind].bg, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 22, height: 22, borderRadius: radius.s, backgroundColor: KIND[kind].bg, borderWidth: 1, borderColor: kind === 'rest' ? C.cardBorder : KIND[kind].bg, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={MARK[kind] ?? 'moon-outline'} size={kind === 'planned' ? 8 : 13} color={KIND[kind].color} />
               </View>
               <Text style={{ fontSize: T.small, color: C.textSoft }}>{KIND[kind].label}</Text>
             </View>
           ))}
         </View>
-        {!plan && <Muted>Chưa có đợt điều trị. Lịch chỉ hiện số lần đã điều trị.</Muted>}
+        {!plan && <Muted>Chưa có phác đồ. Lịch chỉ hiện số lần đã điều trị.</Muted>}
       </Card>
 
       {selected && (
@@ -160,7 +160,7 @@ export function AdherenceCalendar({ sessions, plan, lastSyncDay, canEdit, remind
             return (
               <View key={s.sessionId} style={{ gap: space.s, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.border }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <View style={{ minWidth: 58, paddingVertical: 8, borderRadius: 12, backgroundColor: done ? C.primarySoft : C.amberSoft, alignItems: 'center' }}>
+                  <View style={{ minWidth: 58, paddingVertical: 8, borderRadius: radius.m, backgroundColor: done ? C.primarySoft : C.amberSoft, alignItems: 'center' }}>
                     <Text style={{ fontWeight: '700', color: done ? C.primary : C.amber }}>{time(s.start)}</Text>
                   </View>
                   <View style={{ flex: 1 }}>

@@ -293,8 +293,8 @@ export default function PatientDetail() {
           {flaggedNotes.length > 0 || unlinked.length > 0 ? <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle> : null}
           {flaggedNotes.length > 0 && <Card>
             {flaggedNotes.map(({ s, n }) => (
-              <View key={s.sessionId} accessible accessibilityLabel={`Ghi sau buổi điều trị ${fmtDate(s.start)}: ${noteText(n)}`} style={{ gap: 4, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
-                <Chip label={`Bệnh nhân ghi sau buổi ${isDoctor ? recordDay(s.start, today) : fmtDate(s.start).slice(0, 5)}`} tone="amber" icon="create-outline" />
+              <View key={s.sessionId} accessible accessibilityLabel={`Ghi sau phiên điều trị ${fmtDate(s.start)}: ${noteText(n)}`} style={{ gap: 4, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+                <Chip label={`Bệnh nhân ghi sau phiên ${isDoctor ? recordDay(s.start, today) : fmtDate(s.start).slice(0, 5)}`} tone="amber" icon="create-outline" />
                 <Text style={{ color: C.text }}>{noteText(n)}</Text>
               </View>
             ))}

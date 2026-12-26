@@ -28,7 +28,7 @@ import { useLookups, useStore } from '@/lib/store';
 import { C, space, T } from '@/theme';
 
 /**
- * Trang chủ bệnh nhân. Thứ tự theo mức cần thiết: cảnh báo, nhắc hẹn hôm nay, phiên hôm nay hoặc buổi tiếp theo, tuần này,
+ * Trang chủ bệnh nhân. Thứ tự theo mức cần thiết: cảnh báo, nhắc hẹn hôm nay, buổi hôm nay hoặc buổi tiếp theo, tuần này,
  * việc cần làm, vết thương đang theo dõi, ghi chú của bác sĩ, báo bất thường. Mục không có dữ liệu thì không hiện, trừ phiên điều trị.
  * 26/12/2026: bỏ "Truy cập nhanh" và "Hỗ trợ" vì trùng thanh tab, nút trợ giúp và menu ba chấm.
  */
@@ -49,12 +49,12 @@ export default function PatientHome() {
     plans: data.plans, wounds, patientId: p.id, sessions: sessionsOfPatient(p.id), changes: data.sessionChanges ?? [], live: data.liveSessions,
     today, from: addDays(today, 1), to: addDays(today, 30), confirmedOnly: true, reconciledThrough: reconciledThrough(),
   }).filter((x) => x.status === 'upcoming'))[0];
-  // Phiên bản chưa đọc đã có nút "Đọc phác đồ" ở phiên hôm nay thì không nhắc lại lần nữa.
+  // Phiên bản chưa đọc đã có nút "Đọc phác đồ" ở buổi hôm nay thì không nhắc lại lần nữa.
   const unread = todo.plans.filter((plan) => !sessions.some((t) => t.step === 'read' && t.item.woundId === plan.woundId));
   const week = weekOf(today);
   const weekItems = scheduleItems({ plans: data.plans, wounds, patientId: p.id, sessions: sessionsOfPatient(p.id), changes: data.sessionChanges ?? [], live: data.liveSessions, today, from: week[0], to: week[6], confirmedOnly: true, reconciledThrough: reconciledThrough() });
   const nextPlan = nextDay?.items.length === 1 ? coursePlan(nextDay.items[0].woundId, { patientView: true }) : undefined;
-  const nextDetail = nextPlan ? doseLine(nextPlan) : `${nextDay?.items.length ?? 0} phiên`;
+  const nextDetail = nextPlan ? doseLine(nextPlan) : `${nextDay?.items.length ?? 0} buổi`;
   const visits = computeReminders(data, p.id, today).filter(r => r.date >= today && r.kind !== 'retake');
   const due = visits.filter(r => r.date === today);
   const reminders = due.length ? due : visits.slice(0, 1);
@@ -74,7 +74,7 @@ export default function PatientHome() {
   const noteWound = note && wounds.find((w) => w.id === note.woundId);
 
   const emptyText = treatingAll.length
-    ? 'Không có phiên theo lịch trong 30 ngày tới.'
+    ? 'Không có buổi theo lịch trong 30 ngày tới.'
     : followUp ? `Vết thương ở ${woundInline(followUp.w)} đã liền. Không cần điều trị plasma nữa.`
     : awaiting ? `Đã dừng điều trị vết ở ${woundInline(awaiting.w)}, chờ bác sĩ xác nhận liền ở lần khám sau.`
     : hasExpiredPlan(data.plans, p.id) ? EXPIRED_TEXT
@@ -103,7 +103,7 @@ export default function PatientHome() {
       </View>}
 
       {leadWithReminder && reminderCard}
-      {nextDay ? <View testID="viec-hom-nay"><NextSession date={nextDay.date} today={today} detail={nextDetail} /></View> : <Section testID="viec-hom-nay" title="Phiên hôm nay">
+      {nextDay ? <View testID="viec-hom-nay"><NextSession date={nextDay.date} today={today} detail={nextDetail} /></View> : <Section testID="viec-hom-nay" title="Buổi hôm nay">
         <Card>
           {sessions.length ? <TodaySessions tasks={sessions} /> : (
             <View testID="viec-hom-nay-trong" style={{ gap: space.xs }}>
@@ -143,7 +143,7 @@ export default function PatientHome() {
 
       {note && noteWound && <Section testID="ghi-chu-bac-si" title="Ghi chú của bác sĩ">
         <Card accessibilityLabel={`Ghi chú của ${account(note.doctorId)?.name ?? 'bác sĩ'}, ${recordDay(note.date, today)}. ${note.instructions}. Chạm để đọc đầy đủ`}
-          onPress={() => router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: noteWound.id, recordId: note.id, loai: 'danh-gia' } })}>
+          onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: noteWound.id, the: 'nhan-xet', nx: note.id } })}>
           <Text numberOfLines={4} style={{ color: C.text }}>{note.instructions}</Text>
           <Text style={{ color: C.textSoft, fontSize: T.small }}>{[account(note.doctorId)?.name ?? 'Bác sĩ', woundShortName(noteWound), recordDay(note.date, today)].join(' · ')}</Text>
         </Card>

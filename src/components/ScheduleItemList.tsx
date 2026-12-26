@@ -13,7 +13,7 @@ import { C, numeric, space, T } from '@/theme';
 /** Trạng thái còn có thể nạp phác đồ cho phiên (bệnh nhân bấm để nạp). */
 const LOADABLE = new Set(['due_today', 'upcoming']);
 
-/** Phiên theo lịch, chia theo ngày để không lặp ngày ở từng dòng. */
+/** Buổi theo lịch, chia theo ngày để không lặp ngày ở từng dòng. */
 export function scheduleDays(items: ScheduleItem[]): { date: string; items: ScheduleItem[] }[] {
   const days: { date: string; items: ScheduleItem[] }[] = [];
   for (const item of items) {
@@ -25,7 +25,7 @@ export function scheduleDays(items: ScheduleItem[]): { date: string; items: Sche
 
 /**
  * Các phiên của một ngày, mỗi vết một dòng. Xếp theo mã vết để dễ đọc, không phải thứ tự ưu tiên.
- * Chạm phiên hôm nay để chuẩn bị đúng vết, đúng phiên bản phác đồ và đúng ngày.
+ * Chạm buổi hôm nay để chuẩn bị đúng vết, đúng phiên bản phác đồ và đúng ngày.
  */
 export function ScheduleItemList({ items, wounds, today }: { items: ScheduleItem[]; wounds: Wound[]; today: string }) {
   return (

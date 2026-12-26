@@ -15,7 +15,7 @@ import { CARE_ITEMS, careStatus } from '@/lib/maintenance';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';
-import { bar, C, T, space } from '@/theme';
+import { bar, C, T, space, radius } from '@/theme';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 
 const SOURCE = { device: 'Thiết bị gửi', manual: 'Nhập tay', simulated: 'Mô phỏng' } as const;
@@ -77,9 +77,9 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
 
   const progressCard = (
     <Card hero>
-      <SectionTitle icon="ribbon-outline">Tiến độ đợt điều trị</SectionTitle>
+      <SectionTitle icon="ribbon-outline">Tiến độ phác đồ</SectionTitle>
       {!pr ? (
-        <Muted>Bệnh nhân chưa có đợt điều trị đang áp dụng.</Muted>
+        <Muted>Bệnh nhân chưa có phác đồ đang áp dụng.</Muted>
       ) : (
         <>
           <ProgressRows pr={pr} />
@@ -162,7 +162,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
           <InfoRow label="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng đồng bộ'} />
           <InfoRow label="Trạng thái nguồn" value={powerLabel} />
           <InfoRow label="Số phiên đã ghi" value={`${sessions.length} phiên · ${totalMin} phút`} />
-          <InfoRow label="Tiến độ của phác đồ" value={pr ? `${pr.done}/${pr.total} phiên` : 'Chưa có phác đồ đang áp dụng'} />
+          <InfoRow label="Tiến độ của phác đồ" value={pr ? `${pr.done}/${pr.total} buổi` : 'Chưa có phác đồ đang áp dụng'} />
         </Card></Section>
         <Card style={{ paddingVertical: space.xs }}>
           <Disclosure icon="hardware-chip-outline" title="Thông tin kỹ thuật" summary="Số sê-ri, dòng máy, firmware, đầu phát">
@@ -191,8 +191,8 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
           return (
             <View key={d} accessible accessibilityLabel={`${fmtDate(d)}: ${kind}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Text style={{ minWidth: 46, color: C.textSoft, fontSize: T.caption }}>{fmtDate(d).slice(0, 5)}</Text>
-              <View style={{ flex: 1, height: 22, backgroundColor: C.surfaceMuted, borderRadius: 8, overflow: 'hidden', justifyContent: 'center' }}>
-                {n > 0 && <View style={{ width: `${(n / maxN) * 100}%`, height: '100%', backgroundColor: C.primary, borderRadius: 8 }} />}
+              <View style={{ flex: 1, height: 22, backgroundColor: C.surfaceMuted, borderRadius: radius.s, overflow: 'hidden', justifyContent: 'center' }}>
+                {n > 0 && <View style={{ width: `${(n / maxN) * 100}%`, height: '100%', backgroundColor: C.primary, borderRadius: radius.s }} />}
                 {n === 0 && <Ionicons name={rest ? 'moon-outline' : 'alert-circle'} size={16} color={rest ? C.textFaint : C.amber} style={{ marginLeft: 8 }} />}
               </View>
               <Text style={{ minWidth: 28, textAlign: 'right', fontWeight: '700', color: C.text }}>{n > 0 ? `${n}×` : ''}</Text>

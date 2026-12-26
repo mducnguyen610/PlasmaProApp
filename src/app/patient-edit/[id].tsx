@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { NoAccess, useCanView } from '@/components/Guard';
-import { ClinicalContext } from '@/components/ClinicalContext';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { Button, Card, Field, Header, InfoRow, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
 import { localDay } from '@/lib/course';
@@ -38,7 +37,7 @@ export default function PatientEdit() {
   if (!canView || me?.role !== 'doctor' || p.doctorId !== me.id) return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header back title="Chỉnh sửa hồ sơ" />}>
+      <Screen header={<Header back title="Chỉnh sửa hồ sơ" identity={{ patient: p }} />}>
         <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ ở màn hồ sơ bệnh nhân trước khi sửa.</Notice>
         <Button label="Quay lại hồ sơ" variant="secondary" onPress={() => leave()} />
       </Screen>
@@ -74,11 +73,10 @@ export default function PatientEdit() {
     }
   };
 
-  // Stage 9A (bố cục riêng): thanh định danh bệnh nhân đầu màn (như các màn lâm sàng khác) thay cho dòng phụ đề;
-  // ô sửa và phần chỉ xem tách thành hai nhóm có tiêu đề; năm sinh và số điện thoại một hàng khi đủ rộng; lỗi lưu nằm ngay trên nút.
+  // Ô sửa và phần chỉ xem tách thành hai nhóm có tiêu đề; năm sinh và số điện thoại một hàng khi đủ rộng; lỗi lưu nằm ngay trên nút.
   return (
     <Screen
-      header={<Header back title="Chỉnh sửa hồ sơ" />}
+      header={<Header back title="Chỉnh sửa hồ sơ" identity={{ patient: p }} />}
       footer={
         <View style={{ gap: 8 }}>
           {failure && <Notice tone="red" icon="alert-circle-outline">{`Chưa lưu được: ${failure}`}</Notice>}
@@ -88,7 +86,6 @@ export default function PatientEdit() {
           </View>
         </View>
       }>
-      <ClinicalContext patient={p} />
       <SectionTitle>Thông tin sửa được</SectionTitle>
       <Card style={{ gap: 14 }}>
         <Field label="Họ và tên" value={name} onChangeText={(v) => { setName(v); setErrors((x) => ({ ...x, name: undefined })); }} error={errors.name} />

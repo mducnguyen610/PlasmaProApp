@@ -1,8 +1,4 @@
-// Stage 9C (gói C): vòng đời yêu cầu dừng ở T02, gom về lớp thiết bị để có một nơi duy nhất quyết định "đã dừng".
-// Ba mốc tách biệt: ứng dụng gửi yêu cầu (stopAt) → máy gửi bản tin trạng thái kết thúc SAU lúc gửi → mới coi là đã xác nhận.
-// Bản tin cũ (trước lúc bấm) không được tính, để không báo đã dừng trước khi máy xác nhận (P0 DV-01). Logic giữ nguyên như T02 trước đây.
 
-export type StopEndState = 'stopped' | 'done' | 'error';
 
 export interface StopRequestInput {
   /** Thời điểm bấm Dừng (ms); null khi chưa bấm. */

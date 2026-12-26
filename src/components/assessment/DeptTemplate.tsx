@@ -1,15 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Choices, Header, Muted, Screen } from '@/components/ui';
+import { Card, Chip, Muted } from '@/components/ui';
 import {
-  criterionValues, ITEM_STATE_LABEL, itemState, resultText, type CustomAssessment, type DeptCriterion, type ItemResult,
+  itemState, resultText, type CustomAssessment
 } from '@/lib/deptTemplate';
 import { PWAT_MAX } from '@/lib/pwat';
-import { C, T, groupCard } from '@/theme';
+import { C, T, groupCard, radius } from '@/theme';
 
 /**
  * 08/12/2026 (mẫu đánh giá theo khoa): thành phần dùng chung của Đánh giá, Mẫu của khoa, tạo/chỉnh mẫu và phiếu theo mẫu.
@@ -66,13 +65,6 @@ function UnavailableScaleCard({ title, sub, reason, testID }: { title: string; s
   );
 }
 
-/** "[Tên khoa] · N mẫu" hoặc "[Tên khoa] · Chưa có mẫu"; tài khoản chưa gắn khoa có trạng thái riêng. */
-export function deptTemplatesSub(dept: { code?: string; name: string; templates: readonly unknown[] }): string {
-  if (!dept.code) return 'Tài khoản chưa gắn khoa';
-  const n = dept.templates.length;
-  return `${dept.name} · ${n ? `${n} mẫu` : 'Chưa có mẫu'}`;
-}
-
 /** Ba lựa chọn thang khi bấm "Thêm đánh giá mới". */
 export function ScalePicker({ onPick, deptSub }: { onPick: (s: Scale) => void; deptSub: string }) {
   return (
@@ -90,49 +82,13 @@ export function CheckRow({ label, checked, onToggle, first }: { label: string; c
     <Pressable onPress={onToggle} accessibilityRole="checkbox" accessibilityState={{ checked }} aria-checked={checked} accessibilityLabel={label}
       style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
       <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{label}</Text>
-      <View style={{ width: 28, height: 28, borderRadius: 7, borderWidth: 2, borderColor: checked ? C.primary : C.border, backgroundColor: checked ? C.primary : C.card, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 28, height: 28, borderRadius: radius.s, borderWidth: 2, borderColor: checked ? C.primary : C.border, backgroundColor: checked ? C.primary : C.card, alignItems: 'center', justifyContent: 'center' }}>
         {checked ? <Ionicons name="checkmark" size={20} color={C.onPrimary} /> : null}
       </View>
     </Pressable>
   );
 }
 
-const NOT_ASSESSED = '__not_assessed';
-const NO_SIGN = '__no_sign';
-const encode = (r: ItemResult) => (r.state === 'value' ? String(r.value) : r.state === 'no_sign' ? NO_SIGN : NOT_ASSESSED);
-
-/** Một tiêu chí của phiếu: tên bên trái, ô giá trị bên phải; chạm ô để mở các lựa chọn ngay dưới dòng. */
-export function ResultRow({ criterion, value, onChange, first }: { criterion: DeptCriterion; value: ItemResult; onChange: (r: ItemResult) => void; first?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const values = criterionValues(criterion);
-  const assessed = value.state !== 'not_assessed';
-  const options = [
-    ...values.map((v) => ({ value: String(v), label: criterion.kind === 'nrs' ? String(v) : String(v) })),
-    ...(criterion.allowNoSign ? [{ value: NO_SIGN, label: ITEM_STATE_LABEL.no_sign }] : []),
-    { value: NOT_ASSESSED, label: ITEM_STATE_LABEL.not_assessed },
-  ];
-  const pick = (v: string) => {
-    if (v === NOT_ASSESSED) onChange({ state: 'not_assessed' });
-    else if (v === NO_SIGN) onChange({ state: 'no_sign' });
-    else onChange({ state: 'value', value: criterion.kind === 'nrs' ? Number(v) : v });
-    setOpen(false);
-  };
-  return (
-    <View testID={`mk-tieu-chi-${criterion.id}`} style={{ borderTopWidth: first ? 0 : 1, borderTopColor: C.divider, paddingVertical: 8, gap: 8 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{criterion.label}</Text>
-        <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
-          accessibilityLabel={`${criterion.label}: ${resultText(criterion, value)}. Chạm để chọn`}
-          style={({ pressed }) => ({ minHeight: 44, minWidth: 128, maxWidth: 190, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: assessed ? C.primary : C.border, backgroundColor: assessed ? C.primarySoft : C.surfaceMuted, opacity: pressed ? 0.7 : 1 })}>
-          <Text style={{ flex: 1, color: assessed ? C.text : C.textSoft, fontWeight: assessed ? '700' : '500' }}>{resultText(criterion, value)}</Text>
-          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.textSoft} />
-        </Pressable>
-      </View>
-      {open ? <Choices value={encode(value)} options={options} onChange={pick} /> : null}
-      {criterion.kind === 'nrs' ? <Muted>{'Thang số 0 đến 10; 0 là không đau, khác với "Chưa đánh giá".'}</Muted> : null}
-    </View>
-  );
-}
 
 /** Nhóm thu gọn: chỉ tên tiêu chí bằng chữ xám, không có ô nhập, công tắc hay biểu tượng khóa. */
 export function UnusedGroup({ names, title = 'Tiêu chí chưa sử dụng', testID = 'mk-chua-dung' }: { names: string[]; title?: string; testID?: string }) {
@@ -173,19 +129,4 @@ export function CustomResultView({ custom, recorder }: { custom: CustomAssessmen
       <UnusedGroup names={custom.notInTemplate.map((n) => n.label)} title="Không thuộc mẫu" testID="khong-thuoc-mau" />
     </View>
   );
-}
-
-/**
- * 14/12/2026: màn mẫu của khoa đã bỏ (danh mục tiêu chí dùng chung, chỉ quản trị viên cấu hình). Đường dẫn cũ mở màn này
- * thay vì tạo, sửa mẫu hay ghi phiếu mới; phiếu cũ theo mẫu của khoa vẫn đọc được ở lịch sử đánh giá.
- */
-export function DeptTemplatesRetired() {
-  return <Screen header={<Header back title="Mẫu của khoa" />}>
-    <Card testID="mau-khoa-da-bo" style={{ gap: 8 }}>
-      <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đã chuyển sang danh mục tiêu chí dùng chung</Text>
-      <Text style={{ color: C.textBody }}>Phiếu đánh giá mới dùng một danh mục chung cho mọi khoa. Bác sĩ không tạo, sửa mẫu; quản trị viên cấu hình danh mục ở mục Tiêu chí đánh giá.</Text>
-      <Text style={{ color: C.textBody }}>Phiếu đã lưu theo mẫu của khoa vẫn giữ nguyên và xem được ở lịch sử đánh giá của từng vết.</Text>
-    </Card>
-    <Button label="Quay lại" variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-  </Screen>;
 }

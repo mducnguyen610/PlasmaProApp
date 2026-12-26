@@ -158,7 +158,7 @@ export function createSeed(): AppData {
       { sessionId: sesP1[6].sessionId, painBefore: 3, painAfter: 2, at: sesP1[6].start },
     ],
     reports: [
-      { id: 'r-1', patientId: 'p-2', date: at(D(-16), '08:30'), kind: 'symptom', content: 'Rát nhẹ quanh vết thương sau buổi điều trị.', painLevel: 3, handled: false },
+      { id: 'r-1', patientId: 'p-2', date: at(D(-16), '08:30'), kind: 'symptom', content: 'Rát nhẹ quanh vết thương sau phiên điều trị.', painLevel: 3, handled: false },
       { id: 'r-2', patientId: 'p-2', deviceId: 'd-2', date: at(D(-17), '08:30'), kind: 'device', content: 'Thiết bị không hiện kết nối Wi-Fi.', handled: false },
     ],
     syncErrors: [
