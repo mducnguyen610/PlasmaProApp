@@ -45,7 +45,7 @@ export function activeArchiveEvent(events: TrackingEvent[] | undefined, patientI
 /** Lý do chưa kết thúc theo dõi được (null là được). */
 export function endWoundBlocker(w: Pick<Wound, 'id' | 'status'>, plans: Pick<TreatmentPlan, 'woundId' | 'status' | 'patientId'>[]): string | null {
   if (w.status === 'closed') return 'Vết thương đã kết thúc theo dõi.';
-  if (plans.some((p) => p.woundId === w.id && isOpenStatus(p.status))) return 'Vết đang có phác đồ chưa kết thúc. Kết thúc phác đồ ở thẻ Phác đồ trước, rồi kết thúc theo dõi.';
+  if (plans.some((p) => p.woundId === w.id && isOpenStatus(p.status))) return 'Vết đang có phác đồ chưa kết thúc. Mở phác đồ để kết thúc trước, rồi kết thúc theo dõi.';
   return null;
 }
 

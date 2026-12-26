@@ -143,6 +143,8 @@ Ba vai trò dùng cùng màu, cỡ chữ, khoảng cách, tiêu đề, thẻ, n�
 | Cài đặt | `AccountScreen` | Một màn cho ba vai trò, hiện mục theo quyền |
 | Thang đau 0 đến 10 | `PainScale` | Báo bất thường và cảm giác sau phiên |
 | Ảnh | `PhotoGallery`, `PhotoPreview` | Quyền xem ảnh và chi tiết kỹ thuật do màn gọi quyết định |
+| Vết thương | `DoctorWound`, `PatientWoundDashboard`: một trang, không chia tab | Xem mục 1.7 |
+| Sau khi lưu phiếu | `SavedResult` | Một màn: cặp ảnh, thay đổi diện tích, mục khác phiếu trước |
 
 Quy tắc riêng cho bệnh nhân:
 
@@ -156,6 +158,18 @@ Quy tắc riêng cho quản trị viên:
 - Chỉ hiện mã hồ sơ. Không hiện họ tên bệnh nhân và dữ liệu lâm sàng.
 - Khóa tài khoản, thu quyền, xóa và khôi phục dữ liệu nằm trong menu ba chấm hoặc mục mở rộng, dùng kiểu `danger`, không đặt cạnh nút dùng thường xuyên. Hộp xác nhận nêu đúng đối tượng và hậu quả, nút xác nhận lặp lại động từ.
 - Đánh dấu lỗi đã xử lý chỉ có trong màn chi tiết, sau khi đã xem nội dung lỗi.
+
+### 1.7 Màn theo dõi vết thương (26/12/2026)
+
+Thứ tự nội dung: ảnh lần đầu cạnh ảnh gần nhất, thay đổi diện tích, thẻ phác đồ (chỉ bản đầy đủ), danh sách lần khám. Màn của bệnh nhân đặt lời dặn của bác sĩ và phiên tiếp theo lên trước ảnh.
+
+- Hai bản ứng dụng dùng chung một màn. Bản đầy đủ thêm đúng một thẻ `WoundPlanCard` theo `features.plan`, chạm mở màn `/wound-plan`. Không viết màn riêng cho từng bản.
+- `PhotoPair` (`src/components/PhotoPair.tsx`) hiện ảnh trọn khung, không cắt. Một lần chụp thì hiện một ảnh.
+- `ChangeSummary` chỉ hiện phần trăm khi hai lần đo so được với nhau. Thiếu số đo hoặc khác cách đo thì nêu lý do. Mũi tên chỉ chiều tăng giảm của diện tích, dùng màu trung tính, không phải kết luận lành hay nặng.
+- Nút chính ở chân màn theo việc còn thiếu của lần chụp gần nhất (`visitFooter`). Khi việc đó không phải là chụp, có thêm nút phụ "Chụp".
+- Việc ít dùng nằm trong menu ba chấm: lịch sử đầy đủ, đánh dấu đã lành, kết thúc, mở lại theo dõi. Vết đã kết thúc hiện thêm nút "Mở lại theo dõi" ngay trên màn.
+- Không hiện thẻ trống khi trạng thái trống khác đã nói cùng nội dung.
+- Màn so sánh dùng nền tối (`SurfaceContext` = `stage`), kết quả nằm ở tiêu đề.
 
 ## 2. Màu sắc
 
@@ -467,6 +481,7 @@ Quy tắc của buồng chụp bác sĩ:
 - Số tem của từng chế độ lấy từ `stampRule` (`src/lib/capture/protocol.ts`): toàn vết mỗi ảnh ít nhất 1 tem, từng phần mỗi ảnh ít nhất 2 tem riêng biệt. Không viết lại con số này ở bài học, trợ giúp hoặc màn chuẩn bị.
 
 - Khi sửa component dùng chung hoặc màn của bệnh nhân, quản trị viên: chạy `scripts/kiem-thu-ba-vai-tro-bo-cuc.cjs` (mọi màn, khung 320 × 568, 360 × 800, 390 × 844, 414 × 896, 430 × 932, chữ 100, 115 và 130%) và `scripts/kiem-thu-ba-vai-tro.cjs` (luồng thao tác, quyền truy cập, danh sách dài và trống). So ảnh màn bác sĩ trước và sau bằng `scripts/chup-ba-vai-tro.cjs`.
+- Khi sửa màn vết thương, một lần khám, so sánh hoặc kết quả đánh giá: chạy `node scripts/kiem-thu-vet-thuong-mot-trang.cjs <web bản đầy đủ> <web bản thu thập>`.
 - Khi sửa phác đồ, phiên điều trị, lưu trữ hoặc phiếu nháp: chạy `kiem-thu-phac-do.cjs`, `kiem-thu-phien-dieu-tri.cjs`, `kiem-thu-loi-luu.cjs`, `kiem-thu-phieu-nhap.cjs` trong `scripts/`. Khi sửa thanh tab: chạy `scripts/kiem-thu-thanh-tab.cjs`.
 - `npm test`: `theme.contrast.test.ts` (mọi cặp chữ/nền ≥ 4,5:1, chữ trắng trên mọi điểm dừng gradient) và `theme.status.test.ts` (vai trò ngữ nghĩa ≥ 4,5:1, nút khóa đọc được, biểu tượng có trong Ionicons, các quy tắc 6.2 và 6.3).
 - Chưa kiểm được trên bản web: cỡ chữ lớn nhất của hệ điều hành, TalkBack, VoiceOver, chế độ tối (`app.json` khóa giao diện sáng).
@@ -480,7 +495,7 @@ Quy tắc của buồng chụp bác sĩ:
 
 ### Tab hồ sơ và xem ảnh
 
-Ba vai trò dùng chung `Segmented` cho các tab bên trong màn. Thiết bị tách Tổng quan và Nhật ký. Giữ nội dung ghi chú khi đổi tab.
+Ba vai trò dùng chung `Segmented` cho các tab bên trong màn. Màn vết thương không còn tab (mục 1.7). Thiết bị tách Tổng quan và Nhật ký. Giữ nội dung ghi chú khi đổi tab.
 
 Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `PhotoPreview` cho ảnh đơn. Chạm ảnh hoặc biểu tượng ở góc trên bên phải để mở toàn màn hình. Nút “Xem chi tiết” đặt ở cuối màn xem ảnh của bác sĩ. Ảnh bổ sung trong bộ có nút “Về ảnh đại diện”.
 

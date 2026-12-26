@@ -1,15 +1,12 @@
-import { areaMethodText, withAreaStatus } from '@/lib/areaLabel';
-import { features } from '@/lib/variant';
+import { withAreaStatus } from '@/lib/areaLabel';
 import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
-import { VisitAreaChart } from '@/components/WoundVisits';
-import { adjacentPair, compareText, photoVisits, visitSummary, woundVisits } from '@/lib/visits';
-import { visitMoment } from '@/lib/activityGroups';
 import { useState } from 'react';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { doctorSurveyState } from '@/lib/criteriaSurvey';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
+import { SavedResult } from '@/components/assessment/SavedResult';
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { CustomResultView } from '@/components/assessment/DeptTemplate';
 import { AssessmentReport, ReportPhoto } from '@/components/assessment/AssessmentReport';
@@ -106,62 +103,20 @@ export default function EvaluationDetail() {
   </>;
   const when = evaluationWhen(data, e, today);
   const identity = {patient:p,location:doctorWoundName(w, data)};
-  // Mốc cuối là bộ ảnh của phiếu này, kể cả khi bổ sung một phiếu cũ.
-  const follow = <View style={{gap:8}}>
-    {features.plan && <Button label="Xem phác đồ" variant="secondary" onPress={()=>router.push({pathname:'/wounds/[id]',params:{id:w.id,the:'phac-do'}})} />}
-    {canEdit && <Button variant="secondary" label="Chụp vết thương khác" onPress={()=>router.replace({pathname:'/capture',params:{bn:p.id}})} />}
-    <Button label="Về hồ sơ bệnh nhân" variant="ghost" onPress={()=>router.replace({pathname:'/patients/[id]',params:{id:p.id}})} />
-    <Button label="Khám bệnh nhân tiếp theo" icon="people-outline" onPress={()=>router.navigate('/doctor/patients')} />
-  </View>;
-  if (summary === '1' && a) {
-    const images = data.images.filter(i=>i.woundId===w.id && i.patientId===p.id);
-    const all = woundVisits(w.id, images, data.evaluations, data.visits ?? []);
-    const at = all.findIndex(v=>v.evaluationIds.includes(e.id));
-    const history = at < 0 ? [] : all.slice(0,at+1);
-    const stats = visitSummary(history);
-    const current = stats.latest;
-    const previous = history.at(-2);
-    const pair = adjacentPair(photoVisits(history.slice(-2),images),current?.key);
-    return <Screen header={<Header back title="Tóm tắt diễn biến" identity={identity}/>}>
-      {warning}
-      {current ? <>
-        <Card>
-          <SectionTitle>{'Đến lần ghi nhận ' + visitMoment(current,today)}</SectionTitle>
-          <InfoRow label="Lần này" value={current.areaCm2 == null ? 'Chưa có số đo' : formatAreaDisplay(current.areaCm2)}/>
-          {!!current.areaMethod && <Muted>{areaMethodText(current.areaMethod)}</Muted>}
-          {previous && <InfoRow label={visitMoment(previous,today)} value={previous.areaCm2 == null ? 'Chưa có số đo' : formatAreaDisplay(previous.areaCm2)}/>}
-          {!!previous?.areaMethod && <Muted>{areaMethodText(previous.areaMethod)}</Muted>}
-          <InfoRow label="So với lần trước" value={compareText(stats.previous)}/>
-          {history.length>2 && <InfoRow label="So với lần đầu" value={compareText(stats.first)}/>}
-          {pair && <Button variant="secondary" label="So sánh hai bộ ảnh" onPress={()=>router.push({pathname:'/compare/[woundId]',params:{woundId:w.id,kieu:'lan-kham',...pair}})}/>}
-        </Card>
-        <Card>
-          <SectionTitle>Diễn biến diện tích (cm²)</SectionTitle>
-          <VisitAreaChart visits={history} selectedKey={current.key} patientId={p.id}/>
-          <Muted>Chỉ hiển thị số đo đã xác nhận. Mức thay đổi diện tích không thay thế nhận định của bác sĩ.</Muted>
-        </Card>
-      </> : <Muted>Chưa xác định được lần ghi nhận của phiếu này.</Muted>}
-      {follow}
-    </Screen>;
-  }
+  const feedback = survey.campaign?.status === 'open' && a?.catalogVersion === survey.campaign.catalogVersion && survey.completed >= survey.needed
+    ? <View testID="gop-y-phieu"><Button variant="ghost" label="Góp ý về bộ tiêu chí" onPress={() => router.push('/criteria-survey')} /></View> : null;
+  if ((justSaved || summary === '1') && a) return <SavedResult evaluation={e} assessment={a} patient={p} wound={w} canCapture={canEdit} warning={warning} survey={justSaved ? feedback : null} />;
   return (
-    <Screen header={<Header back title={justSaved && a ? 'Kết quả lần khám' : 'Phiếu đánh giá'} identity={identity}
-      rightInline right={a && <MoreMenu title="Thông tin phiếu" label="Thông tin phiếu" items={[]}>{details}</MoreMenu>} />}
-      footer={justSaved && a ? <Button label="Tóm tắt diễn biến" icon="analytics-outline"
-        onPress={()=>router.push({pathname:'/evaluations/[id]',params:{id:e.id,summary:'1'}})} /> : undefined}>
+    <Screen header={<Header back title="Phiếu đánh giá" identity={identity}
+      rightInline right={a && <MoreMenu title="Thông tin phiếu" label="Thông tin phiếu" items={[]}>{details}</MoreMenu>} />}>
       {a ? <>
         <View testID="phieu-dang-xem" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 }}>
           <Text style={[numeric, { color: C.textBody, fontSize: T.small }]}>{when}</Text>
           <Text style={{ color: C.textBody, fontSize: T.small }}>{account(e.doctorId)?.name ?? e.doctorId}</Text>
         </View>
         {warning}
-        {justSaved && <Text testID="da-luu-phieu" accessibilityLiveRegion="polite" style={{color:C.green,fontWeight:'700'}}>
-          {set?'Đã lưu ảnh và phiếu đánh giá':'Đã lưu phiếu đánh giá'}
-        </Text>}
         {img && (img.uri || img.demoAsset != null) ? <ReportPhoto image={img} /> : photoId ? <Muted>Ảnh nguồn đánh giá không khả dụng.</Muted> : null}
         <AssessmentReport key={e.id} data={data} a={a} />
-        {justSaved && canEdit && <Button variant="secondary" label="Chụp vết thương khác" onPress={()=>router.replace({pathname:'/capture',params:{bn:p.id}})} />}
-        {justSaved && <Button variant="ghost" label="Về hồ sơ bệnh nhân" onPress={()=>router.replace({pathname:'/patients/[id]',params:{id:p.id}})} />}
         <Button label="Xem lịch sử vết thương"  icon="time-outline" variant="secondary"
           onPress={() => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id } })} />
         {actions}
@@ -203,10 +158,6 @@ export default function EvaluationDetail() {
         <Muted>Tiến triển do bác sĩ chọn.</Muted>
       </Card>
       </>}
-      {justSaved && survey.campaign?.status === 'open' && e.criteria?.catalogVersion === survey.campaign.catalogVersion && survey.completed >= survey.needed &&
-        <View testID="gop-y-phieu">
-          <Button variant="ghost" label="Góp ý về bộ tiêu chí" onPress={()=>router.push('/criteria-survey')}/>
-        </View>}
     </Screen>
   );
 }

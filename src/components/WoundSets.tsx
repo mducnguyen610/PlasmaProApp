@@ -1,23 +1,29 @@
 import { router } from 'expo-router';
 
-import { Button, TextLink } from '@/components/ui';
+import { BottomActionBar, Button } from '@/components/ui';
 import { captureDraftVisit, isHistoricalSource, activeAssessment, markSourceProblem, setOf } from '@/lib/captureSet';
 import { draftsOf } from '@/lib/evaluationDraft';
 import { evaluationsOf } from '@/lib/evaluationView';
 import { useStore } from '@/lib/store';
-import type { Wound } from '@/lib/types';
+import type { AppData, Wound } from '@/lib/types';
 import { visitPhoto, type Visit } from '@/lib/visits';
 
-/** Hai tab dùng cùng nguồn ảnh và cùng phiếu hiện hành, kể cả khi người xem đổi góc chụp. */
-export function useVisitWork(w: Wound, visit?: Visit, explicitVisit = false) {
-  const { data, me } = useStore();
+/** Ảnh nguồn, bộ ảnh, phiếu hiện hành và phiếu nháp của một lần khám. Danh sách lần khám và màn một lần khám dùng chung. */
+export function visitRecords(data: AppData, meId: string | undefined, w: Wound, visit?: Visit) {
   const rep = visit && visitPhoto(visit, data.images);
   const set = setOf(data, rep?.captureSetId);
   const evaluation = set ? activeAssessment(data, set) : evaluationsOf(data, w.id).find(e =>
     visit?.evaluationIds.includes(e.id) && !e.criteria?.captureSetId);
-  const draft = draftsOf(data, w.id, me?.id).find(d => !isHistoricalSource(data, d) && (set
+  const draft = draftsOf(data, w.id, meId).find(d => !isHistoricalSource(data, d) && (set
     ? d.captureSetId === set.id || (!!d.imageId && set.imageIds.includes(d.imageId))
     : rep ? d.imageId === rep.id || (!d.imageId && d.visitId === visit?.key) : !d.imageId && (!d.visitId || d.visitId === visit?.key)));
+  return { rep, set, evaluation, draft };
+}
+
+/** Cùng nguồn ảnh và cùng phiếu hiện hành, kể cả khi người xem đổi góc chụp. */
+export function useVisitWork(w: Wound, visit?: Visit, explicitVisit = false) {
+  const { data, me } = useStore();
+  const { rep, set, evaluation, draft } = visitRecords(data, me?.id, w, visit);
   // Nháp chụp ở lượt khác không được thay nút tiếp tục của lượt đang chọn.
   const capture = data.captureDrafts?.filter(d => d.by === me?.id && d.woundId === w.id && d.shots.length &&
     (!explicitVisit || captureDraftVisit(d) === visit?.key))
@@ -34,20 +40,21 @@ export function useVisitWork(w: Wound, visit?: Visit, explicitVisit = false) {
   return { rep, set, evaluation, draft, capture, marking, marked, mark, assess, start, resume, blocked };
 }
 
-export function visitFooter(work: ReturnType<typeof useVisitWork>, canEdit: boolean, photo: boolean) {
+/** Nút chính theo việc còn thiếu. `withCapture`: thêm nút phụ "Chụp" khi nút chính không phải là chụp. */
+export function visitFooter(work: ReturnType<typeof useVisitWork>, canEdit: boolean, withCapture = false) {
   const { evaluation, set, rep, draft, capture, marking, marked } = work;
   const action = !canEdit || set?.needsReconfirm || work.blocked ? null
     : capture ? { label: 'Tiếp tục chụp', onPress: work.resume }
     : draft ? { label: 'Tiếp tục đánh giá', onPress: work.assess }
     : marking ? { label: 'Tiếp tục gán nhãn', onPress: work.mark }
     : evaluation ? { label: 'Chụp bộ ảnh mới', onPress: work.start }
-    : !rep ? { label: photo ? 'Chụp vết thương này' : 'Chụp ảnh và đánh giá', onPress: work.start }
-    : photo && !marked ? { label: 'Gán nhãn', onPress: work.mark }
-    : { label: photo ? 'Đánh giá vết thương' : 'Tạo phiếu đánh giá', onPress: work.assess };
-  return action ? <Button label={action.label} onPress={action.onPress} /> : null;
-}
-
-export function VisitLink({ work: { evaluation, set } }: { work: ReturnType<typeof useVisitWork> }) {
-  return evaluation ? <TextLink label={set?.needsReconfirm ? 'Xem phiếu trước khi đổi ảnh' : 'Xem phiếu đánh giá'}
-    onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: evaluation.id } })} /> : null;
+    : !rep ? { label: 'Chụp vết thương này', onPress: work.start }
+    : !marked ? { label: 'Gán nhãn', onPress: work.mark, open: true }
+    : { label: 'Đánh giá vết thương', onPress: work.assess, open: true };
+  if (!action) return null;
+  const main = <Button label={action.label} onPress={action.onPress} />;
+  return withCapture && action.open ? <BottomActionBar>
+    <Button variant="secondary" label="Chụp" accessibilityLabel="Chụp bộ ảnh mới" onPress={work.start} />
+    {main}
+  </BottomActionBar> : main;
 }

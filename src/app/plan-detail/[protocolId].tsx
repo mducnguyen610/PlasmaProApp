@@ -60,7 +60,7 @@ export default function PlanDetail() {
         {/* 09/12/2026: trạng thái bệnh nhân xác nhận đã đọc phiên bản đang hiệu lực (và bản chờ áp dụng nếu có). */}
         <InfoRow label="Bệnh nhân xác nhận đã đọc" value={cur.patientAckAt ? `Đã xác nhận ${fmtDateTime(cur.patientAckAt)}` : cur.confirmed ? 'Chưa xác nhận' : 'Chưa gửi'} />
         {view.pending ? <InfoRow label={`Phiên bản ${view.pending.version} (chờ áp dụng)`} value={view.pending.patientAckAt ? `Đã xác nhận ${fmtDateTime(view.pending.patientAckAt)}` : 'Chưa xác nhận'} /> : null}
-        {canEdit && view.open ? <TextLink label="Tạm dừng, gia hạn hoặc kết thúc" onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id, the: 'phac-do' } })} /> : null}
+        {canEdit && view.open ? <TextLink label="Tạm dừng, gia hạn hoặc kết thúc" onPress={() => router.push({ pathname: '/wound-plan/[woundId]', params: { woundId: w.id } })} /> : null}
       </Card>
       <Card testID="nhom-2">
         <SectionTitle>Thông số điều trị</SectionTitle>
