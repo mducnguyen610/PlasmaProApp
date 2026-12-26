@@ -14,7 +14,7 @@ export default function AdminTabs() {
         tabs={[
           { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home' },
           { name: 'accounts', title: 'Tài khoản', icon: 'people-outline', iconOn: 'people' },
-          { name: 'devices', title: 'Máy plasma', short: 'Máy plasma', icon: 'plasma-device', iconOn: 'plasma-device' },
+          { name: 'devices', title: 'Máy plasma', short: 'Máy', icon: 'plasma-device', iconOn: 'plasma-device' },
           { name: 'dataset', title: 'Dữ liệu', icon: 'layers-outline', iconOn: 'layers' },
           { name: 'logs', title: 'Lỗi đồng bộ', short: 'Đồng bộ', icon: 'warning-outline', iconOn: 'warning', badge: tasks.errors.length },
           { name: 'account', title: 'Cài đặt', icon: 'settings-outline', iconOn: 'settings', hidden: true },

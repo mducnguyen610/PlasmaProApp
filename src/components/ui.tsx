@@ -115,7 +115,7 @@ export function HeaderButton({ icon, label, onPress }: { icon: IconName; label?:
 }
 
 /** Chiều cao thanh tab (không kể vùng an toàn). Dùng chung với RoleTabs. */
-export const TAB_BAR_HEIGHT = 62;
+export const TAB_BAR_HEIGHT = 56;
 export const TabBarHeight = createContext(TAB_BAR_HEIGHT);
 
 /** Vai trò có thanh tab nổi ở đáy (RoleTabs); màn hình trong các nhóm này cần chừa chỗ cho thanh tab. */

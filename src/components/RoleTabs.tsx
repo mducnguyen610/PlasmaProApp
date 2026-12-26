@@ -10,7 +10,7 @@ import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';
 import { AppMark } from '@/components/AppMark';
 import { APP_NAME } from '@/lib/variant';
-import { C, FONT_SCALE, radius, size, space, T } from '@/theme';
+import { C, FONT_SCALE, radius, radiusExtra, size, space, T } from '@/theme';
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 /** hidden: màn không có trong thanh tab; khi đang mở màn đó thì ẩn cả thanh, trừ khi có parent: thanh vẫn hiện và mục parent được đánh dấu. short: nhãn ngắn trên thanh đáy, tên đọc màn hình vẫn là title. */
@@ -22,21 +22,24 @@ type TabDef = { name: string; title: string; short?: string; icon: AppIconName; 
  */
 function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabBarProps & { onHeight: (height: number) => void; tabs: TabDef[] }) {
   const insets = useSafeAreaInsets();
-  const { width: winW, fontScale } = useWindowDimensions();
-  const labelSize = winW < 600 ? T.caption : T.body;
-  // Máy hẹp hoặc phóng chữ: nhãn xuống hai dòng, giữ nguyên cỡ chữ.
-  const twoLines = winW / Math.min(fontScale, 1.3) < 380;
+  const { width: winW, fontScale: heDieuHanh } = useWindowDimensions();
+  const thu = Number(process.env.EXPO_PUBLIC_THU_CHU ?? 1);
+  const fontScale = heDieuHanh * thu;
+  const labelSize = (winW < 600 ? T.caption : T.body) * thu;
   const tier = useLayoutTier();
   const strip = useRef<ScrollViewInstance>(null);
   const [stripWidth, setStripWidth] = useState(0);
   const all = state.routes.map((r, i) => ({ route: r, index: i, def: tabs.find((t) => t.name === r.name)! })).filter((x) => x.def);
   const items = all.filter((x) => !x.def.hidden);
+  // Bề rộng tab chia theo độ dài nhãn. Chỉ xuống hai dòng khi tổng các nhãn thật sự không vừa một hàng; giữ nguyên cỡ chữ.
+  const labelWidth = (x: (typeof items)[number]) => (x.def.short ?? x.def.title).length * labelSize * 0.62 * (Math.min(fontScale, 1.3) / thu) + space.s;
+  const twoLines = items.reduce<number>((sum, x) => sum + labelWidth(x), space.s) > winW;
   const parent = all.find((x) => x.index === state.index)?.def.parent;
   const selected = items.findIndex(x => x.index === state.index || x.def.name === parent);
   const current = items[selected]?.index;
   // Trên web, chia chiều rộng khả dụng trước khi đo chữ để nhãn dài không đẩy tab cuối ra ngoài.
   // Chỉ cuộn khi không đủ chỗ cho vùng chạm tối thiểu của tất cả các tab.
-  const minTabWidth = 60;
+  const minTabWidth = 48;
   useEffect(() => {
     if (stripWidth && selected >= 0) {
       strip.current?.scrollTo({ x: Math.max(0, minTabWidth * (selected + 0.5) - stripWidth / 2), animated: false });
@@ -59,9 +62,9 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });
           if (state.index !== x.index && !ev.defaultPrevented) navigateToTab(x.route.key);
         }}
-        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, flex: twoLines || items.length <= 4 ? 1 : label.length / 8, alignItems: 'center', justifyContent: 'flex-start', gap: space.s, paddingTop: space.s, paddingBottom: space.xxs }}>
-        {on && <View style={{ position: 'absolute', left: space.xxs, right: space.xxs, top: space.xxs, bottom: -space.xxs, borderRadius: radius.card, backgroundColor: C.primarySoft }} />}
+        style={{ minWidth: Platform.OS === 'web' ? minTabWidth : undefined, flexGrow: 1, flexShrink: 1, flexBasis: twoLines ? 0 : labelWidth(x), alignItems: 'center', justifyContent: 'flex-start', gap: space.xs, paddingTop: space.xs + space.xxs, paddingBottom: space.xxs }}>
         <View>
+          {on && <View style={{ position: 'absolute', left: -14, top: -2, width: 52, height: 28, borderRadius: radiusExtra.pill, backgroundColor: C.primarySoft }} />}
           <View>
             <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
           </View>
@@ -72,7 +75,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
           ) : null}
         </View>
         <FontScaleContext.Provider value={FONT_SCALE}>
-          <Text maxFontSizeMultiplier={1.3} style={{ maxWidth: '100%', fontSize: labelSize, lineHeight: 20, textAlign: 'center', color: on ? C.primary : C.textSoft, fontWeight: '500' }}>
+          <Text maxFontSizeMultiplier={1.3} style={{ maxWidth: '100%', fontSize: labelSize, lineHeight: 20 * thu, textAlign: 'center', color: on ? C.primary : C.textSoft, fontWeight: '500' }}>
             {twoLines ? label.replace(' ', '\n') : label}
           </Text>
         </FontScaleContext.Provider>
