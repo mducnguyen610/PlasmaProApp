@@ -9,6 +9,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useActivityDay } from '@/components/ActivityHeading';
+import { PatientShareCard } from '@/components/assessment/PatientShareCard';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { ChangeSummary, PhotoPair } from '@/components/PhotoPair';
 import { WoundPlanCard } from '@/components/PlanCard';
@@ -72,6 +73,8 @@ export function SavedResult({ evaluation: e, assessment: a, patient: p, wound: w
         </View>
       </Card>
       {features.plan ? <WoundPlanCard patient={p} wound={w} /> : null}
+      {/* Chỉ bản đầy đủ có vai bệnh nhân. canCapture: phiếu đang hiệu lực của bác sĩ phụ trách. */}
+      {features.plan && canCapture ? <PatientShareCard evaluation={e} /> : null}
       <Card testID="thay-doi-phieu" style={{ gap: space.xs }}>
         {prior ? <SectionTitle>So với phiếu trước</SectionTitle> : null}
         {!prior ? null : changed === null ? <Muted>Phiếu trước dùng bộ tiêu chí khác nên không so từng mục.</Muted>

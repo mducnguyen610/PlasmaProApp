@@ -2,6 +2,7 @@
 // 16/12/2026 (review PR 101): P0-01 diện tích cũ sau khi đổi ảnh đại diện, P0-02 ảnh bổ sung không là nguồn đánh giá,
 // P0-03 một phiếu có hiệu lực cho mỗi bộ ảnh, VII phân quyền và dữ liệu nghiên cứu.
 // Mỗi ca chạy độc lập; ca lỗi được ghi lại và tệp kết thúc với mã lỗi (để ghi được "trước khi sửa" và "sau khi sửa").
+import { applyShareEvaluation } from './shareEvaluation.ts';
 import { doctorInProgress } from './inProgress.ts';
 import { trainingImages } from './imageLabel.ts';
 import { barcodeOwner } from './barcode.ts';
@@ -252,6 +253,13 @@ t('P0-03d chỉnh sửa phiếu đã hoàn thành nhiều lần: một phiếu, 
   assert.equal(completedWithVersion(d, 'u-bs1', DEFAULT_CATALOG.version).length, 1, 'điều kiện khảo sát');
   assert.equal(usageStats(d, DEFAULT_CATALOG.version).forms, 1, 'thống kê sử dụng');
   assert.equal(visitV1(d).evaluationIds.length, 1, 'biểu đồ, lần khám');
+});
+t('P0-03e sửa phiếu đã công bố: lời dặn và quyền xem của phiếu giữ nguyên', () => {
+  let d = assess(base(), 'IMG-A', '1').data;
+  d = applyShareEvaluation(d, 'E-1', { shared: true, instructions: 'Giữ khô.' }, { by: 'u-bs1', now });
+  const s = CA.applySaveCriteriaDraft(d, { woundId: 'w-1', criteria: CA.draftFromAssessment(d.evaluations[0].criteria!, DEFAULT_CATALOG), imageId: 'IMG-A', visitId: 'V-1' }, { actor: doctor, now, ids: { draftId: 'D-e', evaluationId: 'E-e' } });
+  const ev = CA.applyFinalizeCriteria(s.data, s.draftId, { actor: doctor, now: '2026-12-16T04:00:00.000Z', today }).data.evaluations[0];
+  assert.equal(ev.instructions, 'Giữ khô.'); assert.equal(ev.visibleToPatient, true); assert.equal(ev.criteria!.visibleToPatient, true);
 });
 t('P0-03g chỉnh sửa phiếu theo danh mục: giữ mục bác sĩ tự nhập ở tiêu chí liên kết (không thấy mô hoại tử), bỏ giá trị lấy từ ảnh; lưu được phiên bản 2', () => {
   const d = assess(base(), 'IMG-A', '1').data;

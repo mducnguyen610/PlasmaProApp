@@ -147,7 +147,7 @@ Ba vai trò dùng cùng màu, cỡ chữ, khoảng cách, tiêu đề, thẻ, n�
 | Thang đau 0 đến 10 | `PainScale` | Báo bất thường và cảm giác sau phiên |
 | Ảnh | `PhotoGallery`, `PhotoPreview` | Quyền xem ảnh và chi tiết kỹ thuật do màn gọi quyết định |
 | Vết thương | `DoctorWound`, `PatientWoundDashboard`: một trang, không chia tab | Xem mục 1.7 |
-| Sau khi lưu phiếu | `SavedResult` | Một màn: cặp ảnh, thay đổi diện tích, mục khác phiếu trước |
+| Sau khi lưu phiếu | `SavedResult` | Một màn: cặp ảnh, thay đổi diện tích, mục khác phiếu trước. Bản đầy đủ thêm thẻ "Cho bệnh nhân xem" (ảnh chính diện và lời dặn, mặc định tắt) |
 
 Quy tắc riêng cho bệnh nhân:
 
