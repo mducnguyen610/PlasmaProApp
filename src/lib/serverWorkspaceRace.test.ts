@@ -8,7 +8,7 @@ import { createServerWorkspace, type ServerRecord, type ServerWoundRecord } from
 
 const wound = (extra: Partial<ServerWoundRecord> = {}): ServerWoundRecord => ({
   id: 'w1', patientId: 'p1', code: 'VT01', location: 'Gót chân', locationCode: null, startDate: '2026-12-01', status: 'active', version: 1, updatedAt: '2026-12-01T00:00:00Z',
-  revisitAt: null, closureCheck1: null, followUpFrom: null, onsetDate: null, onsetUnknown: false, causes: [], ...extra,
+  revisitAt: null, revisitDate: null, closureCheck1: null, followUpFrom: null, onsetDate: null, onsetUnknown: false, causes: [], ...extra,
 });
 const record = (extra: Partial<ServerRecord> = {}): ServerRecord => ({
   id: 'p1', code: 'BN001', identityMode: 'code_only', name: null, birthDate: null, birthYear: null, sex: null, phone: null, doctorId: 'u1', createdAt: '2026-12-01T20:00:00.000Z',

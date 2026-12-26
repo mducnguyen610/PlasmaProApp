@@ -94,9 +94,8 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
     { label: 'Phân loại vết', icon: 'clipboard-outline', testID: 'menu-phan-loai', onPress: () => openForm('wound') },
     { label: 'Ghi kết cục', icon: 'checkmark-done-outline', testID: 'menu-ket-cuc', onPress: () => openForm('outcome') },
     ...(w.status !== 'closed' || flagged ? [{ label: flagged ? 'Bỏ "Cần tái khám"' : 'Đặt "Cần tái khám"', icon: 'flag-outline' as const, testID: 'menu-tai-kham', onPress: () => {
-      // Máy chủ chưa có chỗ lưu ngày hẹn nên chỉ đặt dấu.
-      if (!flagged && !server) { setRevisitOpen(true); return; }
-      setWoundRevisit(w.id, !flagged).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
+      if (!flagged) { setRevisitOpen(true); return; }
+      setWoundRevisit(w.id, false).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
     } }] : []),
     // Máy chủ chưa có chỗ ghi hai lần xác nhận liền nên chỉ hiện với hồ sơ trên máy.
     ...(w.status === 'active' && !server ? [{ label: 'Đánh dấu đã liền', icon: 'checkmark-circle-outline' as const, testID: 'menu-da-lanh', onPress: markHealed }] : []),
