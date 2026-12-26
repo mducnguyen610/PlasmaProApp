@@ -62,7 +62,7 @@ export function checkIntegrity(d: AppData): IntegrityIssue[] {
     if (pl.woundId) {
       const w = wounds.get(pl.woundId);
       if (!w) add('orphan', 'plan', pl.id, `Vết thương không có: ${pl.woundId}`);
-      else if (w.patientId !== pl.patientId) add('cross_patient', 'plan', pl.id, `Đợt của ${pl.patientId} gắn vết ${w.id} thuộc ${w.patientId}`);
+      else if (w.patientId !== pl.patientId) add('cross_patient', 'plan', pl.id, `Phác đồ của ${pl.patientId} gắn vết ${w.id} thuộc ${w.patientId}`);
     }
   }
   for (const s of d.sessions) {
@@ -80,7 +80,7 @@ export function checkIntegrity(d: AppData): IntegrityIssue[] {
   }
   for (const l of d.deviceLinks ?? []) {
     if (!patients.has(l.patientId)) add('orphan', 'deviceLink', l.id, `Hồ sơ không có: ${l.patientId}`);
-    if (!plans.has(l.planId)) add('orphan', 'deviceLink', l.id, `Đợt không có: ${l.planId}`);
+    if (!plans.has(l.planId)) add('orphan', 'deviceLink', l.id, `Phác đồ không có: ${l.planId}`);
   }
   return out;
 }

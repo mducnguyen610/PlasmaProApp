@@ -44,14 +44,14 @@ export function ClosureActions({ wound: w, onEndTracking, onReopen }: { wound: W
     {w.status === 'awaiting_closure' && <>
       <Muted>{`Đã ghi nhận lành lần 1 ngày ${fmtDate(w.closureCheck1)}. Xác nhận lần 2 được từ ${fmtDate(from)}.`}</Muted>
       <Button label="Xác nhận đã liền (lần 2)" variant="secondary" disabled={today < from}
-        onPress={() => run('confirm', 'Xác nhận đã liền?', plan ? 'Đợt điều trị kết thúc với lý do đã liền thương. Vết chuyển sang theo dõi sau điều trị.\nQuản trị kỹ thuật sẽ thu hồi thiết bị.' : 'Vết được ghi là đã liền và chuyển sang theo dõi thêm.', 'Xác nhận')} />
+        onPress={() => run('confirm', 'Xác nhận đã liền?', plan ? 'Phác đồ kết thúc với lý do đã liền thương. Vết chuyển sang theo dõi sau điều trị.\nQuản trị kỹ thuật sẽ thu hồi thiết bị.' : 'Vết được ghi là đã liền và chuyển sang theo dõi thêm.', 'Xác nhận')} />
       <Button label="Chưa liền, theo dõi tiếp" variant="ghost"
-        onPress={() => run('not_healed', 'Theo dõi tiếp?', plan ? 'Vết thương chưa liền. Đợt điều trị sẽ được áp dụng lại.' : 'Vết thương chưa liền. Vết trở về trạng thái đang theo dõi.', 'Tiếp tục')} />
+        onPress={() => run('not_healed', 'Theo dõi tiếp?', plan ? 'Vết thương chưa liền. Phác đồ sẽ được áp dụng lại.' : 'Vết thương chưa liền. Vết trở về trạng thái đang theo dõi.', 'Tiếp tục')} />
     </>}
     {w.status === 'follow_up' && <>
       {w.followUpFrom ? <Muted>{`Đã liền ngày ${fmtDate(w.followUpFrom)}. Mốc kiểm tra gợi ý: ${followUpDates(w.followUpFrom).map((x) => `${fmtDate(x.date)} (${x.days} ngày)`).join(', ')}.`}</Muted> : null}
       <Button label="Vết thương mở lại" variant="secondary"
-        onPress={() => run('reopen', 'Vết thương mở lại?', plan ? 'Vết trở về trạng thái đang theo dõi. Có thể tạo phác đồ mới. Lịch sử các đợt trước được giữ nguyên.' : 'Vết trở về trạng thái đang theo dõi. Lịch sử được giữ nguyên.', 'Mở lại')} />
+        onPress={() => run('reopen', 'Vết thương mở lại?', plan ? 'Vết trở về trạng thái đang theo dõi. Có thể tạo phác đồ mới. Lịch sử các phác đồ trước được giữ nguyên.' : 'Vết trở về trạng thái đang theo dõi. Lịch sử được giữ nguyên.', 'Mở lại')} />
       <Button label="Kết thúc theo dõi" variant="ghost" onPress={onEndTracking} />
     </>}
     {w.status === 'closed' && <>

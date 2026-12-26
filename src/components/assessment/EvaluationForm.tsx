@@ -39,7 +39,7 @@ import {
 } from '@/lib/criteriaAssessment';
 import { isHistoricalSource, assessmentSourceProblem, representativeOf, setDraft, setImages, setOf } from '@/lib/captureSet';
 import {
-  assessmentPages, catalogAt, catalogName, GROUP_TITLE, CRITERIA_GROUPS, currentCatalog, groupCriteria, isTiered, isV1, tierCriteria, type CatalogCriterion, type GroupCode,
+  assessmentPages, catalogAt, GROUP_TITLE, CRITERIA_GROUPS, currentCatalog, groupCriteria, isTiered, isV1, tierCriteria, type CatalogCriterion, type GroupCode
 } from '@/lib/criteriaCatalog';
 import { fmtDate, imageCode } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
@@ -512,7 +512,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     return <Screen header={<Header back title="Đánh giá vết thương" identity={identity} />}>
       <Card testID="nhap-khac" style={{ gap: 12 }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đang có phiếu nháp khác</Text>
-        <Text style={[{ color: C.textBody }, numeric]}>{`${savedLabel(conflict.updatedAt, nowIso)} · ${conflict.imageId ?? 'chưa gắn ảnh'} · đang ở ${st}.`}</Text>
+        <Text style={[{ color: C.textBody }, numeric]}>{`${savedLabel(conflict.updatedAt, nowIso)} · ${conflict.imageId ? 'có ảnh' : 'chưa gắn ảnh'} · đang ở ${st}.`}</Text>
         {image ? <AssessPhoto image={image} initiallyCollapsed caption={`Ảnh vừa chọn · ${compactCaption(image, records)}`} /> : null}
         <View testID="chon-tao-moi"><Button label="Tạo đánh giá cho ảnh vừa chọn" icon="add" onPress={() => setConflict(null)} /></View>
         <View testID="chon-tiep-tuc-nhap"><Button label="Tiếp tục phiếu nháp" icon="create-outline" variant="secondary" onPress={() => {
@@ -521,7 +521,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           writer.select(r.draftId);
           setCd(r.cd); setImgId(r.img); setVisit(r.visit); setDraftId(r.draftId); setSavedAt(r.savedAt); setSavedSnap(JSON.stringify([r.cd, r.img, r.visit, reviewKey])); setConflict(null);
         }} /></View>
-        <View testID="chon-huy"><Button label="Hủy" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/wound-assessments/[woundId]', params: { woundId: w.id } }))} /></View>
+        <View testID="chon-huy"><Button label="Hủy" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/wounds/[id]', params: { id: w.id } }))} /></View>
         <Muted>Phiếu nháp cũ được giữ nguyên.</Muted>
       </Card>
     </Screen>;
@@ -1284,7 +1284,6 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />
       </Sheet>
       <Sheet visible={menu} title="Tùy chọn phiếu" testID="bang-menu" onClose={() => setMenu(false)}>
-        <Muted>{`Bộ tiêu chí ${catalogName(cat)}`}</Muted>
         {cards && <Text testID="trang-thai-nhap" style={[{color:dirty?C.amber:C.textBody,fontSize:T.small},numeric]}>{dirty ? 'Chưa lưu thay đổi' : savedAt ? server ? 'Đã lưu tạm trong phiên này' : savedLabel(savedAt,nowIso) : 'Chưa nhập nội dung'}</Text>}
         {cards && <Button label="Xem hướng dẫn" icon="help-circle-outline" variant="secondary" onPress={() => { setMenu(false); setGuide(true); }} />}
         {cards && image && page && <Button label="Xem ảnh" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPhotoOpen(true); }} />}
@@ -1358,7 +1357,7 @@ function CompareCol({title,image,at,timed,area,method,testID,stacked,headings,in
     </View>
     {available ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={`Phóng to ảnh ${title.toLowerCase()}, ${date}`}
       onPress={()=>setOpen(true)} onLayout={e=>setBox(e.nativeEvent.layout.width)}
-      style={{width:'100%',aspectRatio:1,borderRadius:10,overflow:'hidden',justifyContent:'center',backgroundColor:C.photoPlaceholder}}>
+      style={{width:'100%',aspectRatio:1,borderRadius: radius.m,overflow:'hidden',justifyContent:'center',backgroundColor:C.photoPlaceholder}}>
       {box>0 && <OverlayPhoto im={photo} width={box} maxHeight={box} overlay testID={testID+'-anh'}/>}
       <ExpandBadge compact={!stacked}/>
     </Pressable> : <View style={{aspectRatio:1,width:'100%',justifyContent:'center',alignItems:'center',backgroundColor:C.surfaceMuted}}><Muted>Thiếu tệp ảnh</Muted></View>}

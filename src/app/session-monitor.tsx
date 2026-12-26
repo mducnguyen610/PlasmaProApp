@@ -197,7 +197,7 @@ export default function SessionMonitor() {
   const askOpen = leaveAsk && running && !leaving;
 
   const leaveAskBox = askOpen && (
-        <View testID="leave-ask" accessibilityRole="alert" style={{ gap: 8, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: C.amber, backgroundColor: C.amberSoft }}>
+        <View testID="leave-ask" accessibilityRole="alert" style={{ gap: 8, padding: 12, borderRadius: radius.card, borderWidth: 1.5, borderColor: C.amber, backgroundColor: C.amberSoft }}>
           <Text style={{ fontWeight: '700', color: C.text }}>Rời màn hình theo dõi?</Text>
           <Text style={{ color: C.text }}>{linkLost
             ? 'Đã mất kết nối với máy nên không biết máy còn đang điều trị hay không. Phiên này được ghi là "Chưa đủ dữ liệu".'
@@ -251,7 +251,7 @@ export default function SessionMonitor() {
       </View>
     );
     return (
-      <Screen header={<View onLayout={(e) => setLiveHeaderH(Math.round(e.nativeEvent.layout.height))}><LiveHeader woundText={woundOk ? `${woundShortName(woundOk)} · ${woundOk.code}` : null} /></View>} footer={liveFooter}>
+      <Screen header={<View onLayout={(e) => setLiveHeaderH(Math.round(e.nativeEvent.layout.height))}><LiveHeader woundText={woundOk ? woundShortName(woundOk) : null} /></View>} footer={liveFooter}>
         <View style={{ height: spare }} />
         <SessionOrb size={size} caption={live.caption} clock={live.clock} progress={live.progress}
           label={live.clock === '--:--' ? `${live.status}. Không rõ thời gian còn lại` : `Còn lại ${live.clock}`} />
@@ -278,7 +278,7 @@ export default function SessionMonitor() {
     return (
       <Screen
         header={
-          <Header back help="monitor" title="Bắt đầu trên máy" subtitle={woundOk ? `${woundShortName(woundOk)} · ${woundOk.code}` : 'Chưa chọn vết thương'}>
+          <Header back help="monitor" title="Bắt đầu trên máy" subtitle={woundOk ? woundShortName(woundOk) : 'Chưa chọn vết thương'}>
             {/* Chỉ khi vừa nạp xong mới hiện ba bước đã qua; mở từ tab Thiết bị thì không khẳng định đã đọc và nạp. */}
             {sent ? <View style={{ paddingHorizontal: space.l, paddingBottom: space.s }}><StepRow compact steps={['Đọc phác đồ', 'Nối máy và nạp', 'Bắt đầu trên máy']} step={3} /></View> : null}
           </Header>

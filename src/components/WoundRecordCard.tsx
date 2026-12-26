@@ -51,16 +51,13 @@ export function WoundRecordCard({ wound, today, canCapture, primary }: { wound: 
     ? WOUND_STATUS[wound.status].label : woundCareStatus(wound, data.plans) === 'revisit' ? 'Cần tái khám' : null;
   return (
     <View testID={`the-vet-${wound.code}`} style={{ backgroundColor: C.card, ...groupCard }}>
-      <Pressable testID="dong-vet" accessibilityRole="button" accessibilityLabel={[!doctor && wound.code, name, date, status].filter(Boolean).join(', ')}
+      <Pressable testID="dong-vet" accessibilityRole="button" accessibilityLabel={[name, date, status].filter(Boolean).join(', ')}
         onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: wound.id } })}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.m, borderRadius: radius.card,
           backgroundColor: pressed ? C.primarySoft : C.card })}>
         <Thumbnail key={cover?.uri || cover?.id} image={cover} />
         <View style={{ flex: 1, gap: space.s }}>
-          {!doctor && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.s }}>
-            <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{wound.code}</Text>
-            {latest && <Text testID="lan-kham-gan-nhat" style={[{ marginLeft: 'auto', color: C.textSoft, fontSize: T.caption }, numeric]}>{date}</Text>}
-          </View>}
+          {!doctor && latest && <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{date}</Text>}
           <Text style={{ color: C.text, fontWeight: doctor ? '700' : '500', fontSize: T.body }}>{name}</Text>
           {doctor && latest && <Text style={{color:C.textBody,fontSize:T.small}}>
             {latest.areaCm2 != null ? withAreaStatus(formatAreaDisplay(latest.areaCm2), latest.areaMethod) : 'Chưa có số đo'}

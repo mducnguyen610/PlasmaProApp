@@ -19,7 +19,7 @@ const ACTION: Record<TodayTask['step'], { label: string; icon: 'book-outline' | 
   closed: null,
 };
 
-/** Phiên hôm nay của bệnh nhân đang đăng nhập (Trang chủ và Thiết bị dùng chung một cách tính). */
+/** Buổi hôm nay của bệnh nhân đang đăng nhập (Trang chủ và Thiết bị dùng chung một cách tính). */
 export function usePatientToday(patientId?: string): TodayTask[] {
   const { data, me } = useStore();
   const { patient, sessionsOfPatient } = useLookups();
@@ -29,7 +29,7 @@ export function usePatientToday(patientId?: string): TodayTask[] {
 }
 
 /**
- * Phiên hôm nay. Mỗi vết một khối gồm vị trí, khung giờ, trạng thái và một nút cho bước tiếp theo.
+ * Buổi hôm nay. Mỗi vết một khối gồm vị trí, khung giờ, trạng thái và một nút cho bước tiếp theo.
  * Thứ tự theo mã vết, không phải thứ tự ưu tiên; ứng dụng không chọn vết thay bệnh nhân.
  */
 export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
@@ -50,16 +50,15 @@ export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
           <View key={t.item.key} testID={`viec-${t.item.woundCode}`} style={[{ gap: space.s }, i > 0 && { borderTopWidth: 1, borderTopColor: C.divider, paddingTop: space.m }]}>
             <View style={{ gap: space.xxs }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.s }}>
-                <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{t.item.woundCode}</Text>
+                <Text style={{ color: C.text, fontWeight: '700', flexShrink: 1 }}>{t.location}</Text>
                 {t.item.timeWindow && <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{timeWindowText(t.item.timeWindow)}</Text>}
               </View>
-              <Text style={{ color: C.text, fontWeight: '700' }}>{t.location}</Text>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               <Chip label={st.label} tone={st.tone} />
               {t.step === 'loaded' && <Chip label={t.stepLabel} tone="green" icon="checkmark" />}
             </View>
-            {a && <Button label={a.label} icon={a.icon} accessibilityLabel={`${a.label}, vết ${t.item.woundCode}`} variant={t === main ? 'primary' : 'secondary'} disabled={!!t.reason} reason={t.reason ?? undefined} onPress={go} />}
+            {a && <Button label={a.label} icon={a.icon} accessibilityLabel={`${a.label}, ${t.location}`} variant={t === main ? 'primary' : 'secondary'} disabled={!!t.reason} reason={t.reason ?? undefined} onPress={go} />}
           </View>
         );
       })}

@@ -84,9 +84,9 @@ export function WeekStrip({ days, today }: { days: WeekDay[]; today: string }) {
 /** "19 / 27 phiên" kèm ngày kết thúc và thanh tiến độ. */
 export function ProgressLine({ done, total, end }: { done: number; total: number; end: string }) {
   return (
-    <View testID="tien-do" accessible accessibilityLabel={`Đã thực hiện ${done} trên ${total} phiên, đến ngày ${end}`} style={{ gap: space.s }}>
+    <View testID="tien-do" accessible accessibilityLabel={`Đã thực hiện ${done} trên ${total} buổi, đến ngày ${end}`} style={{ gap: space.s }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.s }}>
-        <Text style={{ color: C.textSoft }}><Text style={{ fontSize: T.titleL, fontWeight: '700', color: C.navy }}>{done}</Text>{` / ${total} phiên`}</Text>
+        <Text style={{ color: C.textSoft }}><Text style={{ fontSize: T.titleL, fontWeight: '700', color: C.navy }}>{done}</Text>{` / ${total} buổi`}</Text>
         <Text style={{ fontSize: T.small, color: C.textSoft }}>{`Đến ${end}`}</Text>
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: C.divider }}>

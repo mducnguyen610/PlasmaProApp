@@ -235,7 +235,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
       {liveVisible && onStage && !compact ? <Viewfinder /> : null}
       {liveVisible && !compact && <WoundOverlay detection={liveWound} viewWidth={view.width} viewHeight={view.height} color={overlayColor}
         label={gate.allowed ? 'Vết thương · đạt' : 'Vết thương'} />}
-      {!compact && liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: C.scrim }}>
+      {!compact && liveVisible && <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.card, backgroundColor: C.scrim }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: overlayColor }} />
         <Text testID="trang-thai-chup" style={{ color: C.onPrimary, fontWeight: '700' }}>{gate.allowed ? 'Sẵn sàng chụp' : 'Chưa đạt'}</Text>
       </View>}

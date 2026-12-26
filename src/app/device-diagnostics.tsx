@@ -68,7 +68,7 @@ export default function DeviceDiagnostics() {
             <Button label="Dùng USB thật" variant="ghost" icon="plasma-device" onPress={() => void setTransportPreference('auto')} />
           )
         ) : (
-          <Muted>Chỉ bản cài đặt trên Android nối được máy thật qua USB. Expo Go và trình duyệt dùng máy giả lập.</Muted>
+          <Muted>Chỉ bản cài đặt trên Android nối được máy thật qua USB. Trình duyệt và bản chạy thử dùng máy giả lập.</Muted>
         )}
       </Card></Section>
 

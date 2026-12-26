@@ -816,7 +816,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const actor = requireDoctor(wound.patientId);
     const forbidden = Object.keys(patch).filter(k => k !== 'location' && k !== 'group' && k !== 'locationCode');
     // Trạng thái (kể cả đã lành) chỉ đổi qua recordClosure để giữ quy trình xác nhận hai lần; mã, bệnh nhân, ngày bắt đầu không đổi.
-    if (forbidden.length) throw new Error(`Không sửa được ${forbidden.join(', ')} ở đây. Trạng thái vết thương đổi bằng các nút của đợt điều trị.`);
+    if (forbidden.length) throw new Error(`Không sửa được ${forbidden.join(', ')} ở đây. Trạng thái vết thương đổi bằng các nút của phác đồ.`);
     let location = wound.location;
     if (patch.location !== undefined) {
       const r = validateWoundLocation(patch.location, wound);
@@ -1330,7 +1330,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!paused && plan0.status !== 'paused') throw new Error('Phác đồ không ở trạng thái tạm dừng.');
     const w = dataRef.current.wounds.find((x) => x.id === plan0.woundId);
     // XN-05 giữ nguyên: đợt tạm dừng do ghi nhận lành lần 1 thì tiếp tục bằng "Chưa liền, tiếp tục đợt" ở màn vết thương.
-    if (!paused && w?.status === 'awaiting_closure') throw new Error('Vết đang chờ xác nhận liền. Dùng "Chưa liền, tiếp tục đợt" ở màn vết thương.');
+    if (!paused && w?.status === 'awaiting_closure') throw new Error('Vết đang chờ xác nhận liền. Dùng "Chưa liền, tiếp tục phác đồ" ở màn vết thương.');
     const at = nowIso();
     const ev = { at, by: actor.id, action: paused ? 'pause' as const : 'resume' as const, reason: reason.trim() };
     await commit((d) => ({
@@ -1508,14 +1508,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let message = `Thiết bị đã điều trị ở mức ${plan?.doseLevel ?? '—'} trong ${plan?.durationSec != null ? Math.round(plan.durationSec / 6) / 10 : '—'} phút và gửi phiên hoàn tất.`;
     if (!plan) {
       status = 'over_limit';
-      message = 'Chưa có đợt điều trị đang áp dụng mà bệnh nhân đã xác nhận đọc: thiết bị không phát.';
+      message = 'Chưa có phác đồ đang áp dụng mà bệnh nhân đã xác nhận đọc: thiết bị không phát.';
     } else if (runBlocker(plan, d0.sessionChanges ?? [], today)) {
       // Logic chốt 25/11 (M29, M32): phiên bác sĩ đã hoãn, hủy hoặc gia hạn chưa được đọc thì máy giả lập không phát.
       status = 'over_limit';
       message = `${runBlocker(plan, d0.sessionChanges ?? [], today)} Thiết bị không phát.`;
     } else if (!isScheduled(plan, today) && !(d0.sessionChanges ?? []).some((c) => c.protocolId === plan.protocolId && c.kind === 'postpone' && c.newDate === today)) {
       status = 'over_limit';
-      message = 'Hôm nay là ngày nghỉ theo lịch của đợt: thiết bị không phát.';
+      message = 'Hôm nay là ngày nghỉ theo lịch của phác đồ: thiết bị không phát.';
     } else if (todayCount >= perVisit) {
       status = 'over_limit';
       message = `Đã đủ ${perVisit} lần của buổi hôm nay: thiết bị không phát thêm.`;

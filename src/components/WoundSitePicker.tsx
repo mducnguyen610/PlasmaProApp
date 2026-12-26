@@ -19,7 +19,7 @@ import { fmtDate } from '@/lib/format';
 import type { Wound, WoundImage } from '@/lib/types';
 import { woundShortName } from '@/lib/woundLocation';
 import { searchSites, areaByCode, BODY_AREAS, draftSummary, isOtherSite, OTHER_TEXT_MAX, SIDE_BUTTON, SIDE_CHOICES, sideRuleOf, siteButtonLabel, type SiteDraft } from '@/lib/woundSites';
-import { C, groupCard, doctorOption, T } from '@/theme';
+import { C, groupCard, doctorOption, T, radius } from '@/theme';
 
 const R = 16;
 
@@ -103,8 +103,8 @@ export function DuplicateSheet({ visible, wounds, lastImage, onContinue, onCreat
       const im = lastImage(w.id);
       return <View key={w.id} testID={`trung-${w.code}`} style={{ gap: 10, padding: 12, backgroundColor: C.card, ...groupCard }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          {im ? <WoundPhoto image={im} style={{ width: 64, height: 64, borderRadius: 12 }} />
-            : <View style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}
+          {im ? <WoundPhoto image={im} style={{ width: 64, height: 64, borderRadius: radius.m }} />
+            : <View style={{ width: 64, height: 64, borderRadius: radius.m, backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="image-outline" size={24} color={C.textSoft} /></View>}
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{woundShortName(w)}</Text>
             <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${startText(w)} · ${im ? `Ghi nhận gần nhất ${fmtDate(im.captureDate)}` : 'Chưa có ảnh'}`}</Text>

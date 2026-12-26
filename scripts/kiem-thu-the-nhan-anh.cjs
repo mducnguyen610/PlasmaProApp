@@ -72,12 +72,12 @@ async function run() {
       assert.equal(await icon(tid('quan-ly-may')), plasma);
       await go('/images/IMG9103');
       await card.waitFor();
-      const preview = tid('xem-anh-chi-tiet');
+      const preview = tid('anh-xem-truoc');
       await polygons(preview).first().waitFor();
       assert.equal(await polygons(preview).count(), 3);
-      await page.getByRole('tab', { name: 'Ảnh gốc' }).click();
+      await tid('bat-tat-lop-nhan').click();
       assert.equal(await polygons(preview).count(), 0);
-      await page.getByRole('tab', { name: 'Có nhãn' }).click();
+      await tid('bat-tat-lop-nhan').click();
       await preview.click();
       await polygons(tid('xem-anh-lon')).first().waitFor();
       assert.equal(await polygons(tid('xem-anh-lon')).count(), 3);

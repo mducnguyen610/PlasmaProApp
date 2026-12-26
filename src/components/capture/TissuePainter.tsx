@@ -9,7 +9,7 @@ import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { clamp01, type Point } from '@/lib/imageLabel';
 import { REGION_CHOICES, regionPath, TISSUE_COLOR, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
-import { space, stage, T } from '@/theme';
+import { space, stage, T, radius } from '@/theme';
 
 /** Ngón tay xê dịch trong khoảng này vẫn là chạm, không phải nét vẽ. */
 const TAP_SLOP = 8;
@@ -94,7 +94,7 @@ export function TissuePainter({ source, ratio, outline, regions, walls, tool, on
     <View onLayout={(e) => setRow(e.nativeEvent.layout.width)} style={{ marginHorizontal: -space.l, alignItems: 'center' }}>
       <MarkingFrame ratio={ratio} zoom={zoom} focus={focus} compact={short} locked>
         <View testID="khung-vung-mo" onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-          style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: stage.bg }}>
+          style={{ width: '100%', aspectRatio: ratio, borderRadius: radius.m, overflow: 'hidden', backgroundColor: stage.bg }}>
           <Image draggable={false} pointerEvents="none" source={source} contentFit="fill" accessibilityLabel="Ảnh vết thương" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
           {w > 0 ? <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>{layer(mask)}</Svg> : null}
           {w > 0 && h > 0 ? <View testID="ve-vien-moi"
@@ -138,7 +138,7 @@ export function TissuePainter({ source, ratio, outline, regions, walls, tool, on
         <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'flex-start' }}>
           {notice && !draft.length ? <Pressable testID={notice.action?.testID ?? 'cau-nhac-vung-mo'} disabled={!notice.action} pointerEvents={notice.action ? 'auto' : 'none'}
             accessibilityRole={notice.action ? 'button' : notice.warn ? 'alert' : undefined} accessibilityLiveRegion="polite" onPress={notice.action?.onPress}
-            style={{ minHeight: 48, maxWidth: '100%', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, backgroundColor: stage.bg + 'E0' }}>
+            style={{ minHeight: 48, maxWidth: '100%', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.m, backgroundColor: stage.bg + 'E0' }}>
             <Text style={{ color: notice.warn ? stage.amber : notice.action ? stage.accent : stage.text, fontWeight: '700', fontSize: T.small }}>{notice.text}</Text>
           </Pressable> : null}
         </View>

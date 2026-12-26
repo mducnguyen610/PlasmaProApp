@@ -41,8 +41,6 @@ export function DeviceManageCard({ device, readOnly }: { device: Device; readOnl
         <Text accessibilityRole="header" style={{ flex: 1, fontSize: T.titleM, fontWeight: '700', color: C.text }}>Trạng thái thiết bị</Text>
       </View>
       <View style={{ flexDirection: 'row' }}><Chip label={DEVICE_STATUS[st].label} tone={DEVICE_STATUS[st].tone} icon={st === 'fault' ? 'warning-outline' : undefined} /></View>
-      <InfoRow label="Số sê-ri" value={device.serial || '—'} />
-      <InfoRow label="Dòng máy" value={device.model} />
       <InfoRow label="Bệnh nhân đang giữ" value={owner ? me?.role === 'doctor' ? patientTitle(owner) : owner.code : 'Chưa giao'} />
       {owner && device.assignedAt && <InfoRow label="Thời điểm giao" value={`${fmtDateTime(device.assignedAt)} · ${account(device.assignedBy)?.name ?? '—'}`} />}
       {device.fault && (

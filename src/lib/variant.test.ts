@@ -21,7 +21,7 @@ assert.deepEqual([collect.plan, collect.devices, collect.roles, collect.demoData
 const routes = (readdirSync(new URL('src/app', root), { recursive: true }) as string[]).filter(f => f.endsWith('.tsx') && !f.endsWith('_layout.tsx')).map(f => f.replaceAll('\\', '/').replace(/\.tsx$/, ''));
 for (const r of routes) assert.equal(routeAllowed(r, 'day-du'), true, r);
 for (const r of ['connect-device', 'session-monitor', 'device-diagnostics', 'devices/index', 'devices/[id]', 'plan/[patientId]', 'plan-detail/[protocolId]',
-  'session-detail/[id]', 'wound-history/[woundId]/dot-dieu-tri', 'patient', 'patient-photo', 'admin', 'admin-survey', 'report', 'reports/[id]', 'schedule', 'man-moi-chua-khai-bao'])
+  'session-detail/[id]', 'patient', 'patient-photo', 'admin', 'admin-survey', 'report', 'reports/[id]', 'schedule', 'man-moi-chua-khai-bao'])
   assert.equal(routeAllowed(r, 'thu-thap'), false, r);
 // Tên trong danh sách cho phép phải khớp tệp thật: đổi tên màn mà quên sửa thì màn đó mất ở bản thu thập.
 const listed = [...readFileSync(new URL('src/lib/variant.ts', root), 'utf8').match(/COLLECT_ROUTES = new Set\(\[([\s\S]*?)\]\)/)![1].matchAll(/'([^']+)'/g)].map(m => m[1]);

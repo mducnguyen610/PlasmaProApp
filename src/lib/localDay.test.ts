@@ -14,7 +14,7 @@ assert.equal(localDay(morning), '2026-11-08');
 assert.equal(localDay(new Date(morning)), '2026-11-08');
 assert.equal(localDay('2026-11-08T16:59:00.000Z'), '2026-11-08'); // 23:59 giờ Việt Nam
 assert.equal(localDay('2026-11-08T17:00:00.000Z'), '2026-11-09'); // 00:00 ngày hôm sau
-assert.equal(fmtDateTime(morning), '06:30 08/11/2026');
+assert.equal(fmtDateTime(morning), '08/11/2026 06:30');
 
 // Buổi chiếu lúc 06:30 được tính vào ngày 08/11, không phải 07/11.
 const plan: TreatmentPlan = {
@@ -35,7 +35,7 @@ for (const tz of ['America/New_York', 'UTC', 'Asia/Tokyo']) {
   process.env.TZ = tz;
   assert.equal(localDay(morning), '2026-11-08', tz);
   assert.equal(localDay('2026-11-08T17:00:00.000Z'), '2026-11-09', tz);
-  assert.equal(fmtDateTime(morning), '06:30 08/11/2026', tz);
+  assert.equal(fmtDateTime(morning), '08/11/2026 06:30', tz);
   assert.equal(monthCells('2026-11', [session], 1, '2026-11-08', plan.startDate, plan.endDate, '2026-11-08').find((c) => c.date === '2026-11-08')?.count, 1, tz);
 }
 

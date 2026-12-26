@@ -15,7 +15,7 @@ export const lessons = {
     purpose: 'Cho biết hôm nay cần làm gì và nơi xem thông tin của bạn.',
     steps: [
       'Đọc cảnh báo ở đầu trang, nếu có.',
-      'Xem “Phiên hôm nay” hoặc “Buổi tiếp theo”. Chạm nút trong thẻ để làm bước tiếp theo.',
+      'Xem “Buổi hôm nay” hoặc “Buổi tiếp theo”. Chạm nút trong thẻ để làm bước tiếp theo.',
       'Xem “Tuần này”: dấu tích là ngày đã làm, chấm là ngày có lịch.',
       'Hoàn thành các mục trong “Việc cần làm”, chẳng hạn đọc phác đồ mới.',
       'Chọn “Lịch điều trị”, “Hồ sơ” hoặc “Thiết bị” ở thanh dưới khi cần xem thêm.',
@@ -26,14 +26,14 @@ export const lessons = {
   schedule: {
     title: 'Lịch điều trị',
     quick: [
-      'Xem các phiên của ngày gần nhất ở đầu trang.',
+      'Xem các buổi của ngày gần nhất ở đầu trang.',
       'Chạm “Xem các ngày tiếp theo” để xem lịch 7 ngày tới.',
       'Chọn “Đã thực hiện” để xem các phiên trước.',
     ],
     purpose: 'Xem ngày điều trị theo lịch bác sĩ đặt và các phiên đã thực hiện.',
     steps: [
-      'Trong “Sắp tới”, xem ngày và vết thương của phiên gần nhất.',
-      'Chạm phiên hôm nay để chuẩn bị điều trị.',
+      'Trong “Sắp tới”, xem ngày và vết thương của buổi gần nhất.',
+      'Chạm buổi hôm nay để chuẩn bị điều trị.',
       'Chạm “Xem lịch tháng” để xem cả tháng. Chạm một ngày để đọc chi tiết.',
       'Chọn “Đã thực hiện” để xem kết quả hoặc ghi cảm giác sau phiên.',
     ],
@@ -118,7 +118,7 @@ export const lessons = {
     steps: [
       'Kiểm tra vị trí vết thương ở đầu trang.',
       'Đọc nhận xét của bác sĩ. Chọn “Các nhận xét trước” để xem lời dặn cũ.',
-      'Xem phiên tiếp theo. Chạm thẻ để mở phác đồ.',
+      'Xem buổi tiếp theo. Chạm thẻ để mở phác đồ.',
       'Chọn “Tất cả ảnh” để xem các ảnh bác sĩ đã chia sẻ. Vuốt để sang ảnh khác.',
     ],
     result: 'Bạn xem được ảnh, nhận xét và các phiên của vết thương này.',
@@ -161,7 +161,7 @@ export const lessons = {
     title: 'Thiết bị của bạn',
     quick: [
       'Xem mã máy và trạng thái ở đầu trang.',
-      'Chạm nút trong “Phiên hôm nay” để chuẩn bị điều trị.',
+      'Chạm nút trong “Buổi hôm nay” để chuẩn bị điều trị.',
       'Chạm “Báo sự cố thiết bị” nếu máy không hoạt động đúng.',
     ],
     purpose: 'Xem máy được giao và báo sự cố khi cần.',

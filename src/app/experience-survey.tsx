@@ -91,7 +91,7 @@ export default function ExperienceSurvey() {
         <View style={{flexDirection:'row',gap:4}}>
           {labels.map((label,k) => <Pressable key={label} testID={`ux-${i}-${k+1}`} accessibilityRole="radio" accessibilityLabel={q+' '+label}
             accessibilityState={{ checked: value === k + 1 }} aria-checked={value === k + 1} onPress={() => pick(k+1)}
-            style={{flex:1,minHeight:48,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:value===k+1?C.primary:C.border}}>
+            style={{flex:1,minHeight:48,borderRadius: radius.m,alignItems:'center',justifyContent:'center',backgroundColor:value===k+1?C.primary:C.border}}>
             <Text style={{fontWeight:'700',color:value===k+1?C.onPrimary:C.text}}>{k+1}</Text>
           </Pressable>)}
         </View>

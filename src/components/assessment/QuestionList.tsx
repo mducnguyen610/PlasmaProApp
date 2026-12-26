@@ -4,8 +4,7 @@ import { TextInput, View } from 'react-native';
 
 import { ChoiceGrid, HeaderChoice, QuestionCard, ScaleGrid } from '@/components/assessment/QuestionCard';
 import { Text } from '@/components/Text';
-import { answerText, toggleAnswer, UNABLE, visibleQuestions, type Answer, type Answers, type Question } from '@/lib/clinicalQuestions';
-import { STATUS_LABEL } from '@/lib/criteriaAssessment';
+import { answerText, toggleAnswer, UNABLE, unsureLabel, visibleQuestions, type Answer, type Answers, type Question } from '@/lib/clinicalQuestions';
 import { maskDateInput } from '@/lib/format';
 import { C, numeric, radius, space, T } from '@/theme';
 
@@ -47,7 +46,7 @@ export function QuestionList({ questions, answers, onChange, problems = {}, prev
       const options = [...(q.options ?? [])];
       return <QuestionCard key={q.id} testID={`cau-hoi-${q.id}`} title={q.label} optional={q.optional} answered={v !== undefined && !problems[q.id]} error={problems[q.id]}
         previous={previous?.[q.id] !== undefined ? `Lần trước: ${answerText(q, previous[q.id])}` : null}
-        action={q.unsure ? <HeaderChoice testID={`ch-${q.id}-${UNABLE}`} name={q.label} label={STATUS_LABEL.unable} on={v === UNABLE} onPress={() => set(v === UNABLE ? undefined : UNABLE)} /> : null}>
+        action={q.unsure ? <HeaderChoice testID={`ch-${q.id}-${UNABLE}`} name={q.label} label={unsureLabel(q)} on={v === UNABLE} onPress={() => set(v === UNABLE ? undefined : UNABLE)} /> : null}>
         {q.kind === 'scale' ? <ScaleGrid label={q.label} testID={`ch-${q.id}`} min={q.min} max={q.max} value={typeof v === 'number' ? v : null} onPick={(n) => set(v === n ? undefined : n)} />
           : q.kind === 'number' || q.kind === 'date' ? <TypedAnswer q={q} value={v} onChange={set} error={!!problems[q.id]} />
           : <ChoiceGrid label={q.label} testID={`ch-${q.id}`} multi={q.kind === 'multi'} items={options} columns={q.id === 'fitzpatrick' ? 6 : undefined}

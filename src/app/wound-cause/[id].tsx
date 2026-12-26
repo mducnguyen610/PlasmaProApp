@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Header, InfoRow, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
 import { causeProblem, causeText } from '@/lib/clinicalCatalog';
 import { fmtDateTime } from '@/lib/format';
 import { todayIso, useLookups, useStore } from '@/lib/store';
@@ -46,6 +46,7 @@ export default function WoundCauseEdit() {
     <Screen header={<Header back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Nguyên nhân vết thương" />}
       footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
+      {w.group && !w.cause ? <Notice icon="information-circle-outline">{`Hồ sơ đang ghi nhóm “${w.group}”. Chọn nguyên nhân tương ứng để lưu theo danh mục.`}</Notice> : null}
       <Card><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>
       <Card><Onset onset={onset} legacy={legacy} unknown={unknown} setOnset={(v,u)=>{setOnset(v);setUnknown(u);setError('');}} />
         {w.onsetHistory?.map(h => <InfoRow key={h.at} label={fmtDateTime(h.at)} value={onsetText(h.before) + ' → ' + onsetText(h.after)} />)}

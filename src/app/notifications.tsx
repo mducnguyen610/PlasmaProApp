@@ -8,7 +8,8 @@ import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { Button, Chip, Empty, Header, LinkRow, ListCard, Screen, Section } from '@/components/ui';
 import { doctorTasks } from '@/lib/doctorTasks';
-import { fmtDate, fmtDateTime, imageCode } from '@/lib/format';
+import { fmtDateTime } from '@/lib/format';
+import { photoName } from '@/lib/photoShape';
 import { REPORT_HIGH_PAIN } from '@/lib/reportView';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { useLookups, useStore } from '@/lib/store';
@@ -93,12 +94,12 @@ function DoctorNotifications() {
       title={selected === 'cho-xac-nhan' ? 'Phác đồ chờ bệnh nhân xác nhận' : groups[selected].title}>
       <ListCard flat>
         {selected === 'chup-lai' && t.retakes.map(im => (
-          <LinkRow key={im.id} icon="camera-reverse-outline" tone="amber" title={`${im.id} · ${who(im.patientId, im.woundId)}`}
-            sub={im.retakeRequested || 'Đã yêu cầu chụp lại'} onPress={() => openImage(im.id)} />
+          <LinkRow key={im.id} icon="camera-reverse-outline" tone="amber" title={who(im.patientId, im.woundId)}
+            sub={[photoName(im), im.retakeRequested || 'Đã yêu cầu chụp lại'].join(' · ')} onPress={() => openImage(im.id)} />
         ))}
         {selected === 'chua-nhan' && t.unlabeled.slice(0, limit).map(im => (
           <LinkRow key={im.id} icon="pricetag-outline" tone="amber" title={who(im.patientId, im.woundId)}
-            sub={`${imageCode(im.id)} · ${fmtDate(im.captureDate)}`} onPress={() => openImage(im.id)} />
+            sub={photoName(im)} onPress={() => openImage(im.id)} />
         ))}
         {selected === 'cho-xac-nhan' && t.awaitingAck.map(pl => (
           <LinkRow key={pl.id} icon="document-text-outline" tone="violet" title={who(pl.patientId, pl.woundId)}

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useActivityDay } from '@/components/ActivityHeading';
+import { AreaLineChart } from '@/components/AreaLineChart';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { PhotoPair } from '@/components/PhotoPair';
 import { PatientPlanCard } from '@/components/PlanCard';
@@ -23,7 +24,7 @@ import { NO_DOCTOR_EVALUATION } from '@/lib/patientView';
 import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
 import { pairDay, firstAndLatest } from '@/lib/woundPage';
-import { woundDisplayName } from '@/lib/woundLocation';
+import { woundDisplayName, woundShortName } from '@/lib/woundLocation';
 import { C, numeric, space, T } from '@/theme';
 import { WOUND } from '@/theme.status';
 import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
@@ -35,12 +36,12 @@ type Part = 'anh' | 'nhan-xet';
 const AREA_NOTE = 'Diện tích nhỏ đi chưa có nghĩa là vết thương tốt hơn. Hãy hỏi bác sĩ để được giải thích.';
 
 /**
- * Hồ sơ một vết thương của bệnh nhân, chỉ đọc. 26/12/2026: một trang, xếp theo điều bệnh nhân cần: lời bác sĩ, phiên tiếp theo,
+ * Hồ sơ một vết thương của bệnh nhân, chỉ đọc. 26/12/2026: một trang, xếp theo điều bệnh nhân cần: lời bác sĩ, buổi tiếp theo,
  * ảnh lần đầu cạnh ảnh gần nhất, rồi lối vào ảnh, số đo và lịch sử. "Báo bất thường" cố định ở chân màn.
  * Chỉ dùng ảnh gốc, nhận xét bác sĩ đã chia sẻ và phiên gắn đúng vết. Không hiện đường viền hay nhãn chuyên môn trên ảnh.
  */
 export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patient; wound: Wound }) {
-  const { the, anh } = useLocalSearchParams<{ the?: string; anh?: string }>();
+  const { the, anh, nx } = useLocalSearchParams<{ the?: string; anh?: string; nx?: string }>();
   const { data } = useStore();
   const { imagesOf, account, sessionsOfPatient } = useLookups();
   const today = useActivityDay();
@@ -50,6 +51,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
   const evals = data.evaluations
     .filter((e) => e.woundId === w.id && e.visibleToPatient)
     .sort((a, b) => b.date.localeCompare(a.date) || data.evaluations.indexOf(b) - data.evaluations.indexOf(a));
+  const note = evals.find((e) => e.id === nx) ?? evals[0];
   const mine = sessionsOfPatient(p.id);
   const unlinked = unlinkedSessions(mine).length;
   const doctorName = (id: string) => account(id)?.name;
@@ -66,10 +68,10 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
       identity={{ patient: p, wound: w.code, location: view ? [title, location].filter(Boolean).join(' · ') : location }} />}
       footer={view ? undefined : <Button testID="bao-bat-thuong" label="Báo bất thường" icon="warning-outline" variant="secondary" onPress={report} />}>
       {!view && <>
-        {evals[0] ? <EvaluationCard evaluation={evals[0]} name={doctorName(evals[0].doctorId)} today={today} />
+        {evals[0] ? <EvaluationCard evaluation={evals[0]} name={doctorName(evals[0].doctorId)} today={today} onOpen={() => openEvaluation(evals[0])} />
           : <Card testID="nhan-xet-gan-nhat"><Muted>{NO_DOCTOR_EVALUATION}</Muted></Card>}
         <PatientPlanCard patient={p} wound={w} />
-        <PairCard wound={w} photos={photos} evaluations={data.evaluations} today={today} onOpen={(id) => open('anh', id)} />
+        <PairCard wound={w} photos={photos} evaluations={data.evaluations} today={today} onOpen={(id) => open('anh', id)} onMeasure={openMeasure} />
         <ListCard>
           {photos.length > 0 && <Entry label="Tất cả ảnh" value={String(photos.length)} onPress={() => open('anh')} />}
           <Entry label="Lịch sử số đo" onPress={openMeasure} />
@@ -86,11 +88,11 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
       {view === 'anh' && <PhotoTab photos={photos} initial={anh} wound={w} today={today} onCompare={compare} />}
 
       {view === 'nhan-xet' && (evals.length === 0 ? <Empty icon="chatbox-ellipses-outline" text={NO_DOCTOR_EVALUATION} /> : <>
-        <EvaluationCard evaluation={evals[0]} name={doctorName(evals[0].doctorId)} today={today} />
-        {evals.length > 1 && <Section title="Các nhận xét trước" testID="ds-danh-gia">
+        <EvaluationCard evaluation={note} name={doctorName(note.doctorId)} today={today} photo={photos.find((i) => i.id === (note.imageId ?? note.criteria?.imageId))} onPhoto={(id) => open('anh', id)} />
+        {evals.length > 1 && <Section title="Nhận xét khác" testID="ds-danh-gia">
           <ListCard>
-            {evals.slice(1).map((e) => (
-              <Pressable key={e.id} accessibilityRole="button" onPress={() => openEvaluation(e)} accessibilityLabel={`Nhận xét ${recordDay(e.date, today)}. Mở chi tiết`}
+            {evals.filter((e) => e.id !== note.id).map((e) => (
+              <Pressable key={e.id} accessibilityRole="button" onPress={() => router.setParams({ nx: e.id })} accessibilityLabel={`Nhận xét ${recordDay(e.date, today)}. Mở chi tiết`}
                 style={({ pressed }) => ({ minHeight: 56, paddingVertical: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ flex: 1, gap: space.xxs }}>
                   <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{recordDay(e.date, today)}</Text>
@@ -106,7 +108,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
   );
 }
 
-const openEvaluation = (e: Evaluation) => router.push({ pathname: '/wound-history/[woundId]/ban-ghi/[recordId]', params: { woundId: e.woundId, recordId: e.id, loai: 'danh-gia' } });
+const openEvaluation = (e: Evaluation) => router.push({ pathname: '/wounds/[id]', params: { id: e.woundId, the: 'nhan-xet', nx: e.id } });
 const photoDate = (im: WoundImage, today: string) => im.capture?.sourceDateKnown === false ? 'Ngày chụp chưa rõ' : recordDay(im.captureDate, today);
 
 function Entry({ label, value, onPress }: { label: string; value?: string; onPress: () => void }) {
@@ -119,13 +121,14 @@ function Entry({ label, value, onPress }: { label: string; value?: string; onPre
 }
 
 /** Ảnh lần đầu cạnh ảnh gần nhất. Câu về diện tích lấy từ các lần đo bác sĩ đã xác nhận, không kết luận tốt hay xấu hơn. */
-function PairCard({ wound: w, photos, evaluations, today, onOpen }: { wound: Wound; photos: WoundImage[]; evaluations: Evaluation[]; today: string; onOpen: (id: string) => void }) {
+function PairCard({ wound: w, photos, evaluations, today, onOpen, onMeasure }: { wound: Wound; photos: WoundImage[]; evaluations: Evaluation[]; today: string; onOpen: (id: string) => void; onMeasure: () => void }) {
   const { visits, images } = useWoundVisits(w);
   const { first, latest } = firstAndLatest(visits, images.filter((i) => i.patientId === w.patientId));
   const shown = latest?.primary ?? photos[0];
   if (!shown) return <Card testID="anh-gan-nhat"><Empty icon="image-outline" text="Chưa có ảnh vết thương." /></Card>;
   const input = progressInput(photos, w.id, today, evaluations, measurementSource);
-  const area = splitByMethod(input.points).main.at(-1);
+  const { main, mainKey, mainLabel } = splitByMethod(input.points);
+  const area = main.at(-1);
   const text = summaryText(progressSummary(input.points));
   const when = photoDate(shown, today);
   return <Card testID="anh-gan-nhat" style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
@@ -137,6 +140,11 @@ function PairCard({ wound: w, photos, evaluations, today, onOpen }: { wound: Wou
         <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Diện tích ${formatAreaDisplay(area.areaCm2)}`}</Text>
         {!text.headline && text.detail ? <Text style={{ color: C.textBody, fontSize: T.small }}>{text.detail}</Text> : null}
         <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${isStampMethod(area.method) ? 'Số ước tính' : 'Lần đo gần nhất'} · ${recordDay(area.date, today)}`}</Text>
+        {/* 26/12/2026: đường diện tích qua các lần đo, chỉ số và ngày; không ghi tăng giảm, tốt hay xấu hơn. */}
+        {main.length >= 2 ? <View testID="bieu-do-dien-tich" style={{ gap: space.xs, paddingTop: space.s }}>
+          <Text style={{ color: C.textSoft, fontSize: T.small }}>Diện tích qua các lần đo (cm²)</Text>
+          <AreaLineChart code={woundShortName(w)} groups={[{ key: mainKey!, label: mainLabel!, shape: 'circle', points: main }]} from={main[0].date} to={today} unmeasuredDates={[]} selectedId={null} onSelect={onMeasure} height={180} />
+        </View> : null}
         <Muted>{AREA_NOTE}</Muted>
       </>}
     </View>
@@ -153,7 +161,7 @@ function PhotoTab({ photos, initial, wound: w, today, onCompare }: { photos: Wou
   const select = (id: string) => { setPicked(id); router.setParams({ anh: id }); };
   return <>
     <Card testID="the-anh-vet">
-      <PhotoGallery context="album" plain images={photos} selected={im} select={select} title={w.code} />
+      <PhotoGallery context="album" plain images={photos} selected={im} select={select} title={woundShortName(w)} />
       <View>
         <InfoRow label="Ngày chụp" value={photoDate(im, today)} />
         <InfoRow label="Diện tích" value={area === null ? 'Chưa đo' : stampArea(im) !== null ? shortAreaStatus(formatAreaDisplay(area), STAMP_METHOD) : formatAreaDisplay(area)} />
@@ -165,17 +173,20 @@ function PhotoTab({ photos, initial, wound: w, today, onCompare }: { photos: Wou
   </>;
 }
 
-function EvaluationCard({ evaluation: e, name, today }: { evaluation: Evaluation; name?: string; today: string }) {
+/** `onOpen`: thẻ tóm tắt trên trang chính. Không có thì hiện đủ nội dung bác sĩ đã chia sẻ. */
+function EvaluationCard({ evaluation: e, name, today, photo, onOpen, onPhoto }: { evaluation: Evaluation; name?: string; today: string; photo?: WoundImage; onOpen?: () => void; onPhoto?: (id: string) => void }) {
   return <Card testID="nhan-xet-gan-nhat">
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
       <Text accessibilityRole="header" style={{ flexGrow: 1, color: C.text, fontWeight: '700' }}>Bác sĩ nhận xét</Text>
     </View>
     {e.instructions ? <Text style={{ color: C.text }}>{e.instructions}</Text> : null}
     {e.characteristics ? <Muted>{e.characteristics}</Muted> : null}
+    {!onOpen && e.symptoms ? <Muted>{`Triệu chứng: ${e.symptoms}`}</Muted> : null}
+    {!onOpen && e.areaCm2 !== null ? <InfoRow label="Diện tích" value={formatAreaDisplay(e.areaCm2)} /> : null}
     {e.nextReview ? <InfoRow label="Tái khám dự kiến" value={fmtDate(e.nextReview)} /> : null}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
       <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${name ?? 'Bác sĩ'} · ${recordDay(e.date, today)}`}</Text>
-      <TextLink label="Xem đầy đủ" onPress={() => openEvaluation(e)} />
+      {onOpen ? <TextLink label="Xem đầy đủ" onPress={onOpen} /> : photo && onPhoto ? <TextLink label="Xem ảnh" onPress={() => onPhoto(photo.id)} /> : null}
     </View>
   </Card>;
 }

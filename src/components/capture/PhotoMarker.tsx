@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { Button, Segmented } from '@/components/ui';
 import { angleFromPoint, clamp01, defaultLines, normDeg, segmentProblem, type Point, type Segment } from '@/lib/photoMarks';
-import { C, T } from '@/theme';
+import { C, T, radius } from '@/theme';
 
 export type HeadDraft = { deg: number; source: 'doctor' | 'previous_confirmed' } | null;
 export type LinesDraft = { length: Segment | null; width: Segment | null } | null;
@@ -57,7 +57,7 @@ export function PhotoMarker({ uri, width, height, head, onHead, suggestion, line
       const p: Point = [clamp01(e.nativeEvent.locationX / size.w), clamp01(e.nativeEvent.locationY / size.h)];
       onHead({ deg: angleFromPoint(p, ratio), source: 'doctor' });
     }}
-    style={{ width: zoom === '2' ? '200%' : '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
+    style={{ width: zoom === '2' ? '200%' : '100%', aspectRatio: ratio, borderRadius: radius.m, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
     <Image source={{ uri }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" accessibilityLabel="Ảnh vừa chụp" />
     <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
       {head ? (() => {
@@ -93,7 +93,7 @@ export function PhotoMarker({ uri, width, height, head, onHead, suggestion, line
       <Text style={{ color: C.text, fontSize: T.small }} testID="goc-huong-dau">
         {head ? `Hướng đầu: ${head.deg}° so với ảnh gốc${head.source === 'previous_confirmed' ? ' (theo gợi ý ảnh trước, đã xác nhận)' : ''}` : 'Chưa đặt hướng đầu. Chạm vào ảnh về phía đầu bệnh nhân.'}
       </Text>
-      {!head && suggestion ? <View testID="goi-y-huong-dau" style={{ gap: 6, padding: 10, borderRadius: 10, backgroundColor: C.sectionHeaderBg }}>
+      {!head && suggestion ? <View testID="goi-y-huong-dau" style={{ gap: 6, padding: 10, borderRadius: radius.m, backgroundColor: C.sectionHeaderBg }}>
         <Text style={{ color: C.text, fontSize: T.small }}>{`Ảnh trước (${suggestion.date}) có hướng đầu ${suggestion.deg}°. Chỉ dùng khi tư thế chụp giống lần trước.`}</Text>
         <Button label="Xác nhận dùng gợi ý" icon="checkmark" variant="secondary" onPress={() => onHead({ deg: suggestion.deg, source: 'previous_confirmed' })} />
       </View> : null}
@@ -114,7 +114,7 @@ export function PhotoMarker({ uri, width, height, head, onHead, suggestion, line
 }
 
 function Tag({ x, y, text, color }: { x: number; y: number; text: string; color: string }) {
-  return <View pointerEvents="none" style={{ position: 'absolute', left: x + 6, top: y - 22, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: color }}>
+  return <View pointerEvents="none" style={{ position: 'absolute', left: x + 6, top: y - 22, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.s, backgroundColor: color }}>
     <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }}>{text}</Text>
   </View>;
 }

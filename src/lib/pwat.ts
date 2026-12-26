@@ -10,7 +10,6 @@
  */
 
 export const PWAT_VERSION = 'revPWAT-2013-v2.0' as const;
-export const PWAT_SOURCE = 'Photographic Wound Assessment Tool (PWAT), Version 2.0 Revised, © Houghton 2013';
 export const PWAT_MAX = 32;
 export const PWAT_NOTE = 'Điểm revPWAT hỗ trợ theo dõi; không tự kết luận lành hay đổi phác đồ. Bản dịch tiếng Việt chờ nhóm chuyên môn xác nhận.';
 

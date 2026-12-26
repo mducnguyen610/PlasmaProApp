@@ -17,15 +17,7 @@ export const FRAME_FIT_LABEL: Record<FrameFit, string> = {
   closed: 'Vết đã đóng',
   skipped: 'Chỉ ghi nhận ảnh',
 };
-export const FRAME_FIT_HINT: Record<FrameFit, string> = {
-  within: 'Thấy toàn bộ bờ vết thương trong ảnh. Kiểm tra hiệu chuẩn trước khi khoanh đường viền.',
-  beyond: 'Không chụp trọn được trong một ảnh. Lưu ảnh vùng đang theo dõi.',
-  closed: 'Biểu mô đã phủ kín. Lưu ảnh, không đo, không tự ghi 0 cm² hay đổi trạng thái theo dõi.',
-  skipped: 'Lưu ảnh để theo dõi, không đánh dấu và không đo.',
-};
 export const isFrameFit = (v: unknown): v is FrameFit => v === 'within' || v === 'beyond' || v === 'closed' || v === 'skipped';
-/** Ảnh có được dùng số đo tự động AI/AR không. */
-export const showsAutoArea = (fit: FrameFit | undefined) => fit === undefined || fit === 'within';
 /**
  * Có bước đo toàn vết (viền, đường đo, diện tích) không.
  * 09/12/2026: quá lớn là ảnh một phần, bỏ các bước đo toàn vết (trước đây vẫn cho nhập số đo tay).
