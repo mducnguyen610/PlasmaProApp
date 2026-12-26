@@ -11,6 +11,9 @@ import type { WoundImage } from '@/lib/types';
 import type { RecordKind, SaveState } from '@/lib/woundHistory';
 import { C, T, radius, space, type Tone } from '@/theme';
 import { photoKindText, photoMeasureText } from '@/lib/captureSteps';
+import { shortAreaStatus } from '@/lib/areaLabel';
+import { withStampArea } from '@/lib/stampArea';
+import { angleName } from '@/lib/photoShape';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -53,7 +56,11 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
   const day = photoDay(image);
   const note = albumCount === undefined ? undefined
     : image.status === 'excluded' ? 'Không sử dụng' : image.frameFit === 'beyond' ? 'Ảnh một phần' : undefined;
-  const area = image.areaCm2 === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit, image.capture?.framing?.mode)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : formatAreaDisplay(image.areaCm2);
+  const measured = withStampArea(image);
+  const areaText = measured.areaCm2 !== null ? shortAreaStatus(formatAreaDisplay(measured.areaCm2), measured.measureMethod) : null;
+  // Ảnh góc bổ sung không dùng để đo: ghi tên góc thay cho "Chưa đo".
+  const extra = areaText === null && image.setRole === 'supporting' ? angleName(image) ?? 'Ảnh bổ sung' : null;
+  const area = extra ? extra.toLowerCase() : areaText === null ? (photoMeasureText(image.frameFit) ? `${photoKindText(image.frameFit, image.capture?.framing?.mode)}, ${photoMeasureText(image.frameFit)!.toLowerCase()}` : 'chưa đo') : areaText;
   const checked = !!pick;
   // Không lấy giờ tải lên hoặc giờ lượt khám thay cho giờ chụp.
   const time = grouped && image.capture?.sourceDateKnown !== false
@@ -68,7 +75,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole={role} accessibilityState={role === 'button' ? undefined : { checked }} accessibilityLabel={note ? a11y + `, ${note}` : a11y} style={({ pressed }) => ({ width, opacity: pressed ? 0.8 : 1 })}>
       <View style={{ borderRadius: radius.m, borderWidth: 3, borderColor: checked ? C.primary : 'transparent' }}>
-        <WoundPhoto image={image} style={{ width: width - 6, height: (width - 6) * (albumCount === undefined ? 0.75 : 1), borderRadius: radius.m - 2 }} />
+        <WoundPhoto image={image} fit={albumCount === undefined ? 'contain' : 'cover'} style={{ width: width - 6, height: (width - 6) * (albumCount === undefined ? 4 / 3 : 1), borderRadius: radius.m - 2 }} />
         {albumCount !== undefined && albumCount > 0 && <View style={{ position: 'absolute', bottom: 6, right: 6, backgroundColor: C.text, borderRadius: radius.m,
             flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 3, gap: 4 }}>
             <Ionicons name="layers-outline" size={16} color={C.onPrimary} />
@@ -81,7 +88,7 @@ export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, s
         )}
       </View>
       {albumCount === undefined && <View style={{ marginTop: space.xs }}>
-        <Chip label={image.areaCm2 !== null ? formatAreaDisplay(image.areaCm2) : photoKindText(image.frameFit, image.capture?.framing?.mode) ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' ? 'gray' : image.areaCm2 !== null ? 'green' : 'amber'} />
+        <Chip label={areaText ?? photoKindText(image.frameFit, image.capture?.framing?.mode) ?? extra ?? 'Chưa đo'} tone={image.status === 'excluded' || image.frameFit === 'beyond' || extra ? 'gray' : areaText !== null ? 'green' : 'amber'} />
       </View>}
       <Text style={{ fontSize: title ? T.small : T.caption, color: C.text, fontWeight: '600', marginTop: space.xs }}>{title ?? caption}</Text>
       {sub ? <Text style={{ fontSize: T.caption, color: C.textSoft }} numberOfLines={albumCount === undefined ? 1 : undefined}>{sub}</Text> : null}

@@ -1,5 +1,6 @@
 import { searchCauses, frequentSites, frequentCauses } from '../woundSuggestions.ts';
 import assert from 'node:assert/strict';
+import { angleName } from '../photoShape.ts';
 import { similarPreview, evaluateCandidates, DEFAULT_ROI } from './quality.ts';
 import { suggestedPhoto, alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction, sameView, tiltFromFrontal, requiredStamps, stampTilt, faceStamp, splitPlanes, stampsAround, faceAreaOf, faceAreas, facesPending } from './protocol.ts';
 import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../stampCalibration.ts';
@@ -239,3 +240,7 @@ assert.equal(faceAreas(measured(true)).total,54);
 assert.equal(faceAreas(planes.map((c,i)=>i===1?measured(true)[1]:c)).total,null);
 assert.ok(facesPending(planes.map(capture=>({capture}))));
 assert.ok(!facesPending(planes.map(capture=>({capture:{...capture,faceArea:null}}))));
+
+// Tên góc trong hồ sơ, so sánh: bộ hai mặt không được gọi là "Từ trái", "Từ phải".
+assert.equal(angleName({captureSetId:'s',setSeq:2,capture:planes[1]}),'Mặt 1');
+assert.equal(angleName({captureSetId:'s',setSeq:2,capture:{framing:{mode:'standard'}}}),'Từ trái');

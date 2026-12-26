@@ -67,7 +67,7 @@ const contentKey = (value: unknown): string => JSON.stringify(value, (_key, v) =
 });
 
 /** Trường của biểu mẫu phác đồ máy chủ không có cột riêng. */
-const EXTRA = ['targetEnergyWh', 'reviewSchedule', 'timeWindow', 'secondsPerCm2', 'areaAtStart', 'reviewAtDay', 'confirmed', 'basisImageId', 'suggestedBasisImageId'] as const;
+const EXTRA = ['targetEnergyWh', 'reviewSchedule', 'timeWindow', 'secondsPerCm2', 'areaAtStart', 'reviewAtDay', 'confirmed', 'basisImageId', 'suggestedBasisImageId', 'checks'] as const;
 
 function toPlan(row: Row): TreatmentPlan {
   const { extra, planKey, createdBy, createdAt, patientAckAt, supersededBy, title, ...rest } = row;

@@ -24,6 +24,7 @@ import { compareArea, compareText, visitPhoto, confirmedArea, indepArea, methodO
 import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
 import { C, numeric, radius, space, T } from '@/theme';
 import { SOURCE } from '@/theme.status';
+import { angleName } from '@/lib/photoShape';
 
 // B08 So sánh ảnh trước và sau của cùng một vết thương (đặc tả mục 8). Giai đoạn 4 giao diện theo tác vụ: tác vụ toàn màn.
 // - Cặp ảnh nằm trong đường dẫn (truoc, sau); "sau" giữ tương thích lối vào từ B11 (P1-06b). Đổi ảnh dùng setParams nên
@@ -39,6 +40,7 @@ export default function Compare() {
   const [expanded, setExpanded] = useState<number | null>(null);
   const [align, setAlign] = useState(true);
   const [overlay, setOverlay] = useState(true);
+  const [angle, setAngle] = useState<number | null>(null);
   const stacked = width < 360 || fontScale > 1.15;
   const headings = usePairHeading(stacked);
   const [photoWidth,setPhotoWidth] = useState(0);
@@ -139,6 +141,13 @@ export default function Compare() {
   // 08/12/2026: hai ảnh cùng có hướng đầu bác sĩ xác nhận thì xoay ảnh "Sau" cho cùng chiều với ảnh "Trước" (chỉ khi hiển thị, ảnh gốc không đổi).
   const rot = !same ? alignRotation(A.head, B.head) : null;
   const rotation = align && rot ? rot : 0;
+  // Cùng góc: chỉ đổi ảnh đang xem sang ảnh cùng vị trí trong hai bộ. Số đo vẫn là của ảnh đại diện.
+  const mates = (im: typeof A) => im.captureSetId ? allImages.filter(i => i.captureSetId === im.captureSetId && i.status !== 'excluded' && !i.replacedBy && angleName(i)) : [];
+  const sharedSeqs = byVisit && !same ? mates(A).map(i => i.setSeq!).filter(seq => mates(B).some(j => j.setSeq === seq && angleName(j) === angleName(mates(A).find(i => i.setSeq === seq)!))).sort((a, b) => a - b) : [];
+  const seq = angle !== null && sharedSeqs.includes(angle) ? angle : null;
+  const shown = (im: typeof A) => (seq === null ? im : mates(im).find(i => i.setSeq === seq) ?? im);
+  const [photoA, photoB] = [shown(A), shown(B)];
+  const angleA = angleName(photoA), angleB = angleName(photoB);
   const invalid = issues.includes('truoc-khong-hop-le') || issues.includes('sau-khong-hop-le');
 
   return (
@@ -177,8 +186,12 @@ export default function Compare() {
       {rot !== null && rot !== 0 ? <View testID="can-huong-dau" style={{ gap: 4 }}>
         <Segmented value={align ? 'on' : 'off'} onChange={(v) => setAlign(v === 'on')} options={[{ value: 'on', label: 'Căn theo hướng đầu' }, { value: 'off', label: 'Ảnh gốc' }]} />
         <Muted>{align ? `Ảnh "Sau" đang xoay ${rot}° cho cùng hướng đầu với ảnh "Trước".` : 'Hai ảnh hiển thị theo chiều gốc.'}</Muted>
-      </View> : doctor && !same && (!A.head || !B.head) ? <Muted>Chưa căn chiều: cần hướng đầu đã xác nhận ở cả hai ảnh.</Muted> : null}
-      {doctor && (hasOverlay(A) || hasOverlay(B)) ? <SwitchRow label="Hiện lớp nhãn (đường viền, vùng mô)" value={overlay} onChange={setOverlay} /> : null}
+      </View> : null}
+      {sharedSeqs.length > 1 && <View testID="chon-goc-chup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {sharedSeqs.map(n => <Button key={n} style={{ flexGrow: 1, flexBasis: '30%' }} variant={(seq ?? A.setSeq) === n ? 'primary' : 'secondary'} label={angleName(mates(A).find(i => i.setSeq === n)!) ?? `Ảnh ${n}`} onPress={() => setAngle(n)} />)}
+      </View>}
+      {!same && angleA && angleB && angleA !== angleB && <Notice icon="camera-outline">{`Hai ảnh khác góc chụp: ${angleA.toLowerCase()} và ${angleB.toLowerCase()}.`}</Notice>}
+      {doctor && (hasOverlay(photoA) || hasOverlay(photoB)) ? <SwitchRow label="Hiện lớp nhãn (đường viền, vùng mô)" value={overlay} onChange={setOverlay} /> : null}
       {/* 15/12/2026: hai ảnh cạnh nhau (máy hẹp dưới 360: xếp dọc), nhãn Trước/Sau rõ, ngày chụp, nguồn ảnh, diện tích đã xác nhận;
           ảnh giữ tỉ lệ gốc, chạm ảnh mở trình xem phóng to. Mã ảnh chỉ ở nhãn đọc màn hình và màn chi tiết ảnh. */}
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: stacked ? 16 : 10 }}>
@@ -187,20 +200,20 @@ export default function Compare() {
             <View style={{minHeight:headings.minHeight}}>
             <View onLayout={e=>headings.measure(i,e.nativeEvent.layout.height)} style={{ alignItems: 'flex-start', gap: 4 }}>
               <Chip label={i === 0 ? 'Trước' : 'Sau'} tone={i === 0 ? 'gray' : 'blue'} />
-              <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định')}</Text>
+              <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{[vLabel(im.id) ?? (dateKnown(im) ? fmtDate(im.captureDate) : 'Ngày chụp chưa xác định'), sharedSeqs.length > 1 ? '' : angleName(i === 0 ? photoA : photoB)].filter(Boolean).join(' · ')}</Text>
             </View>
             </View>
             <Pressable onLayout={i===0 ? e=>setPhotoWidth(Math.floor(e.nativeEvent.layout.width)) : undefined} onPress={() => setExpanded(i)} accessibilityRole="button" accessibilityLabel={`Phóng to ảnh ${imageCode(im.id)}, ${dayText(im)}`}>
-              <View style={{overflow:'hidden',borderRadius:radius.m,backgroundColor:C.photoPlaceholder,alignItems:'center',justifyContent:'center',height:stacked ? undefined : colW}}>
-                <OverlayPhoto key={im.id} im={im} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 360 : colW} overlay={doctor && overlay} rotate={i === 1 ? rotation : 0} />
+              <View style={{overflow:'hidden',borderRadius:radius.m,backgroundColor:C.photoPlaceholder,alignItems:'center',justifyContent:'center',height:stacked ? undefined : Math.round(colW * 4 / 3)}}>
+                <OverlayPhoto key={(i === 0 ? photoA : photoB).id} im={i === 0 ? photoA : photoB} testID={i === 0 ? 'khung-anh-truoc' : 'khung-anh-sau'} width={colW} maxHeight={stacked ? 480 : Math.round(colW * 4 / 3)} overlay={doctor && overlay} rotate={i === 1 ? rotation : 0} />
                 <ExpandBadge compact={!stacked} />
               </View>
             </Pressable>
             <View style={{ gap: 4, paddingTop: 2 }}>
               <Text testID={i===0?'so-do-truoc':'so-do-sau'} style={[{ color: areaOf(im) === null ? C.textSoft : C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{areaOf(im) === null ? 'Chưa đo' : formatAreaDisplay(areaOf(im)!)}</Text>
-              <Text style={{ color: C.textSoft, fontSize: T.small }}>{im.source === 'patient' ? 'Bệnh nhân gửi' : 'Bác sĩ chụp'}</Text>
+              {im.source === 'patient' && <Text style={{ color: C.textSoft, fontSize: T.small }}>Bệnh nhân gửi</Text>}
               {areaOf(im) !== null && !(doctor && isStampMethod(methodOfArea(im))) && <View style={{ flexDirection: 'row' }}><StatusChip status={SOURCE.doctor} label={im.frameFit === 'beyond' ? 'Đo độc lập' : 'Đã xác nhận'} /></View>}
-              {doctor && areaOf(im) !== null && <Muted>{`Phương pháp: ${areaMethodText(methodOfArea(im)) || 'chưa ghi'}`}</Muted>}
+              {doctor && areaOf(im) !== null && <Muted>{isStampMethod(methodOfArea(im)) ? areaMethodText(methodOfArea(im)) : `Phương pháp: ${areaMethodText(methodOfArea(im)) || 'chưa ghi'}`}</Muted>}
 
               {im.status === 'excluded' && <View style={{ flexDirection: 'row' }}><Chip label="Không sử dụng" tone="gray" /></View>}
             </View>
@@ -212,7 +225,7 @@ export default function Compare() {
         {areaB!==null && <Muted>Sau · {sourceText(B)}</Muted>}
       </Disclosure>}
       {expanded !== null && <Modal visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => setExpanded(null)}>
-        <FullWoundPhoto image={expanded ? B : A} rotate={expanded ? rotation : 0} overlay={doctor && overlay}
+        <FullWoundPhoto image={expanded ? photoB : photoA} rotate={expanded ? rotation : 0} overlay={doctor && overlay}
           title={`${expanded ? 'Sau' : 'Trước'} · ${woundName} · ${dayText(expanded ? B : A)}`}
           close={() => setExpanded(null)} swipe={step => setExpanded(Math.min(1, Math.max(0, expanded + step)))} />
       </Modal>}
