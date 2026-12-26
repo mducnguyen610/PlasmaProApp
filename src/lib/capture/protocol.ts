@@ -8,6 +8,24 @@ export type Mode = Framing['mode'];
 /** Các chế độ có ảnh thấy trọn vết trên một mặt phẳng, đo được diện tích toàn vết từ một ảnh. */
 export const isWhole = (mode: Mode) => mode === 'standard' || mode === 'large';
 
+/**
+ * Thứ tự chụp toàn vết (26/12/2026), theo vị trí trong ANGLES. Hai ảnh nghiêng đi trước để kiểm tra ánh sáng, tem và khung;
+ * ảnh chính diện dùng để đo và gán nhãn ở vị trí 3; hai ảnh sau đối chiếu góc với ảnh chính diện.
+ */
+export const SHOT_ORDER = [1, 2, 0, 3, 4] as const;
+
+/**
+ * Góc chụp của từng vị trí trong bộ: ảnh đã chụp giữ góc của nó, các vị trí còn trống lấy góc chưa có theo SHOT_ORDER.
+ * Bộ ảnh trước 26/12/2026 không ghi view: góc là vị trí trong bộ (chính diện trước).
+ */
+export function shotViews(mode: Mode, taken: (Pick<Framing, 'view'> | undefined)[]): number[] {
+  if (!isWhole(mode)) return [0, 1, 2, 3, 4];
+  const seen = taken.map((f, i) => f?.view ?? i);
+  return [...seen, ...SHOT_ORDER.filter(v => !seen.includes(v))].slice(0, ANGLES.length);
+}
+/** Vị trí ảnh chính diện trong bộ, -1 khi chưa chụp. */
+export const frontIndex = (photos: { framing?: Pick<Framing, 'view'> }[]) => photos.findIndex((c, i) => (c.framing?.view ?? i) === 0);
+
 /** Bộ ảnh hai mặt: 1 ảnh toàn cảnh, mỗi mặt 1 ảnh vuông góc để đo và 1 ảnh nghiêng để xem bờ. */
 export const PLANE_VIEWS = ['Toàn cảnh', 'Mặt 1', 'Mặt 2', 'Mặt 1 nghiêng', 'Mặt 2 nghiêng'] as const;
 /** Vị trí trong bộ của ảnh dùng để đo mặt 1 và mặt 2. */
@@ -16,7 +34,7 @@ export const FACE_SHOTS = [1, 2] as const;
 /** Số tem tối thiểu của một ảnh. view: vị trí trong bộ, chỉ có nghĩa với planes. */
 export const requiredStamps = (mode: Mode, view = 0) => mode === 'standard' || (mode === 'planes' && view > 0) ? 1 : 2;
 
-/** Tên ảnh theo vị trí trong bộ, dùng cho tiêu đề, dải ô và nhãn trợ năng. */
+/** Tên ảnh theo góc chụp (toàn vết: shotViews) hoặc vị trí trong bộ (từng phần, hai mặt), dùng cho tiêu đề, dải ô và nhãn trợ năng. */
 export const shotName = (mode: Mode, index: number): string =>
   mode === 'sections' ? `Phần ${index + 1}` : mode === 'planes' ? PLANE_VIEWS[index] : ANGLES[index];
 
@@ -54,7 +72,7 @@ export function distinct(a: Point[], b: Point[]) {
 
 export function framingProblem(f: Framing | undefined, w: number, h: number) {
   if (!f || !Object.hasOwn(MODE_NAME, f.mode) || f.whole !== isWhole(f.mode) ||
-      (f.mode === 'planes' && !(Number.isInteger(f.view) && f.view! >= 0 && f.view! < PLANE_VIEWS.length)))
+      ((f.mode === 'planes' || (f.whole && f.view !== undefined)) && !(Number.isInteger(f.view) && f.view! >= 0 && f.view! < PLANE_VIEWS.length)))
     return 'Kiểm tra lại chế độ chụp và phạm vi ảnh.';
   if (!Array.isArray(f.stamps) || f.stamps.length < requiredStamps(f.mode, f.view))
     return f.mode === 'sections' ? 'Mỗi phần cần thấy rõ ít nhất 2 tem.'
@@ -68,12 +86,12 @@ export function framingProblem(f: Framing | undefined, w: number, h: number) {
   return null;
 }
 
-export function quickFrame(c: CaptureMetadata, mode: Mode, candidates: Quad[], view = 0): Framing | null {
+export function quickFrame(c: CaptureMetadata, mode: Mode, candidates: Quad[], view?: number): Framing | null {
   const q = c.quality;
   if (candidates.length < requiredStamps(mode, view) || c.imageSource !== 'live_camera' ||
       !q.metrics || q.sharpness === 'warn' || q.sharpness === 'fail') return null;
   const frame: Framing = { mode, whole: isWhole(mode), stamps: candidates.map(p => orderCorners(p, c.width, c.height)),
-    ...(mode === 'planes' ? { view } : {}) };
+    ...(mode === 'planes' ? { view: view ?? 0 } : isWhole(mode) && view !== undefined ? { view } : {}) };
   return framingProblem(frame, c.width, c.height) ? null : frame;
 }
 
@@ -121,6 +139,8 @@ export function stampTilt(q: Quad, width: number, height: number) {
 }
 /** Trên mức này, ảnh dùng để đo được nhắc chụp lại. Sai số đã hiệu chỉnh chỉ được kiểm đến 15 đến 20° (Foltynski 2018). */
 export const MAX_MEASURE_TILT = 20;
+/** Ảnh chính diện của toàn vết: trên mức này thì nhắc chụp lại. Không hiệu chỉnh góc, diện tích lệch 3,8% ở 15° (Foltynski 2018). */
+export const MAX_FRONT_TILT = 15;
 /** Hai tem trong một ảnh nghiêng khác nhau quá mức này thì coi như không cùng mặt phẳng. */
 export const PLANE_GAP = 15;
 
@@ -164,8 +184,7 @@ export const sameView = (front: Framing | undefined, other: Framing | undefined,
   (tiltFromFrontal(front, other, ratio) ?? 90) < MIN_VIEW_TILT;
 
 // Prefer a clean frontal view. Rank alternatives only if that view has a warning.
-export function suggestedPhoto(photos: CaptureMetadata[]) {
-  const [front] = photos;
+export function suggestedPhoto(photos: CaptureMetadata[], front: CaptureMetadata | undefined = photos[frontIndex(photos)]) {
   if (!front?.framing?.whole) return;
   const eligible = photos.filter(c => c.framing?.whole && !c.referenceOnly && c.wound && !nearEdge(c.wound.box)
     && !framingProblem(c.framing,c.width,c.height) && c.quality.metrics && !qualityWarning(c));
@@ -180,7 +199,7 @@ function qualityWarning(c: CaptureMetadata) {
 
 export function alternativePhoto(main: CaptureMetadata, others: CaptureMetadata[]) {
   if (!main.framing?.whole || !(qualityWarning(main) || (main.wound && nearEdge(main.wound.box)))) return;
-  return suggestedPhoto([main, ...others.filter(c => c !== main)]);
+  return suggestedPhoto([main, ...others.filter(c => c !== main)], main);
 }
 
 export function protocolProblem(caps: CaptureMetadata[]) {
@@ -201,6 +220,8 @@ export function protocolProblem(caps: CaptureMetadata[]) {
   }
   if (caps[0].framing?.mode === 'planes' && new Set(caps.map(c => c.framing!.view)).size !== caps.length)
     return 'Bộ ảnh hai mặt thiếu ảnh của một mặt. Kiểm tra lại từng ảnh.';
+  if (caps[0].framing?.whole && caps.every(c => c.framing!.view !== undefined) && new Set(caps.map(c => c.framing!.view)).size !== caps.length)
+    return 'Bộ ảnh có hai ảnh cùng góc. Kiểm tra lại từng ảnh.';
   for (const c of caps) {
     const issue = faceAreaProblem(c);
     if (issue) return issue;

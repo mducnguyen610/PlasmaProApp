@@ -14,7 +14,7 @@ const pts = (arr: readonly (readonly [number, number])[]) => arr.map(([x, y]) =>
 /**
  * 15/12/2026: ảnh vết thương giữ đúng tỉ lệ ảnh gốc trong khung rộng width, cao tối đa maxHeight (khung thừa nền tối),
  * kèm lớp đường viền toàn vết (nét đứt trắng) và vùng mô (tô bán trong suốt, viền cùng màu) vẽ theo tọa độ 0..1 của ảnh gốc.
- * Lớp phủ chỉ vẽ trên màn hình, không đổi ảnh gốc. Dùng ở tab Ảnh của hồ sơ vết và màn So sánh ảnh.
+ * Lớp phủ chỉ vẽ trên màn hình, không đổi ảnh gốc. Dùng ở màn một lần khám và màn So sánh ảnh.
  */
 type OverlayProps = { im: WoundImage; width: number; maxHeight: number; overlay: boolean; testID?: string; rotate?: number };
 

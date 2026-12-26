@@ -29,7 +29,6 @@ async function run() {
       };
       for (const [route,name,first,next] of [
         ['patients/p-3','benh-nhan','Vết thương','Lịch sử ghi nhận'],
-        ['wounds/w-3','vet-thuong','Ảnh','Đánh giá'],
         ['doctor/evaluations','danh-gia',/^Cần đánh giá \(\d+\)$/,/^Đã đánh giá \(\d+\)$/],
         ['devices/d-1','may','Tổng quan','Nhật ký'],
         ['devices/d-3','chua-giao','Tổng quan','Nhật ký'],

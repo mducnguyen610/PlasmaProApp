@@ -88,7 +88,7 @@ export function cameraPrompt(c: CaptureController): Prompt {
     }
   }
   if (stamps.status === 'unknown') return neutral('Kiểm tra tem trong khung', 'Chưa có dữ liệu tem');
-  if (g.index && (g.mode==='standard' || g.mode==='large') && c.useAr && !(pose?.status==='tracked' && pose.source==='ar'))
+  if (g.index && (g.mode==='standard' || g.mode==='large') && c.hasPose && !(pose?.status==='tracked' && pose.source==='ar'))
     return attention('Kiểm tra góc trước khi chụp tay', 'Chưa xác định hướng máy');
   if (!stamps.overlay || !g.quality) return neutral(g.tip, 'Đang kiểm tra tem');
   if (stamps.overlay.markers.filter(m=>m.valid && !m.issues.length).length < stamps.required)

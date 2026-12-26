@@ -203,8 +203,7 @@ async function checkServerList(p, shot) {
   await p.waitForURL('**/patients/server-1');
   const clickText = t => p.getByText(t, { exact: true }).filter({ visible: true }).last().click();
   await clickText(positions[2]);
-  await clickText('Phác đồ');
-  await clickText('Tạo phác đồ');
+  await clickText('Tạo');
   await clickText('Lưu nháp');
   await p.getByText(/Bản nháp sẽ mất khi đăng xuất/).last().waitFor();
   await button('Xong').click();

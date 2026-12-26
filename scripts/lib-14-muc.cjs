@@ -94,6 +94,8 @@ const nhap = async (p, vet) => (await store(p)).captureDrafts?.find((x) => x.wou
 const moiChu = (p) => p.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label],input,textarea')].filter((e) => e.checkVisibility()).map((e) => [e.getAttribute('aria-label'), e.value, e.placeholder].join(' '))].join('\n').replace(/\s+/g, ' '));
 
 async function vao(s, vet, { mode, quet } = {}) {
+  // Toàn vết bắt đầu bằng ảnh từ trái, nên cảnh mặc định là cảnh nghiêng.
+  if (!mode || mode === 'Vừa khung' || mode === 'Vết lớn') await s.canh({ nghieng: 25 });
   await s.go('/guided-capture?woundId=' + vet);
   await moBuongChup(s.p, { mode, quet });
   await id(s.p, 'huong-dan-chup').waitFor();
@@ -107,7 +109,7 @@ async function chup(p, cho) {
   await wait(p, 700);
 }
 /** Năm cảnh toàn vết khác góc, không sinh cảnh báo gần trùng. */
-const GOC = [{ dx: 0, dy: 0, nghieng: 0 }, { dx: -90, dy: 40, nghieng: 25 }, { dx: 90, dy: 50, nghieng: 32 }, { dx: 30, dy: -70, nghieng: 38 }, { dx: -40, dy: 100, nghieng: 28 }];
+const GOC = [{ dx: -90, dy: 40, nghieng: 25 }, { dx: 90, dy: 50, nghieng: 32 }, { dx: 0, dy: 0, nghieng: 0 }, { dx: 30, dy: -70, nghieng: 38 }, { dx: -40, dy: 100, nghieng: 28 }];
 /** Năm cảnh từng phần theo hướng quét sang phải, vùng chung khoảng 80%. */
 const PHAN = [0, 1, 2, 3, 4].map((i) => ({ dx: 360 - 180 * i, dy: 0, nghieng: 0 }));
 const CAM_PHAN = { temYen: true, tem2: [110, 700], hoaTiet: true, vet: false };

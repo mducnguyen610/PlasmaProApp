@@ -223,7 +223,7 @@ export function methodWarning(before?: string | null, current?: string | null) {
   return key(before) === key(current) ? null : 'Hai lần dùng phương pháp đo khác nhau. Chênh lệch có thể do cách đo.';
 }
 
-function compareVisits(current: Visit, base: Visit): CompareLine {
+export function compareVisits(current: Visit, base: Visit): CompareLine {
   if (current.areaCm2 != null && base.areaCm2 != null && methodWarning(base.areaMethod, current.areaMethod))
     return {kind:'insufficient', methodMismatch:true};
   return compareArea(current.areaCm2, base.areaCm2);

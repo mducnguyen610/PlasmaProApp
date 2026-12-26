@@ -21,6 +21,8 @@ async function vao({ p, go }, dau) {
   await require('./mo-buong-chup.cjs')(p);
   await id(p, 'huong-dan-chup').waitFor();
 }
+/** Ảnh 1 là góc nghiêng, máy chỉ tự chụp sau khi bác sĩ xác nhận góc. */
+const xacNhanGoc = async (p) => { await id(p, 'xac-nhan-goc').click(); await wait(p, 200); };
 /** Theo dõi liên tục, trả true nếu trong khoảng này không có ảnh nào. */
 async function khongChup(p, n, t) {
   const het = Date.now() + t;
@@ -65,8 +67,9 @@ const trong = ([x, y], h) => h.reduce((s, [a, b], i) => { const [c, d] = h[(i + 
 const groups = [
   ['tem', 'doctor', async (s) => {
     const { p, rec } = s;
-    await vao(s, { tem: false });
+    await vao(s, { tem: false, nghieng: 25 });
     await canh(p, { tem: true });
+    await xacNhanGoc(p);
     rec('BC-01', 'Đủ tem và giữ yên thì bắt đầu đếm', await choDem(p), await chu(p));
     await canh(p, { tem: false });
     rec('BC-02', 'Mất tem khi đang đếm thì không chụp', await khongChup(p, 1, 5000));
@@ -77,25 +80,28 @@ const groups = [
   }],
   ['rung', 'doctor', async (s) => {
     const { p, rec } = s;
-    await vao(s, { rung: 40 });
+    await vao(s, { rung: 40, nghieng: 25 });
     rec('BC-05', 'Rung tay liên tục thì không tự chụp', await khongChup(p, 1, 7000));
     await canh(p, { rung: 0 });
+    await xacNhanGoc(p);
     rec('BC-06', 'Hết rung thì tự chụp', await choAnh(p, 1), await chu(p));
   }],
   ['sang', 'doctor', async (s) => {
     const { p, rec } = s;
-    await vao(s, { loa: true });
+    await vao(s, { loa: true, nghieng: 25 });
     const kin = await khongChup(p, 1, 6000);
     rec('BC-07', 'Lóa giữa khung thì không tự chụp', kin);
     rec('BC-08', 'Lóa thì có lời nhắc về ánh sáng', /lóa|chói|sáng/i.test(await body(p)), await body(p));
     await canh(p, { loa: false, toi: true });
     rec('BC-09', 'Quá tối thì không tự chụp', await khongChup(p, 1, 5000));
     await canh(p, { toi: false });
+    await xacNhanGoc(p);
     rec('BC-10', 'Đủ sáng trở lại thì tự chụp', await choAnh(p, 1), await chu(p));
   }],
   ['cham', 'doctor', async (s) => {
     const { p, rec } = s;
-    await vao(s, { cham: 350 });
+    await vao(s, { cham: 350, nghieng: 25 });
+    await xacNhanGoc(p);
     rec('BC-11', 'Mỗi khung mất thêm 350 ms vẫn tự chụp được', await choAnh(p, 1, 25000), await chu(p));
   }],
   ['ratcham', 'doctor', async (s) => {
@@ -107,8 +113,9 @@ const groups = [
   }],
   ['roi-app', 'doctor', async (s) => {
     const { p, rec } = s;
-    await vao(s, { tem: false });
+    await vao(s, { tem: false, nghieng: 25 });
     await canh(p, { tem: true });
+    await xacNhanGoc(p);
     if (!await choDem(p)) throw new Error('Không bắt đầu đếm');
     const an = (v) => p.evaluate((v) => {
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
@@ -120,22 +127,53 @@ const groups = [
     await an('visible');
     rec('BC-15', 'Quay lại không tự chụp khi chưa bấm tiếp tục', await khongChup(p, 1, 5000));
     await btn(p, 'Tiếp tục tự chụp').click();
-    rec('BC-16', 'Bấm tiếp tục thì tự chụp', await choAnh(p, 1), await chu(p));
+    // Rời ứng dụng thì góc có thể đã đổi, nên phải xác nhận lại.
+    await xacNhanGoc(p);
+    rec('BC-16', 'Bấm tiếp tục, xác nhận lại góc thì tự chụp', await choAnh(p, 1), await chu(p));
   }],
   ['goc', 'doctor', async (s) => {
     const { p, rec } = s;
-    await vao(s);
+    await vao(s, { nghieng: 25 });
+    await wait(p, 800);
     await chupTay(p, 1);
     await chupTay(p, 2);
     rec('BC-17', 'Chụp lại đúng cảnh cũ thì báo gần trùng', /Ảnh 2 gần trùng ảnh 1/.test(await body(p)), await body(p));
-    await canh(p, { dx: -90, dy: 60 });
+    await canh(p, { nghieng: 0 });
     await wait(p, 1200);
     await chupTay(p, 3);
-    rec('BC-18', 'Chỉ dịch máy mà không nghiêng thì báo góc gần giống', /Ảnh 3 có góc gần giống ảnh 1/.test(await body(p)), await body(p));
-    await canh(p, { nghieng: 25 });
+    rec('BC-35', 'Ảnh chính diện ở vị trí 3, chụp thẳng thì không nhắc', !/Ảnh 3/.test(await body(p)), await body(p));
+    await canh(p, { nghieng: 25, dx: 40 });
     await wait(p, 1200);
     await chupTay(p, 4);
     rec('BC-19', 'Nghiêng 25° thì không báo trùng góc', !/gần trùng|gần giống/i.test(await body(p)), await body(p));
+    await canh(p, { dx: -90, dy: 60, nghieng: 0 });
+    await wait(p, 1200);
+    await id(p, 'nut-chup-bo').click();
+    rec('BC-18', 'Chỉ dịch máy mà không nghiêng thì báo góc gần giống', await choChu(p, /Ảnh 5 có góc gần giống ảnh 3/), await body(p));
+  }],
+  ['truoc-chinh-dien', 'doctor', async (s) => {
+    const { p, rec } = s;
+    await vao(s, { nghieng: 25 });
+    await wait(p, 800);
+    await chupTay(p, 1);
+    await canh(p, { nghieng: 32, dx: 100, dy: -100 });
+    await wait(p, 1000);
+    // Lóa đúng lúc bấm, sau lần kiểm khung xem cuối cùng.
+    await p.evaluate(() => window.addEventListener('pointerdown', () => Object.assign(window.__canh, { loa: 260 }), { capture: true, once: true }));
+    await chupTay(p, 2);
+    await canh(p, { loa: false, nghieng: 0, dx: 0, dy: 0 });
+    await btn(p, 'Tiếp tục ảnh 3').click();
+    const nhac = async () => (await p.getByTestId('truoc-anh-chinh').count()) ? (await id(p, 'truoc-anh-chinh').innerText()).trim() : '';
+    rec('BC-36', 'Ảnh 2 bị lóa thì trước ảnh chính diện nhắc đúng một việc cần chỉnh', await hoi(p, async () => /Đổi hướng đèn/.test(await nhac())), await body(p));
+    if (out) await p.screenshot({ path: out + '/truoc-anh-chinh.png' });
+    // Nút này nằm đúng chỗ nút vừa bấm, có khoảng chặn chạm đúp.
+    await wait(p, 700);
+    if (await btn(p, 'Tiếp tục tự chụp').count()) await btn(p, 'Tiếp tục tự chụp').click();
+    rec('BC-37', 'Đang nhắc thì chưa tự chụp', await khongChup(p, 3, 3500));
+    rec('BC-38', 'Hết lời nhắc thì tự chụp ảnh chính diện, không cần xác nhận góc', await choAnh(p, 3, 15000) && !await nhac(), await body(p));
+    await wait(p, 900);
+    const views = (await shots(p)).map((x) => x.capture.framing.view).join();
+    rec('BC-39', 'Góc chụp lưu theo thứ tự trái, phải, chính diện', views === '1,2,0', views);
   }],
   ['khong-vet', 'doctor', async (s) => {
     const { p, rec } = s;
@@ -150,8 +188,16 @@ const groups = [
   }],
   ['cham-vet', 'doctor', async (s) => {
     const { p, rec } = s;
-    await vao(s);
-    await btn(p, 'Tạm dừng tự chụp').click();
+    // Điểm chạm chỉ dùng cho ảnh sắp chụp, nên chạm trước ảnh chính diện.
+    await vao(s, { nghieng: 25 });
+    await wait(p, 800);
+    await chupTay(p, 1);
+    await canh(p, { nghieng: 32 });
+    await wait(p, 800);
+    await chupTay(p, 2);
+    await canh(p, { nghieng: 0 });
+    await wait(p, 1200);
+    if (await btn(p, 'Tạm dừng tự chụp').count()) await btn(p, 'Tạm dừng tự chụp').click();
     rec('BC-23', 'Khung ngắm nhận chạm, trình đọc màn hình đọc được cách dùng', /tìm viền/i.test(await id(p, 'lop-cham-vet').getAttribute('aria-label')));
     await cham(p, 'lop-cham-vet', 0.5, 0.5);
     rec('BC-24', 'Chạm vào vết thì hiện khung lấy nét và bám theo vết', await id(p, 'vong-lay-net').waitFor({ timeout: 6000 }).then(() => true, () => false));
@@ -161,9 +207,9 @@ const groups = [
     const sau = await tamNet(p);
     rec('BC-25', 'Dịch máy thì khung lấy nét đi theo vết', !!truoc && !!sau && Math.abs(Math.abs(sau.x - truoc.x) - 120 / 900) < 0.04, JSON.stringify({ truoc, sau }));
     // Khung xem trên máy tính lật gương còn ảnh thì không. Giữ vết lệch một bên để lộ lỗi đổi tọa độ.
-    for (let n = 1; n <= 5; n++) await chupTay(p, n);
+    for (let n = 3; n <= 5; n++) await chupTay(p, n);
     const anh = await shots(p);
-    rec('BC-26', 'Ảnh chụp giữ điểm chạm đúng bên, viền chứa điểm đó', !!anh[0].target && anh[0].target[0] < 0.44 && anh[0].capture.wound?.detector === 'tap_lab_v1' && trong(anh[0].target, anh[0].capture.wound.hull), JSON.stringify([anh[0].target, anh[0].capture.wound?.detector]));
+    rec('BC-26', 'Ảnh chụp giữ điểm chạm đúng bên, viền chứa điểm đó', !!anh[2].target && anh[2].target[0] < 0.44 && anh[2].capture.wound?.detector === 'tap_lab_v1' && trong(anh[2].target, anh[2].capture.wound.hull), JSON.stringify([anh[2].target, anh[2].capture.wound?.detector]));
     rec('BC-27', 'Màn Viền và diện tích đưa viền ra để xác nhận', await choChu(p, /Viền đã đúng chưa\?/), await body(p));
     await id(p, 'anh-duong-vien').scrollIntoViewIfNeeded();
     await cham(p, 'anh-duong-vien', 0.06, 0.94);
@@ -185,10 +231,10 @@ const groups = [
     await cham(p, 'anh-duong-vien', 0.5, 0.5);
     rec('BC-33', 'Chạm vào vết trên ảnh đã chụp thì ra viền gợi ý', await choChu(p, /Viền đã đúng chưa\?/), await body(p));
     await wait(p, 1500);
-    const dich = (await shots(p))[0].target;
+    const dich = (await shots(p))[2].target;
     await p.reload();
     await wait(p, 2500);
-    const con = (await shots(p))[0].target;
+    const con = (await shots(p))[2].target;
     rec('BC-34', 'Tải lại trang vẫn giữ điểm đã chạm', !!dich && JSON.stringify(dich) === JSON.stringify(con), JSON.stringify({ dich, con }));
   }],
 ];

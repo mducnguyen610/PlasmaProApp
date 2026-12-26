@@ -35,7 +35,7 @@ async function run() {
     for (const [url, expected] of [
       ['/doctor'], ['/doctor/patients'], ['/doctor/images'], ['/doctor/devices'], ['/devices/d-1'],
       ['/patients/p-3', site], ['/wounds/w-3', site], ['/wounds/w-3?the=phac-do', site],
-      ['/wounds/w-3?the=danh-gia', site], ['/capture?bn=p-3', /sát gốc ngón út/],
+      ['/visits/V-S?patientId=p-3&woundId=w-3', site], ['/capture?bn=p-3', /sát gốc ngón út/],
       ['/doctor/images?scanned=p-3', site], ['/doctor/evaluations'], ['/notifications'],
       ['/visits/V-S?patientId=p-3', site], ['/reports/r-93', site], ['/plan/p-3?woundId=w-3', site],
       ['/wound-history/w-3', site], ['/compare/w-3', site], ['/evaluate/w-3', site],

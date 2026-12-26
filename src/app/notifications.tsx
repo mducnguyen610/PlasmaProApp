@@ -104,7 +104,7 @@ function DoctorNotifications() {
           <LinkRow key={pl.id} icon="document-text-outline" tone="violet" title={who(pl.patientId, pl.woundId)}
             sub={`Phiên bản ${pl.version} · lưu ${fmtDateTime(pl.editedAt)}`} onPress={() => {
               close();
-              if (pl.woundId) router.push({ pathname: '/wounds/[id]', params: { id: pl.woundId, the: 'phac-do' } });
+              if (pl.woundId) router.push({ pathname: '/wound-plan/[woundId]', params: { woundId: pl.woundId } });
               else router.push({ pathname: '/patients/[id]', params: { id: pl.patientId } });
             }} />
         ))}

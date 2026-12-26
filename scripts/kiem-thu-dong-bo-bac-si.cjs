@@ -142,7 +142,7 @@ async function run() {
       for (const [path, name] of [
         ['/reports/r-93', 'Đánh dấu đã xử lý'],
         ['/wound-assessments/w-3', 'Thêm đánh giá mới'],
-        ['/visits/V-S?patientId=p-3&woundId=w-3', 'Chụp bộ ảnh mới'],
+        ['/visits/V-S?patientId=p-3&woundId=w-3', 'Đánh giá vết thương'],
       ]) {
         await go(path);
         await identity();

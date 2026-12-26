@@ -32,7 +32,7 @@ async function run() {
         // Hồ sơ đang giữ máy thì không lưu trữ được, nên chọn hồ sơ không giữ máy.
         const free = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('plasmapro.demo.v2')); const me = d.patients.find((p) => p.id === d.wounds.find((w) => w.id === 'w-4').patientId).doctorId; return d.patients.find((p) => p.doctorId === me && !p.archived && !d.devices.some((x) => x.patientId === p.id))?.id; });
         await go(`/patients/${free}`); await id('menu-ho-so').click(); await page.waitForTimeout(450); await tap('Lưu trữ hồ sơ'); await tap('Lưu trữ hồ sơ'); }],
-      ['danh-dau-lanh', 'dialog-confirm', async () => { await go('/wounds/w-4?the=phac-do'); await tap(/^Liền thương/); await tap('Đánh dấu đã lành'); }],
+      ['danh-dau-lanh', 'dialog-confirm', async () => { await go('/wounds/w-4'); await id('menu-vet').click(); await page.waitForTimeout(450); await id('menu-da-lanh').click(); }],
     ],
     patient: ({ page, go, id, tap }) => [
       ['luu-bao-cao', 'dialog-success', async () => {
