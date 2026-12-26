@@ -92,7 +92,7 @@ Quy tắc phụ thuộc:
 |---|---|---|---|---|
 | Xác thực, vai trò | `src/lib/auth.ts`, `src/components/Guard.tsx`, `src/app/register.tsx`, `activate.tsx` | Đăng nhập, kích hoạt tài khoản người bệnh, kiểm quyền xem hồ sơ | TR7 (phía ứng dụng), NFR1 | Có sẵn |
 | Store | `src/lib/store.tsx`, `src/lib/types.ts`, `src/lib/seed.ts` | Dữ liệu ứng dụng, hành động có kiểm quyền, lưu cục bộ | TR5 | Có sẵn; thêm nhật ký gửi máy ở GĐ1 |
-| Liệu trình và lịch | `src/lib/course.ts`, `adherence.ts`, `reminders.ts`, `src/app/plan/[patientId].tsx`, `schedule.tsx` | Soạn liệu trình theo vết thương có phiên bản, lịch hôm nay, nhắc lịch | TR6, TR11, FR1, FR9 | Có sẵn; thêm chế độ điều trị ở GĐ1 |
+| Liệu trình và lịch | `src/lib/course.ts`, `planWeek.ts`, `reminders.ts`, `src/app/plan/[patientId].tsx`, `schedule.tsx` | Soạn liệu trình theo vết thương có phiên bản, lịch hôm nay, nhắc lịch | TR6, TR11, FR1, FR9 | Có sẵn; thêm chế độ điều trị ở GĐ1 |
 | Lớp thiết bị | `src/lib/device/*` | Đặc tả giao thức, mã hóa khung, gửi có xác nhận, hỏi máy, giả lập, bản ghi hex | TR3, TR4, FR2, NFR3 | GĐ1 |
 | Màn thiết bị | `connect-device.tsx`, `session-monitor.tsx`, `device-diagnostics.tsx`, `patient/device.tsx`, `devices/[id].tsx` | Nạp liệu trình xuống máy, theo dõi phiên, chẩn đoán | FR2, FR13 | GĐ1 (màn mới), Có sẵn (màn cũ) |
 | Ảnh và nhận diện | `src/lib/capture/*`, `src/lib/ai/*`, `guided-capture.tsx`, `capture.tsx`, `images/[id].tsx` | Chụp có hướng dẫn, kiểm chất lượng, nhận diện, diện tích | TR10, TR13, FR5, FR11 | Có sẵn; tách `src/lib/ai/` ở GĐ1 |

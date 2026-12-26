@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ActivityCard, ActivityHeading } from '@/components/ActivityHeading';
-import { noteText, SessionNoteForm } from '@/components/AdherenceCalendar';
+import { noteText, SessionNoteForm } from '@/components/SessionNoteForm';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Muted, TextLink } from '@/components/ui';
 import { activityLabel, activityStamp, activityTime, byPeriod } from '@/lib/activityGroups';

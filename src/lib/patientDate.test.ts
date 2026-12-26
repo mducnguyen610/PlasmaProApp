@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { dayLong, dayPast, dayShort } from './patientDate.ts';
+import { dayAhead, dayLong, dayPast, dayShort } from './patientDate.ts';
 
 const today = '2026-12-22';
 assert.equal(dayLong('2026-12-22', today), 'Hôm nay, thứ ba 22/12');
@@ -12,4 +12,7 @@ assert.equal(dayPast('2026-12-21', today), '21/12, hôm qua');
 assert.equal(dayPast(today, today), 'hôm nay');
 assert.equal(dayPast('2025-12-22', today), '22/12/2025, 365 ngày trước');
 assert.equal(dayShort('2026-12-06T08:00:00Z', today), '6/12');
+assert.equal(dayAhead('2026-12-23', today), 'Ngày mai');
+assert.equal(dayAhead('2026-12-25', today), 'Còn 3 ngày');
+assert.equal(dayAhead('2027-01-01', today), '1/1/2027, còn 10 ngày');
 console.log('patientDate: cách viết ngày cho bệnh nhân hợp lệ');

@@ -3,50 +3,72 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useActivityDay } from '@/components/ActivityHeading';
-import { AdherenceCalendar } from '@/components/AdherenceCalendar';
+import { CareCalendar, DateRow, type DayMark } from '@/components/CareCalendar';
 import { NoAccess } from '@/components/Guard';
 import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
+import { doseLine } from '@/components/PlanWeek';
+import { noteText } from '@/components/SessionNoteForm';
 import { SessionHistory, SessionNotePanel } from '@/components/SessionHistory';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { TodayLead, usePatientToday } from '@/components/TodaySessions';
-import { Card, Choices, Disclosure, Header, Muted, Screen, Section } from '@/components/ui';
-import { addDays, courseProgress, followUpDates, localDay, sessionsForWound } from '@/lib/course';
-import { PLAN_STATUS } from '@/lib/format';
-import { dayLong, dayPast, dayShort } from '@/lib/patientDate';
+import { Card, Disclosure, Header, Muted, Screen, Section, TextLink } from '@/components/ui';
+import { courseProgress, followUpDates, localDay, sessionsForWound } from '@/lib/course';
+import { fmtDateTime, PLAN_STATUS } from '@/lib/format';
+import { dayAhead, dayLong, dayPast, dayShort } from '@/lib/patientDate';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { timeWindowText } from '@/lib/patientToday';
-import { weekOf } from '@/lib/planWeek';
-import { computeReminders } from '@/lib/reminders';
-import { scheduleItems, SLOT_STATUS } from '@/lib/sessionSchedule';
+import { dayState } from '@/lib/planWeek';
+import { computeReminders, type Reminder } from '@/lib/reminders';
+import { scheduleItems, SLOT_STATUS, type ScheduleItem } from '@/lib/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
+import type { DeviceSession } from '@/lib/types';
 import { woundDisplayName, woundInline } from '@/lib/woundLocation';
 import { C, numeric, space, T } from '@/theme';
 
-/** Một ngày trong danh sách: ngày in đậm, bên dưới là các buổi và mốc hẹn của ngày đó. */
-function DayRow({ date, today, lines }: { date: string; today: string; lines: { key: string; text: string; note?: string }[] }) {
-  const day = dayLong(date, today);
-  return <View testID={`ngay-${date}`} accessible accessibilityLabel={[day, ...lines.flatMap((l) => [l.text, l.note])].filter(Boolean).join('. ')} style={{ paddingVertical: space.m, gap: space.xxs }}>
-    <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{day}</Text>
-    {lines.map((l) => <Text key={l.key} style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{l.text}{l.note ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{`. ${l.note}`}</Text> : null}</Text>)}
+/** Một lần máy chạy trong ngày đang chọn: giờ, thời lượng, cảm giác đã ghi và nút ghi hoặc sửa tại chỗ. */
+function DaySession({ session }: { session: DeviceSession }) {
+  const { data } = useStore();
+  const [editing, setEditing] = useState(false);
+  const note = data.sessionNotes.find((n) => n.sessionId === session.sessionId);
+  return <View testID={`lan-${session.sessionId}`} style={{ borderTopWidth: 1, borderTopColor: C.divider, paddingTop: space.s, gap: space.xs }}>
+    <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{`${fmtDateTime(session.start).slice(11)}, ${session.durationMin} phút`}</Text>
+    <Text style={{ color: C.textBody, fontSize: T.small }}>{note ? noteText(note) : 'Chưa ghi cảm giác'}</Text>
+    {editing ? <SessionNotePanel session={session} onDone={() => setEditing(false)} /> : <TextLink label={note ? 'Sửa cảm giác' : 'Ghi cảm giác'} onPress={() => setEditing(true)} />}
   </View>;
 }
 
+/** Việc của một ngày trên lịch, trừ hôm nay khi có việc (khối đó là TodayLead, có nút bắt đầu). */
+function SelectedDay({ date, today, items, visits, sessions }: { date: string; today: string; items: ScheduleItem[]; visits: Reminder[]; sessions: DeviceSession[] }) {
+  const { data } = useStore();
+  const place = (woundId: string) => { const w = data.wounds.find((x) => x.id === woundId); return w && woundDisplayName(w, data.wounds); };
+  const state = dayState(items);
+  const done = state === 'done' || (!items.length && sessions.some((s) => s.status === 'completed'));
+  const title = done ? 'Đã điều trị' : state === 'planned' ? 'Buổi điều trị' : items.length ? (state === 'none' ? `Buổi điều trị ${SLOT_STATUS[items[0].status].label.toLocaleLowerCase('vi')}` : SLOT_STATUS[items[0].status].label) : visits.length ? visits[0].title : sessions.length ? 'Chưa đủ dữ liệu' : 'Không có lịch';
+  const itemLines = items.flatMap((it) => {
+    const plan = data.plans.find((x) => x.id === it.versionId);
+    return [place(it.woundId), date >= today && state !== 'none' && plan && doseLine(plan), it.timeWindow && date >= today && timeWindowText(it.timeWindow), it.originDate && `Hoãn từ ${dayShort(it.originDate, today)}`,
+      items.length > 1 && it.status !== 'upcoming' && SLOT_STATUS[it.status].label, it.status === 'no_data' && 'Điện thoại chưa nhận đủ dữ liệu của ngày này.'];
+  });
+  const visitLines = visits.flatMap((r) => [(items.length > 0 || r !== visits[0]) && `${r.title}, dự kiến`, !items.length && r.place, r.detail, !items.length && r === visits.at(-1) && 'Ngày dự kiến. Gọi bác sĩ để hẹn giờ khám.']);
+  return <LeadBlock testID="ngay-dang-chon" tone={done ? 'done' : 'next'} icon={!done && items.length ? 'plasma-device' : undefined} eyebrow={dayLong(date, today)} title={title} lines={[...itemLines, ...visitLines]}>
+    {sessions.length > 0 && sessions.map((s) => <DaySession key={s.sessionId} session={s} />)}
+  </LeadBlock>;
+}
+
 /**
- * Lịch điều trị của bệnh nhân (26/12/2026): một danh sách theo ngày gồm cả buổi điều trị và mốc hẹn. Việc hôm nay ở khối đầu màn,
- * rồi "Tuần này", "Sau đó"; lịch tháng và các buổi đã làm (nơi ghi cảm giác sau phiên) mở khi cần. Tuyến /schedule cũ chuyển hướng về đây, giữ tham số.
+ * Lịch điều trị của bệnh nhân (26/12/2026, DESIGN_SYSTEM.md mục 1.12): lịch tuần mở rộng thành tháng, bên dưới là việc của ngày đang chọn
+ * (mặc định là hôm nay, không có việc thì ngày gần nhất), rồi ba ngày tiếp theo. Các buổi đã làm mở khi cần. Tuyến /schedule cũ chuyển hướng về đây.
  */
 export function PatientSchedule() {
   const { data, me } = useStore();
   const { patient, sessionsOfPatient, woundsOf, coursePlan } = useLookups();
   // Màn theo dõi phiên và thông báo mở màn này kèm mã phiên để ghi cảm giác ngay.
-  const { sessionId, woundId: woundParam } = useLocalSearchParams<{ sessionId?: string; woundId?: string }>();
+  const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
   const [opened, setOpened] = useState(sessionId);
   const [showDone, setShowDone] = useState(!!sessionId);
   const [noteFor, setNoteFor] = useState<string | null>(sessionId ?? null);
-  // Vết thương của lịch tháng do bệnh nhân chọn (hoặc màn trước truyền), không tự lấy vết đầu tiên khi có nhiều vết.
-  const [pick, setPick] = useState<string | undefined>(woundParam);
-  const [showMonth, setShowMonth] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
   const today = useActivityDay();
   const tasks = usePatientToday(me?.patientId);
   // Tab được giữ khi chuyển màn: mã phiên mới từ màn khác vẫn phải mở đúng biểu mẫu.
@@ -63,25 +85,35 @@ export function PatientSchedule() {
   const reminders = computeReminders(data, p.id, today);
   const upcoming = reminders.filter((r) => r.date >= today && r.kind !== 'retake');
   const retakes = reminders.filter((r) => r.kind === 'retake');
-  const slots = scheduleItems({ plans: data.plans, wounds, patientId: p.id, sessions, changes: data.sessionChanges ?? [], live: data.liveSessions, today, from: addDays(today, 1), to: addDays(today, 7), confirmedOnly: true, reconciledThrough: recon });
+  const items = scheduleItems({ plans: data.plans, wounds, patientId: p.id, sessions, changes: data.sessionChanges ?? [], live: data.liveSessions, today, confirmedOnly: true, reconciledThrough: recon });
   const where = (id: string) => { const w = wounds.find((x) => x.id === id); return w ? woundInline(w) : ''; };
-  const lines = [
-    ...slots.map((it) => ({ date: it.date, key: it.key, text: ['Buổi điều trị', where(it.woundId)].filter(Boolean).join(' '),
-      note: [it.timeWindow && timeWindowText(it.timeWindow), it.originDate && `Hoãn từ ${dayShort(it.originDate, today)}`, it.extra && 'Ngoài lịch', it.status !== 'upcoming' && SLOT_STATUS[it.status].label].filter(Boolean).join('. ') })),
-    ...upcoming.filter((r) => r.date > today).slice(0, 5).map((r) => ({ date: r.date, key: r.id, text: r.title, note: r.shortBody ?? r.body })),
-  ];
-  const days = [...new Set(lines.map((l) => l.date))].sort().map((date) => ({ date, lines: lines.filter((l) => l.date === date) }));
-  const weekEnd = weekOf(today)[6];
-  const dueToday = upcoming.filter((r) => r.date === today);
+  const itemsOn = (date: string) => items.filter((x) => x.date === date);
+  const sessionsOn = (date: string) => sessions.filter((s) => localDay(s.start) === date).sort((a, b) => a.start.localeCompare(b.start));
+  const visitsOn = (date: string) => upcoming.filter((r) => r.date === date);
+  // Lần máy chạy của phác đồ đã kết thúc không còn trong lịch nên đọc thẳng từ bản ghi.
+  const markOf = (date: string): DayMark => {
+    const own = itemsOn(date), ran = sessionsOn(date);
+    const planned = dayState(own);
+    const state = own.length || !ran.length ? (own.length && planned === 'none' ? 'off' : planned) : ran.some((s) => s.status === 'completed') ? 'done' : 'other';
+    return { state, visit: visitsOn(date).length > 0 };
+  };
+  const dueToday = visitsOn(today);
   const busyToday = tasks.length > 0 || dueToday.length > 0;
-  // Không có việc hôm nay thì ngày gần nhất lên khối đầu màn.
-  const nearest = busyToday ? undefined : days[0];
-  const rest = nearest ? days.slice(1) : days;
-  const groups = [{ title: 'Tuần này', rows: rest.filter((d) => d.date <= weekEnd) }, { title: 'Sau đó', rows: rest.filter((d) => d.date > weekEnd) }];
+  const ahead = [...new Set([...items.filter((x) => x.status === 'upcoming').map((x) => x.date), ...upcoming.map((r) => r.date)])].filter((d) => d > today).sort();
+  // Không có việc hôm nay thì ngày gần nhất được chọn sẵn.
+  const selected = picked ?? (busyToday ? today : ahead[0] ?? today);
+  // Buổi đã hoãn hoặc hủy vẫn nằm trong danh sách để bệnh nhân biết lịch đã đổi.
+  const next = [...new Set([...ahead, ...items.filter((x) => x.date > today).map((x) => x.date)])].sort().filter((d) => d !== selected).slice(0, 3);
+  const nextRow = (date: string) => {
+    const own = itemsOn(date), visits = visitsOn(date);
+    const place = wounds.length > 1 ? [...new Set(own.map((x) => where(x.woundId)))].join(', ') : '';
+    const off = own.length > 0 && dayState(own) === 'none' ? ` ${SLOT_STATUS[own[0].status].label.toLocaleLowerCase('vi')}` : '';
+    return { title: own.length ? `Buổi điều trị${place ? ` ${place}` : ''}${off}` : visits[0].title,
+      sub: [dayAhead(date, today), !own.length ? 'dự kiến' : visits.length > 0 && visits[0].title.toLocaleLowerCase('vi')].filter(Boolean).join(', ') };
+  };
   // Đợt đang áp dụng; nếu không có thì đợt gần nhất (đã dừng hoặc kết thúc) để vẫn xem lại được lịch đã làm.
   const courses = wounds.map((w) => ({ w, plan: coursePlan(w.id, { patientView: true }) })).filter((c) => c.plan)
     .sort((a, b) => a.w.code.localeCompare(b.w.code));
-  const course = courses.find((c) => c.w.id === pick) ?? (courses.length === 1 ? courses[0] : undefined);
   // Chỉ mở biểu mẫu cho phiên của chính bệnh nhân đang đăng nhập.
   const noteSession = noteFor ? sessions.find((s) => s.sessionId === noteFor) : undefined;
   // Mốc đã qua lấy từ ngày đã lưu. Ứng dụng không có dữ liệu "đã đi khám" nên không đánh dấu đã hay chưa.
@@ -104,13 +136,15 @@ export function PatientSchedule() {
       <SessionNotePanel key={noteSession.sessionId} session={noteSession} onDone={() => setNoteFor(null)} />
     </Card>}
 
+    <CareCalendar today={today} selected={selected} onSelect={setPicked} markOf={markOf} />
+
     <View testID="phan-sap-toi" style={{ gap: space.xl }}>
-      {busyToday ? <TodayLead tasks={tasks} due={dueToday} today={today} />
-        : nearest ? <LeadBlock testID="ngay-gan-nhat" tone="next" eyebrow="Sắp tới" title={dayLong(nearest.date, today)} lines={nearest.lines.flatMap((l) => [l.text, l.note])} />
-        : <LeadBlock testID="ngay-gan-nhat" tone="next" eyebrow="Sắp tới" long title="Không có buổi điều trị nào trong 7 ngày tới." />}
-      {groups.map((g) => g.rows.length > 0 && <Section key={g.title} title={g.title}>
-        <FlatRows>{g.rows.map((d) => <DayRow key={d.date} date={d.date} today={today} lines={d.lines} />)}</FlatRows>
-      </Section>)}
+      {selected === today && busyToday ? <TodayLead tasks={tasks} due={dueToday} today={today} />
+        : !ahead.length && selected === today && !sessionsOn(today).length ? <LeadBlock testID="ngay-dang-chon" tone="next" eyebrow={dayLong(today, today)} long title="Không có buổi điều trị nào sắp tới." />
+        : <SelectedDay key={selected} date={selected} today={today} items={itemsOn(selected)} visits={visitsOn(selected)} sessions={sessionsOn(selected)} />}
+      {next.length > 0 && <Section title="Tiếp theo">
+        <FlatRows>{next.map((d) => <DateRow key={d} date={d} today={today} visit={visitsOn(d).length > 0} {...nextRow(d)} />)}</FlatRows>
+      </Section>}
       {upcoming.length > 0 && <Muted>Ngày tái khám là dự kiến. Hãy gọi bác sĩ để hẹn giờ.</Muted>}
     </View>
 
@@ -122,14 +156,6 @@ export function PatientSchedule() {
           sub={`Đã làm ${pr.done}/${pr.total} buổi${plan!.status === 'active' ? '' : `, ${PLAN_STATUS[plan!.status].label.toLowerCase()}`}`}
           onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } })} />;
       })}
-      {courses.length > 0 && <View>
-        <FlatRow testID="mo-lich-thang" icon="calendar-outline" title="Lịch tháng" expanded={showMonth} onPress={() => setShowMonth(!showMonth)} />
-        <View testID="lich-thang" style={{ display: showMonth ? 'flex' : 'none', gap: space.m, paddingBottom: space.m }}>
-          {courses.length > 1 && <Choices value={course?.w.id ?? ''} options={courses.map((c) => ({ value: c.w.id, label: woundDisplayName(c.w, data.wounds) }))} onChange={setPick} />}
-          {course ? <AdherenceCalendar key={course.w.id} sessions={sessionsForWound(sessions, course.w.id)} plan={course.plan} lastSyncDay={recon} reminders={reminders} canEdit />
-            : <Muted>Chọn một vết thương để xem lịch tháng.</Muted>}
-        </View>
-      </View>}
       <View>
         <FlatRow testID="mo-buoi-da-lam" icon="checkmark-done-outline" title="Các buổi đã làm" value={String(sessions.length)} expanded={showDone} onPress={() => setShowDone(!showDone)} />
         {/* Giữ nội dung khi thu gọn để không mất ghi chú chưa lưu. */}
