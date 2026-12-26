@@ -535,6 +535,9 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
     const next: Evaluation = {
       ...ev, id: active.id, date: active.date, doctorId: active.doctorId, revision: r0 + 1, previousRevisionId: old.revisionId,
       createdAt: active.createdAt ?? active.evaluatedAt ?? active.date, updatedAt: ctx.now, updatedBy: by,
+      // 26/12/2026: sửa phiếu không tự thu lại lời dặn đã công bố ở thẻ "Cho bệnh nhân xem". Ảnh đại diện mới vẫn phải duyệt riêng.
+      instructions: active.instructions, visibleToPatient: active.visibleToPatient,
+      criteria: { ...ev.criteria!, visibleToPatient: active.visibleToPatient },
     };
     evaluations = d.evaluations.map((e) => (e.id === active.id ? next : e));
     revisions = [...revisions, old];

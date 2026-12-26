@@ -5,6 +5,8 @@
  * Chạy được bằng node để kiểm thử.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { applyShareEvaluation, type EvaluationShare } from './shareEvaluation.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { capabilitiesFor, SIM_MODEL } from './device/capabilities.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyCompletedCapture } from './captureAssessment.ts';
@@ -308,6 +310,19 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
       const own = { ...(row.marks as Row), filename: next.filename, captureDate: next.captureDate, areaCm2: next.areaCm2, status: next.status, history: next.history, label: next.label, labelHistory: next.labelHistory };
       const annotation = annotationFor(image.label, next.label, image.research?.version ?? 0);
       await workspace.send(({ request }) => request(`/images/${imageId}/marks`, 'PATCH', { version: row.version, marks: own, ...(annotation ? { annotation } : {}) }));
+    },
+
+    async shareEvaluation(evaluationId: string, share: EvaluationShare) {
+      const before = data();
+      const old = before.evaluations.find((e) => e.id === evaluationId);
+      const after = applyShareEvaluation(before, evaluationId, share, { by: actorId(), now: now() });
+      const ev = after.evaluations.find((e) => e.id === evaluationId)!;
+      const imageId = ev.criteria?.imageId ?? ev.imageId;
+      const shown = (d: AppData) => !!d.images.find((i) => i.id === imageId)?.sharedWithPatientAt;
+      await workspace.send(async ({ request }) => {
+        await request(`/evaluations/${evaluationId}`, 'PATCH', { ...evaluationBody(ev), revision: old!.revision });
+        if (shown(before) !== shown(after)) await request(`/images/${imageId}/share`, 'PATCH', { shared: share.shared });
+      });
     },
 
     async shareImage(imageId: string, shared: boolean) {
