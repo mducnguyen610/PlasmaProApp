@@ -23,7 +23,7 @@ export function PatientShareCard({ evaluation: e }: { evaluation: Evaluation }) 
   const detail = !e.visibleToPatient ? 'Ảnh chính diện và lời dặn'
     : imageShown ? 'Bệnh nhân đang thấy ảnh chính diện, số đo của ảnh và lời dặn'
     : 'Bệnh nhân đang thấy lời dặn. Ảnh đang ẩn';
-  return <Card testID="cho-benh-nhan-xem" style={{ gap: space.s }}>
+  return <Card flat testID="cho-benh-nhan-xem" style={{ gap: space.s }}>
     <SwitchRow label="Cho bệnh nhân xem" detail={detail} value={e.visibleToPatient} disabled={busy} onChange={save} />
     <Field label="Lời dặn" optional multiline value={text} onChangeText={setText} placeholder="Ví dụ: Giữ vết khô sạch." maxLength={500} />
     {e.visibleToPatient && text.trim() !== e.instructions ? <Button variant="secondary" label="Cập nhật lời dặn" disabled={busy} onPress={() => save(true)} /> : null}

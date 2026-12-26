@@ -13,7 +13,7 @@ import { Button, Card, Header, InfoRow, Muted, Notice, Screen, SectionTitle } fr
 import { causeProblem, causeText } from '@/lib/clinicalCatalog';
 import { fmtDateTime } from '@/lib/format';
 import { todayIso, useLookups, useStore } from '@/lib/store';
-import { C } from '@/theme';
+import { C, space } from '@/theme';
 
 /** 01/12/2026 (mục 10): ghi hoặc sửa nguyên nhân của vết thương. Nguyên nhân cũ giữ trong lịch sử; phiếu cũ vẫn ghi nguyên nhân tại thời điểm đánh giá. */
 export default function WoundCauseEdit() {
@@ -44,14 +44,14 @@ export default function WoundCauseEdit() {
   };
   return (
     <Screen header={<Header back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Nguyên nhân vết thương" />}
-      footer={<View style={{ gap: 8 }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
+      footer={<View style={{ gap: space.s }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
       {w.group && !w.cause ? <Notice tone="blue" icon="information-circle-outline">{`Hồ sơ đang ghi nhóm “${w.group}”. Chọn nguyên nhân tương ứng để lưu theo danh mục.`}</Notice> : null}
-      <Card><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>
-      <Card><Onset onset={onset} legacy={legacy} unknown={unknown} setOnset={(v,u)=>{setOnset(v);setUnknown(u);setError('');}} />
+      <Card flat><CausePicker value={cause} onChange={(v) => { setCause(v); setError(''); }} /></Card>
+      <Card flat><Onset onset={onset} legacy={legacy} unknown={unknown} setOnset={(v,u)=>{setOnset(v);setUnknown(u);setError('');}} />
         {w.onsetHistory?.map(h => <InfoRow key={h.at} label={fmtDateTime(h.at)} value={onsetText(h.before) + ' → ' + onsetText(h.after)} />)}
       </Card>
-      {w.causeHistory?.length || w.cause ? <Card>
+      {w.causeHistory?.length || w.cause ? <Card flat>
         <SectionTitle>Lịch sử nguyên nhân</SectionTitle>
         {w.cause ? <InfoRow label={`Hiện tại · ${fmtDateTime(w.cause.at)}`} value={`${causeText(w.cause)} · ${account(w.cause.by)?.name ?? ''}`} /> : null}
         {[...(w.causeHistory ?? [])].reverse().map((c) => <InfoRow key={c.at} label={fmtDateTime(c.at)} value={`${causeText(c)} · ${account(c.by)?.name ?? ''}`} />)}

@@ -36,9 +36,9 @@ export default function PatientHistory() {
       ]} />} />}>
       <Segmented<Part> value={part} onChange={setPart} options={[{ value: 'wounds', label: 'Vết thương' }, { value: 'sessions', label: 'Lần điều trị' }]} />
       <View testID="ho-so-vet-thuong" style={{ display: part === 'wounds' ? 'flex' : 'none', gap: space.m }}>
-        {wounds.length ? wounds.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} />)
+        {wounds.length ? wounds.map((w) => <WoundRecordCard key={w.id} wound={w} today={today} flat={wounds.length > 2} />)
           : <Empty icon="bandage-outline" text="Chưa có vết thương nào trong hồ sơ." />}
-        <Card>
+        <Card flat>
           <Disclosure icon="person-outline" title="Thông tin cá nhân" summary={doctor ?? 'Chưa có bác sĩ phụ trách'}>
             <View>
               <InfoRow label="Họ tên" value={ownName(p)} />

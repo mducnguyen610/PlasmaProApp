@@ -45,7 +45,7 @@ export default function DeviceScreen() {
         if (!list.length) return null;
         return <>
           <SectionTitle icon="warning-outline">Báo cáo sự cố máy</SectionTitle>
-          <Card>
+          <Card flat>
             {list.map((r) => <InfoRow key={r.id} stack label={`${fmtDateTime(r.date)}${r.handled ? ' · Đã xử lý' : ' · Chưa xử lý'}`} value={`${doctor ? doctorReportText(r, data.wounds) : r.content}${owner && r.patientId !== owner.id ? ' (người giữ máy trước)' : ''}`} />)}
           </Card>
         </>;

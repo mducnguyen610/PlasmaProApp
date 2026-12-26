@@ -3,7 +3,7 @@ import Svg, { Polygon } from 'react-native-svg';
 
 import { Text } from '@/components/Text';
 import { coverMap, type WoundDetection } from '@/lib/capture/woundDetect';
-import { C, T, radius } from '@/theme';
+import { C, T, radius, space } from '@/theme';
 
 /** Viền khoanh vết thương, bám theo vị trí dò được trên khung camera (hiển thị kiểu cover). */
 export function WoundOverlay({ detection, viewWidth, viewHeight, color, label }: {
@@ -27,7 +27,7 @@ export function WoundOverlay({ detection, viewWidth, viewHeight, color, label }:
         <Polygon points={points} fill={color + '33'} stroke={color} strokeWidth={3} strokeLinejoin="round" />
       </Svg>
       {label ? (
-        <View style={{ position: 'absolute', left: Math.max(4, top.x), top: Math.max(4, top.y - 30), backgroundColor: color, borderRadius: radius.s, paddingHorizontal: 8, paddingVertical: 3 }}>
+        <View style={{ position: 'absolute', left: Math.max(4, top.x), top: Math.max(4, top.y - 30), backgroundColor: color, borderRadius: radius.s, paddingHorizontal: space.s, paddingVertical: space.xs }}>
           <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{label}</Text>
         </View>
       ) : null}

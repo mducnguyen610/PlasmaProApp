@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import { Chip, IconBadge, type IconName } from '@/components/ui';
 import { LINK_LABEL } from '@/lib/device/labels';
 import type { LinkState } from '@/lib/device/transport';
-import { C, semantic, typeScale } from '@/theme';
+import { C, semantic, typeScale, space } from '@/theme';
 import { USB_LINK } from '@/theme.status';
 
 /**
@@ -16,12 +16,12 @@ export function UsbLinkStatus({ state, simulated }: { state: LinkState; simulate
   const st = USB_LINK[state];
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={`Cáp USB: ${LINK_LABEL[state]}${simulated ? ', máy giả lập' : ''}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <IconBadge icon={st.icon as IconName} tone={semantic[st.role].tone} size={36} />
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: space.xxs }}>
         <Text style={{ fontSize: typeScale.cardTitle.size, lineHeight: typeScale.cardTitle.line, fontWeight: '700', color: semantic[st.role].fg }}>{LINK_LABEL[state]}</Text>
         {/* Chip giả lập nằm dưới nhãn để nhãn trạng thái không bị xuống dòng ở máy 360 px. */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
           <Text style={{ fontSize: typeScale.caption.size, color: C.textSoft }}>Cáp USB</Text>
           {simulated && <Chip label="Máy giả lập" tone="gray" icon="flask-outline" />}
         </View>

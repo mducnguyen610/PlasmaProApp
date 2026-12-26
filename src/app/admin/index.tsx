@@ -18,7 +18,7 @@ import { space } from '@/theme';
 const openFaults = () => router.navigate({ pathname: '/admin/devices', params: { loc: 'fault', request: String(Date.now()) } });
 
 /**
- * Trang chủ quản trị. Thứ tự: cảnh báo cần xử lý, việc đang chờ, số liệu và chức năng quản lý thành dòng phẳng, hoạt động gần đây.
+ * Màn Hôm nay của quản trị. Thứ tự: cảnh báo cần xử lý, việc đang chờ, số liệu và chức năng quản lý thành dòng phẳng, hoạt động gần đây.
  * Chỉ hiện mã hồ sơ và số đếm, không có dữ liệu lâm sàng.
  */
 export default function AdminHome() {
@@ -35,7 +35,7 @@ export default function AdminHome() {
   ];
   return (
     <Screen rememberScroll="home" header={<HomeBar subtitle={me.name} right={
-      <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên Trang chủ" items={[
+      <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên màn Hôm nay" items={[
         { label: 'Hướng dẫn sử dụng', icon: 'help-circle-outline', onPress: () => router.push('/help'), testID: 'menu-huong-dan' },
         { label: 'Chẩn đoán kết nối', icon: 'pulse-outline', onPress: () => router.push('/device-diagnostics'), testID: 'menu-chan-doan' },
         { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/admin/account'), testID: 'menu-cai-dat' },
@@ -46,7 +46,7 @@ export default function AdminHome() {
       </View>}
 
       {t.pending.length + t.unassigned.length > 0 && <Section title="Việc đang chờ" testID="viec-dang-cho">
-        <ListCard>
+        <ListCard flat>
           {t.pending.length > 0 && <LinkRow testID="cho-duyet" icon="person-add-outline" tone="amber" title={`${t.pending.length} tài khoản chờ duyệt`}
             onPress={() => router.navigate({ pathname: '/admin/accounts', params: { loc: 'pending', request: String(Date.now()) } })} />}
           {t.unassigned.length > 0 && <LinkRow testID="cho-phan-cong" icon="people-outline" tone="amber" title={`${t.unassigned.length} hồ sơ chưa có bác sĩ`}

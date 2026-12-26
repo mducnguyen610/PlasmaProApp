@@ -45,7 +45,7 @@ async function doctor(K, { page: p, go }, P, W, treat) {
   await go(wound, 1300); let t = await body(p);
   rec(K + '-01', 'Một trang: ảnh lần đầu cạnh ảnh gần nhất, giảm 60%, không còn tab', await count(p, 'cap-anh-1') === 1 && await count(p, 'cap-anh-2') === 1 && /20,4 cm²/.test(t) && /60%/.test(t) && !(await vis(p.getByRole('tab')).count()), t);
   rec(K + '-02', treat ? 'Bản đầy đủ có thẻ phác đồ' : 'Bản thu thập không có chữ về điều trị', treat ? await vis(p.locator('[data-testid^="the-phac-do-"]')).count() === 1 : !TREATMENT.test(t) && !(await vis(p.locator('[data-testid^="the-phac-do-"]')).count()), t);
-  rec(K + '-03', 'Ba lần khám, lần cuối "Chưa đánh giá", nút chính là đánh giá', await vis(p.locator('[data-testid^="dong-lan-kham-"]')).count() === 3 && /Chưa đánh giá/.test(t) && await btn(p, 'Đánh giá vết thương').isVisible() && await btn(p, 'Chụp bộ ảnh mới').isVisible(), t);
+  rec(K + '-03', 'Ba lần khám, lần cuối "Chưa đánh giá", nút chính là đánh giá', await vis(p.locator('[data-testid^="dong-lan-kham-"]')).count() === 3 && /Chưa đánh giá/.test(t) && await btn(p, 'Điền phiếu').isVisible() && await btn(p, 'Chụp lần khám mới').isVisible(), t);
   if (out) { fs.mkdirSync(out, { recursive: true }); await p.screenshot({ path: path.join(out, K + '-vet.png') }); }
   await id(p, 'dong-thay-doi').click(); await wait(p);
   rec(K + '-04', 'Chạm dòng thay đổi mở biểu đồ', await count(p, 'dien-bien-dien-tich') === 1);
@@ -76,7 +76,7 @@ async function doctor(K, { page: p, go }, P, W, treat) {
   rec(K + '-12', 'Lần gần nhất chưa đo: nói rõ, không có phần trăm', /Chưa đo lần này/.test(await id(p, 'dong-thay-doi').innerText()) && !/%/.test(await id(p, 'dong-thay-doi').innerText()), t);
   await seed(p, `d.images = d.images.filter(i => i.woundId !== '${W}'); d.captureSets = d.captureSets.filter(s => s.woundId !== '${W}'); d.evaluations = d.evaluations.filter(e => e.woundId !== '${W}');`);
   await go(wound, 1200); t = await body(p);
-  rec(K + '-13', 'Chưa có ảnh: một trạng thái trống, nút chụp', /Chưa có ảnh vết thương/.test(t) && !(await count(p, 'cac-lan-kham')) && await btn(p, 'Chụp vết thương này').isVisible(), t);
+  rec(K + '-13', 'Chưa có ảnh: một trạng thái trống, nút chụp', /Chưa có ảnh vết thương/.test(t) && !(await count(p, 'cac-lan-kham')) && await btn(p, 'Chụp lần khám mới').isVisible(), t);
 
   if (treat) return;
   // Vết không có phác đồ: đánh dấu lành, kết thúc, mở lại sau khi tải trang.
@@ -85,10 +85,10 @@ async function doctor(K, { page: p, go }, P, W, treat) {
   await menu('menu-ket-thuc-theo-doi'); await id(p, 'hop-ket-thuc-theo-doi').getByRole('textbox').first().fill('Chuyển viện');
   await id(p, 'hop-ket-thuc-theo-doi').getByRole('button', { name: 'Kết thúc theo dõi' }).last().click(); await wait(p, 1000);
   await p.reload(); await wait(p, 1300); t = await body(p);
-  rec(K + '-14', 'Kết thúc rồi tải lại trang: vẫn có "Mở lại theo dõi", không còn nút chụp', (await store(p)).wounds.find((w) => w.id === W).status === 'closed' && await btn(p, 'Mở lại theo dõi').isVisible() && !(await btn(p, 'Chụp bộ ảnh mới').count()), t);
+  rec(K + '-14', 'Kết thúc rồi tải lại trang: vẫn có "Mở lại theo dõi", không còn nút chụp', (await store(p)).wounds.find((w) => w.id === W).status === 'closed' && await btn(p, 'Mở lại theo dõi').isVisible() && !(await btn(p, 'Chụp lần khám mới').count()), t);
   await btn(p, 'Mở lại theo dõi').click(); await wait(p, 600); const box = id(p, 'hop-mo-lai-theo-doi');
   await box.getByRole('textbox').first().fill('Bệnh nhân quay lại'); await box.getByRole('button', { name: 'Mở lại theo dõi' }).last().click(); await wait(p, 1000);
-  rec(K + '-15', 'Mở lại: vết theo dõi tiếp, nút chính trở lại', (await store(p)).wounds.find((w) => w.id === W).status === 'active' && await btn(p, 'Đánh giá vết thương').isVisible(), await body(p));
+  rec(K + '-15', 'Mở lại: vết theo dõi tiếp, nút chính trở lại', (await store(p)).wounds.find((w) => w.id === W).status === 'active' && await btn(p, 'Điền phiếu').isVisible(), await body(p));
   await menu('menu-da-lanh'); await id(p, 'dialog-confirm').getByRole('button').last().click(); await wait(p, 1000);
   rec(K + '-16', 'Đánh dấu đã liền: vết chuyển sang chờ xác nhận lần hai', (await store(p)).wounds.find((w) => w.id === W).status === 'awaiting_closure' && await count(p, 'lien-thuong') === 1 && !TREATMENT.test(await body(p)), await body(p));
 }

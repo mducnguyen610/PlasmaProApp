@@ -36,7 +36,7 @@ async function run() {
     };
     const identity = async (patient = 'BN003') => {
       const header = tid('thanh-tieu-de').last().locator('..');
-      await header.getByLabel(/^Hồ sơ tạo /).waitFor();
+      await header.getByText(/Hồ sơ tạo /).first().waitFor();
       assert.doesNotMatch(await header.innerText(), /BN-?\d+/);
       const site = patient === 'BN003' ? 'Bàn tay trái · mu bàn tay' : 'Cẳng chân trái, mặt trước';
       await header.getByText(site, { exact: false }).first().waitFor();
@@ -124,7 +124,7 @@ async function run() {
       await identity('BN001');
       for (const [path, name] of [
         ['/reports/r-93', 'Đánh dấu đã xử lý'],
-        ['/visits/V-S?patientId=p-3&woundId=w-3', 'Đánh giá vết thương'],
+        ['/visits/V-S?patientId=p-3&woundId=w-3', 'Điền phiếu'],
       ]) {
         await go(path);
         await identity();

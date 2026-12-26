@@ -73,7 +73,7 @@ export default function DeviceDiagnostics() {
       </Card></Section>
 
       {link.state === 'connected' && (
-        <Section title="Thông tin máy"><Card>
+        <Section title="Thông tin máy"><Card flat>
           <InfoRow label="Giao thức của máy" value={idInfo ? String(idInfo.protocolVersion) : link.identity?.kind === 'no_reply' ? 'Máy không trả lời' : 'Không rõ'} />
           {idInfo && <InfoRow label="Firmware" value={idInfo.firmwareVersion} />}
           {idInfo && <InfoRow label="Dòng máy" value={idInfo.model} />}
@@ -105,9 +105,9 @@ export default function DeviceDiagnostics() {
           ))}</ActivityCard>
         )}
       </Section>
-      <Card style={{ paddingVertical: 4 }}>
+      <Card flat style={{ paddingVertical: space.xs }}>
         <Disclosure icon="document-text-outline" title="Đặc tả đang dùng" summary={specSummary}>
-          <View style={{ gap: 8, paddingBottom: 10 }}>
+          <View style={{ gap: space.s, paddingBottom: space.s }}>
             <InfoRow label="Kiểu khung" value={fr.kind === 'text' ? 'Văn bản ASCII' : 'Nhị phân'} />
             <InfoRow label="Checksum" value={PROTOCOL.checksum} mono />
             <InfoRow label="Phiên bản giao thức" value={String(PROTOCOL.protocolVersion)} />

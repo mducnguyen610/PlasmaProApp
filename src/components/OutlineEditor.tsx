@@ -12,7 +12,7 @@ import { Text } from '@/components/Text';
 import { clamp01, traceOutline, type Point } from '@/lib/imageLabel';
 import { usePhotoSource } from '@/lib/photoFiles';
 import type { WoundImage } from '@/lib/types';
-import { C as LIGHT, T, radius } from '@/theme';
+import { C as LIGHT, T, radius, space } from '@/theme';
 
 /** Ngón tay xê dịch trong khoảng này vẫn là chạm, không phải nét vẽ. */
 const TAP_SLOP = 8;
@@ -103,7 +103,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
 
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: space.s }}>
       <View style={{alignItems:"center"}}>
       <MarkingFrame focus={mode === 'free' ? focus : undefined} ratio={ratio} zoom={zoom} compact={!!onMode} locked={mode === 'free'}><View testID={region ? 'khung-vung-mo' : 'khung-vien'} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         style={{ width: '100%', aspectRatio: ratio, borderRadius: radius.m, overflow: 'hidden', backgroundColor: k.bg }}>
@@ -192,11 +192,11 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
       </View>}
       </View>
       {below && onMode ? below : null}
-      {onMode ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {onMode ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <View style={{ flex: 1 }}><StepPrompt gesture={warning || region?.message ? undefined : gesture} testID={region ? 'cau-nhac-vung-mo' : undefined} text={warning || region?.message || (correction === 'add' ? 'Chạm ngay ngoài viền để thêm phần còn thiếu.' : correction === 'remove' ? 'Chạm ngay trong viền để loại phần thừa.' : hint)} tone={warning || region?.message ? 'warn' : 'todo'} /></View>
         {mode !== 'free' || region?.adding ? <ZoomButton zoom={zoom <= 1 ? 1 : zoom < 3 ? 2 : 3} onChange={(z) => { setZoom(z); if (region?.zoomTo && z > 1 && zoom <= 1) setFocus(within(region.zoomTo, z)); else setFocus(within(focus, z)); }} testID={region ? 'phong-to' : 'phong-to-vien'} /> : null}
       </View> : below}
-      {mode && !region?.adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {mode && !region?.adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         <SmallAction label="Hủy vẽ" onPress={() => { reset(); onMode?.(); }} />
         {mode === 'points' ? <>
           <SmallAction label="Bỏ điểm cuối" disabled={!draft.length} onPress={() => setDraft(draft.slice(0, -1))} />
@@ -204,7 +204,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
         </> : null}
       </View> : null}
       {!readOnly && (!onMode || detail) && !mode && !correction && value.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           {!region && onMode && value.length >= 3 ? <>
             <SmallAction label="Mở rộng đường viền" onPress={() => { reset(); setCorrection('add'); }} />
             <SmallAction label="Loại vùng" onPress={() => { reset(); setCorrection('remove'); }} />
@@ -233,7 +233,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
         </View>
       )}
       {correction ? <SmallAction label="Hủy chỉnh vùng" onPress={() => { setCorrection(null); reset(); }} /> : null}
-      {onMode && !mode && !correction ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {onMode && !mode && !correction ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {!!value.length && <SmallAction label={detail ? 'Ẩn điểm' : 'Sửa một đoạn'} onPress={() => setDetail(!detail)} />}
         <SmallAction label={value.length ? "Vẽ lại" : "Vẽ tự do"} onPress={() => { reset(); onMode('free'); }} />
       </View> : null}
@@ -276,7 +276,7 @@ function SmallAction({ testID, label, onPress, disabled }: { testID?: string; la
   const C = useInk();
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-      style={{ flexGrow: 1, alignItems: 'center', minHeight: 48, paddingHorizontal: 12, justifyContent: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: C.cardBorder, opacity: disabled ? 0.5 : 1 }}>
+      style={{ flexGrow: 1, alignItems: 'center', minHeight: 48, paddingHorizontal: space.m, justifyContent: 'center', borderRadius: radius.m, borderWidth: 1, borderColor: C.cardBorder, opacity: disabled ? 0.5 : 1 }}>
       <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{label}</Text>
     </Pressable>
   );

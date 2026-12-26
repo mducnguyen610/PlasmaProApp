@@ -2,8 +2,8 @@ import { canScanPatient } from '@/lib/barcodeVault';
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { byPeriod, patientActivity, periods } from '@/lib/activityGroups';
 import { PatientScanRow } from '@/components/SearchRow';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, View, type ScrollViewInstance } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
@@ -61,7 +61,12 @@ export default function PatientList() {
   const today = useActivityDay();
   const activity = useMemo(() => patientActivity(data, me?.id ?? ''), [data, me?.id]);
   const at = (p: { id: string }) => activity.get(p.id)?.time ?? 0;
+  const { loc } = useLocalSearchParams<{ loc?: string }>();
   const [quick, setQuick] = useState('all');
+  const [asked, setAsked] = useState<string>();
+  if (loc !== asked) { setAsked(loc); if (loc === 'revisit') setQuick('revisit'); }
+  // Mở từ dòng "Vết thương cần tái khám" ở Hôm nay: chọn sẵn bộ lọc, rồi bỏ tham số để lần sau mở tab không lọc lại.
+  useEffect(() => { if (loc) router.setParams({ loc: undefined }); }, [loc]);
   const tasks = doctorTasks(data, me?.id);
   // Giữ từng lý do theo vết để thẻ không gán việc của vết khác cho ảnh chính.
   const pending = new Map<string, Map<string, Set<string>>>();
@@ -141,7 +146,10 @@ export default function PatientList() {
 
   return (
     <Screen scrollTools={firstRecord ? undefined : bar.tools} rememberScroll="active" scrollRef={scroll} header={<Header title="Bệnh nhân" rightInline right={
-      <TabActions filter={firstRecord ? undefined : bar.compact} topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[{
+      <TabActions filter={firstRecord ? undefined : bar.compact} topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[
+        { label: 'Hình ảnh của mọi bệnh nhân', icon: 'images-outline', testID: 'loi-vao-hinh-anh', onPress: () => router.navigate('/doctor/images') },
+        { label: 'Phiếu đánh giá của mọi bệnh nhân', icon: 'assessment-list', testID: 'loi-vao-danh-gia', onPress: () => router.navigate('/doctor/evaluations') },
+        {
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),
       }]} />
@@ -182,7 +190,7 @@ export default function PatientList() {
         </View>) : list.map(patientCard)}
       </View>
       {paged.pages > 1 && (
-        <View testID="phan-trang" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View testID="phan-trang" style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <View style={{ flex: 1 }}><Button label="Trang trước" variant="secondary" icon="chevron-back" disabled={paged.page <= 1} onPress={() => changePage(paged.page - 1)} /></View>
           <Text style={{ color: C.textSoft }}>{`Trang ${paged.page}/${paged.pages}`}</Text>
           <View style={{ flex: 1 }}><Button label="Trang sau" variant="secondary" icon="chevron-forward" disabled={paged.page >= paged.pages} onPress={() => changePage(paged.page + 1)} /></View>

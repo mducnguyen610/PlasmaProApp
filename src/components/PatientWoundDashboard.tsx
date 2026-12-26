@@ -91,7 +91,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
       {view === 'nhan-xet' && (evals.length === 0 ? <Empty icon="chatbox-ellipses-outline" text={NO_DOCTOR_EVALUATION} /> : <>
         <EvaluationCard evaluation={note} name={doctorName(note.doctorId)} today={today} photo={photos.find((i) => i.id === (note.imageId ?? note.criteria?.imageId))} onPhoto={(id) => open('anh', id)} />
         {evals.length > 1 && <Section title="Nhận xét khác" testID="ds-danh-gia">
-          <ListCard>
+          <ListCard flat>
             {evals.filter((e) => e.id !== note.id).map((e) => (
               <Pressable key={e.id} accessibilityRole="button" onPress={() => router.setParams({ nx: e.id })} accessibilityLabel={`Nhận xét ${dayPast(e.date, today)}. Mở chi tiết`}
                 style={({ pressed }) => ({ minHeight: 56, paddingVertical: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s, opacity: pressed ? 0.7 : 1 })}>
@@ -118,7 +118,7 @@ function PairCard({ wound: w, photos, evaluations, today, onOpen, onMeasure }: {
   const { visits, images } = useWoundVisits(w);
   const { first, latest } = firstAndLatest(visits, images.filter((i) => i.patientId === w.patientId));
   const shown = latest?.primary ?? photos[0];
-  if (!shown) return <Card testID="anh-gan-nhat"><Empty icon="image-outline" text="Chưa có ảnh vết thương." /></Card>;
+  if (!shown) return <Card flat testID="anh-gan-nhat"><Empty icon="image-outline" text="Chưa có ảnh vết thương." /></Card>;
   const input = progressInput(photos, w.id, today, evaluations, measurementSource);
   const { main, mainKey, mainLabel } = splitByMethod(input.points);
   const area = main.at(-1);

@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
-import { C, T } from '@/theme';
+import { C, T, space } from '@/theme';
 
 export type MenuItem = {
   label: string;
@@ -47,7 +47,7 @@ export function MoreMenu({ title, items, label = 'Thêm thao tác', testID, chil
                 <Pressable key={it.label} testID={it.testID} disabled={off} accessibilityRole="button" accessibilityLabel={it.label} accessibilityHint={it.disabledReason}
                   accessibilityState={{ disabled: off }}
                   onPress={() => { close(); it.onPress(); }}
-                  style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
+                  style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
                   <AppIcon name={it.icon} size={22} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: fg, fontWeight: '600', fontSize: T.body }}>{it.label}</Text>

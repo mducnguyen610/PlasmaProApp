@@ -5,6 +5,7 @@ import { Button, Card, Empty, Field, InfoRow, Muted, Notice, SectionTitle, Segme
 import { care, PLAN_STATUS, queueFor, simulatedSession, TODAY_STATUS, type CareDevice, type CarePlan, type TodayItem } from '@/lib/serverCare';
 import { queueStorage } from '@/lib/store';
 import type { ChangeType } from '@/lib/syncQueue';
+import { space } from '@/theme';
 
 interface Data { items: TodayItem[]; plans: CarePlan[]; device?: CareDevice }
 
@@ -52,7 +53,7 @@ export function PatientCare({ url, username, busy, run }: { url: string; usernam
       {data?.items.map((item) => {
         const plan = data.plans.find((p) => p.id === item.planId)!;
         return (
-          <Card key={item.planId} style={{ gap: 8 }} testID="phac-do-hom-nay">
+          <Card key={item.planId} style={{ gap: space.s }} testID="phac-do-hom-nay">
             <InfoRow label="Phác đồ" value={`Phiên bản ${plan.version}, ${PLAN_STATUS[plan.status]}`} />
             <InfoRow label="Lịch" value={`${plan.sessionsPerDay ?? '?'} lần mỗi ngày, tới ${plan.endDate}`} />
             <InfoRow label="Hôm nay" value={TODAY_STATUS[item.status] ?? item.status} />
@@ -65,7 +66,7 @@ export function PatientCare({ url, username, busy, run }: { url: string; usernam
           </Card>
         );
       })}
-      <Card style={{ gap: 12 }}>
+      <Card flat style={{ gap: space.m }}>
         <SectionTitle>Gửi báo cáo</SectionTitle>
         <Segmented value={kind} options={[{ value: 'symptom', label: 'Triệu chứng' }, { value: 'device', label: 'Sự cố máy' }]} onChange={setKind} />
         <Field label="Nội dung" value={content} onChangeText={setContent} multiline />

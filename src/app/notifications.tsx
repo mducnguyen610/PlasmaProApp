@@ -2,17 +2,22 @@ import { patientTitle } from '@/lib/patientIdentity';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { useActivityDay } from '@/components/ActivityHeading';
+import { DoctorTodoRows } from '@/components/DoctorTodoList';
 import { NoAccess } from '@/components/Guard';
+import { FlatRow, FlatRows } from '@/components/Lead';
 import { AdminNotices, PatientNotices } from '@/components/RoleNotices';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Chip, Empty, Header, LinkRow, ListCard, Screen, Section } from '@/components/ui';
+import { Button, Empty, Header, LinkRow, ListCard, Screen, Section } from '@/components/ui';
 import { doctorTasks } from '@/lib/doctorTasks';
+import { doctorTodo } from '@/lib/doctorTodo';
 import { fmtDateTime } from '@/lib/format';
 import { photoName } from '@/lib/photoShape';
 import { REPORT_HIGH_PAIN } from '@/lib/reportView';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { useLookups, useStore } from '@/lib/store';
+import { features } from '@/lib/variant';
 import { C, T } from '@/theme';
 
 export default function Notifications() {
@@ -24,11 +29,13 @@ export default function Notifications() {
 
 type TaskGroup = 'chup-lai' | 'chua-nhan' | 'cho-xac-nhan';
 
+/** Đủ mọi việc của bác sĩ, mở từ "Xem tất cả" ở Hôm nay. Giữ tuyến /notifications vì ba vai trò dùng chung. */
 function DoctorNotifications() {
   const { group } = useLocalSearchParams<{ group?: string }>();
-  const [selected, select] = useState<TaskGroup | null>(group === 'retakes' ? 'chup-lai' : null);
+  const [selected, select] = useState<TaskGroup | null>(group === 'retakes' ? 'chup-lai' : group === 'unlabeled' ? 'chua-nhan' : null);
   const [limit, setLimit] = useState(20);
   const { data, me } = useStore();
+  const today = useActivityDay();
   const { patient, wound } = useLookups();
   if (me?.role !== 'doctor') return <NoAccess />;
   const t = doctorTasks(data, me.id);
@@ -57,38 +64,35 @@ function DoctorNotifications() {
       sub={[pain, w && doctorWoundName(w, data), dev?.code].filter(Boolean).join(' · ')}
       below={timestamp(r.date)} onPress={() => router.push({ pathname: '/reports/[id]', params: { id: r.id } })} />;
   });
+  const { rows } = doctorTodo(data, me.id, today, features.plan);
+  const unfinished = rows.filter(r => r.kind === 'unfinished');
+  const others = rows.filter(r => r.kind !== 'unfinished');
   const alerts = group === 'reports' ? [...reports, ...faults] : [...faults, ...reports];
 
   const groups = {
-    'chup-lai': { title: 'Ảnh cần chụp lại', icon: 'camera-outline', count: t.retakes.length },
-    'chua-nhan': { title: 'Ảnh chưa đủ nhãn', icon: 'pricetag-outline', count: t.unlabeled.length },
-    'cho-xac-nhan': { title: 'Phác đồ chờ xác nhận', icon: 'time-outline', count: t.awaitingAck.length },
+    'chup-lai': { title: 'Ảnh cần chụp lại', count: t.retakes.length },
+    'chua-nhan': { title: 'Ảnh chưa đủ nhãn', count: t.unlabeled.length },
+    'cho-xac-nhan': { title: 'Phác đồ chờ xác nhận', count: t.awaitingAck.length },
   } as const;
-  const groupRow = (key: TaskGroup) => {
-    const { title, icon, count } = groups[key];
-    const tone = key === 'cho-xac-nhan' ? 'gray' : 'blue';
-    return count ? <LinkRow testID={`nhom-${key}`} icon={icon} tone={tone} title={title}
-      accessibilityLabel={`${title} (${count})`} right={<Chip tone={tone} label={String(count)} />}
-      onPress={() => select(key)} /> : null;
-  };
   const close = () => select(null);
   const openImage = (id: string) => {
     close();
     router.push({ pathname: '/images/[id]', params: { id } });
   };
-  return <Screen rememberScroll={group === 'reports' ? 'notifications-reports' : 'notifications'} header={<Header back help="notifications" title="Thông báo" />}>
-    {!t.total && <Empty icon="notifications-off-outline" text="Không có việc cần xử lý." />}
-    {!!alerts.length && <Section title={`Cần kiểm tra (${alerts.length})`}>
+  return <Screen rememberScroll={group === 'reports' ? 'notifications-reports' : 'notifications'} header={<Header back help="notifications" title="Việc cần làm" />}>
+    {!alerts.length && !rows.length && !t.awaitingAck.length && <Empty icon="checkmark-circle-outline" text="Không có việc nào đang chờ." />}
+    {!!alerts.length && <Section title={`Làm trước (${alerts.length})`}>
       <ListCard flat>{alerts}</ListCard>
     </Section>}
-    {!!(t.retakes.length || t.unlabeled.length) && <Section title="Cần hoàn thành">
-      <ListCard flat>
-        {groupRow('chup-lai')}
-        {groupRow('chua-nhan')}
-      </ListCard>
+    {!!unfinished.length && <Section title={`Chưa hoàn tất (${unfinished.length})`}>
+      <DoctorTodoRows rows={unfinished} />
     </Section>}
-    {!!t.awaitingAck.length && <Section title="Đang chờ">
-      <ListCard flat>{groupRow('cho-xac-nhan')}</ListCard>
+    {!!others.length && <Section title="Cần bổ sung">
+      <DoctorTodoRows rows={others} onGroup={select} />
+    </Section>}
+    {!!t.awaitingAck.length && <Section title="Đang chờ bệnh nhân">
+      <FlatRows><FlatRow testID="nhom-cho-xac-nhan" icon="time-outline" title="Phác đồ chờ xác nhận" value={String(t.awaitingAck.length)}
+        accessibilityLabel={`Phác đồ chờ xác nhận (${t.awaitingAck.length})`} onPress={() => select('cho-xac-nhan')} /></FlatRows>
     </Section>}
     {selected && !!groups[selected].count && <Sheet visible testID="danh-sach-thong-bao" onClose={close}
       title={selected === 'cho-xac-nhan' ? 'Phác đồ chờ bệnh nhân xác nhận' : groups[selected].title}>

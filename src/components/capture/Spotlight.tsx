@@ -86,9 +86,9 @@ function Overlay({ demo, control, close }: { demo: Demo; control: Control; close
   // Buồng chụp dùng hệ số chữ 1; hộp này dùng cùng cỡ chữ với mọi hộp thông báo khác.
   return <FontScaleContext value={APP_SCALE}><CompactTextContext value={false}><Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={close}>
     <View testID="lop-huong-dan" accessibilityViewIsModal
-      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Math.max(top, bottom), paddingHorizontal: 20 }}>
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Math.max(top, bottom), paddingHorizontal: space.l }}>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.78)' }]} />
-      <View testID="hop-minh-hoa" style={{ width: '100%', maxWidth: 480, maxHeight: overview ? height-top-bottom : maxHeight, backgroundColor: stage.surfaceHi, borderRadius: radius.card, paddingHorizontal: 20, paddingVertical: space.l }}>
+      <View testID="hop-minh-hoa" style={{ width: '100%', maxWidth: 480, maxHeight: overview ? height-top-bottom : maxHeight, backgroundColor: stage.surfaceHi, borderRadius: radius.card, paddingHorizontal: space.l, paddingVertical: space.l }}>
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: space.s }}>
           <Text accessibilityRole="header" style={{ ...boxText.title, color: stage.text }}>{overview ? `Hướng dẫn · ${index+1}/${tour.length}` : 'Minh họa thao tác'}</Text>
           <Player key={kind + run} kind={kind} dark />

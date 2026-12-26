@@ -25,7 +25,7 @@ export function DoseGrid({ plan }: { plan: Pick<TreatmentPlan, 'durationSec' | '
   return (
     <View testID="o-lieu" style={{ flexDirection: 'row', alignItems: 'stretch' }}>
       {items.map((it, i) => (
-        <View key={it.label} accessible accessibilityLabel={`${it.label}: ${it.value}`} style={{ flex: 1, alignItems: 'center', gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: C.divider }}>
+        <View key={it.label} accessible accessibilityLabel={`${it.label}: ${it.value}`} style={{ flex: 1, alignItems: 'center', gap: space.xxs, borderLeftWidth: i ? 1 : 0, borderLeftColor: C.divider }}>
           <Text style={{ fontSize: T.small, color: C.textSoft }}>{it.label}</Text>
           <Text style={{ fontSize: T.titleL, fontWeight: '700', color: C.navy, textAlign: 'center' }}>{it.value}</Text>
         </View>
@@ -49,7 +49,7 @@ const STATE_TEXT: Record<WeekDay['state'], string> = { done: 'đã điều trị
 /** Dải 7 ngày: dấu tích là đã làm, chấm là có lịch, dấu hỏi là chưa hoàn thành. Hôm nay có viền. */
 export function WeekStrip({ days, today }: { days: WeekDay[]; today: string }) {
   return (
-    <View testID="dai-tuan" style={{ flexDirection: 'row', gap: 2 }}>
+    <View testID="dai-tuan" style={{ flexDirection: 'row', gap: space.xxs }}>
       {days.map(({ date, state }) => {
         const d = new Date(`${date}T00:00:00Z`);
         const now = date === today;
