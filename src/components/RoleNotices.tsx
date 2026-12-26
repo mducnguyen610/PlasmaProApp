@@ -11,6 +11,7 @@ import { longDay } from '@/lib/format';
 import { patientTasks } from '@/lib/patientTasks';
 import { computeReminders, scheduleReminders } from '@/lib/reminders';
 import { useLookups, useStore } from '@/lib/store';
+import { woundInline } from '@/lib/woundLocation';
 
 /**
  * Thông báo của bệnh nhân: việc cần làm và các mốc dự kiến, cùng cách xếp nhóm và dòng với Thông báo của bác sĩ.
@@ -41,12 +42,12 @@ export function PatientNotices() {
         {t.fault && <LinkRow icon="warning-outline" tone="red" title={`Máy ${t.fault.code} đang báo lỗi`} sub={`${recordMoment(t.fault.fault!.at, today)}. Xem cách xử lý`} onPress={() => router.navigate('/patient/device')} />}
         {t.plans.map((plan) => {
           const w = plan.woundId ? wound(plan.woundId) : undefined;
-          return <LinkRow key={plan.id} icon="document-text-outline" tone="amber" title={`Đọc phác đồ mới${w ? ` cho ${w.code}` : ''}`} sub={`Bác sĩ cập nhật ${recordMoment(plan.editedAt, today).replace(/^./, (c) => c.toLocaleLowerCase('vi'))}`}
+          return <LinkRow key={plan.id} icon="document-text-outline" tone="amber" title={`Đọc phác đồ mới${w ? ` cho ${woundInline(w)}` : ''}`} sub={`Bác sĩ cập nhật ${recordMoment(plan.editedAt, today).replace(/^./, (c) => c.toLocaleLowerCase('vi'))}`}
             onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: plan.patientId, ...(plan.woundId ? { woundId: plan.woundId } : {}) } })} />;
         })}
         {t.retakes.map((im) => {
           const w = wound(im.woundId);
-          return <LinkRow key={im.id} icon="camera-reverse-outline" tone="amber" title={`Hẹn bác sĩ chụp lại ảnh${w ? ` ${w.code}` : ''}`} sub={im.retakeRequested}
+          return <LinkRow key={im.id} icon="camera-reverse-outline" tone="amber" title={`Hẹn bác sĩ chụp lại ảnh${w ? ` ${woundInline(w)}` : ''}`} sub={im.retakeRequested}
             onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: im.woundId } })} />;
         })}
       </ListCard>

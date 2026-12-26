@@ -116,7 +116,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
         {w.onsetDate || w.onsetUnknown ? <InfoRow label="Ngày xuất hiện" value={w.onsetUnknown ? 'Không rõ ngày' : onsetText(w.onsetDate)} /> : null}
         {profile ? woundQuestions(w).filter((q) => profile[q.id] !== undefined).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, profile[q.id])} />) : null}
         {outcome ? visibleQuestions(outcomeQuestions(), outcome).filter((q) => outcome[q.id] !== undefined).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, outcome[q.id])} />) : null}
-        {w.group ? <InfoRow label="Nhóm vết thương (bản cũ)" value={w.group} /> : null}
+        {w.group && !w.cause ? <InfoRow label="Nhóm vết thương đã ghi" value={w.group} /> : null}
         <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
         {features.plan && <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />}
         {w.revisitAt ? <InfoRow label='Đặt "Cần tái khám"' value={fmtDateTime(w.revisitAt)} /> : null}

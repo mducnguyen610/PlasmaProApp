@@ -40,9 +40,6 @@ export const LINK_LABEL: Record<LinkKey, string> = {
   'measure.length': 'Chiều dài đã đo', 'measure.width': 'Chiều rộng đã đo', 'measure.area': 'Diện tích đã xác nhận',
   'tissue.necrotic': 'Vùng Mô hoại tử', 'tissue.granulation': 'Vùng Mô hạt', 'tissue.epithelial': 'Vùng Biểu mô mới', 'tissue.slough': 'Vùng Giả mạc',
 };
-export const LINK_UNIT: Record<LinkKey, string> = {
-  'measure.length': 'cm', 'measure.width': 'cm', 'measure.area': 'cm²', 'tissue.necrotic': '%', 'tissue.granulation': '%', 'tissue.epithelial': '%', 'tissue.slough': '%',
-};
 
 export interface CriterionOption {
   code: string;
@@ -80,7 +77,6 @@ export interface CatalogCriterion {
    */
   tier?: 'core' | 'extra';
 }
-export interface CatalogChange { at: string; by: string; note: string }
 export interface CriteriaCatalog {
   /** Phiên bản kỹ thuật (số tăng dần, không cấp lại). */
   version: number;
@@ -308,7 +304,6 @@ export function groupCriteria(c: CriteriaCatalog, group: GroupCode, includeInact
   return c.criteria.filter((x) => x.group === group && (includeInactive || onAssessmentForm(x)));
 }
 export const activeOptions = (c: CatalogCriterion) => (c.options ?? []).filter((o) => !o.inactive);
-export const optionLabel = (c: CatalogCriterion, code: string) => c.options?.find((o) => o.code === code)?.label ?? code;
 
 // ---- Quyền ----
 /** Chỉ quản trị viên đang hoạt động được cấu hình danh mục. Bác sĩ (kể cả có cờ templateEditor cũ) không được. */

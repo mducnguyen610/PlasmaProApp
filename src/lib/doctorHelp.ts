@@ -626,7 +626,7 @@ export const lessons = {
     ],
     purpose: 'Tạo phác đồ cho một vết thương hoặc cập nhật thông số của phác đồ hiện có theo chỉ định của bác sĩ.',
     steps: [
-      'Trong vết thương, chạm thẻ phác đồ để mở màn “Phác đồ” và kiểm tra đợt đang theo dõi. Chọn tạo phác đồ mới hoặc đổi thông số theo mục đích.',
+      'Trong vết thương, chạm thẻ phác đồ để mở màn “Phác đồ” và kiểm tra phiên bản đang áp dụng. Chọn tạo phác đồ mới hoặc đổi thông số theo mục đích.',
       'Kiểm tra vết thương, thời gian áp dụng và trạng thái. Nhập lịch và thông số theo chỉ định. Khi chỉnh sửa, ghi lý do thay đổi.',
       'Ở bước “Trước khi kê”, trả lời đủ các câu về mục tiêu, nền vết, độ ẩm, mạch, cảm giác và điều cần thận trọng. Chọn “Không thể đánh giá” khi không khám được.',
       'Xem lại lịch và thông số. Đọc thông báo về trạng thái áp dụng, xác nhận khi thông tin đã đúng rồi chọn “Lưu phác đồ” hoặc nút lưu phiên bản.',

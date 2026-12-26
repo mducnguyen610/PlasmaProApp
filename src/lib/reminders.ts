@@ -38,7 +38,7 @@ export function computeReminders(data: AppData, patientId: string, today: string
     for (const m of followUpDates(w.followUpFrom!).filter((x) => x.date >= today)) {
       out.push({ id: `fu-${w.id}-${m.days}`, date: m.date, kind: 'followup',
         homeTitle: `Kiểm tra sau điều trị · ${woundShortName(w)}`,
-        title: `Kiểm tra sau điều trị ${w.code}`, body: `${m.days} ngày sau khi liền: tái khám để bác sĩ chụp ảnh ${w.location}, chắc vết thương không mở lại.` });
+        title: 'Kiểm tra sau điều trị', body: `${m.days} ngày sau khi liền: tái khám để bác sĩ chụp ảnh ${w.location}, chắc vết thương không mở lại.` });
     }
   }
 
@@ -50,10 +50,10 @@ export function computeReminders(data: AppData, patientId: string, today: string
       if (due < today) due = today;
       out.push({ id: `photo-${w.id}`, date: due, kind: 'photo',
         homeTitle: `Hẹn bác sĩ chụp ảnh · ${woundShortName(w)}`,
-        shortBody: `${w.location} · Lần trước ${fmtDate(base)}`, title: `Hẹn bác sĩ chụp ảnh ${w.code}`, body: `Tái khám để bác sĩ chụp ảnh ${w.location} (lần trước ${fmtDate(base)}).` });
+        shortBody: `${w.location} · Lần trước ${fmtDate(base)}`, title: 'Hẹn bác sĩ chụp ảnh', body: `Tái khám để bác sĩ chụp ảnh ${w.location} (lần trước ${fmtDate(base)}).` });
     }
     for (const im of imgs.filter((i) => i.retakeRequested)) {
-      out.push({ id: `retake-${im.id}`, date: today, kind: 'retake', title: `Hẹn bác sĩ chụp lại ${w.code}`, body: im.retakeRequested! });
+      out.push({ id: `retake-${im.id}`, date: today, kind: 'retake', title: 'Hẹn bác sĩ chụp lại ảnh', body: `${w.location}: ${im.retakeRequested!}` });
     }
     const ev = data.evaluations
       .filter((e) => e.woundId === w.id && e.visibleToPatient && e.nextReview)
@@ -61,7 +61,7 @@ export function computeReminders(data: AppData, patientId: string, today: string
     if (ev?.nextReview && ev.nextReview >= today) {
       out.push({ id: `review-${ev.id}`, date: ev.nextReview, kind: 'review',
         homeTitle: `Tái đánh giá với bác sĩ · ${woundShortName(w)}`,
-        shortBody: w.code, title: 'Tái đánh giá với bác sĩ', body: `Lịch tái đánh giá ${w.code} ngày ${fmtDate(ev.nextReview)}.` });
+        shortBody: w.location, title: 'Tái đánh giá với bác sĩ', body: `Lịch tái đánh giá ${w.location} ngày ${fmtDate(ev.nextReview)}.` });
     }
   }
   if (plan && plan.endDate >= today) {

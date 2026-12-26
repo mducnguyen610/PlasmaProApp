@@ -216,6 +216,7 @@ async function checkServerList(p, shot) {
   assert.match((await dialog.innerText()).replace(/\s+/g, ' '), warning);
   await shot('may-chu-dang-xuat');
   await dialog.getByRole('button', { name: 'Hủy' }).click();
+  if (!await p.getByText('Máy chủ (bản thử)', { exact: true }).last().isVisible().catch(() => false)) await p.getByRole('button', { name: /^Thông tin ứng dụng/ }).last().click();
   await clickText('Máy chủ (bản thử)');
   await button('Đăng xuất máy chủ').click();
   await p.getByText(/sẽ làm mất 1 bản nháp/).last().waitFor();

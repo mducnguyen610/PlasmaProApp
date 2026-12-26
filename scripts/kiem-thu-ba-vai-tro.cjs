@@ -74,7 +74,7 @@ async function benhNhan({ page: p, go, ids }) {
 async function phien({ page: p, go, ids }) {
   await go(`/connect-device?woundId=${ids.wound}`);
   if (await has(p, 'Đã đọc')) { const b = btn(p, /Đã đọc/, false); if (await b.count()) { await b.click(); await wait(p, 600); } }
-  rec('PH-01', 'Chuẩn bị phiên: nêu bước hiện tại và mã vết', /Nối máy và nạp/.test(await body(p)) && /VT01/.test(await body(p)), await body(p));
+  rec('PH-01', 'Chuẩn bị phiên: nêu bước hiện tại, không hiện mã vết', /Nối máy và nạp/.test(await body(p)) && !/VT01/.test(await body(p)), await body(p));
   await btn(p, 'Kết nối').click(); await wait(p, 2500);
   const load = btn(p, 'Nạp phác đồ vào máy'); await load.waitFor(); await wait(p, 1500);
   rec('PH-02', 'Sau kết nối: nút chính là Nạp phác đồ vào máy', await load.isVisible(), await body(p));

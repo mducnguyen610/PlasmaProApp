@@ -68,7 +68,7 @@ async function check(browser, width, height) {
     await report.click();
     await p.waitForURL('**/reports/' + ids.report);
     await p.goto('/notifications?group=retakes');
-    await sheet.getByText(ids.image, { exact: false }).first().click();
+    await sheet.getByText(/Mờ/).first().click();
     await p.waitForURL('**/images/' + ids.image);
     assert.deepEqual(errors, []);
     console.log('PASS hồ sơ và thông báo bác sĩ', width);

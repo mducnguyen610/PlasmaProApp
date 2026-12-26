@@ -89,7 +89,6 @@ export const DEMO_CRITERIA: DeptCriterion[] = [
   { id: 'ngth-nong', departmentCode: 'K-NGTH', label: 'Nóng tại chỗ', kind: 'presence', allowNoSign: true },
   { id: 'ngth-dich', departmentCode: 'K-NGTH', label: 'Dịch tiết', kind: 'choice', options: ['Ít', 'Vừa', 'Nhiều'], allowNoSign: true },
 ];
-export const DEMO_NOTE = 'Danh mục và mẫu của Khoa Ngoại tổng hợp là dữ liệu minh họa, không phải quy định lâm sàng mặc định.';
 
 /** 14/12/2026: thông báo khi gọi chức năng mẫu của khoa đã bỏ. */
 export const DEPT_TEMPLATES_RETIRED = 'Chức năng mẫu của khoa đã bỏ: phiếu mới dùng danh mục tiêu chí chung do quản trị viên cấu hình. Phiếu cũ vẫn đọc được.';

@@ -214,8 +214,6 @@ export function xScale(date: string, from: string, to: string, x0: number, x1: n
 const MONTH_DAY = (d: string) => `ngày ${Number(d.slice(8, 10))} tháng ${Number(d.slice(5, 7))}`;
 /** Ngày viết đầy đủ cho trình đọc màn hình: "ngày 1 tháng 10 năm 2026". */
 export function spokenDate(d: string): string { return `${MONTH_DAY(d)} năm ${d.slice(0, 4)}`; }
-const spokenArea = (a: number) => `${(Math.round(a * 10) / 10).toFixed(1).replace('.', ',')} xăng ti mét vuông`;
-export function pointLabel(p: AreaPoint): string { return `${spokenDate(p.date)}, ${spokenArea(p.areaCm2)}, ${methodLabel(p.method).toLowerCase()}`; }
 /** Nhãn tóm tắt của cả biểu đồ (mục 11): ngày đầy đủ, không từ chủ quan. */
 export function chartLabel(code: string, drawn: AreaPoint[], axisMax: number): string {
   if (drawn.length === 0) return `Biểu đồ đường diện tích vết thương ${code}. Chưa có lần đo.`;

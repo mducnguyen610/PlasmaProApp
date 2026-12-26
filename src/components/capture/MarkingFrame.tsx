@@ -3,7 +3,7 @@ import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstan
 
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { stage } from '@/theme';
+import { radius, stage, T } from '@/theme';
 
 // Chừa chỗ cho thanh tiêu đề, hai lựa chọn phạm vi, công cụ tem và nút xác nhận.
 export const CHECK_RESERVED = 498;
@@ -33,7 +33,7 @@ export function MarkingFrame({ ratio, zoom = 1, compact, checking, locked, focus
     vertical.current?.scrollTo({ y: Math.max(0,fy*h-height/2), animated:false });
   },[fx,fy,width,height,w,h]);
   return <View testID="vung-anh-chung" onLayout={e => setWidth(e.nativeEvent.layout.width)}
-    style={{ ...frame, overflow: 'hidden', borderRadius: 12 }}>
+    style={{ ...frame, overflow: 'hidden', borderRadius: radius.m }}>
     {width > 0 ? <ScrollView ref={vertical} testID={testID}
       onContentSizeChange={compact || focus ? (_, contentH) => vertical.current?.scrollTo({ y: Math.max(0, contentH * (focus?.[1] ?? 0.5) - height / 2), animated: false }) : undefined} nestedScrollEnabled scrollEnabled={!locked && h > height + 0.5}
       style={{ width, height }} contentContainerStyle={{ minHeight: height, justifyContent: 'center' }}>
@@ -54,12 +54,12 @@ export function ZoomButton({ zoom, onChange, testID }: {
   return (
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={zoom === 3 ? 'Thu về 1×' : `Phóng ${zoom + 1}×`} accessibilityValue={{ text: `${zoom}×` }}
         onPress={() => { onChange(zoom === 3 ? 1 : zoom === 1 ? 2 : 3); }}
-        style={({ pressed }) => ({ width: 54, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: zoom > 1 ? K.primarySoft : stage.surfaceHi, opacity: pressed ? 0.65 : 1 })}>
+        style={({ pressed }) => ({ width: 54, height: 48, borderRadius: radius.m, alignItems: 'center', justifyContent: 'center', backgroundColor: zoom > 1 ? K.primarySoft : stage.surfaceHi, opacity: pressed ? 0.65 : 1 })}>
         <View style={{ width: 34, height: 28, justifyContent: 'center', alignItems: 'center' }}>
           {[0, 1, 2, 3].map(i => <View key={i} style={{ position: 'absolute', width: 8, height: 8, borderColor: zoom > 1 ? K.primary : K.text,
             ...(i < 2 ? { top: 0, borderTopWidth: 2 } : { bottom: 0, borderBottomWidth: 2 }),
             ...(i % 2 ? { right: 0, borderRightWidth: 2 } : { left: 0, borderLeftWidth: 2 }) }} />)}
-          <Text style={{ color: zoom > 1 ? K.primary : K.text, fontSize: 15, fontWeight: '700' }}>{zoom}×</Text>
+          <Text style={{ color: zoom > 1 ? K.primary : K.text, fontSize: T.small, fontWeight: '700' }}>{zoom}×</Text>
         </View>
       </Pressable>
   );

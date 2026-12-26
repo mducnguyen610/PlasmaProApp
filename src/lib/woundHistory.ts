@@ -35,7 +35,7 @@ export interface TimelineEntry {
   state: SaveState;
 }
 
-type Img = Pick<WoundImage, 'id' | 'woundId' | 'captureDate' | 'status' | 'areaCm2'> & { capture?: { sourceDateKnown?: boolean } };
+type Img = Pick<WoundImage, 'id' | 'woundId' | 'captureDate' | 'status' | 'areaCm2'> & { setRole?: WoundImage['setRole']; capture?: { sourceDateKnown?: boolean } };
 type Ev = Pick<Evaluation, 'id' | 'woundId' | 'date' | 'visibleToPatient'>;
 type Plan = Pick<TreatmentPlan, 'id' | 'patientId' | 'woundId' | 'status' | 'confirmed' | 'editedAt' | 'startDate' | 'version'>;
 type Ses = Pick<DeviceSession, 'sessionId' | 'start' | 'woundId'>;
@@ -90,11 +90,6 @@ export function buildTimeline(input: {
   }
   // Mới trước theo ngày (10 ký tự đầu), cùng ngày thì theo thời điểm đầy đủ, rồi theo loại và id để thứ tự luôn ổn định.
   return out.sort((a, b) => b.at.slice(0, 10).localeCompare(a.at.slice(0, 10)) || b.at.localeCompare(a.at) || RECORD_KINDS.indexOf(a.kind) - RECORD_KINDS.indexOf(b.kind) || a.id.localeCompare(b.id));
-}
-
-/** Tìm bản ghi theo (loại, id) trong dòng thời gian đã lọc; không có thì null (màn chi tiết báo không tìm thấy). */
-export function findRecord(timeline: TimelineEntry[], kind: string | undefined, id: string | undefined): TimelineEntry | null {
-  return timeline.find((t) => t.kind === kind && t.id === id) ?? null;
 }
 
 export interface ImageGroup<T> { key: string; date: string | null; images: T[] }
@@ -177,7 +172,7 @@ export function measurementHistory(input: { woundId: string; images: MImg[]; eva
 
 /**
  * Kiểm cặp ảnh so sánh. Chỉ nhận ảnh của đúng vết; id lạ, của vết khác hoặc trống thì bỏ và dùng mặc định
- * (ảnh cũ nhất làm "Trước", mới nhất làm "Sau", như B08 trước đây), kèm lý do để màn báo cho người dùng.
+ * (ảnh cũ nhất làm "Trước", mới nhất làm "Sau"; ảnh bổ sung của bộ ảnh không có số đo nên không làm mặc định), kèm lý do để màn báo cho người dùng.
  */
 export type PairIssue = 'truoc-khong-hop-le' | 'sau-khong-hop-le' | 'cung-mot-anh' | 'thieu-ngay' | 'thieu-so-do';
 export function resolvePair<T extends Img>(images: T[], woundId: string, truoc: string | undefined, sau: string | undefined): { A: T | null; B: T | null; issues: PairIssue[] } {
@@ -189,31 +184,12 @@ export function resolvePair<T extends Img>(images: T[], woundId: string, truoc: 
   let B = find(sau);
   if (truoc && !A) issues.push('truoc-khong-hop-le');
   if (sau && !B) issues.push('sau-khong-hop-le');
-  A = A ?? same[0];
-  B = B ?? same[same.length - 1];
+  const main = same.filter((i) => i.setRole !== 'supporting');
+  const pool = main.length ? main : same;
+  A = A ?? pool[0];
+  B = B ?? pool[pool.length - 1];
   if (A.id === B.id) issues.push('cung-mot-anh');
   if (A.capture?.sourceDateKnown === false || B.capture?.sourceDateKnown === false) issues.push('thieu-ngay');
   if (A.areaCm2 === null || B.areaCm2 === null) issues.push('thieu-so-do');
   return { A, B, issues };
-}
-
-/** Danh sách id chọn để so sánh (tham số "chon" dạng "IMG1,IMG2"): chỉ giữ id của đúng vết, không trùng, tối đa 2, giữ thứ tự chọn. */
-export function parseSelection(raw: string | undefined, images: Img[], woundId: string): string[] {
-  if (!raw) return [];
-  const ok = new Set(images.filter((i) => i.woundId === woundId).map((i) => i.id));
-  return [...new Set(raw.split(',').map((x) => x.trim()).filter((x) => ok.has(x)))].slice(0, 2);
-}
-
-/** Chọn hoặc bỏ chọn một ảnh; đã đủ 2 thì ảnh mới thay ảnh chọn sớm nhất. */
-export function toggleSelection(sel: string[], id: string): string[] {
-  if (sel.includes(id)) return sel.filter((x) => x !== id);
-  return [...sel, id].slice(-2);
-}
-
-/** Thứ tự "Trước"/"Sau" cho hai ảnh đã chọn: ảnh chụp sớm hơn là "Trước" (cùng ngày thì theo mã ảnh). Không đủ 2 thì null. */
-export function orderPair<T extends Img>(sel: string[], images: T[]): [T, T] | null {
-  const pair = sel.map((id) => images.find((i) => i.id === id)).filter((x): x is T => !!x);
-  if (pair.length !== 2) return null;
-  pair.sort((a, b) => a.captureDate.localeCompare(b.captureDate) || a.id.localeCompare(b.id));
-  return [pair[0], pair[1]];
 }

@@ -255,7 +255,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
               </View>
               <View style={{ flexGrow: 1, flexBasis: size.albumCaption, gap: space.xxs }}>
                 <Muted>Đường viền</Muted>
-                <Text style={{ ...heading, fontSize: T.titleM }}>{outline.length >= 3 ? `${outline.length} điểm` : 'Chưa khoanh'}</Text>
+                <Text style={{ ...heading, fontSize: T.titleM }}>{outline.length >= 3 ? 'Đã khoanh' : 'Chưa khoanh'}</Text>
               </View>
             </View>
           </View>
@@ -273,13 +273,14 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
           </View>}
           <InfoRow label="Chất lượng ảnh" value={draft.quality === 'pass' ? 'Đạt' : draft.quality === 'fail' ? 'Không đạt' : 'Chưa đánh giá'} />
           {draft.quality === 'fail' && !!draft.qualityReason && <Notice tone="amber">{draft.qualityReason}</Notice>}
-          <InfoRow label="Mức tin cậy" value={draft.confidence === 'certain' ? 'Chắc chắn' : draft.confidence === 'uncertain' ? 'Không chắc' : 'Chưa chọn'} />
+          {editable && <InfoRow label="Mức tin cậy" value={draft.confidence === 'certain' ? 'Chắc chắn' : draft.confidence === 'uncertain' ? 'Không chắc' : 'Chưa chọn'} />}
           {editButton}
           {editable ? <>
             <Divider />
             <Text style={heading}>Tính chất vết thương</Text>
             {reviewRows}
           </> : <Disclosure icon="list-outline" title="Tính chất vết thương" summary={`Đã gán ${traitCount}/${TRAITS.length}${draft.note ? ' · Có ghi chú' : ''}`}>
+            {!!draft.confidence && <InfoRow label="Mức tin cậy" value={draft.confidence === 'certain' ? 'Chắc chắn' : 'Không chắc'} />}
             {reviewRows}
           </Disclosure>}
           {outline.length >= 3 && <Disclosure icon="scan-outline" title="Xem vùng khoanh" summary={outlineSource}>
