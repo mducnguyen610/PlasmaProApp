@@ -155,6 +155,7 @@ export default function SessionMonitor() {
   const isPatient = me?.role === 'patient';
   const justRecorded = saved?.startedAt ? data.sessions.find((s) => s.start === saved.startedAt && s.deviceId === p.deviceId) : undefined;
   const st = link.lastStatus;
+  const doneForPatient = isPatient && st?.state === 'done';
   const lost = link.state === 'disconnected' || link.state === 'error';
   // Ngưỡng 5 s là đề xuất ở wireframe T02 (P5), chưa có nguồn; ICD hiện quy định máy gửi STA mỗi giây.
   // P0 DV-01: mất kết nối hoặc quá ngưỡng thì không trình bày bản tin cũ như trạng thái hiện tại.
@@ -374,15 +375,15 @@ export default function SessionMonitor() {
             <Text style={{ fontSize: typeScale.sectionTitle.size, fontWeight: '700', color: C.onPrimary, textAlign: 'center' }}>Không rõ máy đang chạy hay đã dừng</Text>
             <Text style={{ color: C.onPrimarySoft, textAlign: 'center' }}>{`Lần cuối máy báo: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}${link.lastStatusAt ? ` lúc ${fmtClock(link.lastStatusAt)}` : ''}. Thời gian này không còn cập nhật.`}</Text>
           </View>
-        ) : st && st.state !== 'stopped' && st.state !== 'error' && st.remainingSec != null ? (
+        ) : st && st.state !== 'done' && st.state !== 'stopped' && st.state !== 'error' && st.remainingSec != null ? (
           <View accessible accessibilityLabel={`${SESSION_LABEL[st.state]}, còn ${fmtRemaining(st.remainingSec)}`} style={{ alignItems: 'center', gap: 2, paddingVertical: 8 }}>
             <Text style={{ fontSize: T.timerLarge, lineHeight: 64, fontWeight: typeScale.timer.weight, color: C.onPrimary, fontVariant: ['tabular-nums'] }}>{fmtRemaining(st.remainingSec)}</Text>
             <Text style={{ color: C.onPrimarySoft }}>{`${SESSION_LABEL[st.state]}, còn lại`}</Text>
           </View>
         ) : (
-          // Chưa nhận STA, hoặc phiên đã dừng, lỗi: không hiện số giây cũ dễ gây hiểu nhầm.
+          // Chưa nhận STA, hoặc phiên đã xong, đã dừng, lỗi: không hiện số giây cũ dễ gây hiểu nhầm.
           <View accessible accessibilityLabel={st ? SESSION_LABEL[st.state] : 'Chưa nhận trạng thái'} style={{ alignItems: 'center', gap: 6, paddingVertical: 12 }}>
-            <Ionicons name={!st ? 'radio-outline' : st.state === 'error' ? 'warning-outline' : 'stop-circle-outline'} size={36} color={st?.state === 'error' ? C.onNavyDanger : C.onPrimarySoft} />
+            <Ionicons name={!st ? 'radio-outline' : st.state === 'error' ? 'warning-outline' : st.state === 'done' ? 'checkmark-circle-outline' : 'stop-circle-outline'} size={36} color={st?.state === 'error' ? C.onNavyDanger : C.onPrimarySoft} />
             <Text style={{ fontSize: typeScale.sectionTitle.size, fontWeight: '700', color: C.onPrimary }}>{st ? SESSION_LABEL[st.state] : 'Chưa nhận trạng thái'}</Text>
           </View>
         )}
@@ -390,7 +391,17 @@ export default function SessionMonitor() {
         <View style={{ padding: 16, gap: 10 }}>
         {!isPatient && <InfoRow label="Nhận lần cuối" value={link.lastStatusAt ? fmtDateTime(link.lastStatusAt) : '–'} />}
         {/* P0 DV-06: tách điều máy báo với việc ứng dụng đã ghi phiên hay chưa; máy xong không có nghĩa là đã ghi. */}
-        {st && (st.state === 'done' || st.state === 'stopped' || st.state === 'error') && (
+        {/* 26/12/2026: xong đủ thời gian thì một thông báo nói cả hai điều (máy đã xong, phiên đã ghi hay chưa), không lặp thêm dòng nào. */}
+        {doneForPatient && (
+          <Notice tone={semantic[!saved ? 'info' : saved.kind === 'done' ? 'success' : saved.kind === 'fail' ? 'danger' : 'warning'].tone}
+            icon={!saved ? 'information-circle-outline' : saved.kind === 'done' ? 'checkmark-circle-outline' : 'alert-circle-outline'}>
+            {!saved ? 'Máy đã chạy xong. Ứng dụng chưa ghi lần này.'
+              : saved.kind === 'done' ? `Đã điều trị xong. ${saved.text}`
+              : saved.kind === 'fail' ? `Máy đã chạy xong nhưng ứng dụng chưa ghi được. ${saved.text}`
+              : `Chưa điều trị đủ thời gian. ${saved.text}`}
+          </Notice>
+        )}
+        {!doneForPatient && st && (st.state === 'done' || st.state === 'stopped' || st.state === 'error') && (
           <>
             {/* Bệnh nhân đã thấy trạng thái ở khung trên, chỉ cần biết phiên đã được lưu hay chưa. */}
             {!isPatient && <InfoRow label="Máy báo" value={SESSION_LABEL[st.state]} />}
@@ -415,17 +426,14 @@ export default function SessionMonitor() {
         </View>
       </Card>
       {/* Buổi đủ thời gian: một thông báo success. Buổi gián đoạn: gộp vào thông báo warning của trạng thái bên dưới. */}
-      {saved?.kind === 'fail' && <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{saved.text}</Notice>}
-      {saved?.kind === 'done' && !(st?.state === 'done' && isPatient) && (
+      {!doneForPatient && saved?.kind === 'fail' && <Notice tone={semantic.danger.tone} icon="alert-circle-outline">{saved.text}</Notice>}
+      {!doneForPatient && saved?.kind === 'done' && (
         <Notice tone={semantic.success.tone} icon="checkmark-circle-outline">{saved.text}</Notice>
       )}
-      {saved?.kind === 'interrupted' && st?.state !== 'stopped' && st?.state !== 'error' && (
+      {!doneForPatient && saved?.kind === 'interrupted' && st?.state !== 'stopped' && st?.state !== 'error' && (
         <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Chưa điều trị đủ thời gian. ${saved.text}`}</Notice>
       )}
       {/* Việc tiếp theo sau khi phiên kết thúc (wireframe T02, P1 đến P3); nút đi kèm nằm ở chân màn. */}
-      {st?.state === 'done' && isPatient && (
-        <Notice tone={semantic.success.tone} icon="checkmark-circle-outline">{saved?.kind === 'done' ? `Đã điều trị xong. ${saved.text}` : 'Đã điều trị xong.'}</Notice>
-      )}
       {st?.state === 'stopped' && (
         <Notice tone={semantic.warning.tone} icon="stop-circle-outline">{`Máy dừng trước khi đủ thời gian.${saved?.kind === 'interrupted' ? ` ${saved.text}` : ''} Nếu bạn đau hoặc khó chịu, hãy gọi bác sĩ.`}</Notice>
       )}

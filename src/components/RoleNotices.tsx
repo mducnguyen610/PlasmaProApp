@@ -54,7 +54,7 @@ export function PatientNotices() {
     </Section>}
     {dates.length > 0 && <Section title="Ngày tái khám sắp tới" testID="nhom-moc-sap-toi" caption="Ngày dự kiến theo lịch bác sĩ đặt. Hãy gọi bác sĩ để hẹn giờ.">
       <ListCard flat>
-        {dates.map((r) => <LinkRow key={r.id} icon="calendar-outline" tone="blue" title={r.title} sub={dayLong(r.date, today)} />)}
+        {dates.map((r) => <LinkRow key={r.id} icon="calendar-outline" tone="blue" title={r.homeTitle ?? r.title} sub={dayLong(r.date, today)} />)}
       </ListCard>
       <Button label="Bật nhắc lịch" icon="notifications-outline" variant="secondary" loading={busy} onPress={() => void remind()} />
       <Muted>Điện thoại nhắc lúc 8:00 vào các ngày này.</Muted>

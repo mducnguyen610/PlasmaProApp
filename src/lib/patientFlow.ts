@@ -12,7 +12,7 @@ import { localDay } from './course.ts';
 // @ts-ignore TS5097
 import { LINK_ISSUE_TEXT, resolveSessionLink } from './patientSessions.ts';
 // @ts-ignore TS5097
-import { loadBlocker } from './planVersion.ts';
+import { activeVersionOf, loadBlocker } from './planVersion.ts';
 import type { DeviceLinkLog, SessionChange, TreatmentPlan, Wound } from './types.ts';
 
 export interface StartCheckData {
@@ -33,7 +33,9 @@ export function startBlocker(
   const r = resolveSessionLink({ links: d.deviceLinks ?? [], plans: d.plans, patientId: input.patientId, deviceId: input.deviceId, startedAt: input.now, woundId: input.woundId });
   if (!r.link) return `${LINK_ISSUE_TEXT[r.issue ?? 'no_load']}. Hãy nạp phác đồ trước khi bắt đầu.`;
   const why = loadBlocker(d, actor, { patientId: input.patientId, woundId: input.woundId, planId: r.link.planId!, deviceId: input.deviceId, today: localDay(input.now), changes: d.sessionChanges });
-  return why ? `Máy đang giữ phiên bản ${r.link.planVersion}. ${why}` : null;
+  if (!why) return null;
+  // Nói "phác đồ cũ" thay cho số phiên bản; chỉ khi máy thật sự giữ bản không còn áp dụng.
+  return activeVersionOf(d.plans, input.patientId, input.woundId)?.id === r.link.planId ? why : `Máy đang giữ phác đồ cũ. ${why}`;
 }
 
 /**
