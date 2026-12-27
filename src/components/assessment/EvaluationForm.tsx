@@ -1,6 +1,6 @@
 import { methodOfArea } from '@/lib/visits';
 import { areaMethodText, isStampMethod, stampLabel } from '@/lib/areaLabel';
-import { patientTitle, patientTraits } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patientIdentity';
 import { Image } from 'expo-image';
 import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
@@ -23,11 +23,13 @@ import { AssessPhoto, CriterionField, PercentInput, SelectField, StepBar, type S
 import { cardError, ChoiceGrid, CriterionCard, QuestionCard } from '@/components/assessment/QuestionCard';
 import { Guide } from '@/components/HelpGuide';
 import { NoAccess, useCanManage } from '@/components/Guard';
+import { LastPhotoCompare } from '@/components/PatientCheck';
+import { areaWarning } from '@/lib/plausibility';
 import { Sheet } from '@/components/Sheet';
 import { CheckRow } from '@/components/capture/CheckRow';
 import { readIndependent } from '@/lib/captureAssessment';
 import { MEASURE_METHODS } from '@/lib/measureMethod';
-import { missingMeasure } from '@/lib/assessmentMeasurement';
+import { missingMeasure, confirmedArea } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
 import { MenuRows } from '@/components/MoreMenu';
@@ -50,7 +52,7 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { REGION_TISSUES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
 import type { EvaluationDraftRecord, WoundImage } from '@/lib/types';
-import { imageSourceLine, imageWhen, woundImagesNewest } from '@/lib/woundImages';
+import { imageSourceLine, imageWhen, woundImagesNewest, coverImage } from '@/lib/woundImages';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, numeric, radius, size, space, T } from '@/theme';
 
@@ -275,6 +277,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const pageOf = (g: GroupCode) => Math.max(0, pages.findIndex((x) => x.groups.includes(g)));
   const prev = w ? previousOf(data, w.id, image, nowIso, visit) : { evaluation: undefined, image: undefined, area: null, at: null };
   const prevEval = prev.evaluation;
+  // Lần trước chưa có phiếu hay số đo thì vẫn lấy ảnh để đối chiếu.
+  const lastPhoto = pending && w ? prev.image ?? coverImage(data.images.filter((x) => x.woundId === w.id && x.id !== image?.id && (!image?.captureSetId || x.captureSetId !== image.captureSetId)), w.id, data.visits ?? []) : undefined;
+  const nowArea = confirmedArea(image).value;
   const hasPrevious = !!prevEval;
   const step = Math.min(Math.max(cd.step, 0), REVIEW);
   const stepBack = !conflict && step > 0;
@@ -1191,6 +1196,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           </Pressable>)}
         </Card>}
       </View>}
+      {pending && <LastPhotoCompare last={lastPhoto} now={image} lastDate={lastPhoto?.captureDate ?? null}
+          warning={prev.area !== null && prev.at && nowArea !== null ? areaWarning(nowArea, { areaCm2: prev.area, captureDate: fmtDate(vn(prev.at).slice(0, 10)) }) : null} />}
       {pending && <View onLayout={e => { cardY.current.photosTop=e.nativeEvent.layout.y; cardY.current.reviewSet = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
         <PhotoSetSection pending={pending} retake={retakePhoto} showWarnings={()=>setWarningSheet(true)}
           measureCoverage={height=>{ cardY.current.coverageHeight=height; }} />
@@ -1217,7 +1224,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     </View>
     <Text style={{color:C.primary,fontWeight:'600'}}>Sửa</Text>
   </Pressable>;
-  const owner = [patientTraits(p, today), patientTitle(p)].filter(Boolean).join(' · ');
+  const owner = patientTitle(p, today);
   const warningPhotos = step===REVIEW ? pending?.warningPhotos : undefined;
   const primary = step === REVIEW
     ? problems.length

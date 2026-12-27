@@ -243,7 +243,7 @@ export const lessons = {
   },
   patient: {
     title: 'Hồ sơ bệnh nhân',
-    quick: ['Đối chiếu giới tính, tuổi và ngày tạo hồ sơ ở đầu màn.', 'Chạm thẻ vết thương để xem ảnh và diễn biến.', 'Chọn “Chụp lần khám mới” để bắt đầu khám.'],
+    quick: ['Đối chiếu giới tính, tuổi ở đầu màn và ảnh vết thương.', 'Chạm thẻ vết thương để xem ảnh và diễn biến.', 'Chọn “Chụp lần khám mới” để bắt đầu khám.'],
     purpose: 'Xem nhanh một bệnh nhân và bắt đầu lần khám cho đúng vết thương.',
     steps: [
       'Đọc dòng màu cam hoặc đỏ ở đầu màn nếu có: báo cáo chưa xử lý, ghi chú cần xem hoặc máy báo lỗi.',
@@ -293,7 +293,7 @@ export const lessons = {
     quick: ['Quét mã hoặc chọn hồ sơ đã lưu.', 'Chọn “Chụp lần khám mới” ở đầu hồ sơ.', 'Nếu có nhiều vết, chạm đúng vết ở bảng “Chụp vết nào?”.'],
     purpose: 'Gắn bộ ảnh sắp chụp với đúng bệnh nhân, vết thương ngay từ đầu.',
     steps: [
-      'Quét mã bệnh nhân hoặc mở hồ sơ trong “Bệnh nhân”. Đối chiếu giới tính, tuổi và ngày tạo hồ sơ.',
+      'Quét mã bệnh nhân hoặc mở hồ sơ trong “Bệnh nhân”. Đối chiếu giới tính, tuổi và ảnh vết thương.',
       'Chọn “Chụp lần khám mới”. Hồ sơ chỉ có một vết thì buồng chụp mở ngay.',
       'Có nhiều vết thì đối chiếu ảnh, vị trí và bên cơ thể rồi chạm vết cần chụp. Các vết trùng tên hiện thêm ngày bắt đầu.',
       'Nếu vết chưa có vị trí, bổ sung vị trí và lưu để chụp tiếp. Ảnh đã chụp vẫn được giữ.',

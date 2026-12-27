@@ -6,7 +6,7 @@
  * - Tìm kiếm chỉ theo mã bệnh nhân, cho phép một phần mã, 20 hồ sơ mỗi trang.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { fmtDate, fmtDateTime } from './format.ts';
+import { localDay } from './course.ts';
 import type { Patient } from './types.ts';
 
 export const PAGE_SIZE = 20;
@@ -167,25 +167,32 @@ export function birthShort(p: Pick<Patient, 'birthDate' | 'birthYear'>): string 
   return p.birthDate ? isoToVn(p.birthDate) : p.birthYear ? `${p.birthYear}, chưa đủ ngày sinh` : 'không thu thập';
 }
 
-/** Ngữ cảnh để nhận ra hồ sơ. Không dùng ngày tạo để tìm, ghép hay xác minh bệnh nhân. */
-export function patientTitle(p?: Pick<Patient, 'createdAt'>): string {
-  if (!p) return 'Không mở được hồ sơ';
-  const at = p.createdAt;
-  if (!at || !Number.isFinite(Date.parse(at))) return 'Hồ sơ bệnh nhân';
-  return 'Hồ sơ tạo ' + (at.includes('T') ? fmtDateTime(at) : fmtDate(at));
+type Traits = Pick<Patient, 'sex' | 'birthDate' | 'birthYear' | 'demographics'>;
+
+/** Giới ở lần khai gần nhất, không có thì giới của hồ sơ. "Chưa rõ" coi như chưa ghi. */
+export function patientSex(p: Traits): 'Nam' | 'Nữ' | undefined {
+  const said = p.demographics?.at(-1)?.sex;
+  return said && said !== 'Chưa rõ' ? said : p.sex;
 }
-/**
- * Giới tính và tuổi để bác sĩ đối chiếu người đang ngồi trước máy trong lúc chụp: "Nam, 68 tuổi". Không hiện ngày sinh.
- * Có ngày hoặc năm sinh thì tính tuổi tới hôm nay, không thì lấy tuổi ở lần khai gần nhất. Thiếu thì bỏ, không có gì thì trả chuỗi rỗng.
- */
-export function patientTraits(p: Pick<Patient, 'sex' | 'birthDate' | 'birthYear' | 'demographics'> | null | undefined, today: string): string {
-  if (!p) return '';
-  const last = p.demographics?.at(-1);
+/** Tuổi tính tới hôm nay nếu có ngày hoặc năm sinh, không thì tuổi ở lần khai gần nhất. */
+export function patientAge(p: Traits, today: string): number | undefined {
   const birth = p.birthDate && /^\d{4}-\d{2}-\d{2}/.test(p.birthDate) ? p.birthDate : null;
   const year = birth ? Number(birth.slice(0, 4)) : p.birthYear;
-  const age = year ? Number(today.slice(0, 4)) - year - (birth && today.slice(5, 10) < birth.slice(5, 10) ? 1 : 0) : last?.age;
-  const sex = last && last.sex !== 'Chưa rõ' ? last.sex : p.sex;
-  return [sex, age !== undefined && Number.isFinite(age) && age >= 0 && age <= 130 ? `${age} tuổi` : ''].filter(Boolean).join(', ');
+  const age = year ? Number(today.slice(0, 4)) - year - (birth && today.slice(5, 10) < birth.slice(5, 10) ? 1 : 0) : p.demographics?.at(-1)?.age;
+  return age !== undefined && Number.isFinite(age) && age >= 0 && age <= 130 ? age : undefined;
+}
+/** Giới tính và tuổi: "Nam, 68 tuổi". Không hiện ngày sinh. Thiếu thì bỏ, không có gì thì trả chuỗi rỗng. */
+export function patientTraits(p: Traits | null | undefined, today: string): string {
+  if (!p) return '';
+  const age = patientAge(p, today);
+  return [patientSex(p), age !== undefined ? `${age} tuổi` : ''].filter(Boolean).join(', ');
+}
+/**
+ * 27/12/2026: tên hồ sơ trên mọi màn của bác sĩ là giới tính và tuổi, luôn đi cùng vị trí hoặc ảnh vết thương. Không hiện mã nội bộ hay
+ * ngày tạo hồ sơ. Đây không phải thông tin định danh: hai người có thể trùng, xem similarRecords (patientMatch.ts).
+ */
+export function patientTitle(p?: Traits, today = localDay()): string {
+  return p ? patientTraits(p, today) || 'Chưa ghi giới, tuổi' : 'Không mở được hồ sơ';
 }
 /** Tên bệnh nhân tự xem trên màn của mình: họ tên nếu hồ sơ cũ có, không thì mã. */
 export function ownName(p: Pick<Patient, 'code' | 'name'>): string {

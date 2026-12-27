@@ -15,6 +15,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { Platform } from 'react-native';
 
 import { reassignDevice } from './devices';
+import { cleanCue } from './patientMatch';
 import { CLOSURE_CONFIRM_DAYS, addDays, isScheduled, localDay } from './course';
 import { CARE_ITEMS, LIFECYCLE } from './maintenance';
 import { assignBlocker, catalogErrors, DEVICE_MODEL, STA_ERROR_FAULT } from './deviceState';
@@ -258,6 +259,8 @@ interface Store {
   /** 08/12/2026: gửi (hoặc gửi lại) ảnh bệnh nhân chụp tại nhà; trả trạng thái sau lần gửi. */
   sendPatientImage: (imageId: string) => Promise<SendState>;
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
+  /** Ghi chú nhận diện hồ sơ (chuỗi trống là xóa). Chỉ hồ sơ trên máy; máy chủ chưa có chỗ lưu. */
+  setPatientCue: (id: string, text: string) => Promise<void>;
   recordDemographics: (id: string, age: number, sex: NonNullable<Patient['demographics']>[number]['sex']) => Promise<void>;
   /** 26/12/2026: lưu câu trả lời một lần, sau phiên hoặc kết cục. Máy chủ chưa có chỗ lưu, giao diện ẩn lối vào. */
   saveClinicalForm: (input: FormTarget & { answers: Answers }) => Promise<void>;
@@ -1218,6 +1221,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         demographics: [...(p.demographics ?? []), { age, sex, date: todayIso(), by: actor.id }] }) };
     });
   };
+  const setPatientCue: Store['setPatientCue'] = async (id, text) => {
+    const actor = requireDoctor(id);
+    const cue = cleanCue(text);
+    await commit(d => {
+      const patient = d.patients.find(p => p.id === id);
+      if (!patient || patient.archivedAt || !canManagePatient(actorNow(), patient) || actorNow()?.id !== actor.id)
+        throw new Error('Hồ sơ không còn cho phép cập nhật.');
+      return { ...d, patients: d.patients.map(p => p.id === id ? { ...p, cue: cue || undefined } : p) };
+    });
+  };
   const saveClinicalForm: Store['saveClinicalForm'] = async (input) => {
     const id = 'cf-' + Crypto.randomUUID(), now = nowIso(), today = todayIso();
     await commit((d) => applyClinicalForm(d, input, { actor: actorNow(), id, now, today }));
@@ -1833,7 +1846,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: DeviceStore = {
     ready, data, me, loginDemo, setupDoctor, setResearchConsent, recordPaperConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
-    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, recordDemographics, setWoundCause, saveClinicalForm, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, recordDemographics, setPatientCue, setWoundCause, saveClinicalForm, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
     saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeCover, changeRepresentative, recordExperience, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, shareEvaluation, recordDeviceSession,

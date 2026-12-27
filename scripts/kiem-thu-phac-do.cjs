@@ -1,7 +1,7 @@
 // Phác đồ trên bản web tĩnh, dữ liệu mô phỏng: lập mới, đổi phiên bản, tạm dừng, hết hạn, gia hạn, hoãn và hủy phiên.
 // Mỗi nhóm kiểm cả hai phía: bác sĩ thao tác, rồi bệnh nhân trên cùng máy có chạy được phiên hay không.
 // node scripts/kiem-thu-phac-do.cjs <thư mục web> [nhóm: lap-moi,phien-ban,tam-dung,het-han,lich] [thư mục kết quả]
-const { wait, id, btn, field, store, body, locked, seed, truocKhiKe, dienThongSo, doiVaiTro, vis, chay } = require('./lib-kiem-thu.cjs');
+const { wait, id, btn, field, store, body, locked, seed, truocKhiKe, dienThongSo, dungBenhNhan, doiVaiTro, vis, chay } = require('./lib-kiem-thu.cjs');
 const [web, only, out] = process.argv.slice(2);
 const CONFIRM = /^Tôi xác nhận liều và lịch này/;
 const PREP = '/connect-device?woundId=w-1';
@@ -61,7 +61,7 @@ async function lapMoi({ p, go, rec }) {
 
   await next(p); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   rec('LM-08', 'Chưa đánh dấu xác nhận: không lưu được', /Bác sĩ cần xác nhận thông số và lịch/.test(await body(p)) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), await body(p));
-  await tick(p).click(); await btn(p, 'Lưu phác đồ').dblclick(); await wait(p, 1200); // Lần bấm thứ hai có thể đóng luôn hộp báo thành công.
+  await tick(p).click(); await btn(p, 'Lưu phác đồ').dblclick(); await dungBenhNhan(p); await wait(p, 1200); // Lần bấm thứ hai có thể đóng luôn hộp báo thành công.
   const plans = (await store(p)).plans.filter((x) => x.woundId === 'w-3'), a = plans[0];
   rec('LM-09', 'Bấm lưu hai lần liền: chỉ một phác đồ, đúng liều, ngày và ảnh căn cứ', plans.length === 1 && a.status === 'active' && a.version === 1 && a.doseLevel === 2 && a.treatmentMode === 'cold' && a.durationSec === 120 && a.endDate === '2027-01-10' && a.basisImageId === 'IMG-KT' && a.reviewSchedule === 'Tái đánh giá mỗi 7 ngày' && a.confirmed && !a.patientAckAt && a.checks.goal === 'both' && a.checks.caution.join() === 'none', JSON.stringify(plans));
 }
@@ -79,7 +79,7 @@ async function phienBan({ p, go, rec }) {
   rec('PB-01b', 'Chạm một dòng ở màn xem lại: về màn thông số, mở đúng dòng đó', await btn(p, /^Thu gọn mức năng lượng/).isVisible() && await vis(p.getByRole('button', { name: /^Thu gọn/ })).count() === 1, await body(p));
   await vis(p.getByRole('radio', { name: '3', exact: true })).last().click(); await next(p);
   rec('PB-02', 'Đổi liều sau khi đã xác nhận: bỏ dấu xác nhận', (await tick(p).getAttribute('aria-checked')) !== 'true', await body(p));
-  await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await btn(p, 'Xong').click(); await wait(p);
+  await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await dungBenhNhan(p); await btn(p, 'Xong').click(); await wait(p);
   const all = await w1(p), v2 = all.find((x) => x.version === 2), v3 = all.find((x) => x.version === 3);
   rec('PB-03', 'Lưu phiên bản 3: bản cũ được thay thế nhưng còn trong lịch sử, bản mới chờ bệnh nhân đọc', all.length === 2 && v2.status === 'ended' && v2.supersededBy === v3.id && v2.doseLevel === 4 && v3.status === 'active' && v3.doseLevel === 3 && v3.protocolId === v2.protocolId && !v3.patientAckAt, JSON.stringify(all.map((x) => [x.version, x.status, x.doseLevel])));
 
@@ -92,7 +92,7 @@ async function phienBan({ p, go, rec }) {
   rec('PB-04', 'Bệnh nhân chưa xác nhận đã đọc: không nạp được phác đồ', !(await napDuoc(p, go)) && await id(p, 'xac-nhan-phien-ban').isVisible(), await body(p));
   const card = await id(p, 'xac-nhan-phien-ban').innerText();
   rec('PB-05', 'Thẻ xác nhận nêu mức mới, không hiện lý do sửa, tên chế độ hay số phiên bản', /Mức\s*3/.test(card) && !/Cold|Phiên bản/.test(card) && !/Giảm mức năng lượng|Lý do/.test(card), card);
-  await btn(p, 'Tôi đã đọc').click(); await wait(p, 900);
+  await id(p, 'vet-dung').click(); await btn(p, 'Tôi đã đọc').click(); await wait(p, 900);
   await btn(p, 'Kết nối').click(); await wait(p, 2500);
   rec('PB-06', 'Xác nhận đã đọc: ghi thời điểm và mở khóa nạp phác đồ', !!(await active(p)).patientAckAt && !(await locked(btn(p, 'Nạp phác đồ vào máy'))), await body(p));
 }
