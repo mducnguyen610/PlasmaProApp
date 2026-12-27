@@ -8,7 +8,7 @@ Tài liệu này giúp người tiếp nhận chạy được hệ thống, bi�
 flowchart LR
   subgraph phone[Điện thoại]
     app[Ứng dụng Expo] --> local[(Hồ sơ trên máy)]
-    app --> v5[Mô hình V5, chỉ Android]
+    app --> v5[Mô hình V5, Android và iPhone]
   end
   app -- "USB/UART, chỉ Android" --> device[Máy plasma]
   app -- "HTTPS, bản thử" --> api[API NestJS]
@@ -46,7 +46,7 @@ flowchart LR
 | Hồ sơ, máy và phiên có sẵn khi cài bản đầy đủ | Dữ liệu mô phỏng |
 | Mức năng lượng, thời gian, lịch của phác đồ mẫu | Giá trị mô phỏng, không phải chỉ định điều trị |
 | Giao thức USB/UART | Giả định của ứng dụng, chờ nhóm firmware xác nhận. Sửa ở `src/lib/device/protocol.config.ts` |
-| Đo diện tích bằng tem và mô hình V5 | Chạy thật, chưa kiểm chứng lâm sàng |
+| Đo diện tích bằng tem và mô hình V5 | Chạy thật, chưa kiểm chứng lâm sàng. V5 trên iPhone mới thử trên máy giả lập |
 | Máy chủ | Chạy thật với dữ liệu mô phỏng, đang là bản thử |
 
 ## Việc còn mở
