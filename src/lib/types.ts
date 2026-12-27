@@ -571,6 +571,8 @@ export interface TreatmentPlan {
   basisImageId?: string;
   /** Giai đoạn B (CN3 P8, AU-08): nhật ký tạm dừng, tiếp tục của phiên bản này (người, thời điểm, lý do). */
   statusLog?: PlanStatusEvent[];
+  /** 27/12/2026: lúc bác sĩ kết thúc, do máy chủ ghi. Hồ sơ trên máy để trống, lấy ở statusLog. */
+  endedAt?: string;
   /** Logic chốt 25/11 (P4, M33): tên phác đồ bác sĩ đặt; trống thì hiện "Phác đồ số 00n". */
   title?: string;
   /** M33: khung giờ thực hiện (HH:MM). Chỉ để hiển thị và nhắc, không đổi quy tắc Đã bỏ lỡ, không chặn phiên (giả định 5 mục 8). */
