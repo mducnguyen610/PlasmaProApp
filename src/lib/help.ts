@@ -11,7 +11,7 @@ import { features } from './variant';
 export type HelpTopic = doctor.Topic | patient.PatientTopic | admin.AdminTopic;
 
 const fullBook: HelpBook = { lessons: doctor.lessons, groups: doctor.groups, issues: doctor.doctorIssues, related: doctor.related };
-/** Bản thu thập bỏ bài về thiết bị, phác đồ; thêm bài về đồng ý và xuất dữ liệu. */
+/** Bản thu thập bỏ bài về thiết bị, phác đồ; thêm bài về xuất dữ liệu. */
 const collectBook: HelpBook = {
   ...fullBook,
   lessons: {
