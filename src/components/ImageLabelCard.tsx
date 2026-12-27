@@ -17,6 +17,7 @@ import {
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, WoundImage } from '@/lib/types';
 import { REGION_CHOICES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
+import { features } from '@/lib/variant';
 import { C, radius, size, space, T } from '@/theme';
 
 type Draft = Omit<ImageLabel, 'confirmedAt' | 'confirmedBy' | 'updatedAt' | 'updatedBy'>;
@@ -122,7 +123,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
     outlineBefore.current = null;
   }, 'Đã lưu nháp');
   const doConfirm = () => confirm('Xác nhận nhãn?',
-    'Bác sĩ đã kiểm tra ảnh không chứa khuôn mặt, tên, giấy tờ hoặc thông tin nhận dạng cá nhân.\nNhãn sẽ vào tập huấn luyện nếu bệnh nhân đồng ý dùng dữ liệu.',
+    'Bác sĩ đã kiểm tra ảnh không chứa khuôn mặt, tên, giấy tờ hoặc thông tin nhận dạng cá nhân.\n' + (features.consent ? 'Nhãn sẽ vào tập huấn luyện nếu bệnh nhân đồng ý dùng dữ liệu.' : 'Nhãn sẽ vào tập huấn luyện.'),
     () => run(async () => { if (!same(draft, saved)) await saveImageLabel(im.id, draft); await confirmImageLabel(im.id); onEditing(false); onStepChange(); }, 'Đã xác nhận nhãn'), 'Xác nhận nhãn');
 
   const outline = draft.outline ?? [];
@@ -288,7 +289,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
           {!!im.label?.confirmedAt && !dirty && <Muted>{`${by(im.label.confirmedBy)} xác nhận lúc ${fmtDateTime(im.label.confirmedAt)}`}</Muted>}
         </> : <Muted>Ảnh này chưa có thông tin gán nhãn.</Muted>}
       </View>}
-      {!patient.researchConsent && editable && step === 4 && <Muted>Bệnh nhân chưa đồng ý dùng dữ liệu. Nhãn chỉ lưu trong hồ sơ, ảnh không dùng cho nghiên cứu.</Muted>}
+      {features.consent && !patient.researchConsent && editable && step === 4 && <Muted>Bệnh nhân chưa đồng ý dùng dữ liệu. Nhãn chỉ lưu trong hồ sơ, ảnh không dùng cho nghiên cứu.</Muted>}
       {editable && <View style={{ gap: space.s }}>
         {im.label?.confirmedAt && <Muted>Sau khi sửa, cần xác nhận lại nhãn.</Muted>}
         {step < 4 ? <Button label="Tiếp" icon="arrow-forward" disabled={!done[step] || working} onPress={() => setStep(step + 1)} />

@@ -14,6 +14,8 @@ import { localDay } from './course.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { sessionsOfPatient } from './patientSessions.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { researchAllowed } from './imageLabel.ts';
+// @ts-ignore TS5097: kiểm thử Node
 import { ageGroup, csvCell, dayIndex } from './research.ts';
 import type { AppData, Wound, WoundImage } from './types';
 
@@ -55,7 +57,7 @@ export const REPORT_COLUMNS = ['subject_code', 'wound_code', 'report_order', 're
 
 export function researchTables(data: AppData, images: WoundImage[]) {
   const patientIds = new Set(images.map((i) => i.patientId)), woundIds = new Set(images.map((i) => i.woundId));
-  const patients = data.patients.filter((p) => patientIds.has(p.id) && p.researchConsent && p.researchCode);
+  const patients = data.patients.filter((p) => patientIds.has(p.id) && researchAllowed(p) && p.researchCode);
   const wounds = patients.flatMap((p) => data.wounds.filter((w) => w.patientId === p.id && woundIds.has(w.id)).map((w) => ({ p, w })));
   const key = (p: (typeof patients)[number], w: Wound) => ({ subject_code: p.researchCode, wound_code: w.code });
   const patientRows = patients.map((p) => {
