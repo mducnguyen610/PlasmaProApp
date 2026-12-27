@@ -52,6 +52,7 @@ export const lessons = {
     purpose: 'Biết việc nào cần làm trước và mở thẳng tới việc đó.',
     steps: [
       'Mở “Trang chủ”. Khối “Làm trước” chỉ hiện khi có báo cáo bất thường, bản ghi chờ xem hoặc máy báo lỗi.',
+      'Có dòng “Báo phác đồ sai vết” thì mở báo cáo, đối chiếu ảnh vết, rồi chọn “Sai vết, kết thúc phác đồ” hoặc “Phác đồ đúng vết”. Bệnh nhân chưa nạp được phác đồ cho tới khi có câu trả lời.',
       'Danh sách “Việc cần làm” gồm lần khám chưa hoàn tất, ảnh cần chụp lại, bộ ảnh thiếu phiếu, ảnh chưa đủ nhãn và vết cần tái khám. Nhóm không có việc thì không hiện.',
       'Mở màn “Việc cần làm” để xem đủ danh sách và các việc đang chờ bệnh nhân, chẳng hạn chưa đọc phác đồ.',
       'Xong việc, quay lại danh sách để kiểm tra.',

@@ -77,11 +77,36 @@ async function benhNhan({ p, go, rec }) {
   await id(p, 'vet-khong-phai').click(); await wait(p, 300); await shot(p, 'benh-nhan-khong-phai');
   rec('ND-13', 'Không phải: vẫn khóa, mời báo bác sĩ', await locked(read) && await btn(p, 'Báo cho bác sĩ').isVisible(), await body(p));
   await btn(p, 'Báo cho bác sĩ').click(); await wait(p, 700);
-  const note = p.getByText('Phác đồ mới không đúng vết thương của tôi.');
+  const note = p.getByText('Phác đồ không đúng vết thương của tôi.');
   rec('ND-14', 'Báo cho bác sĩ: nội dung điền sẵn', (await note.count()) > 0 || await p.evaluate(() => [...document.querySelectorAll('textarea,input')].some((e) => /không đúng vết thương/.test(e.value))), await body(p));
-  await go('/connect-device?woundId=w-1'); await id(p, 'vet-dung').click(); await wait(p, 300); await read.click(); await wait(p, 900);
+  await shot(p, 'benh-nhan-bao-sai-vet');
+  await btn(p, 'Lưu báo cáo').click(); await wait(p, 900);
+  const sent = (await store(p)).reports.find((r) => r.kind === 'wrong_wound');
+  rec('ND-18', 'Lưu: báo cáo gắn đúng phác đồ và vết', sent?.woundId === 'w-1' && (await last(p)).some((x) => x.id === sent.planId && x.protocolId === sent.protocolId), JSON.stringify(sent));
+  await go('/connect-device?woundId=w-1'); await id(p, 'vet-cua-ban').waitFor(); await wait(p); await shot(p, 'benh-nhan-cho-bac-si');
+  rec('ND-19', 'Đã báo: mở lại màn vẫn khóa, không trả lời lại được', await locked(read) && !(await id(p, 'vet-dung').count()) && /Đang chờ bác sĩ trả lời/.test(await body(p)), await body(p));
+  await go('/plan/p-1?woundId=w-1'); await wait(p); await shot(p, 'phac-do-cho-bac-si');
+  rec('ND-20', 'Màn Phác đồ cũng khóa', await locked(read), await body(p));
+  await go('/patient'); await wait(p); await shot(p, 'trang-chu-cho-bac-si');
+  await doiVaiTro(p, go, 'benhnhan', 'bacsi');
+  await go('/notifications'); await wait(p); await shot(p, 'bac-si-viec-can-lam');
+  rec('ND-21', 'Bác sĩ: việc nêu rõ phác đồ sai vết', /Báo phác đồ sai vết/.test(await body(p)), await body(p));
+  await go('/reports/' + sent.id); await wait(p); await shot(p, 'bac-si-bao-cao');
+  await id(p, 'phac-do-dung-vet').click(); await wait(p, 400); await shot(p, 'bac-si-hoi-dung-vet');
+  await btn(p, 'Đúng vết').click(); await wait(p, 900); await shot(p, 'bac-si-da-tra-loi');
+  rec('ND-22', 'Bác sĩ trả lời đúng vết: phác đồ giữ nguyên, báo cáo đã xử lý', (await store(p)).reports.find((r) => r.id === sent.id).outcome === 'plan_correct' && (await last(p)).some((x) => x.status === 'active'), await body(p));
+  await go('/doctor/account'); await doiVaiTro(p, go, 'bacsi', 'benhnhan');
+  await go('/connect-device?woundId=w-1'); await id(p, 'vet-dung').waitFor(); await wait(p); await shot(p, 'benh-nhan-duoc-tra-loi');
+  rec('ND-23', 'Bệnh nhân được hỏi lại, thấy câu trả lời của bác sĩ', /Bác sĩ trả lời/.test(await body(p)), await body(p));
+  await id(p, 'vet-dung').click(); await wait(p, 300); await read.click(); await wait(p, 900);
   rec('ND-15', 'Đúng: xác nhận được và sang bước nối máy', (await last(p)).some((x) => x.patientAckAt) && await btn(p, 'Kết nối').isVisible(), await body(p));
+  // Lần hai: bác sĩ trả lời sai vết thì phác đồ kết thúc.
+  const plan = (await last(p)).find((x) => x.status === 'active');
+  await seed(p, `d.reports.unshift({ id: 'r-sai', patientId: 'p-1', woundId: 'w-1', planId: '${plan.id}', protocolId: '${plan.protocolId}', kind: 'wrong_wound', content: 'Phác đồ không đúng vết thương của tôi.', date: new Date().toISOString(), handled: false })`);
   await go('/patient'); await doiVaiTro(p, go, 'benhnhan', 'bacsi');
+  await go('/reports/r-sai'); await wait(p); await id(p, 'phac-do-sai-vet').click(); await wait(p, 400); await shot(p, 'bac-si-hoi-sai-vet');
+  await btn(p, 'Kết thúc phác đồ').click(); await wait(p, 900);
+  rec('ND-24', 'Bác sĩ trả lời sai vết: phác đồ kết thúc', (await last(p)).every((x) => x.status === 'ended'), JSON.stringify((await last(p)).map((x) => x.status)));
 }
 
 if (out) require('fs').mkdirSync(out, { recursive: true });

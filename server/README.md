@@ -234,6 +234,7 @@ erDiagram
 - Ảnh tối đa 20000 điểm ảnh mỗi chiều. Thời điểm chụp và đánh giá từ 2020, không muộn hơn lúc lưu quá 10 phút. Diện tích của phiếu tối đa 100000 cm² (migration 010). Bản đang có dòng cũ sai thì dòng đó được giữ, chỉ dòng mới và lần sửa sau bị chặn; lệnh migrate không báo lỗi.
 - Bản ghi giữ lại (`held_change`) không xóa được, nội dung gốc không sửa được; chỉ ghi thêm kết quả xử lý, một lần.
 - Phác đồ mới phải có mức năng lượng, chế độ và thời gian. Phiên hoàn thành phải chạy hơn 0 giây; phiên và lần nạp từ 2020; lần nạp phải có máy (migration 016).
+- Báo cáo `wrong_wound` phải gắn phác đồ của chính bệnh nhân và chỉ được đánh dấu đã xử lý khi có `outcome` (migration 017).
 - Cột `version` tăng ở mỗi lần sửa. API cập nhật kèm điều kiện `version` cũ để hai người không ghi đè nhau.
 
 ## Gửi lại và sửa đồng thời
@@ -413,7 +414,12 @@ Danh sách và định dạng yêu cầu xem ở `/docs` khi chạy phát triể
 - Mỗi kết quả bị từ chối của `/sync/push` có `reason` (`invalid`, `bad_time`, `not_holder`, `forbidden`, `not_found`, `conflict`, `unsupported_type`), `held` và `retry`. `held: true`: máy chủ đã giữ bản gốc, điện thoại được phép xóa. `held: false`: điện thoại giữ lại và gửi lại sau. Loại máy chủ chưa biết chỉ làm hỏng bản ghi đó, không hỏng cả lượt.
 - **Bản ghi giữ lại.** Bản ghi của bệnh nhân bị từ chối nằm ở `held_change`, trừ `plan.ack`. Chưa tính vào hồ sơ, tiến độ hay gói nghiên cứu. Bác sĩ phụ trách thấy ở `heldChanges` của hồ sơ. `PATCH /sync/held/:id` nhận `{ action: 'accept' | 'dismiss', note }`: nhận được khi lý do là `not_holder`, nội dung sai thì vẫn bị kiểm và trả lỗi; bỏ phải có lý do. Sự kiện máy bị từ chối cũng được giữ nhưng không đưa cho bác sĩ.
 - Báo cáo có `occurredAt` (lúc xảy ra) và `recordedAt` (lúc bấm lưu) theo điện thoại, `createdAt` là lúc máy chủ nhận. Header `X-Client-Time` cho `clockSkewSec`: giờ điện thoại trừ giờ máy chủ. Báo cáo không bao giờ bị từ chối vì giờ lạ; ứng dụng đánh dấu cho bác sĩ. Báo cáo cũ để trống, không suy ra.
+- **Báo phác đồ sai vết.** Bệnh nhân gửi báo cáo `kind: 'wrong_wound'` kèm `planId`. Vết lấy theo phác đồ. Nhận cả khi phác đồ vừa kết thúc, vì báo cáo có thể tới muộn.
+  - Khi còn báo cáo chưa trả lời, `POST /plans/ack` trả 409 cho mọi phiên bản của phác đồ đó và ứng dụng không cho nạp máy. Trạng thái phác đồ không tự đổi.
+  - Bác sĩ phụ trách trả lời bằng `PATCH /reports/:id` với `{ handled: true, outcome }`. `plan_wrong` kết thúc phác đồ, `plan_correct` cho bệnh nhân xác nhận tiếp. Thiếu `outcome` thì trả 400. Một câu trả lời áp dụng cho mọi báo cáo còn mở của phác đồ. Bệnh nhân nhận thông báo `report_answered`.
+  - Phiên và lần nạp đã xảy ra vẫn được ghi. Máy đã nạp từ trước không dừng từ xa được.
 - Yêu cầu bị từ chối vì ngoài quyền được ghi vào nhật ký, quản trị xem ở `GET /audit`.
 - **Cập nhật lên migration 016.** Cập nhật máy chủ trước ứng dụng: máy chủ cũ từ chối báo cáo có `occurredAt`. Trước khi cập nhật, chạy `node db/list-invalid-plans.mjs` (hoặc `docker compose run --rm --no-deps api node db/list-invalid-plans.mjs`) để biết phác đồ đang mở nào thiếu thông số. Ứng dụng cũ vẫn gửi được phiên và báo cáo; bản ghi bị từ chối thì ứng dụng cũ xóa khỏi điện thoại, nhưng máy chủ mới đã giữ.
+- **Cập nhật lên migration 017.** Cập nhật máy chủ trước ứng dụng. Ứng dụng mới gửi `wrong_wound` tới máy chủ ở migration 016 thì bản ghi vào `held_change`, chưa chặn được phác đồ. Ứng dụng cũ không đánh dấu xử lý được báo cáo này và nhận câu báo cập nhật.
 
 Chưa có: hoãn và hủy phiên dự kiến; ngưỡng lâm sàng của liều và số ngày; đồng bộ ảnh và phiếu; `GET /doctor/overview`.

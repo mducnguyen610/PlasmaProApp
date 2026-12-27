@@ -133,3 +133,38 @@ test('tạo tài khoản bác sĩ không qua dữ liệu mô phỏng', async () 
   await assert.rejects(createAccount(process.env.DATABASE_URL, { ...input, role: 'patient' }), /doctor hoặc admin/);
   await assert.rejects(createAccount(process.env.DATABASE_URL, { ...input, password: 'ngan' }), /12 ký tự/);
 });
+
+test('báo phác đồ sai vết: mất mạng vẫn chặn ngay trên điện thoại; bác sĩ trả lời thì điện thoại nhận được', async () => {
+  await doctor.workspace.refresh();
+  await doctor.workspace.openRecord(patientId);
+  for (const p of doctor.data().plans.filter((p) => p.woundId === woundId && p.status !== 'ended')) await doctor.clinical.endPlan(p.protocolId, 'Dọn');
+  await newPlan();
+  await phone.workspace.refresh();
+  let { plan } = own(phone);
+  const sendReport = () => phone.patient.addReport({ patientId, kind: 'wrong_wound', planId: plan.id, content: 'Phác đồ không đúng vết thương của tôi.' });
+  phone.intercept = () => { throw new TypeError('mất mạng'); };
+  assert.equal(await sendReport(), null);
+  assert.match(blocker(phone, plan), /Chờ bác sĩ trả lời/);
+  phone.intercept = undefined;
+  await phone.workspace.refresh();
+  assert.equal(phone.data().reports.filter((r) => r.planId === plan.id).length, 1);
+  await assert.rejects(phone.patient.acknowledgePlan(plan.id), /chờ bác sĩ trả lời/);
+
+  const answer = async (outcome) => {
+    await doctor.workspace.refresh();
+    await doctor.workspace.openRecord(patientId);
+    const r = doctor.data().reports.find((x) => x.planId === plan.id && !x.handled);
+    assert.deepEqual([r.kind, r.woundId, r.protocolId], ['wrong_wound', woundId, plan.protocolId]);
+    await doctor.clinical.handleReport(r.id, outcome);
+    await phone.workspace.refresh();
+  };
+  await answer('plan_correct');
+  await phone.patient.acknowledgePlan(plan.id);
+  ({ plan } = own(phone));
+  assert.doesNotMatch(blocker(phone, plan) ?? '', /Chờ bác sĩ/);
+
+  await sendReport();
+  await answer('plan_wrong');
+  assert.equal(own(phone).plan, undefined);
+  assert.equal(phone.data().reports.find((r) => r.planId === plan.id && r.outcome === 'plan_wrong').handled, true);
+});
