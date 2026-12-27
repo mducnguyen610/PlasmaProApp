@@ -150,9 +150,7 @@ final class V5Engine {
       FloatBuffer prob = tensor.getFloatBuffer();
       float[] out = new float[w * h];
       for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-        float p = prob.get((y + top) * SIDE + x + left);
-        if (!(p >= 0 && p <= 1)) throw new IOException("Invalid probability");
-        out[y * w + x] = p;
+        out[y * w + x] = V5Scales.probability(prob.get((y + top) * SIDE + x + left));
       }
       return out;
     }
