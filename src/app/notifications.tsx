@@ -82,7 +82,7 @@ function DoctorNotifications() {
   return <Screen rememberScroll={group === 'reports' ? 'notifications-reports' : 'notifications'} header={<Header back help="notifications" title="Việc cần làm" />}>
     {!alerts.length && !rows.length && !t.awaitingAck.length && <Empty icon="checkmark-circle-outline" text="Không có việc nào đang chờ." />}
     {!!alerts.length && <Section title={`Làm trước (${alerts.length})`}>
-      <ListCard flat>{alerts}</ListCard>
+      <ListCard>{alerts}</ListCard>
     </Section>}
     {!!unfinished.length && <Section title={`Chưa hoàn tất (${unfinished.length})`}>
       <DoctorTodoRows rows={unfinished} />
@@ -96,7 +96,7 @@ function DoctorNotifications() {
     </Section>}
     {selected && !!groups[selected].count && <Sheet visible testID="danh-sach-thong-bao" onClose={close}
       title={selected === 'cho-xac-nhan' ? 'Phác đồ chờ bệnh nhân xác nhận' : groups[selected].title}>
-      <ListCard flat>
+      <ListCard>
         {selected === 'chup-lai' && t.retakes.map(im => (
           <LinkRow key={im.id} icon="camera-reverse-outline" tone="amber" title={who(im.patientId, im.woundId)}
             sub={[photoName(im), im.retakeRequested || 'Đã yêu cầu chụp lại'].join(' · ')} onPress={() => openImage(im.id)} />

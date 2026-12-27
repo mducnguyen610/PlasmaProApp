@@ -43,18 +43,22 @@ async function doctor(K, { page: p, go }, P, W, treat) {
   const wound = '/wounds/' + W;
   await seed(p, DATA(P, W));
   await go(wound, 1300); let t = await body(p);
-  rec(K + '-01', 'Một trang: ảnh lần đầu cạnh ảnh gần nhất, giảm 60%, không còn tab', await count(p, 'cap-anh-1') === 1 && await count(p, 'cap-anh-2') === 1 && /20,4 cm²/.test(t) && /60%/.test(t) && !(await vis(p.getByRole('tab')).count()), t);
+  rec(K + '-01', 'Một trang: ảnh lần đầu cạnh ảnh gần nhất, giảm 60%, không còn tab', await count(p, 'cap-anh-1') === 1 && await count(p, 'cap-anh-2') === 1 && /20,4 cm²/.test(t) && /60%/.test(t) && await vis(p.getByRole('tab')).count() === await vis(id(p, 'bieu-do-dien-tich').getByRole('tab')).count(), t);
   rec(K + '-02', treat ? 'Bản đầy đủ có thẻ phác đồ' : 'Bản thu thập không có chữ về điều trị', treat ? await vis(p.locator('[data-testid^="the-phac-do-"]')).count() === 1 : !TREATMENT.test(t) && !(await vis(p.locator('[data-testid^="the-phac-do-"]')).count()), t);
   rec(K + '-03', 'Ba lần khám, lần cuối "Chưa đánh giá", nút chính là đánh giá', await vis(p.locator('[data-testid^="dong-lan-kham-"]')).count() === 3 && /Chưa đánh giá/.test(t) && await btn(p, 'Điền phiếu').isVisible() && await btn(p, 'Chụp lần khám mới').isVisible(), t);
   if (out) { fs.mkdirSync(out, { recursive: true }); await p.screenshot({ path: path.join(out, K + '-vet.png') }); }
+  const moSan = await count(p, 'dien-bien-dien-tich') === 1;
   await id(p, 'dong-thay-doi').click(); await wait(p);
-  rec(K + '-04', 'Chạm dòng thay đổi mở biểu đồ', await count(p, 'dien-bien-dien-tich') === 1);
+  const daThu = await count(p, 'dien-bien-dien-tich') === 0;
+  await id(p, 'dong-thay-doi').click(); await wait(p);
+  rec(K + '-04', 'Biểu đồ mở sẵn, chạm dòng thay đổi để thu và mở', moSan && daThu && await count(p, 'dien-bien-dien-tich') === 1);
 
   await go(wound + '?anh=KTIMG20', 1300);
   rec(K + '-05', 'Đường dẫn cũ tới một ảnh mở đúng lần khám', /^\/visits\//.test(at(p)) && /8,2 cm²/.test(await body(p)), at(p));
   await go(wound, 1300); await vis(p.locator('[data-testid^="dong-lan-kham-"]')).nth(1).click(); await wait(p, 1000); t = await body(p);
   rec(K + '-06', 'Mở một lần khám: ảnh, 13,1 cm², giảm 36% so với lần trước', /13,1 cm²/.test(t) && /36%/.test(t) && /^\/visits\//.test(at(p)), t);
-  rec(K + '-06B', 'Một lần khám không có nhãn cải thiện, xấu đi', !VERDICT.test(t), t);
+  // Lựa chọn tiến triển của chính bác sĩ được hiện kèm chữ “bác sĩ chọn”; không có nhãn nào do ứng dụng tự gắn.
+  rec(K + '-06B', 'Một lần khám không có nhãn cải thiện, xấu đi', !VERDICT.test(t.replace(/Tiến triển, bác sĩ chọn\s*[^\n]*/g, '')), t);
   await vis(p.locator('[data-testid^="xem-phieu-"]')).first().click(); await wait(p, 900);
   await vis(p.getByText(/Triệu chứng, diễn biến/)).last().click(); await wait(p, 400);
   rec(K + '-07B', 'Nhận định của bác sĩ vẫn đọc được trong phiếu', /Cải thiện/.test(await body(p)), await body(p));

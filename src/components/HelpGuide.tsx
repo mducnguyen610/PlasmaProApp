@@ -16,7 +16,7 @@ import { captureTopics, type Topic } from '@/lib/doctorHelp';
 import { hasHelp, helpBook, type HelpTopic } from '@/lib/help';
 import { searchBook, type HelpBook } from '@/lib/helpBook';
 import { useStore } from '@/lib/store';
-import { C, APP_SCALE, FONT_SCALE, inkFor, primaryActionWeight, radius, size, T, space } from '@/theme';
+import { C, APP_SCALE, FONT_SCALE, inkFor, primaryActionWeight, radius, size, T, space, radiusExtra, raised } from '@/theme';
 
 type Props = { topic?: HelpTopic; color: string; dark?: boolean };
 const center = { alignItems: 'center', justifyContent: 'center' } as const;
@@ -100,7 +100,9 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
   const card = dark ? { backgroundColor: K.card, borderRadius: radius.card } : {};
   // Nền sáng: danh sách và bài đọc nằm thẳng trên nền. Nền tối của buồng chụp vẫn cần khối để tách khỏi ảnh.
   const cardPad = dark ? space.m : 0;
-  const list = (rows: ReactNode) => <View style={card}>{Children.toArray(rows).map((row, i) =>
+  // 27/12/2026: mỗi nhóm lối vào là một thẻ bóng; phần học chụp là khối chính, bo lớn hơn (DESIGN_SYSTEM.md 1.10).
+  const group = dark ? card : { ...raised, backgroundColor: K.card, borderRadius: radius.card, paddingHorizontal: space.m };
+  const list = (rows: ReactNode) => <View style={group}>{Children.toArray(rows).map((row, i) =>
     <View key={i} style={!dark && i > 0 && { borderTopWidth: 1, borderTopColor: K.divider }}>{row}</View>)}</View>;
   const back = () => {
     if (pages.length === 1) return close();
@@ -209,7 +211,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
             </View>
             {query.trim() ? (matches.length ? list(matches.map(id => link(lessons[id].title, iconOf(id), () => read(groupOf(book, id), id)))) :
               <Text style={{ ...reading, color: K.text }}>Không tìm thấy hướng dẫn phù hợp. Hãy thử từ khóa khác.</Text>) : <>
-              {doctor && <View style={{ ...card, padding: cardPad, gap: space.xs }}>
+              {doctor && <View style={{ ...group, ...(dark ? null : { borderRadius: radiusExtra.main, padding: space.l }), ...(dark ? { padding: cardPad } : null), gap: space.xs }}>
                 <Pressable accessibilityRole="button" accessibilityLabel="Chụp ảnh và gán nhãn" onPress={() => read(captureIndex)} style={[row, { flexWrap: 'wrap' }]}>
                   <Illustration id="capture" icon="scan-outline" clinical />
                   <View style={{ flexGrow: 1, flexBasis: 145, gap: space.xs }}>
@@ -221,12 +223,12 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                 {!!me && link('Học chụp hai mặt', 'camera-outline', () => { Keyboard.dismiss(); setTraining('planes'); })}
                 {documentLink()}
               </View>}
-              {'start' in lessons && <View style={card}>{link('Hướng dẫn lần đầu sử dụng', 'compass-outline', () => read(groupOf(book, 'start'), 'start'))}</View>}
+              {'start' in lessons && <View style={group}>{link('Hướng dẫn lần đầu sử dụng', 'compass-outline', () => read(groupOf(book, 'start'), 'start'))}</View>}
               <Text style={[title, { color: K.text }]}>Theo chức năng</Text>
               {list(chapters.map(([label, icon], i) => i === captureIndex || label === 'Bắt đầu sử dụng' ? null : link(label, icon as AppIconName, () => read(i))))}
             </>}
           </>}
-          {!documentOpen && !sheet && showDocument && <View style={card}>{documentLink()}</View>}
+          {!documentOpen && !sheet && showDocument && <View style={group}>{documentLink()}</View>}
           {!!sheet && book.related[sheet] && <View style={{ gap: space.s }}>
             <Text accessibilityRole="header" style={{ color: K.textSoft, fontSize: T.body }}>Xem thêm</Text>
             {list(book.related[sheet].map(id => link(lessons[id].title, iconOf(id), () => read(groupOf(book, id), id))))}

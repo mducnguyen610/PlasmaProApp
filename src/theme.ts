@@ -293,7 +293,7 @@ export const space = { xxs: 2, xs: 4, s: 8, m: 12, l: 16, xl: 24, xxl: 32 } as c
 export const GROUP_GAP = 28;
 
 /** Bán kính bổ sung cho radius ở trên: pill cho chip và nút. */
-export const radiusExtra = { pill: 999, button: 14, input: radius.m } as const;
+export const radiusExtra = { pill: 999, button: 14, input: radius.m, main: 20 } as const;
 
 /**
  * Bậc chữ đích (pt trước hệ số ROLE_SCALE). size/line/weight. Các bậc trùng T giữ nguyên giá trị T;

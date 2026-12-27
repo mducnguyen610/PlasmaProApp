@@ -74,7 +74,7 @@ export default function SessionDetail() {
           {!w && <Muted>Chưa rõ lần điều trị này của vết thương nào nên chưa tính vào số buổi đã làm. Bác sĩ sẽ kiểm tra lại.</Muted>}
           <Muted>{syncText(s, 'patient')}</Muted>
         </Card>
-        <Section title="Cảm giác sau điều trị"><Card flat>
+        <Section title="Cảm giác sau điều trị"><Card>
           {felt && !editing ? <View testID="cam-giac-da-ghi">
             <Text style={{ color: C.text }}>{noteText(felt)}</Text>
             <TextLink label="Sửa cảm giác" onPress={() => setEditing(true)} />
@@ -82,7 +82,7 @@ export default function SessionDetail() {
           </View> : <SessionNotePanel session={s} onDone={() => felt ? setEditing(false) : router.back()} />}
         </Card></Section>
         {earlier.length > 0 && <Section title="Các lần điều trị trước">
-          <ListCard flat>
+          <ListCard>
             {earlier.map((x) => <LinkRow key={x.sessionId} icon="pulse-outline" tone={x.status === 'completed' ? 'green' : x.status === 'unknown' ? 'gray' : 'amber'} title={recordMoment(x.start, today)}
               sub={`${sessionResultLabel(x)} · ${fmtDuration(Math.round(x.durationMin * 60))}`}
               onPress={() => router.replace({ pathname: '/session-detail/[id]', params: { id: x.sessionId } })} />)}
@@ -124,13 +124,13 @@ export default function SessionDetail() {
           <InfoRow label="Nguồn" value={s.source === 'simulated' ? 'Máy giả lập' : s.source === 'manual' ? 'Nhập tay' : 'Máy'} />
         </Disclosure>
       </Card>
-      {me?.role === 'doctor' ? <Card flat testID="sau-phien">
+      {me?.role === 'doctor' ? <Card testID="sau-phien">
         <SectionTitle>Sau phiên</SectionTitle>
         {note ? <InfoRow label="Bệnh nhân ghi" value={noteText(note)} stack /> : null}
         {after ? sessionQuestions(s, sessionContext(data, s).hasEarlier).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, after[q.id])} />) : <Muted>Bác sĩ chưa ghi nhận sau phiên.</Muted>}
         {canWrite ? <Button label={after ? 'Sửa ghi nhận sau phiên' : 'Ghi nhận sau phiên'} icon="create-outline" variant="secondary" onPress={() => router.push({ pathname: '/clinical-form', params: { kind: 'session', id: s.sessionId } })} /> : null}
       </Card> : null}
-      {earlier.length > 0 && <Section title="Các lần điều trị trước"><ListCard flat>
+      {earlier.length > 0 && <Section title="Các lần điều trị trước"><ListCard>
         {earlier.map((x) => (
           <LinkRow key={x.sessionId} icon="pulse-outline" tone={x.status === 'completed' ? 'green' : x.status === 'unknown' ? 'gray' : 'amber'} title={fmtDateTime(x.start)}
             sub={`${sessionResultLabel(x)} · ${fmtDuration(Math.round(x.durationMin * 60))}`}

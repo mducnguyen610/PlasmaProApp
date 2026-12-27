@@ -180,7 +180,7 @@ export default function CriteriaSurvey() {
       const a = r.criteria[c.id] ?? {};
       const set = (patch: { placement?: Placement; note?: string }) => update({ ...r, criteria: { ...r.criteria, [c.id]: { ...a, ...patch } } });
       const missing = errOf(c.id);
-      return <Card flat key={c.id} testID={`ks-tc-${c.id}`} style={[{ gap: space.s, padding: space.m, paddingBottom: space.xs }, missing && { borderWidth: 2, borderColor: C.red }]}>
+      return <Card key={c.id} testID={`ks-tc-${c.id}`} style={[{ gap: space.s, padding: space.m, paddingBottom: space.xs }, missing && { borderWidth: 2, borderColor: C.red }]}>
         <View style={{ gap: space.xxs }}>
           <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{`${offset + i + 1}/${list.length} · ${GROUP_TITLE[c.group]}`}</Text>
           <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{c.name}</Text>
@@ -197,7 +197,7 @@ export default function CriteriaSurvey() {
     {pageItems(LIKERT_ITEMS).map(it => {
       const value = r.likert[it.id];
       const choose = (answer: LikertAnswer) => update({ ...r, likert: { ...r.likert, [it.id]: answer } });
-      return <Card flat key={it.id} testID={`ks-${it.id}`} style={[{ padding: space.m }, errOf(it.id) && { borderWidth: 2, borderColor: C.red }]}>
+      return <Card key={it.id} testID={`ks-${it.id}`} style={[{ padding: space.m }, errOf(it.id) && { borderWidth: 2, borderColor: C.red }]}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700' }}>{`${it.id}. ${it.text}`}</Text>
         {errOf(it.id) && <Text accessibilityRole="alert" style={{ color: C.red }}>Chọn một phương án.</Text>}
         <View accessibilityRole="radiogroup" style={{ gap: space.s }}>
@@ -227,7 +227,7 @@ export default function CriteriaSurvey() {
   </>;
 
   const partE = <>
-    <Card flat style={{ gap: space.m }}>
+    <Card style={{ gap: space.m }}>
       <Muted>Có thể bỏ qua phần góp ý này.</Muted>
       {OPEN_FIELDS.map(f => <Disclosure key={f.id} title={f.label} summary={r.open[f.id]?.trim() ? 'Đã ghi ý kiến' : undefined}>
         <Field testID={`ks-mo-${f.id}`} label="Ý kiến" accessibilityLabel={`${f.label}, không bắt buộc`} multiline value={r.open[f.id] ?? ''}
@@ -238,7 +238,7 @@ export default function CriteriaSurvey() {
     {r.suggestions.length === 0 ? <Muted>Bạn có thể thêm nhiều đề xuất.</Muted> : null}
     {r.suggestions.map((s, i) => {
       const set = (patch: Partial<typeof s>) => update({ ...r, suggestions: r.suggestions.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
-      return <Card flat key={i} testID={`ks-de-xuat-${i + 1}`} style={{ gap: space.s, borderWidth: errOf(`de-xuat-${i}`) ? 2 : 0, borderColor: C.red }}>
+      return <Card key={i} testID={`ks-de-xuat-${i + 1}`} style={{ gap: space.s, borderWidth: errOf(`de-xuat-${i}`) ? 2 : 0, borderColor: C.red }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{`Đề xuất ${i + 1}`}</Text>
           <TextLink label="Xóa" accessibilityLabel={`Xóa đề xuất ${i + 1}`} onPress={() => update({ ...r, suggestions: r.suggestions.filter((_, j) => j !== i) }, true)} />
@@ -277,7 +277,7 @@ export default function CriteriaSurvey() {
         return [`Đã trả lời ${list.filter((c) => r.criteria[c.id]?.placement).length}/${list.length}`, `Cốt lõi ${by(['keep_core', 'to_core'])} · Bổ sung ${by(['to_extra', 'keep_extra'])} · Loại bỏ ${by(['remove'])} · Chưa đủ cơ sở ${by(['no_basis'])}`];
       })() : s === 'D' ? [`Đã trả lời ${LIKERT_ITEMS.filter((i) => r.likert[i.id] !== undefined).length}/${LIKERT_ITEMS.length}`]
         : [`Ý kiến: ${OPEN_FIELDS.filter((f) => r.open[f.id]?.trim()).length} mục · Đề xuất tiêu chí mới: ${r.suggestions.length}`];
-      return <Card flat key={s} testID={`ks-xem-lai-${s}`} style={{ gap: space.xs }}>
+      return <Card key={s} testID={`ks-xem-lai-${s}`} style={{ gap: space.xs }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{`${s}. ${t}`}</Text>
           <TextLink label="Sửa" accessibilityLabel={`Sửa phần ${s}`} onPress={() => goSection(s)} />

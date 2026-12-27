@@ -91,7 +91,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
       {view === 'nhan-xet' && (evals.length === 0 ? <Empty icon="chatbox-ellipses-outline" text={NO_DOCTOR_EVALUATION} /> : <>
         <EvaluationCard evaluation={note} name={doctorName(note.doctorId)} today={today} photo={photos.find((i) => i.id === (note.imageId ?? note.criteria?.imageId))} onPhoto={(id) => open('anh', id)} />
         {evals.length > 1 && <Section title="Nhận xét khác" testID="ds-danh-gia">
-          <ListCard flat>
+          <ListCard>
             {evals.filter((e) => e.id !== note.id).map((e) => (
               <Pressable key={e.id} accessibilityRole="button" onPress={() => router.setParams({ nx: e.id })} accessibilityLabel={`Nhận xét ${dayPast(e.date, today)}. Mở chi tiết`}
                 style={({ pressed }) => ({ minHeight: 56, paddingVertical: space.m, flexDirection: 'row', alignItems: 'center', gap: space.s, opacity: pressed ? 0.7 : 1 })}>

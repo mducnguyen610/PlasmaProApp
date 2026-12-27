@@ -442,7 +442,7 @@ export default function SessionMonitor() {
       )}
       {/* Máy và phác đồ của phiên: chỉ đọc. Thông số là của phác đồ bác sĩ đã xác nhận, không phải số máy gửi về. */}
       <Section title="Phác đồ đang dùng">
-        <Card flat>
+        <Card>
           <InfoRow label="Máy" value={deviceCode ?? 'Chưa giao máy'} />
           {plan ? (
             <>
