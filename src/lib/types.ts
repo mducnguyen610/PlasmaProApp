@@ -691,7 +691,13 @@ export interface DeviceSession {
 export interface SymptomReport {
   id: string;
   patientId: string;
+  /** Lúc lưu trên máy này; hồ sơ máy chủ là lúc máy chủ nhận. */
   date: string;
+  /** Lúc xảy ra và lúc bấm lưu, theo điện thoại của bệnh nhân. Báo cáo cũ không có. */
+  occurredAt?: string;
+  recordedAt?: string;
+  /** Giờ điện thoại trừ giờ máy chủ lúc gửi, tính bằng giây. Chỉ có ở hồ sơ máy chủ. */
+  clockSkewSec?: number;
   kind: 'symptom' | 'device';
   content: string;
   painLevel?: number;
@@ -700,6 +706,18 @@ export interface SymptomReport {
   deviceId?: string;
   /** Vết thương của báo bất thường (khi báo từ hồ sơ vết). */
   woundId?: string;
+}
+
+/** Bản ghi điện thoại bệnh nhân gửi mà máy chủ chưa đưa vào hồ sơ. data là nội dung gốc, có thể sai kiểu. */
+export interface HeldChange {
+  id: string;
+  patientId: string;
+  type: string;
+  data: Record<string, unknown>;
+  message: string;
+  /** Bác sĩ nhận được vào hồ sơ. false: nội dung sai, chỉ xem và ghi lý do không dùng. */
+  acceptable: boolean;
+  receivedAt: string;
 }
 
 export interface SyncError {
@@ -744,6 +762,8 @@ export interface AppData {
   sessions: DeviceSession[];
   sessionNotes: SessionNote[];
   reports: SymptomReport[];
+  /** Chỉ có ở hồ sơ máy chủ. */
+  heldChanges?: HeldChange[];
   syncErrors: SyncError[];
   /** Nhật ký gửi cấu hình xuống máy. Tùy chọn để dữ liệu cũ đọc được. */
   deviceLinks?: DeviceLinkLog[];

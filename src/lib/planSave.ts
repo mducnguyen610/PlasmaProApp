@@ -1,12 +1,12 @@
 /** Lưu một phiên bản phác đồ vào dữ liệu ứng dụng. Kho trên máy và hồ sơ máy chủ dùng chung. Người gọi kiểm quyền trước. */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { CAPABILITIES, SIM_MODEL, capabilitiesFor } from './device/capabilities.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { isOpenStatus } from './planLifecycle.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { openProtocolId, planPhotoCandidates, protocolIdFor } from './planVersion.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { reusableChecks } from './planChecks.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { planProblem } from './planRules.ts';
 import type { AppData, TreatmentPlan } from './types';
 
 export type PlanInput = Omit<TreatmentPlan, 'id' | 'version' | 'editedAt' | 'editedBy'>;
@@ -15,9 +15,9 @@ export function applySavePlan(d: AppData, p: PlanInput, ctx: { planId: string; f
   if (!p.woundId || d.wounds.find((w) => w.id === p.woundId)?.patientId !== p.patientId) throw new Error('Vết thương không thuộc hồ sơ này.');
   // Giai đoạn B (AU-01): mức năng lượng phải thuộc bảng mức của dòng máy, kể cả khi chưa giao máy. Kiểm cả ở kho, không chỉ ở màn.
   const model = d.devices.find((x) => x.id === d.patients.find((q) => q.id === p.patientId)?.deviceId)?.model;
-  const caps = capabilitiesFor(model) ?? CAPABILITIES[SIM_MODEL];
-  if (p.doseLevel != null && !caps.energyLevels.includes(p.doseLevel)) throw new Error(`Mức năng lượng phải là một trong ${caps.energyLevels.join(', ')}.`);
-  if (p.treatmentMode && !caps.treatmentModes.some((m) => m.value === p.treatmentMode)) throw new Error('Chế độ điều trị không thuộc danh sách của dòng máy.');
+  // Thông số và lịch: cùng quy tắc với máy chủ. Nháp được thiếu thông số.
+  const problem = planProblem(p, model, p.status === 'active' || p.status === 'paused');
+  if (problem) throw new Error(problem);
   // Đợt điều trị gắn với vết thương: phiên bản đánh số riêng cho từng vết.
   const sameWound = (x: TreatmentPlan) => x.patientId === p.patientId && (x.woundId ?? null) === (p.woundId ?? null);
   const prev = d.plans.filter(sameWound);

@@ -30,6 +30,7 @@ import { features } from '@/lib/variant';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
 import { patientTitle, patientTraits } from '@/lib/patientIdentity';
+import { heldFor, heldTitle } from '@/lib/heldView';
 import { openReportsFor, reportTitle } from '@/lib/reportView';
 import type { Wound } from '@/lib/types';
 import { CARE_STATUS, lastExams, patientCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
@@ -83,6 +84,7 @@ export default function PatientDetail() {
   const overall = CARE_STATUS[patientCareStatus(wounds, data.plans, lastExams(data))];
   // 26/12/2026: báo cáo chưa xử lý hiện một dòng ở đầu hồ sơ (thay quyết định 09/12); mở màn /reports/[id], quyền vẫn theo openReportsFor.
   const reports = isOwner ? openReportsFor(data, me?.id).filter((r) => r.patientId === p.id) : [];
+  const held = isOwner ? heldFor(data, me?.id).filter((h) => h.patientId === p.id) : [];
   // UX-09 a (Đợt 11): ghi chú sau buổi điều trị có đau từ 7, đỏ da hoặc sưng hiện cùng khối báo cáo. Chỉ hiển thị;
   // không tính vào điểm chú ý, không tạo báo cáo (QĐ-3 chưa đổi).
   const mySessions = sessionsOfPatient(p.id);
@@ -184,10 +186,12 @@ export default function PatientDetail() {
     <Screen rememberScroll={p.id} topAction={canEdit ? <CaptureVisitButton patient={p} initiallyOpen={chup === '1'} /> : undefined}
       header={<Header help="patient" back title={traits || record} subtitle={traits ? record : undefined} titleTestID="thong-tin-ca-nhan" subtitleTestID="ngay-tao-ho-so"
         rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title="Hồ sơ" items={menu} />} />}>
-      {(reports.length > 0 || !!dev?.fault || !!attention) && <View testID="viec-can-xem" style={{ gap: space.s }}>
+      {(reports.length > 0 || held.length > 0 || !!dev?.fault || !!attention) && <View testID="viec-can-xem" style={{ gap: space.s }}>
         {reports.length > 0 && <HomeAlert testID="bao-cao-chua-xu-ly" icon="warning-outline"
           text={reports.length > 1 ? `${reports.length} báo cáo bất thường` : `${reportTitle(reports[0]).replace('Bệnh nhân báo', 'Báo')}, ${recordDay(reports[0].date, today).toLowerCase()}`}
           onPress={() => router.push({ pathname: '/reports/[id]', params: { id: reports[0].id } })} />}
+        {held.length > 0 && <HomeAlert testID="ban-ghi-cho-xem" icon="time-outline" text={held.length > 1 ? `${held.length} bản ghi chờ xem` : `${heldTitle(held[0])} chờ xem`}
+          onPress={() => router.push({ pathname: '/held/[id]', params: { id: held[0].id } })} />}
         {!!dev?.fault && <HomeAlert testID="xem-loi-thiet-bi" tone="red" icon="plasma-device" text={`${dev.code} báo lỗi`} onPress={() => setPanel('Máy')} />}
         {!!attention && <HomeAlert testID="xem-ghi-chu" icon="document-text-outline" text={attention} onPress={() => setPanel('Thông tin hồ sơ')} />}
       </View>}

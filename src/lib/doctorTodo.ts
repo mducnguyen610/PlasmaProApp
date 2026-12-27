@@ -2,13 +2,15 @@
  * 26/12/2026: một danh sách việc cho bác sĩ, dùng chung ở "Hôm nay" (vài việc đầu) và "Việc cần làm" (đủ mọi việc).
  * Gộp thông báo, việc chưa hoàn tất và vết cần tái khám. Hàm thuần, chạy được bằng node.
  *
- * - alerts: báo cáo bất thường và máy báo lỗi, luôn đứng trước mọi việc khác ("Làm trước").
+ * - alerts: báo cáo bất thường, bản ghi máy chủ giữ lại và máy báo lỗi, luôn đứng trước mọi việc khác ("Làm trước").
  * - rows: việc chưa hoàn tất (từng việc), rồi các nhóm còn thiếu dữ liệu, rồi vết cần tái khám.
  * - waiting: phác đồ đang chờ bệnh nhân xác nhận. Bác sĩ không phải làm gì nên không tính vào số việc.
  * Nhóm chỉ có một mục thì mở thẳng mục đó, nhiều mục thì mở danh sách của nhóm.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { doctorTasks } from './doctorTasks.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { heldTitle } from './heldView.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { evaluationList } from './evaluationList.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -28,14 +30,14 @@ export type TodoHref = { pathname: string; params: Record<string, string> };
 export type TodoRow = { key: string; kind: TodoKind; title: string; count: number; href: TodoHref; item?: InProgressItem };
 
 export interface DoctorTodo {
-  alerts: { reports: number; faults: number; title: string; href: TodoHref } | null;
+  alerts: { reports: number; faults: number; held: number; title: string; href: TodoHref } | null;
   rows: TodoRow[];
   waiting: number;
   total: number;
 }
 
 /** Một dòng trong "Làm trước". `always`: máy báo lỗi và đau nhiều luôn hiện, không nằm sau "Xem thêm". */
-export type AlertRow = { key: string; kind: 'fault' | 'device_report' | 'symptom'; always: boolean; title: string; /** Hai dòng: việc, rồi hồ sơ. */ sub: string; at: string; href: TodoHref };
+export type AlertRow = { key: string; kind: 'fault' | 'device_report' | 'symptom' | 'held'; always: boolean; title: string; /** Hai dòng: việc, rồi hồ sơ. */ sub: string; at: string; href: TodoHref };
 
 /** Từng việc trong "Làm trước": máy báo lỗi, đau nhiều, rồi báo cáo còn lại. Tên dòng là vị trí vết hoặc mã máy. */
 export function doctorAlertRows(data: AppData, doctorId: string | undefined): AlertRow[] {
@@ -54,20 +56,25 @@ export function doctorAlertRows(data: AppData, doctorId: string | undefined): Al
     return { key: `tb-bao-cao-${r.id}`, kind: machine ? 'device_report' : 'symptom', always: high, title, sub: `${event}\n${who(r.patientId)}`, at: r.date,
       href: { pathname: '/reports/[id]', params: { id: r.id } } };
   });
-  return [...faults, ...reports.filter((r) => r.always), ...reports.filter((r) => !r.always)];
+  // Báo cáo bị giữ lại có thể là đau nhiều mà máy chủ không đọc được, nên luôn hiện.
+  const held: AlertRow[] = t.held.map((h) => ({ key: `tb-ban-ghi-${h.id}`, kind: 'held', always: h.type === 'report.create', title: heldTitle(h),
+    sub: `Chưa tính vào hồ sơ\n${who(h.patientId)}`, at: h.receivedAt, href: { pathname: '/held/[id]', params: { id: h.id } } }));
+  const rows = [...reports, ...held];
+  return [...faults, ...rows.filter((r) => r.always), ...rows.filter((r) => !r.always)];
 }
 
 const group = (name: string): TodoHref => ({ pathname: '/notifications', params: { group: name } });
 
 export function doctorTodo(data: AppData, doctorId: string | undefined, today: string, plan = true): DoctorTodo {
   const t = doctorTasks(data, doctorId);
-  const [reports, faults] = [t.reports.length, t.faults.length];
-  const alertHref: TodoHref = reports + faults > 1 ? group('reports')
+  const [reports, faults, held] = [t.reports.length, t.faults.length, t.held.length];
+  const alertHref: TodoHref = reports + faults + held > 1 ? group('reports')
     : reports ? { pathname: '/reports/[id]', params: { id: t.reports[0].id } }
+    : held ? { pathname: '/held/[id]', params: { id: t.held[0].id } }
     : { pathname: '/devices/[id]', params: { id: t.faults[0]?.id ?? '' } };
-  const alerts = reports + faults ? {
-    reports, faults, href: alertHref,
-    title: [reports ? `${reports} báo cáo bất thường` : '', faults ? `${faults} máy báo lỗi` : ''].filter(Boolean).join(', '),
+  const alerts = reports + faults + held ? {
+    reports, faults, held, href: alertHref,
+    title: [reports ? `${reports} báo cáo bất thường` : '', held ? `${held} bản ghi chờ xem` : '', faults ? `${faults} máy báo lỗi` : ''].filter(Boolean).join(', '),
   } : null;
 
   const rows: TodoRow[] = doctorInProgress(data, doctorId, today)
@@ -88,5 +95,5 @@ export function doctorTodo(data: AppData, doctorId: string | undefined, today: s
     if (due.length) rows.push({ key: 'tai-kham', kind: 'revisit', title: 'Vết thương cần tái khám', count: due.length,
       href: due.length === 1 ? { pathname: '/wounds/[id]', params: { id: due[0].id } } : { pathname: '/doctor/patients', params: { loc: 'revisit' } } });
   }
-  return { alerts, rows, waiting: t.awaitingAck.length, total: reports + faults + rows.reduce((n, r) => n + r.count, 0) };
+  return { alerts, rows, waiting: t.awaitingAck.length, total: reports + faults + held + rows.reduce((n, r) => n + r.count, 0) };
 }

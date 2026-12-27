@@ -31,7 +31,7 @@ export class CreatePlan {
   @ApiProperty({ ...opt, type: [PhaseDto] }) @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => PhaseDto) phases?: PhaseDto[];
   @ApiProperty(opt) @IsOptional() @IsString() @MaxLength(4000) notes?: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(500) reason!: string;
-  @ApiProperty({ ...opt, description: 'Trường chỉ ứng dụng dùng, lưu và trả lại nguyên vẹn' }) @IsOptional() @IsObject() extra?: object;
+  @ApiProperty({ ...opt, description: 'Trường chỉ ứng dụng dùng, lưu và trả lại nguyên vẹn' }) @IsOptional() @IsObject() extra?: Record<string, unknown>;
   @ApiProperty({ ...opt, description: 'Nháp vừa được lưu thành phác đồ này' }) @IsOptional() @IsObject() @ValidateNested() @Type(() => ClosesDraft) draft?: ClosesDraft;
 }
 
@@ -79,6 +79,13 @@ export class CreateReport {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(4000) content!: string;
   @ApiProperty(opt) @IsOptional() @IsInt() @Min(0) @Max(10) painLevel?: number;
   @ApiProperty(opt) @IsOptional() @IsUUID() woundId?: string;
+  @ApiProperty({ ...opt, description: 'Lúc triệu chứng hoặc sự cố xảy ra, theo điện thoại' }) @IsOptional() @IsISO8601() occurredAt?: string;
+  @ApiProperty({ ...opt, description: 'Lúc bấm lưu, theo điện thoại' }) @IsOptional() @IsISO8601() recordedAt?: string;
+}
+
+export class ResolveHeld {
+  @ApiProperty({ enum: ['accept', 'dismiss'], description: 'accept: ghi vào hồ sơ. dismiss: không dùng, bản gốc vẫn được giữ' }) @IsIn(['accept', 'dismiss']) action!: 'accept' | 'dismiss';
+  @ApiProperty({ ...opt, description: 'Bắt buộc khi dismiss' }) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(500) note?: string;
 }
 
 export class HandleReport {
@@ -88,7 +95,7 @@ export class HandleReport {
 export class CreateLink {
   @ApiProperty(opt) @IsOptional() @IsUUID() id?: string;
   @ApiProperty() @IsUUID() planId!: string;
-  @ApiProperty(opt) @IsOptional() @IsUUID() deviceId?: string;
+  @ApiProperty() @IsUUID() deviceId!: string;
   @ApiProperty({ ...opt, description: 'Lúc nạp theo điện thoại, khi gửi muộn' }) @IsOptional() @IsISO8601() at?: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(40) transport!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(40) result!: string;

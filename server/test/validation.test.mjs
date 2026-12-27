@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { ID } from '../db/seed.mjs';
-import { capture, CATALOG_VERSION, criteriaContent, HEIGHT, imageMeta, jpeg, now, segment, STAMP, WIDTH } from './fixtures.mjs';
+import { basisPhoto, capture, CATALOG_VERSION, CHECKS, criteriaContent, DOSE, HEIGHT, imageMeta, jpeg, now, segment, STAMP, WIDTH } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
 
 let server, storage, call, db, token;
@@ -115,13 +115,13 @@ test('mã vị trí và nguyên nhân phải có trong danh mục', async () => 
 
 test('câu trả lời trước khi kê được kiểm khi lập phác đồ', async () => {
   const day = (n) => new Date(Date.now() + 7 * 3600_000 + n * 86400_000).toISOString().slice(0, 10);
-  const checks = { goal: 'both', bed_prep: 'cleaned', moisture: 'moist', limb_pulse: 'present', sensation: 'intact', caution: ['none'] };
-  const plan = (value) => call('POST', '/plans', { token, body: { woundId: wound, startDate: day(0), endDate: day(10), sessionsPerDay: 1, durationSec: 180, reason: 'Bắt đầu', extra: { checks: value } } });
-  await refused(plan({ ...checks, goal: 'la' }));
-  await refused(plan({ ...checks, la: 'x' }), /không thuộc bộ câu hỏi/);
+  const basisImageId = await basisPhoto(db, wound);
+  const plan = (value) => call('POST', '/plans', { token, body: { woundId: wound, startDate: day(0), endDate: day(10), sessionsPerDay: 1, ...DOSE, reason: 'Bắt đầu', extra: { checks: value, basisImageId } } });
+  await refused(plan({ ...CHECKS, goal: 'la' }));
+  await refused(plan({ ...CHECKS, la: 'x' }), /không thuộc bộ câu hỏi/);
   await refused(plan({ goal: 'both' }));
-  const saved = await plan(checks);
-  assert.notEqual(saved.status, 400, JSON.stringify(saved.body));
+  const saved = await plan(CHECKS);
+  assert.equal(saved.status, 201, JSON.stringify(saved.body));
 });
 
 test('ràng buộc trong cơ sở dữ liệu chặn cả đường ghi không qua API', async () => {

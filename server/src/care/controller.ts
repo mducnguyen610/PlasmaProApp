@@ -1,4 +1,4 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { assertCanRead, notFound, outOfScope, today, woundOf } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
@@ -7,7 +7,7 @@ import type { User } from '../auth/user.js';
 import { Db } from '../db.js';
 import { AckPlan, CreateDeviceEvent, CreateLink, CreatePlan, CreateReport, CreateSession, HandleReport, PlanAction, SessionNote } from './dto.js';
 import { isScheduled } from './schedule.js';
-import { CareService, EVENT, NOTE, PLAN, REPORT, SESSION, settlePlans } from './service.js';
+import { CareService, clockSkew, EVENT, NOTE, PLAN, REPORT, SESSION, settlePlans } from './service.js';
 
 const day = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 
@@ -95,8 +95,8 @@ export class CareController {
   }
 
   @Roles('patient') @Post('reports')
-  createReport(@CurrentUser() user: User, @Body() body: CreateReport) {
-    return this.db.transaction((tx) => this.care.createReport(tx, user, body));
+  createReport(@CurrentUser() user: User, @Body() body: CreateReport, @Headers('x-client-time') clock?: string) {
+    return this.db.transaction((tx) => this.care.createReport(tx, user, body, { skewSec: clockSkew(clock) }));
   }
 
   /** Bác sĩ nhận báo cáo của bệnh nhân mình phụ trách; quản trị chỉ nhận báo cáo thiết bị, kèm mã hồ sơ, không kèm dữ liệu lâm sàng. */
@@ -104,7 +104,7 @@ export class CareController {
   async reports(@CurrentUser() user: User) {
     if (user.role === 'admin') {
       return this.db.query(
-        `SELECT p.id, p.kind, p.content, p.device_id AS "deviceId", pt.code AS "patientCode", p.created_at AS "createdAt", p.handled_at AS "handledAt"
+        `SELECT p.id, p.kind, p.content, p.device_id AS "deviceId", pt.code AS "patientCode", p.occurred_at AS "occurredAt", p.created_at AS "createdAt", p.handled_at AS "handledAt"
          FROM symptom_report p JOIN patient pt ON pt.id = p.patient_id WHERE p.kind = 'device' ORDER BY p.created_at DESC`);
     }
     const where = user.role === 'patient' ? 'pt.id = $1' : 'pt.doctor_id = $1';
