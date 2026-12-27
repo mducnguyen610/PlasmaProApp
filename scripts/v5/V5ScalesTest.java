@@ -52,6 +52,12 @@ public final class V5ScalesTest {
     int[] size = V5Scales.fit(4000, 3000, 1);
     check(size[0] == 512 && size[1] == 384, "Giữ tỉ lệ ảnh");
     check(V5Scales.mask(4000, 3000, new Fake(0.2f, 8, 80)).length == (512 * 384 + 7) / 8, "Cỡ mặt nạ");
+    check(V5Scales.probability(-6e-8f) == 0 && V5Scales.probability(1.0000001f) == 1 && V5Scales.probability(0.3f) == 0.3f, "Sai số làm tròn");
+    for (float bad : new float[]{Float.NaN, -0.01f, 1.01f}) {
+      boolean rejected = false;
+      try { V5Scales.probability(bad); } catch (IllegalArgumentException e) { rejected = true; }
+      check(rejected, "Loại xác suất " + bad);
+    }
     System.out.println("V5ScalesTest: đạt");
   }
 }
