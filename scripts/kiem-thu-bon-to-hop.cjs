@@ -20,6 +20,7 @@ async function toHop(env, sections) {
     const cu = await store(p);
     await L.vao(s, 'kt-d', sections ? { mode: 'Chụp từng phần', quet: 0 } : {});
     await L.chupBo(s, { canhBo: sections ? L.PHAN : L.GOC });
+    await L.hoi(p, async () => (await L.nhap(p, 'kt-d'))?.shots.length === 5); // Ảnh cuối ghi vào nháp sau khi khung ảnh hiện.
     const nhap = await L.nhap(p, 'kt-d');
     rec(ca + '-01', 'Đủ đúng 5 ảnh trong nháp, chưa tạo phiếu', nhap?.shots.length === 5 && (await store(p)).evaluations.length === cu.evaluations.length, nhap?.shots.length);
     if (!sections) await L.xacNhanVien(p);
@@ -50,7 +51,9 @@ async function toHop(env, sections) {
     rec(ca + '-05', 'Bộ ảnh, ảnh và phiếu cùng đúng bệnh nhân, vết, bác sĩ', [bo, phieu, ...anh].every((x) => x.patientId === 'kt-don' && x.woundId === 'kt-d') && bo.doctorId === phieu.doctorId && anh.every((x) => x.uploadedBy === bo.doctorId));
     rec(ca + '-06', 'Bộ giữ đúng 5 ảnh theo thứ tự chụp, ảnh đại diện nằm trong bộ', bo.status === 'complete' && new Set(bo.imageIds).size === 5 && bo.imageIds.every((x) => anh.some((a) => a.id === x)) && bo.imageIds.includes(bo.representativeImageId)
       && bo.imageIds.map((x) => anh.find((a) => a.id === x).capturedAt).every((t, i, ds) => !i || ds[i - 1] <= t));
-    rec(ca + '-07', 'Phiếu gắn với bộ ảnh, ảnh đại diện và thời điểm khám', bo.assessmentId === phieu.id && phieu.imageId === bo.representativeImageId && phieu.capturedAt === bo.capturedAt, JSON.stringify([bo.assessmentId, phieu.id, phieu.imageId, bo.representativeImageId, phieu.capturedAt, bo.capturedAt]));
+    // Phiếu theo giờ của ảnh đại diện, bộ ảnh theo giờ chụp sớm nhất.
+    const anhDaiDien = anh.find((x) => x.id === bo.representativeImageId), gioSomNhat = anh.map((x) => x.capturedAt).sort()[0];
+    rec(ca + '-07', 'Phiếu gắn với bộ ảnh, ảnh đại diện và thời điểm khám', bo.assessmentId === phieu.id && phieu.imageId === bo.representativeImageId && phieu.capturedAt === anhDaiDien?.capturedAt && bo.capturedAt === gioSomNhat, JSON.stringify([bo.assessmentId, phieu.id, phieu.imageId, bo.representativeImageId, phieu.capturedAt, anhDaiDien?.capturedAt, bo.capturedAt, gioSomNhat]));
     rec(ca + '-08', 'Lưu xong thì hết nháp', !await L.nhap(p, 'kt-d'));
 
     await s.go('/evaluations/' + phieu.id, 1300);

@@ -8,7 +8,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Children, createContext, isValidElement, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View, type GestureResponderEvent, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, View, type GestureResponderEvent, type LayoutChangeEvent, type ScrollViewInstance, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
@@ -25,6 +25,10 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
 /** Tông của thanh tiêu đề đang bọc phần tử: 'dark' trong buồng chụp, 'light' ở nơi khác. */
 export const HeaderToneContext = createContext<'light' | 'dark'>('light');
 export const useHeaderTone = () => useContext(HeaderToneContext);
+
+/** Phần còn lại cho nội dung thấp hơn mức này (bàn phím mở trên máy thấp, chữ lớn) thì tiêu đề chỉ giữ hàng đầu để ô đang nhập không bị che. */
+const MIN_BODY_HEIGHT = 120;
+const HeaderCramped = createContext(false);
 
 /** Không tính vùng an toàn vào chiều cao hàng điều hướng. */
 export function Header({
@@ -43,6 +47,7 @@ export function Header({
   titleLabel?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const cramped = useContext(HeaderCramped);
   const { me } = useStore();
   const dark = useSurface() === 'stage';
   const ink = dark ? stage.text : C.text;
@@ -78,9 +83,9 @@ export function Header({
           </View>
         </View>
         {/* Bệnh nhân chỉ xem hồ sơ của mình: dòng nhận diện là vị trí vết, không có mã hồ sơ và mã vết. */}
-        {identity && me?.role !== 'patient' && <IdentityLine testID={subtitleTestID}
+        {!cramped && identity && me?.role !== 'patient' && <IdentityLine testID={subtitleTestID}
           text={me?.role === 'doctor' ? record : [record, identity.wound].filter(Boolean).join(' · ')} />}
-        {subtitle || identity?.location ? <Text testID={identity && me?.role !== 'patient' ? undefined : subtitleTestID}
+        {!cramped && (subtitle || identity?.location) ? <Text testID={identity && me?.role !== 'patient' ? undefined : subtitleTestID}
           style={{ paddingHorizontal: space.l, paddingBottom: space.s, textAlign: back ? 'center' : 'left', fontSize: T.small, fontWeight: inApp && !back ? '600' : '400', color: inApp && !back ? C.text : dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
         {right && !inline ? <View style={{ flexDirection: 'row', paddingHorizontal: space.l, paddingBottom: space.s }}>{right}</View> : null}
         {children}
@@ -237,6 +242,15 @@ export function Screen({ children, header, padded = true, scrollRef, footer, top
   const maxContent = tier === 'desktop' ? layout.maxContentWide : size.maxContent;
   const onStage = useSurface() === 'stage';
   const inApp = !!useStore().me && !onStage;
+  // Chỉ ghi chiều cao tiêu đề khi còn đủ dòng, để tiêu đề không co rồi lại giãn liên tục.
+  const [frameHeight, setFrameHeight] = useState(0);
+  const [fixedHeight, setFixedHeight] = useState({ header: 0, footer: 0 });
+  const cramped = !!footer && !onStage && frameHeight > 0 && fixedHeight.header > 0 && frameHeight - fixedHeight.header - fixedHeight.footer < MIN_BODY_HEIGHT;
+  const measure = (part: 'header' | 'footer') => footer ? ({ nativeEvent }: LayoutChangeEvent) => {
+    const { height } = nativeEvent.layout;
+    if (part === 'header' && cramped) return;
+    setFixedHeight(old => old[part] === height ? old : { ...old, [part]: height });
+  } : undefined;
   const body = renderList ? renderList([padded && { paddingHorizontal: gutter, paddingTop: tier === 'phone' ? 16 : 24 }, { paddingBottom: bottom, width: '100%', maxWidth: maxContent + gutter * 2, alignSelf: 'center' }])
     : <ScrollView ref={localScroll}
       scrollEventThrottle={32} onScroll={rememberScroll || scrollTools ? e => {
@@ -250,7 +264,9 @@ export function Screen({ children, header, padded = true, scrollRef, footer, top
   return (
     <AppPage.Provider value={inApp}>
     <Wrap {...wrapProps} style={[{ flex: 1, backgroundColor: onStage ? stage.bg : C.bg, width: '100%' }, sidebar ? { paddingLeft: size.sidebar } : { maxWidth: 1180, alignSelf: 'center' }]}>
-      {header ? <View testID="khung-tieu-de" style={{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }}>{header}</View> : null}
+      {/* Khung trong co lại theo bàn phím ở cả Android (height) lẫn iOS (padding), nên đo ở đây thay vì ở Wrap. */}
+      <View style={{ flex: 1 }} onLayout={footer ? ({ nativeEvent }: LayoutChangeEvent) => setFrameHeight(nativeEvent.layout.height) : undefined}>
+      {header ? <View testID="khung-tieu-de" onLayout={measure('header')} style={{ zIndex: 2, backgroundColor: onStage ? stage.bg : C.card }}><HeaderCramped.Provider value={cramped}>{header}</HeaderCramped.Provider></View> : null}
       {topAction ? (
         <View testID="screen-top-action" style={{ zIndex: 2, backgroundColor: C.bg, paddingTop: space.xs, paddingBottom: space.s, paddingHorizontal: gutter }}>
           <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}><ActionLock.Provider value={actionLock}>{topAction}</ActionLock.Provider></View>
@@ -259,10 +275,11 @@ export function Screen({ children, header, padded = true, scrollRef, footer, top
       {/* Nội dung không rộng quá maxContent (cộng lề hai bên) để dòng chữ và nút không giãn hết khổ máy tính bảng (A08). */}
       {scrollTools ? <View style={{ flex: 1 }}>{body}{scrollTools.overlay}</View> : body}
       {footer ? (
-        <View testID="screen-footer" style={[s.footer, onStage && s.footerStage, { paddingBottom: hasTabBar ? tabBarHeight + insets.bottom + space.m : footerEdge.bottom(insets.bottom, screenHeight), paddingHorizontal: gutter }]}>
+        <View testID="screen-footer" onLayout={measure('footer')} style={[s.footer, onStage && s.footerStage, { paddingBottom: hasTabBar ? tabBarHeight + insets.bottom + space.m : footerEdge.bottom(insets.bottom, screenHeight), paddingHorizontal: gutter }]}>
           <View style={{ width: '100%', maxWidth: maxContent, alignSelf: 'center' }}><ActionLock.Provider value={actionLock}>{footer}</ActionLock.Provider></View>
         </View>
       ) : null}
+      </View>
     </Wrap>
     </AppPage.Provider>
   );

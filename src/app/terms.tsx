@@ -10,7 +10,7 @@ import { C, space } from '@/theme';
  * Giới hạn sử dụng luôn hiện khi thu gọn các điều.
  */
 const FULL: { title: string; body: string }[] = [
-  { title: '1. Phạm vi sử dụng', body: 'Dữ liệu chỉ lưu trên thiết bị này. Ứng dụng không đồng bộ với máy chủ. Khi đổi thiết bị, bạn sẽ không tự động thấy hồ sơ đã lưu.' },
+  { title: '1. Phạm vi sử dụng', body: 'Hồ sơ trên máy chỉ lưu trên thiết bị này và không tự gửi đi. Khi đổi thiết bị, bạn sẽ không tự động thấy hồ sơ đó.\nKhi đăng nhập máy chủ bản thử, hồ sơ được lưu trên máy chủ.' },
   { title: '2. Tài khoản và vai trò', body: 'Bệnh nhân theo dõi hồ sơ của mình. Bác sĩ được phân công quản lý hồ sơ, chụp ảnh, nhập diện tích đã đo và đánh giá mức Nhẹ, Trung bình hoặc Nặng. Chọn vai trò để mở tài khoản trình diễn tương ứng.' },
   { title: '3. Thông tin được lưu', body: 'Ứng dụng lưu tài khoản, lịch trình, hồ sơ, ảnh, nhãn, số đo, phiếu đánh giá, báo cáo và lịch sử thiết bị.' },
   { title: '4. Đồng ý nghiên cứu riêng biệt', body: 'Trong Cài đặt, bạn có thể đồng ý hoặc rút lại sự đồng ý cho phép dùng ảnh để nghiên cứu. Bạn vẫn có thể theo dõi điều trị nếu không đồng ý.\nKhi bạn rút lại sự đồng ý, kho dữ liệu sẽ ngừng hiển thị và xuất ảnh. Các tệp đã tải trước đó không tự động được thu hồi.' },

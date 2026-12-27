@@ -67,7 +67,7 @@ async function nhomCham(s) {
   rec('VM-01', 'Chọn loại mô xong: câu nhắc nêu cả chạm và khoanh, chưa có vùng', /Chạm hoặc khoanh/.test(await nhac(p)) && !(await vung(p)).length, await nhac(p));
   rec('VM-02', 'Chưa có vùng thì chưa bấm được Xong', !await btn(p, 'Xong').isEnabled());
   await cham(p, 0.04, 0.04);
-  rec('VM-03', 'Chạm ngoài viền vết: nhắc, không tô', /bên trong viền/.test(await nhac(p)) && !(await vung(p)).length, await nhac(p));
+  rec('VM-03', 'Chạm ngoài viền vết: nhắc, không tô', /bên\strong\sviền/.test(await nhac(p)) && !(await vung(p)).length, await nhac(p));
   await cham(p, 0.5, 0.5, 5); await chup(p, '2-cham');
   let v = await vung(p);
   rec('VM-04', 'Chạm vào mô, tay xê dịch 5 px: tô một vùng, nguồn là chạm', v.length === 1 && v[0].source === 'tap', JSON.stringify(v).slice(0, 200) + await nhac(p));

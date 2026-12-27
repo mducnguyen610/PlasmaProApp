@@ -208,21 +208,23 @@ async function checkServerList(p, shot) {
   await clickText(positions[2]);
   await clickText('Tạo');
   await clickText('Lưu nháp');
-  await p.getByText(/Bản nháp sẽ mất khi đăng xuất/).last().waitFor();
+  // Từ 27/12/2026 nháp chưa gửi được giữ trên điện thoại, đăng xuất không làm mất.
+  await p.getByText(/[Nn]háp đang lưu trên điện thoại này/).last().waitFor();
   await button('Xong').click();
   for (let i = 0; i < 3; i++) {
     await button('Quay lại').click();
     await p.waitForTimeout(420);
   }
   await settings();
-  const warning = /sẽ làm mất 1 bản nháp/;
+  const warning = /1 bản nháp chưa gửi vẫn được giữ trên điện thoại này/;
   assert.match((await dialog.innerText()).replace(/\s+/g, ' '), warning);
+  assert.doesNotMatch(await dialog.innerText(), /sẽ làm mất/);
   await shot('may-chu-dang-xuat');
   await dialog.getByRole('button', { name: 'Hủy' }).click();
-  if (!await p.getByText('Máy chủ (bản thử)', { exact: true }).last().isVisible().catch(() => false)) await p.getByRole('button', { name: /^Thông tin ứng dụng/ }).last().click();
-  await clickText('Máy chủ (bản thử)');
+  if (!await p.getByText('Máy chủ', { exact: true }).last().isVisible().catch(() => false)) await p.getByRole('button', { name: /^Thông tin ứng dụng/ }).last().click();
+  await clickText('Máy chủ');
   await button('Đăng xuất máy chủ').click();
-  await p.getByText(/sẽ làm mất 1 bản nháp/).last().waitFor();
+  await p.getByText(/1\sbản\snháp chưa gửi vẫn được giữ trên điện thoại này/).last().waitFor();
   await button('Hủy').click();
   await button('Đăng xuất máy chủ').waitFor();
   await button('Quay lại').click();
