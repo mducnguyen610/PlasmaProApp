@@ -98,6 +98,12 @@ git diff origin/master -U0 -- src | grep -E "^\+" | grep -nE "(gap|[pP]adding[A-
 - Thư mục `/ios`, `/android` ở gốc repo do Expo sinh ra (Continuous Native Generation) và nằm trong `.gitignore`; cấu hình gốc đặt trong `app.json` và config plugin.
 - Dựng APK thử USB: `npx eas-cli@latest build -p android --profile usb-thu` (hồ sơ duy nhất trong `eas.json`). Hướng dẫn đầy đủ: `docs/huong-dan/chay-usb-android.md`.
 
+## Định dạng mã và chú thích
+
+- Prettier định dạng mã (`npm run format`), CI kiểm bằng `npm run format:check`. Không sửa định dạng bằng tay.
+- Chú thích nêu lý do, không ghi ngày sửa: ngày nằm trong git. Chỉ giữ ngày khi nó là mốc của dữ liệu cũ hoặc của một quyết định đã chốt.
+- Bỏ qua commit định dạng khi xem `git blame`: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
 ## Kiểm thử giao diện trên web
 
 `npm run kiem-thu:web` chạy mọi kịch bản trong `scripts/kiem-thu/` (Playwright) trên hai bản web tĩnh; lệnh dựng và tham số ghi ở đầu `scripts/chay-kiem-thu.cjs`. Chạy một kịch bản: tham số ghi ở đầu mỗi tệp. Dựng luôn kèm `--clear`: thiếu cờ này Metro dùng bộ nhớ đệm và bản dựng có thể mang mã cũ.

@@ -27,6 +27,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx tsc --noEmit
       - run: npx expo lint
+      - run: npm run format:check
       - run: npm test
 
   may-chu:
