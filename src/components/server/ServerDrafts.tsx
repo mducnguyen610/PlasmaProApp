@@ -56,7 +56,7 @@ export function CaptureSyncLine({ id }: { id: string | null | undefined }) {
   return text ? <Text testID="chua-gui-duoc" accessibilityRole="alert" style={{ color: K.amber, textAlign: 'center' }}>{text}</Text> : null;
 }
 
-const KIND: Record<DraftKind, string> = { capture: 'Lần khám chưa hoàn tất', evaluation: 'Phiếu chưa hoàn tất', plan: 'Phác đồ nháp' };
+const KIND: Record<DraftKind, string> = { capture: 'Lần khám chưa hoàn tất', evaluation: 'Phiếu chưa xong', plan: 'Phác đồ nháp' };
 
 /**
  * Nháp không tự gửi tiếp được: máy khác đã sửa, hoặc hồ sơ không còn mở để làm tiếp. Nháp giữ trên điện thoại không tự mất khi tắt ứng dụng,

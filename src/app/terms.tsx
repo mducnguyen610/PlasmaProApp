@@ -3,7 +3,7 @@ import { Text } from '@/components/Text';
 import { features } from '@/lib/variant';
 import { Card, Disclosure, Divider, Header, Notice, Screen } from '@/components/ui';
 import { TERMS_VERSION } from '@/lib/access';
-import { C, T, space } from '@/theme';
+import { C, space } from '@/theme';
 
 /**
  * C04 Điều khoản. Stage 9A (bố cục riêng): mở từng điều trong cùng một thẻ. Phiên bản đặt đầu trang,
@@ -33,7 +33,6 @@ export default function Terms() {
     <Notice tone="blue" icon="information-circle-outline">{features.demoData ? 'Bản trình diễn chỉ dùng dữ liệu mô phỏng. Ứng dụng chưa kết nối với hệ thống điều trị thật.'
       : 'Chỉ dùng với bệnh nhân thật sau khi việc thu thập ảnh được hội đồng đạo đức phê duyệt.'}</Notice>
     <Card style={{ gap: space.m }}>
-      <Text accessibilityRole="header" style={{ fontSize: T.titleM, fontWeight: '700', color: C.text }}>Điều khoản sử dụng và quyền riêng tư</Text>
       {SECTIONS.map((s, i) => (
         <View key={s.title} style={{ gap: space.s }}>
           {i > 0 && <Divider />}

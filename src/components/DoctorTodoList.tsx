@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
+import { useState, type ReactNode } from 'react';
 
 import type { AppIconName } from '@/components/AppIcon';
 import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
 import { useActivityDay } from '@/components/ActivityHeading';
-import { recordMoment } from '@/lib/activityGroups';
-import type { DoctorTodo, TodoKind, TodoRow } from '@/lib/doctorTodo';
+import { TextLink } from '@/components/ui';
+import { activityLabel, activityStamp } from '@/lib/activityGroups';
+import type { AlertRow, DoctorTodo, TodoKind, TodoRow } from '@/lib/doctorTodo';
 import type { InProgressKind } from '@/lib/inProgress';
 
 const ICON: Record<Exclude<TodoKind, 'unfinished'>, AppIconName> = {
@@ -21,14 +23,42 @@ export function DoctorAlert({ alerts }: { alerts: NonNullable<DoctorTodo['alerts
     testID={device ? 'may-bao-loi' : 'canh-bao-bao-cao'} onPress={() => router.push(alerts.href as never)} />;
 }
 
+/** Số việc hiện sẵn trong một nhóm. */
+const FIRST = 3;
+/** Giờ nếu là hôm nay, không thì ngày. Luôn nằm bên phải tên dòng. */
+const when = (at: string, today: string) => { const label = activityLabel(activityStamp(at), today); return label.text || label.full; };
+
+/** Nhóm nhiều việc: hiện vài việc đầu, còn lại mở tại chỗ. `keep` là số việc đầu danh sách không được ẩn. */
+export function TodoGroup<T>({ items, keep = 0, children }: { items: T[]; keep?: number; children: (shown: T[]) => ReactNode }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, Math.max(FIRST, keep));
+  return <>
+    {children(shown)}
+    {items.length > shown.length && <TextLink label={`Xem thêm ${items.length - shown.length} việc`} onPress={() => setAll(true)} />}
+  </>;
+}
+
+const ALERT: Record<AlertRow['kind'], { icon: AppIconName; tone: 'red' | 'amber' }> = {
+  fault: { icon: 'plasma-device', tone: 'red' }, device_report: { icon: 'plasma-device', tone: 'amber' }, symptom: { icon: 'chatbubble-ellipses-outline', tone: 'amber' },
+};
+
+/** Từng việc trong "Làm trước": vị trí vết hoặc mã máy, thời điểm bên phải, việc và hồ sơ ở dòng phụ. */
+export function DoctorAlertRows({ rows }: { rows: AlertRow[] }) {
+  const today = useActivityDay();
+  return <TodoGroup items={rows} keep={rows.filter((r) => r.always).length}>{(shown) => <FlatRows testID="lam-truoc">
+    {shown.map((r) => <FlatRow key={r.key} testID={r.key} icon={ALERT[r.kind].icon} iconTone={ALERT[r.kind].tone} title={r.title} sub={r.sub} value={when(r.at, today)}
+      onPress={() => router.push(r.href as never)} />)}
+  </FlatRows>}</TodoGroup>;
+}
+
 /** Dòng việc: việc chưa hoàn tất ghi vết, hồ sơ và bước đang dừng; nhóm nhiều mục ghi số lượng. */
 export function DoctorTodoRows({ rows, onGroup }: { rows: TodoRow[]; onGroup?: (group: 'chup-lai' | 'chua-nhan') => void }) {
   const today = useActivityDay();
   return <FlatRows testID="viec-can-lam">{rows.map(({ key, kind, title, count, href, item }) => {
     // Đang ở "Việc cần làm" thì mở bảng của nhóm ngay tại chỗ, không mở thêm chính màn này.
     const open = () => onGroup && href.pathname === '/notifications' ? onGroup(key as 'chup-lai' | 'chua-nhan') : router.navigate(href as never);
-    if (kind === 'unfinished' && item) return <FlatRow key={key} testID={`dang-lam-${key}`} icon={UNFINISHED[item.kind]} title={title}
-      sub={[`${item.detail} · ${item.identity}`, [item.step, `lưu ${recordMoment(item.at, today).toLowerCase()}`].filter(Boolean).join(' · ')].join('\n')}
+    if (kind === 'unfinished' && item) return <FlatRow key={key} testID={`dang-lam-${key}`} icon={UNFINISHED[item.kind]} title={item.detail} value={when(item.at, today)}
+      sub={`${[title, item.step].filter(Boolean).join(' · ')}\n${item.identity}`}
       accessibilityLabel={[title, item.context, item.step, 'Chạm để làm tiếp'].filter(Boolean).join('. ')} onPress={() => router.push(href as never)} />;
     return <FlatRow key={key} testID={`nhom-${key}`} icon={ICON[kind as keyof typeof ICON]} title={title} value={String(count)}
       accessibilityLabel={`${title} (${count})`} onPress={open} />;

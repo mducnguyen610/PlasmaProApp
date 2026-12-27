@@ -55,13 +55,12 @@ export function WoundRecordCard({ wound, today, canCapture, flat, main }: { woun
   const hero = !!main && !!(cover?.uri || cover?.demoAsset);
   const open = () => router.push({ pathname: '/wounds/[id]', params: { id: wound.id } });
   const text = <View style={{ flex: hero ? 1 : undefined, flexShrink: 1, flexGrow: 1, gap: space.s }}>
-    {!doctor && latest && <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{date}</Text>}
-    <Text style={{ color: C.text, fontWeight: doctor ? '700' : '500', fontSize: hero ? T.titleM : T.body }}>{name}</Text>
+    <Text style={{ color: C.text, fontWeight: '700', fontSize: hero ? T.titleM : T.body }}>{name}</Text>
     {doctor && latest && <Text style={{color:C.textBody,fontSize:hero ? T.body : T.small}}>
       {latest.areaCm2 != null ? withAreaStatus(formatAreaDisplay(latest.areaCm2), latest.areaMethod) : 'Chưa có số đo'}
       {latest.evaluationIds.length ? '' : ' · Thiếu phiếu'}
     </Text>}
-    {(doctor || !latest) && <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{date}</Text>}
+    <Text testID="lan-kham-gan-nhat" style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{date}</Text>
     {draft && <Text testID="chua-hoan-tat" style={{ color: C.amber, fontWeight: '600', fontSize: T.small }}>{`Chưa hoàn tất, đã có ${draft.shots.length}/5 ảnh`}</Text>}
     {status && <Text style={{ color: C.textBody, fontWeight: '600', fontSize: T.small }}>{status}</Text>}
   </View>;

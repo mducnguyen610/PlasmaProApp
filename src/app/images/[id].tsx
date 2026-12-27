@@ -373,7 +373,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       </Card></View>}
 
       {/* Biểu mẫu đo, chỉ hiện khi đang nhập hoặc sửa số đo; gợi ý AI ngay dưới ô nhập (R-06). */}
-      {measuring && <Card style={{ borderWidth: 1.5, borderColor: C.primary }}>
+      {measuring && <View style={{ gap: space.m }}>
             <Text accessibilityRole="header" style={{ fontSize: T.cardTitle, fontWeight: '700', color: C.text }}>
               {mode === 'full' ? 'Sửa phần tên ảnh' : im.areaCm2 === null ? 'Nhập diện tích bác sĩ đã đo' : 'Sửa số đo'}
             </Text>
@@ -393,7 +393,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
                   hint="Ví dụ: 12,5"
                 />
                 {/* Stage 9A: chọn đơn vị ngay dưới ô nhập (đơn vị gắn với số đang gõ); lần đo trước để đối chiếu xếp sau. */}
-                <Segmented<AreaUnit> value={unit} onChange={setUnit} options={[{ value: 'cm2', label: 'cm²' }, { value: 'mm2', label: 'mm² (quy đổi sang cm²)' }]} />
+                <Segmented<AreaUnit> value={unit} onChange={setUnit} options={[{ value: 'cm2', label: 'cm²' }, { value: 'mm2', label: 'mm²' }]} />
                 {/* P1-06a: số lần trước chỉ để đối chiếu, không điền vào ô, không có nút chép. */}
                 {prevText ? <Muted>{`Lần đo trước của ${woundName}: ${prevText}`}</Muted> : <Muted>{`Chưa có lần đo trước của ${woundName}.`}</Muted>}
                 {aiBlock}
@@ -444,7 +444,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
                 <Text style={{ color: C.red, fontWeight: '600', textAlign: 'center' }}>Gỡ nhãn diện tích</Text>
               </Pressable>
             )}
-      </Card>}
+      </View>}
 
       {!measuring && <FlatRows testID="muc-khac-cua-anh">
       {/* 02/12/2026: đánh giá lâm sàng đã lưu gắn với ảnh (lần gần nhất, phiếu theo tiêu chí hoặc nhãn cũ), trình bày bằng cùng thành phần với

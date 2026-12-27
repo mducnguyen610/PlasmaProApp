@@ -31,7 +31,7 @@ export type InProgressKind = 'capture_draft' | 'evaluation_draft' | 'label_draft
 export interface InProgressItem {
   key: string;
   kind: InProgressKind;
-  /** Tên việc, ví dụ "Phiếu chưa hoàn tất". */
+  /** Tên việc, ví dụ "Phiếu chưa xong". */
   title: string;
   /** Bệnh nhân · vết · lần khám. */
   context: string;
@@ -83,7 +83,7 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     const steps = d.criteria ? assessmentPages(catalogAt(data, d.criteria.version) ?? currentCatalog(data)).length : 0;
     const step = d.criteria ? (d.criteria.step >= steps ? 'Xem lại' : `Bước ${d.criteria.step + 1}/${steps}`) : null;
     out.push({
-      key: `nhap-${d.id}`, kind: 'evaluation_draft', title: 'Phiếu chưa hoàn tất',
+      key: `nhap-${d.id}`, kind: 'evaluation_draft', title: 'Phiếu chưa xong',
       identity: patientTitle(p),
       detail: doctorWoundName(w, data),
       context: [patientTitle(p), doctorWoundName(w, data)].filter(Boolean).join(' · '),

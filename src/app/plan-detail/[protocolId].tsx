@@ -10,7 +10,6 @@ import { View } from 'react-native';
 
 import { DoseRows, PhaseList } from '@/components/CourseCard';
 import { NoAccess, useCanView } from '@/components/Guard';
-import { MoreMenu } from '@/components/MoreMenu';
 import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/PlanWeek';
 import { planSummaryLines, SlotList, woundSessions } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
@@ -51,7 +50,6 @@ export default function PlanDetail() {
   const history = changeHistory(view.versions, fmtDate);
   const blocker = planDeleteBlocker(data.plans, data.sessions, data.deviceLinks ?? [], protocolId);
   const statusLabel = versionStatusLabel(cur) ?? PLAN_STATUS[cur.status].label;
-  const canChange = canEdit && view.open && cur.status !== 'expired';
 
   const live = view.open && cur.status === 'active';
   const next = live ? slots.find((s) => !s.extra && (s.status === 'due_today' || s.status === 'upcoming')) : undefined;
@@ -62,15 +60,11 @@ export default function PlanDetail() {
   const gaps = [
     [sum.missed, 'bỏ lỡ'], [sum.failedOrInterrupted, 'không thành công hoặc gián đoạn'], [sum.noData, 'chưa đủ dữ liệu'],
   ].filter(([n]) => n).map(([n, label]) => `${n} ${label}`);
-  const openPlan = () => router.push({ pathname: '/wound-plan/[woundId]', params: { woundId: w.id } });
 
   // 26/12/2026: cùng bố cục với màn Phác đồ của bệnh nhân (buổi tiếp theo, tuần này, tiến độ, rồi mục mở rộng);
-  // bác sĩ có thêm trạng thái đã đọc, kết quả từng phiên và lịch sử thay đổi.
+  // chỉ để đọc, đổi thông số và quản lý phác đồ nằm ở màn Phác đồ (wound-plan). Bác sĩ có thêm trạng thái đã đọc, kết quả từng phiên và lịch sử thay đổi.
   return (
-    <Screen header={<Header back title={view.title} identity={{ patient: p, location: doctorWoundName(w, data) }} rightInline
-      right={canEdit && view.open ? <MoreMenu title={view.title} label="Thao tác với phác đồ" testID="menu-chi-tiet-phac-do"
-        items={[{ label: 'Tạm dừng, gia hạn hoặc kết thúc', icon: 'options-outline', onPress: openPlan }]} /> : undefined} />}
-      footer={canChange ? <Button label="Đổi thông số" icon="create-outline" onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } })} /> : undefined}>
+    <Screen header={<Header back title={view.title} identity={{ patient: p, location: doctorWoundName(w, data) }} />}>
       <View testID="trang-thai-phac-do" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
         <StatusChip status={PLAN[cur.status]} label={statusLabel} />
         <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{[`Phiên bản ${cur.version}`, cur.patientAckAt ? `Bệnh nhân đã đọc ${fmtDate(localDay(cur.patientAckAt))}` : !cur.confirmed ? 'Chưa gửi bệnh nhân' : ''].filter(Boolean).join(' · ')}</Text>

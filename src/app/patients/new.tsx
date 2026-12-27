@@ -32,7 +32,7 @@ export default function ScanPatient() {
     return () => sub.remove();
   }, [refresh]));
   if (me?.role !== 'doctor' || (id !== undefined && (!patient || patient.doctorId !== me.id || patient.archivedAt))) return <NoAccess />;
-  const header = <Header help="barcode" back title={patient ? (previous ? 'Thay ảnh mã' : 'Liên kết mã') : 'Quét mã bệnh nhân'} />;
+  const header = <Header help="barcode" back title={patient ? (previous ? 'Thay ảnh mã' : 'Liên kết mã') : 'Quét mã'} />;
   if (!barcodeVault && !demoBarcodeMode) return <Screen header={header}><Card flat>
     <Muted>Bản này chưa hỗ trợ quét mã.</Muted>
     {from === 'capture' ? <>

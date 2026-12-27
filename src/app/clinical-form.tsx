@@ -18,7 +18,7 @@ import { todayIso, useLookups, useStore } from '@/lib/store';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, space } from '@/theme';
 
-const TITLE: Record<FormKind, string> = { patient: FACTORS, wound: 'Phân loại vết', outcome: 'Kết cục của vết', session: 'Sau phiên plasma' };
+const TITLE: Record<FormKind, string> = { patient: FACTORS, wound: 'Phân loại vết', outcome: 'Kết cục', session: 'Sau phiên plasma' };
 const SAVED: Record<FormKind, string> = { patient: 'Đã lưu bệnh nền và thuốc', wound: 'Đã lưu phân loại vết', outcome: 'Đã lưu kết cục', session: 'Đã lưu ghi nhận sau phiên' };
 
 export default function ClinicalFormScreen() {

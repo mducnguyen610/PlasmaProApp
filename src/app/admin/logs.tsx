@@ -33,7 +33,7 @@ export default function AdminLogs() {
   return (
     <Screen rememberScroll={`logs-${part}`} header={<Header title="Lỗi đồng bộ" rightInline right={
       <TabActions topic="logs" title="Lỗi đồng bộ" label="Thao tác khác trong mục Lỗi đồng bộ" testID="menu-loi" items={[
-        { label: 'Chẩn đoán kết nối', icon: 'pulse-outline', testID: 'chan-doan-ket-noi', onPress: () => router.push('/device-diagnostics') },
+        { label: 'Kiểm tra kết nối', icon: 'pulse-outline', testID: 'chan-doan-ket-noi', onPress: () => router.push('/device-diagnostics') },
       ]} />} />}>
       <Segmented<Part> value={part} onChange={setPart} options={[
         { value: 'open', label: `Chưa xử lý (${open})` }, { value: 'resolved', label: `Đã xử lý (${data.syncErrors.length - open})` },

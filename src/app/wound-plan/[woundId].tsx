@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { ChangeSummary } from '@/components/PhotoPair';
 import { ProtocolTab } from '@/components/ProtocolTab';
-import { Card, Header, Notice, Screen, WoundPhoto } from '@/components/ui';
+import { Card, Header, Notice, WoundPhoto } from '@/components/ui';
 import { useWoundVisits } from '@/components/WoundVisits';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
@@ -35,17 +35,15 @@ function WoundPlan({ patient: p, wound: w, canEdit }: { patient: Patient; wound:
   const { visits, images } = useWoundVisits(w);
   const { first, latest } = firstAndLatest(visits, images);
   const area = (x: typeof latest) => (x?.visit.areaCm2 == null ? 'chưa đo' : formatAreaDisplay(x.visit.areaCm2));
-  return <Screen rememberScroll={'phac-do-' + w.id} header={<Header back help="plan" title="Phác đồ" identity={{ patient: p, location: doctorWoundName(w, data) }} />}>
-    <View testID="man-phac-do" style={{ gap: space.l }}>
-      {p.archivedAt ? <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice> : null}
-      {latest ? <Card testID="can-cu-phac-do" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }} accessibilityLabel="Mở vết thương xem ảnh và số đo"
-        onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })}>
-        {[first, latest].map((x, i) => x ? <WoundPhoto key={i} image={x.primary} style={{ width: 48, height: 64, borderRadius: radius.s }} /> : null)}
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <ChangeSummary line={changeLine(latest.visit, first?.visit)} notes={[first ? `${area(first)}, nay ${area(latest)}` : area(latest)]} />
-        </View>
-      </Card> : null}
-      <ProtocolTab patient={p} wound={w} canEdit={canEdit && w.status !== 'closed'} />
-    </View>
-  </Screen>;
+  return <ProtocolTab patient={p} wound={w} canEdit={canEdit && w.status !== 'closed'}
+    header={<Header back help="plan" title="Phác đồ" identity={{ patient: p, location: doctorWoundName(w, data) }} />}>
+    {p.archivedAt ? <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice> : null}
+    {latest ? <Card testID="can-cu-phac-do" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }} accessibilityLabel="Mở vết thương xem ảnh và số đo"
+      onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })}>
+      {[first, latest].map((x, i) => x ? <WoundPhoto key={i} image={x.primary} style={{ width: 48, height: 64, borderRadius: radius.s }} /> : null)}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <ChangeSummary line={changeLine(latest.visit, first?.visit)} notes={[first ? `${area(first)}, nay ${area(latest)}` : area(latest)]} />
+      </View>
+    </Card> : null}
+  </ProtocolTab>;
 }

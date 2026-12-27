@@ -175,8 +175,14 @@ export function ActionPressable({ onPress, ...props }: ComponentProps<typeof Pre
 
 export function BottomActionBar({ children }: { children: ReactNode }) {
   const { width, fontScale } = useWindowDimensions();
-  const stack = width / fontScale < 310;
   const actions = Children.toArray(children);
+  // Nút phụ chiếm 2/5, nút chính 3/5. Nhãn nào không đủ chỗ trên một dòng thì xếp dọc cả hàng, không để nhãn rớt chữ.
+  const room = Math.min(width, size.maxContent) - 2 * space.l - space.m;
+  const need = (action: ReactNode) => {
+    const p = isValidElement<{ label?: string; icon?: string }>(action) ? action.props : {};
+    return typeof p.label === 'string' ? p.label.length * T.body * 0.6 * fontScale + 2 * space.m + (p.icon ? 28 : 0) : 0;
+  };
+  const stack = width / fontScale < 310 || (actions.length > 1 && actions.some((a, i) => need(a) > room * (i === 0 ? 2 : 3) / (2 + 3 * (actions.length - 1))));
   return <View style={{ flexDirection: stack ? 'column' : 'row', gap: space.m }}>
     {actions.map((action, i) => <View key={i} style={stack ? undefined : { flex: i === 0 ? 2 : 3, minWidth: 0 }}>
       {action}
@@ -572,13 +578,16 @@ export function Field({ label, hint, error, optional, ...props }: TextInputProps
   const [focused, setFocused] = useState(false);
   const K = useInk();
   const onStage = useSurface() === 'stage';
+  // Bản web không tự giãn ô nhiều dòng như Android và iOS nên chữ dài bị cắt.
+  const [grown, setGrown] = useState(0);
   return (
     <View style={{ gap: space.s }}>
       <Text style={[s.label, { color: K.textBody }]}>{label}{optional ? <Text style={{ color: K.textSoft, fontWeight: '400' }}> (không bắt buộc)</Text> : null}</Text>
       <TextInput accessibilityLabel={optional ? `${label}, không bắt buộc` : label} placeholderTextColor={K.textFaint} {...props}
+        onContentSizeChange={Platform.OS === 'web' && props.multiline ? (e) => setGrown(e.nativeEvent.contentSize.height + 2) : props.onContentSizeChange}
         onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
-        style={[s.input, onStage && s.inputStage, props.multiline && { minHeight: 80, textAlignVertical: 'top' }, focused && { borderColor: interaction.inputBorder.focus, borderWidth: 2, paddingHorizontal: space.m, paddingVertical: space.m }, error ? { borderColor: interaction.inputBorder.error } : null, props.style]} />
+        style={[s.input, onStage && s.inputStage, props.multiline && { minHeight: Math.max(80, grown), textAlignVertical: 'top' }, focused && { borderColor: interaction.inputBorder.focus, borderWidth: 2, paddingHorizontal: space.m, paddingVertical: space.m }, error ? { borderColor: interaction.inputBorder.error } : null, props.style]} />
       {error ? <Text style={[s.error, { color: K.red }]} accessibilityLiveRegion="polite">{error}</Text> : hint ? <Text style={[s.hint, { color: K.textFaint }]}>{hint}</Text> : null}
     </View>
   );
@@ -605,6 +614,7 @@ export function Choices<T extends string>({ value, options, onChange }: { value:
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
   const inApp = useContext(AppPage);
   const K = useInk();
+  const { width } = useWindowDimensions();
   const dark = useSurface() === 'stage';
   if (inApp || dark) return (
     <View testID="tab-noi-dung" accessibilityRole="tablist"
@@ -616,7 +626,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
           style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 48, padding: space.xs,
             justifyContent: 'center', alignItems: 'center', borderRadius: radius.m,
             backgroundColor: selected ? K.primarySoft : pressed ? K.neutralSoft : K.card })}>
-          <Text style={{ fontSize: options.length > 2 ? T.small : T.body, textAlign: 'center',
+          <Text style={{ fontSize: options.length > 2 || width < 360 ? T.small : T.body, textAlign: 'center',
             color: selected ? K.primary : K.textSoft, fontWeight: selected ? '700' : '500' }}>{o.label}</Text>
         </Pressable>;
       })}

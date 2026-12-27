@@ -65,7 +65,7 @@ export function HelpButton({ compact, ...props }: Props & { compact?: boolean })
   const topic = props.topic && hasHelp(role, props.topic) ? props.topic : undefined;
   const [open, setOpen] = useState(false);
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel={topic && role ? 'Hướng dẫn: ' + helpBook(role).lessons[topic].title : 'Hướng dẫn sử dụng'}
+    <Pressable accessibilityRole="button" accessibilityLabel={topic && role ? 'Hướng dẫn: ' + helpBook(role).lessons[topic].title : 'Hướng dẫn'}
       testID="mo-huong-dan" style={[touch, compact && { width: size.touch }]} onPress={() => { Keyboard.dismiss(); setOpen(true); }}>
       <Ionicons name="help-circle-outline" size={26} color={props.color} />
     </Pressable>
@@ -118,7 +118,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
   function read(index: number, start?: string) {
     push({ screen: 'chapter', chapter: index, articleId: start });
   }
-  const heading = documentOpen ? 'Tài liệu buồng chụp' : sheet ? lessons[sheet].title : screen === 'chapter' ? chapters[chapter][0] : 'Hướng dẫn sử dụng';
+  const heading = documentOpen ? 'Tài liệu buồng chụp' : sheet ? lessons[sheet].title : screen === 'chapter' ? chapters[chapter][0] : 'Hướng dẫn';
   const link = (label: string, icon: AppIconName, onPress: () => void) =>
     <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({pressed}) => [row, { minHeight: dark ? 60 : 52, paddingVertical: space.s, paddingHorizontal: cardPad,
       backgroundColor: pressed ? K.primarySoft : K.card, borderRadius: radius.m }]}>
@@ -223,7 +223,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                 {!!me && link('Học chụp hai mặt', 'camera-outline', () => { Keyboard.dismiss(); setTraining('planes'); })}
                 {documentLink()}
               </View>}
-              {'start' in lessons && <View style={group}>{link('Hướng dẫn lần đầu sử dụng', 'compass-outline', () => read(groupOf(book, 'start'), 'start'))}</View>}
+              {'start' in lessons && <View style={group}>{link('Bắt đầu sử dụng', 'compass-outline', () => read(groupOf(book, 'start'), 'start'))}</View>}
               <Text style={[title, { color: K.text }]}>Theo chức năng</Text>
               {list(chapters.map(([label, icon], i) => i === captureIndex || label === 'Bắt đầu sử dụng' ? null : link(label, icon as AppIconName, () => read(i))))}
             </>}

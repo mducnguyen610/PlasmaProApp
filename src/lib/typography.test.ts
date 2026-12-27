@@ -24,6 +24,15 @@ for (const s of ['BN001 · VT01', 'Phiên bản 2.10', 'Phiên bản 2026-12', '
   assert.equal(displayText(s), s);
 }
 
+// Cụm không tách: bên cơ thể, mặt của chi, ngày kèm thứ, nhận diện hồ sơ.
+assert.equal(displayText('Cẳng chân trái, mặt trước'), 'Cẳng chân\u00a0trái, mặt\u00a0trước');
+assert.equal(displayText('Hồ sơ tạo 21/12/2026'), 'Hồ\u00a0sơ\u00a0tạo\u00a021/12/2026');
+assert.equal(displayText('Hồ sơ tạo 21/12/2026', true), 'Hồ sơ tạo\u00a021/12/2026');
+assert.equal(displayText('Hôm nay, 22/12'), 'Hôm\u00a0nay,\u00a022/12');
+assert.equal(displayText('Hôm nay, thứ ba 22/12'), 'Hôm nay, thứ\u00a0ba\u00a022/12');
+assert.equal(displayText('Tạo hồ sơ mới'), 'Tạo hồ sơ mới');
+assert.equal(displayText('Hai bên trên ảnh'), 'Hai bên\u00a0trên ảnh');
+
 // Lưới phiếu đánh giá: mọi hàng kín, mục cuối kéo hết hàng.
 const nam = gridRows(['Dịch trong', 'Lẫn máu', 'Máu', 'Lẫn mủ', 'Mủ'], 360, 1);
 assert.equal(nam.columns, 3);

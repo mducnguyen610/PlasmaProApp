@@ -225,6 +225,8 @@ export default function CaptureFlow() {
   // Chiều cao thật của các phần quanh khung camera. Chân màn lấy mức cao nhất đã gặp để khung không co giãn khi nút phụ đổi.
   const [headerHeight, setHeaderHeight] = useState(0);
   const [footerHeight, setFooterHeight] = useState(0);
+  // Đủ 5 ảnh: chân màn có thêm dòng cảnh báo và hai nút nên cao hơn lúc đang chụp, phải chừa riêng để không che dải ảnh.
+  const [doneHeight, setDoneHeight] = useState(0);
   const [deviceNoticeHeight, setDeviceNoticeHeight] = useState(0);
   const footerGap = screenHeight < 640 ? space.xs : space.s;
   const shortFooter = screenWidth / fontScale < 370;
@@ -844,7 +846,7 @@ export default function CaptureFlow() {
     : freshResume ? { testID: 'mo-lai-bo-anh', text: freshResume, warn: false } : null;
   // Đầu màn, dải ảnh và chân màn chiếm chỗ trước, khung camera lấy phần còn lại và giữ đúng tỷ lệ.
   const layout = stageLayout({ width: screenWidth, ratio: stitched ? SQUARE_RATIO : WHOLE_RATIO, gap: space.s,
-    available: screenHeight - (headerHeight || insets.top + nav.height) - (footerHeight || captureUI.shutter) - footerEdge.bottom(insets.bottom, screenHeight) - space.m - space.l
+    available: screenHeight - (headerHeight || insets.top + nav.height) - Math.max(footerHeight || captureUI.shutter, shooting && !cameraOpen ? doneHeight : 0) - footerEdge.bottom(insets.bottom, screenHeight) - space.m - space.l
       - (deviceNoticeHeight && device && deviceWarnings(device).length ? deviceNoticeHeight + space.s : 0) });
   const markSeen = (index: number) => setSeenWarnings(old => new Set([...old, ...warningKeys(shots.map(s => s.key), warned, index)]));
   const continueAfterNotice = () => {
@@ -2032,7 +2034,8 @@ export default function CaptureFlow() {
         onPress={()=>{keepSuggestion();setUnavailableReason('');approve(true);setError('');setErrors({});showRemeasure(false);goNext('verify');}}/>
     </BottomActionBar>
   </View> : setMode && name === 'capture' ? <View style={{ paddingBottom: cameraOpen ? Math.floor(layout.spare / 2) : 0 }}><View style={{ gap: footerGap }}
-    onLayout={cameraOpen && !checking && !error && draftSave !== 'error' ? e => { const h = Math.ceil(e.nativeEvent.layout.height); setFooterHeight(old => Math.max(old, h)); } : undefined}>
+    onLayout={cameraOpen && !checking && !error && draftSave !== 'error' ? e => { const h = Math.ceil(e.nativeEvent.layout.height); setFooterHeight(old => Math.max(old, h)); }
+      : shooting && !cameraOpen ? e => setDoneHeight(Math.ceil(e.nativeEvent.layout.height)) : undefined}>
     {error ? <Text accessibilityRole="alert" style={{ color: K.red }}>{error}</Text> : null}
     {draftSave === 'error' && shots.length > 0 ? <Text accessibilityRole="alert" style={{ color: K.red }}>Chưa lưu được bộ ảnh. Chọn “Thử lưu lại”.</Text> : null}
     <CaptureSyncLine id={shotSet?.id} />
@@ -2052,7 +2055,7 @@ export default function CaptureFlow() {
             : cameraActions?.confirmAngle ? <Pressable testID="xac-nhan-goc" accessibilityRole="button" disabled={pending}
               accessibilityLabel={`Xác nhận góc chụp ảnh ${position + 1}, ${shotName(mode ?? 'standard', viewIndex).toLowerCase()}`} onPress={() => onceTap('left', cameraActions.confirmAngle!)}
               style={[captureUI.action, { backgroundColor: K.primary, borderRadius: space.m, paddingHorizontal: space.s, maxWidth: '100%' }]}>
-              <Text style={[captureUI.label, { color: K.bg }]}>Xác nhận góc chụp</Text>
+              <Text style={[captureUI.label, { color: K.bg }]}>Xác nhận góc</Text>
             </Pressable>
             : retakeKey ? <Pressable accessibilityRole="button" accessibilityLabel="Hủy chụp lại"
             testID="dang-chup-lai" disabled={pending} onPress={() => onceTap('left', previousStep)} style={captureUI.action}>

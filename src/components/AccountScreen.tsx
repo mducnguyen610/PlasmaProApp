@@ -67,10 +67,10 @@ export function AccountScreen() {
       </Card>
       <FlatRows>
         <Row last icon={doctor ? 'checkbox-outline' : 'notifications-outline'} title={doctor ? 'Việc cần làm' : 'Thông báo'} value={[total ? `${total} ${mine}` : '', alerts ? `${alerts} cảnh báo để theo dõi` : ''].filter(Boolean).join(', ') || `Không có ${mine}`} onPress={() => router.push('/notifications')} />
-        <Row last icon="help-circle-outline" title="Hướng dẫn sử dụng" onPress={() => router.push('/help')} />
-        {me.role === 'patient' && <Row last icon="play-circle-outline" title="Xem lại hướng dẫn lần đầu" onPress={() => router.push({ pathname: '/onboarding', params: { review: '1' } })} />}
-        {doctor && !server && <Row last icon="clipboard-outline" title="Khảo sát trải nghiệm" onPress={() => router.push('/experience-survey')} />}
-        {doctor && !server && <Row last icon="list-outline" title="Khảo sát bộ tiêu chí" onPress={() => router.push('/criteria-survey')} />}
+        <Row last icon="help-circle-outline" title="Hướng dẫn" onPress={() => router.push('/help')} />
+        {me.role === 'patient' && <Row last icon="play-circle-outline" title="Bắt đầu sử dụng" onPress={() => router.push({ pathname: '/onboarding', params: { review: '1' } })} />}
+        {doctor && !server && <Row last icon="clipboard-outline" title="Góp ý ứng dụng" onPress={() => router.push('/experience-survey')} />}
+        {doctor && !server && <Row last icon="list-outline" title="Khảo sát tiêu chí" onPress={() => router.push('/criteria-survey')} />}
       </FlatRows>
       <ListCard>
       {own && <View testID="dong-y-nghien-cuu">
@@ -87,7 +87,7 @@ export function AccountScreen() {
           <InfoRow label="Thông báo trong ứng dụng" value="Luôn bật" />
           <Row icon="shield-checkmark-outline" title="Điều khoản sử dụng" value={!doctor && me.termsAcceptedAt ? `Đã đồng ý ngày ${fmtDate(localDay(me.termsAcceptedAt))}` : undefined} onPress={() => router.push('/terms')} />
           <Row icon="document-text-outline" title="Căn cứ pháp lý" onPress={() => router.push('/compliance')} last={!serverRow} />
-          {serverRow && <Row last icon="cloud-outline" title="Máy chủ (bản thử)" value={server ? 'Phác đồ, máy, báo cáo' : 'Hồ sơ trên máy chủ, tách khỏi điện thoại này'} onPress={() => router.push('/server')} />}
+          {serverRow && <Row last icon="cloud-outline" title="Máy chủ" value={server ? 'Phác đồ, máy, báo cáo' : 'Hồ sơ trên máy chủ, tách khỏi điện thoại này'} onPress={() => router.push('/server')} />}
         </Disclosure>
       </View>
       {/* Khôi phục xóa dữ liệu của mọi vai trò trên máy: chỉ quản trị viên thấy, nằm trong mục thu gọn, tách khỏi nút Đăng xuất. */}

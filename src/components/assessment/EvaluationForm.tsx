@@ -30,6 +30,7 @@ import { MEASURE_METHODS } from '@/lib/measureMethod';
 import { missingMeasure } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
+import { MenuRows } from '@/components/MoreMenu';
 import { BottomActionBar, boxText, Button, Card, Chip, Choices, Field, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink, IdentityLine } from '@/components/ui';
 import { CausePicker } from './AssessmentForm';
 import { Onset } from '@/components/Onset';
@@ -512,7 +513,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const identity = { patient: p, location: doctorWoundName(w, data) };
 
   if (historical) {
-    return <Screen header={<Header back title="Phiếu chưa hoàn tất" identity={identity} />}>
+    return <Screen header={<Header back title="Phiếu chưa xong" identity={identity} />}>
       <View testID="nhap-chi-xem"><Notice tone="gray" icon="lock-closed-outline">Ảnh đã được thay hoặc bị loại. Phiếu này chỉ để xem lại.</Notice></View>
       {image && (image.uri || image.demoAsset != null) ? <ReportPhoto image={image} /> : null}
       {record && !record.criteria ? <Muted>Phiếu dùng mẫu revPWAT cũ.</Muted> :
@@ -524,7 +525,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   if (conflict) {
     const cn = conflict.criteria ? assessmentPages(catalogAt(data, conflict.criteria.version) ?? currentCatalog(data)).length : 0;
     const st = conflict.criteria ? (conflict.criteria.step >= cn ? 'màn Xem lại' : `bước ${conflict.criteria.step + 1}/${cn}`) : 'phiếu revPWAT cũ';
-    return <Screen header={<Header back title="Đánh giá vết thương" identity={identity} />}>
+    return <Screen header={<Header back title="Phiếu đánh giá" identity={identity} />}>
       <Card testID="nhap-khac" style={{ gap: space.m }}>
         <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đang có phiếu khác chưa hoàn tất</Text>
         <Text style={[{ color: C.textBody }, numeric]}>{`${savedLabel(conflict.updatedAt, nowIso)} · ${conflict.imageId ? 'có ảnh' : 'chưa gắn ảnh'} · đang ở ${st}.`}</Text>
@@ -1236,7 +1237,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
 
   return (
     <Screen scrollRef={scrollRef} header={<View>
-      <Header onBack={pending ? () => setBackReq(n => n + 1) : undefined} help={cards ? undefined : topic} back title={page ? cards ? page.title : 'Phiếu đánh giá' : pending ? 'Kiểm chứng' : 'Xem lại phiếu'} rightInline right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+      <Header onBack={pending ? () => setBackReq(n => n + 1) : undefined} help={cards ? undefined : topic} back title={page ? cards ? page.title : 'Phiếu đánh giá' : 'Xem lại phiếu'} rightInline right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
           </Pressable>}>
         {cards ? <IdentityLine testID="so-buoc" label={`${page ? `Bước ${step + 1}/${REVIEW}. ` : ''}Bệnh nhân ${owner}, vết thương ${identity.location}`} text={owner} detail={identity.location} /> : <WoundContextLine patient={owner} location={identity.location} />}
@@ -1300,17 +1301,17 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </Sheet>
       <Sheet visible={menu} title="Tùy chọn phiếu" testID="bang-menu" onClose={() => setMenu(false)}>
         {cards && <Text testID="trang-thai-nhap" style={[{color:dirty?C.amber:C.textBody,fontSize:T.small},numeric]}>{dirty ? 'Chưa lưu thay đổi' : savedAt ? server ? sync?.label ?? 'Đã lưu tạm' : savedLabel(savedAt,nowIso) : 'Chưa nhập nội dung'}</Text>}
-        {cards && <Button label="Xem hướng dẫn" icon="help-circle-outline" variant="secondary" onPress={() => { setMenu(false); setGuide(true); }} />}
-        {cards && image && page && <Button label="Xem ảnh" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPhotoOpen(true); }} />}
-        {cards && !pending && <Button label="Lưu nháp" icon="save-outline" variant="secondary" disabled={busy} onPress={() => { setMenu(false); void saveDraftOnly(); }} />}
         <ServerDraftNotice kind={syncKind} id={syncId} />
-        {pending ? <>
-          <Button label={sectioned ? 'Về bộ ảnh' : 'Về bước gán vùng mô'} variant="secondary" disabled={busy} onPress={() => { setMenu(false); void openTool('tissue'); }} />
-          <Button label="Thoát lần khám" icon="exit-outline" variant="ghost" disabled={busy}
-            onPress={() => { setMenu(false); confirmDanger(LEAVE_VISIT.title, LEAVE_VISIT.message, () => void pauseCapture(), 'Thoát', 'Ở lại'); }} />
-        </> : null}
-        {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
-        {!pending && <View testID="bo-nhap"><Button label={draftId ? 'Bỏ phiếu chưa hoàn tất' : 'Bỏ phiếu này'} icon="trash-outline" variant="danger" onPress={dropDraft} /></View>}
+        <MenuRows close={() => setMenu(false)} items={[
+          ...(cards ? [{ label: 'Xem hướng dẫn', icon: 'help-circle-outline' as const, onPress: () => setGuide(true) }] : []),
+          ...(cards && image && page ? [{ label: 'Xem ảnh', icon: 'images-outline' as const, onPress: () => setPhotoOpen(true) }] : []),
+          ...(cards && !pending ? [{ label: 'Lưu nháp', icon: 'save-outline' as const, disabledReason: busy ? 'Đang lưu…' : undefined, onPress: () => void saveDraftOnly() }] : []),
+          ...(image && !boundSetId ? [{ label: 'Đổi ảnh đánh giá', icon: 'images-outline' as const, onPress: () => setPickImage(true) }] : []),
+          ...(pending ? [
+            { label: sectioned ? 'Về bộ ảnh' : 'Về bước gán vùng mô', icon: 'arrow-back' as const, disabledReason: busy ? 'Đang lưu…' : undefined, onPress: () => void openTool('tissue') },
+            { label: 'Thoát lần khám', icon: 'exit-outline' as const, disabledReason: busy ? 'Đang lưu…' : undefined, onPress: () => confirmDanger(LEAVE_VISIT.title, LEAVE_VISIT.message, () => void pauseCapture(), 'Thoát', 'Ở lại') },
+          ] : [{ label: draftId ? 'Bỏ phiếu chưa hoàn tất' : 'Bỏ phiếu này', icon: 'trash-outline' as const, danger: true, testID: 'bo-nhap', onPress: dropDraft }]),
+        ]} />
       </Sheet>
       {pending && askQuality && <PhotoQualitySheet uri={pending.measured.uri}
         close={() => setAskQuality(false)} retake={() => { setAskQuality(false); void retakePhoto(pending.measured.key); }}

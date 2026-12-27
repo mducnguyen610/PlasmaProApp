@@ -87,7 +87,7 @@ async function run() {
       const search = page.getByPlaceholder('Tìm hướng dẫn');
       for (const [q, lesson] of [
         ['chua hoan tat', 'Lần khám chưa hoàn tất'], ['doi va do lai', 'Chi tiết ảnh và đổi ảnh đại diện'],
-        ['khao sat lai', 'Khảo sát trải nghiệm ứng dụng'], ['bat dau luot moi', 'Khảo sát bộ tiêu chí đánh giá'],
+        ['khao sat lai', 'Góp ý ứng dụng'], ['bat dau luot moi', 'Khảo sát tiêu chí'],
         ['sao luu', 'Lưu trữ và bảo vệ dữ liệu'], ['xoa vung', 'Chỉnh sửa hoặc xóa vùng mô'],
         ['hoan tac', 'Biểu tượng và thao tác trên ảnh'], ['chup lan kham moi', 'Bộ ảnh theo thời gian'],
       ]) {
@@ -143,18 +143,18 @@ async function run() {
       await page.goto(base+'/doctor/account');
       await page.getByTestId('cai-dat-thong-tin').waitFor();
       await text('Việc cần làm').waitFor();
-      await text('Hướng dẫn sử dụng').waitFor();
+      await text('Hướng dẫn').waitFor();
       await check('cai-dat-'+width);
       await page.goto(base+'/doctor');
       await open();
       await text('Theo chức năng').waitFor();
       await text('Đánh giá').click();
-      await text('Đánh giá vết thương').click();
+      await text('Phiếu đánh giá').click();
       await page.getByText(/Mỗi bộ ảnh có một phiếu đánh giá/).waitFor();
       await readable();
       await check('danh-gia-'+width);
       await button('Quay lại hướng dẫn').click();
-      await text('Đánh giá vết thương').waitFor();
+      await text('Phiếu đánh giá').waitFor();
       await button('Quay lại hướng dẫn').click();
       await text('Theo dõi diễn biến').click();
       await text('Diễn biến vết thương').waitFor();
@@ -175,8 +175,8 @@ async function run() {
       localStorage.setItem(key, JSON.stringify(new Function('d', src)(d) ?? d));
     }, require('./du-lieu-ho-so-vet.cjs')('2026-12-10'));
     for (const [route, lesson] of [
-      ['experience-survey', 'Khảo sát trải nghiệm ứng dụng'], ['criteria-survey', 'Khảo sát bộ tiêu chí đánh giá'],
-      ['wound-edit/w-3', 'Chỉnh sửa vị trí vết thương'], ['visits/V-S?patientId=p-3', 'Chi tiết lần khám'],
+      ['experience-survey', 'Góp ý ứng dụng'], ['criteria-survey', 'Khảo sát tiêu chí'],
+      ['wound-edit/w-3', 'Sửa vị trí'], ['visits/V-S?patientId=p-3', 'Lần khám'],
       ['images/IMG9105', 'Chi tiết ảnh và đổi ảnh đại diện'], ['wound-history/w-3', 'Diễn biến vết thương'],
     ]) {
       await page.goto(base + '/' + route);

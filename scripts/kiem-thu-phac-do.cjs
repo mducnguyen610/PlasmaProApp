@@ -49,7 +49,7 @@ async function lapMoi({ p, go, rec }) {
   rec('LM-06c', 'Một lần mỗi buổi: không hỏi giãn cách; dòng không bắt buộc thu gọn khi mới mở', !(await field(p, 'Giãn cách (phút)').count()) && thuGon, await body(p));
   await field(p, 'Số lần mỗi buổi').fill('2'); const gapShown = await field(p, 'Giãn cách (phút)').isVisible(); await field(p, 'Số lần mỗi buổi').fill('1');
   rec('LM-06d', 'Hai lần mỗi buổi: hiện ô giãn cách', gapShown, await body(p));
-  await field(p, 'Số ngày giữa hai lần chụp ảnh, không bắt buộc').fill('7'); await next(p);
+  await btn(p, /^Đổi số ngày giữa hai lần chụp ảnh/).click(); await field(p, 'Số ngày giữa hai lần chụp ảnh, không bắt buộc').fill('7'); await next(p);
   rec('LM-06a', 'Đã thử lưu: sáu câu trước khi kê viền đỏ, ghi Chưa chọn', ((await body(p)).match(/Chưa chọn/g) ?? []).length === 6, await body(p));
   await truocKhiKe(p); await next(p);
 
@@ -74,7 +74,7 @@ async function phienBan({ p, go, rec }) {
   rec('PB-01', 'Thiếu lý do đổi thông số: không tạo phiên bản', /Nhập lý do đổi thông số/.test(await body(p)) && (await w1(p)).length === 1, await body(p));
   await field(p, 'Lý do đổi thông số').fill('Giảm mức năng lượng'); await next(p);
   const xem = (await id(p, 'xem-lai-thong-so').innerText()).replace(/\s+/g, ' ');
-  rec('PB-01a', 'Xem lại: đủ mọi thông số, dòng đổi ghi cũ và mới, không có khối Giữ nguyên', /4 → 5/.test(xem) && ['Mức năng lượng', 'Chế độ', 'Thời gian mỗi lần', 'Lịch', 'Khung giờ', 'Khác'].every((t) => xem.includes(t)) && /1 thay đổi so với phiên bản 2/.test(xem) && !/Giữ nguyên/.test(await body(p)), xem);
+  rec('PB-01a', 'Xem lại: đủ mọi thông số, dòng đổi ghi cũ và mới, không có khối Giữ nguyên', /4 → 5/.test(xem) && ['Mức năng lượng', 'Chế độ', 'Thời gian mỗi lần', 'Lịch', 'Khung giờ', 'Số lần mỗi buổi', 'Chụp ảnh lại', 'Mốc xem lại', 'Ghi chú'].every((t) => xem.includes(t)) && /1 thay đổi so với phiên bản 2/.test(xem) && !/Giữ nguyên/.test(await body(p)), xem);
   await tick(p).click(); await btn(p, /^Sửa mức năng lượng/).click(); await wait(p, 700);
   rec('PB-01b', 'Chạm một dòng ở màn xem lại: về màn thông số, mở đúng dòng đó', await btn(p, /^Thu gọn mức năng lượng/).isVisible() && await vis(p.getByRole('button', { name: /^Thu gọn/ })).count() === 1, await body(p));
   await vis(p.getByRole('radio', { name: '3', exact: true })).last().click(); await next(p);
