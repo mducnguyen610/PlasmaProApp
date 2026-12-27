@@ -54,7 +54,7 @@ Số lần đo có vấn đề trên 33 màn mỗi bề rộng.
 | Máy tính | từ 1024 | Thanh bên navy 232 px thay thanh tab (cùng sự kiện `tabPress`, cùng kiểm vai trò), cột nội dung 760, lề 32; dòng thương hiệu ở thanh tiêu đề ẩn vì đã có ở thanh bên. |
 | Đăng nhập | từ 900 | Hai cột: khối navy bên trái, thẻ đăng nhập bên phải. |
 
-Ảnh: `docs/stage-9a/anh/truoc-sau-B01-320.jpg`, `truoc-sau-N02-768.jpg`, `truoc-sau-B01-1440.jpg`, `truoc-sau-B05-1440.jpg`. Bộ ảnh đầy đủ 198 lần đo mỗi bản ở `/mnt/project-files/datn/stage-9a/responsive/`.
+Ảnh: `docs/lich-su/stage-9a/anh/truoc-sau-B01-320.jpg`, `truoc-sau-N02-768.jpg`, `truoc-sau-B01-1440.jpg`, `truoc-sau-B05-1440.jpg`. Bộ ảnh đầy đủ 198 lần đo mỗi bản ở `/mnt/project-files/datn/stage-9a/responsive/`.
 
 ## Chưa kiểm
 

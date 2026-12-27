@@ -4,7 +4,7 @@ Nhánh `feat/bac-si-chup-anh-thiet-bi-gan-nhan`, tách từ master `d73ea06` (sa
 
 ## 0. Nguồn và cách làm
 
-- Đối chiếu nhánh `feat/bac-si-quan-ly-theo-ma` (commit `1d4c077`). Phần master chưa có được đưa vào: ô Thiết bị (biểu tượng phích cắm), Cài đặt và Máy lỗi ở menu ⋮, tên hồ sơ chỉ hiện mã, ảnh mờ khóa Tiếp, kịch bản `kiem-thu-quan-ly-theo-ma.cjs`, tài liệu `docs/PLASMA_PRO_BAC_SI_QUAN_LY_THEO_MA.md`. Phần master đã có (bản thuyết trình qua PR 79) giữ nguyên.
+- Đối chiếu nhánh `feat/bac-si-quan-ly-theo-ma` (commit `1d4c077`). Phần master chưa có được đưa vào: ô Thiết bị (biểu tượng phích cắm), Cài đặt và Máy lỗi ở menu ⋮, tên hồ sơ chỉ hiện mã, ảnh mờ khóa Tiếp, kịch bản `kiem-thu-quan-ly-theo-ma.cjs`, tài liệu `docs/lich-su/PLASMA_PRO_BAC_SI_QUAN_LY_THEO_MA.md`. Phần master đã có (bản thuyết trình qua PR 79) giữ nguyên.
 - Mọi ca kiểm thử chạy trên **bản web** (`expo export --platform web`) bằng Playwright Chromium với **camera giả** (tệp y4m: ảnh vết thương rõ và ảnh mờ). **Không ca nào chạy trên điện thoại thật.** Camera thật, AR, USB chưa thử.
 - Ca "AI không trả đường viền" dùng móc kiểm thử chỉ chạy trên web: `localStorage['plasmapro.test.aiOffAfterCapture']='1'` (`aiOffAfterCaptureForTest` trong `src/lib/ai/index.ts`). Ứng dụng thật không đọc móc này ngoài web.
 - Dữ liệu kiểm thử: một bệnh nhân (BN001) với hai vết (VT01 có sẵn, VT02 tạo mới bằng luồng A).

@@ -46,8 +46,8 @@ Dựng riêng hai bản Expo web từ cùng commit. Chạy bằng Chromium 158 v
 
 ## Nguồn trong kho mã
 
-- [Bài hướng dẫn chụp](../../src/components/capture/CaptureTraining.tsx#L63), [bài trợ giúp bác sĩ](../../src/lib/doctorHelp.ts#L299), [ngưỡng tem theo chế độ](../../src/lib/capture/protocol.ts#L7) và [lời nhắc khi chọn chế độ](../../src/components/capture/FramingReview.tsx#L41).
-- [Danh sách bệnh nhân](../../src/app/doctor/patients.tsx#L60), [hành động tra cứu theo nền tảng](../../src/components/SearchRow.tsx#L45), [nhóm thời gian](../../src/lib/activityGroups.ts#L7).
-- [Trang chủ bệnh nhân](../../src/app/patient/index.tsx#L99), [nguồn nhắc chụp ảnh](../../src/lib/reminders.ts#L46), [trang chủ quản trị](../../src/app/admin/index.tsx#L48) và [màn xuất dữ liệu dùng chung](../../src/app/admin/dataset.tsx#L63).
-- [Chuẩn cỡ chữ](../../DESIGN_SYSTEM.md), [cỡ hiển thị](../../src/theme.ts#L236), [màn vào ứng dụng](../../src/app/index.tsx#L56), [thanh bên](../../src/components/RoleTabs.tsx#L106), [biểu tượng bản thu thập](../../app.config.js) và [favicon web](../../app.json#L25).
-- [Trạng thái gửi ảnh](../../src/app/patient-photo.tsx#L171) và [dòng trợ giúp nguyên nhân vết](../../src/app/wound-cause/%5Bid%5D.tsx#L57).
+- [Bài hướng dẫn chụp](../../../src/components/capture/CaptureTraining.tsx#L63), [bài trợ giúp bác sĩ](../../../src/lib/doctorHelp.ts#L299), [ngưỡng tem theo chế độ](../../../src/lib/capture/protocol.ts#L7) và [lời nhắc khi chọn chế độ](../../../src/components/capture/FramingReview.tsx#L41).
+- [Danh sách bệnh nhân](../../../src/app/doctor/patients.tsx#L60), [hành động tra cứu theo nền tảng](../../../src/components/SearchRow.tsx#L45), [nhóm thời gian](../../../src/lib/activityGroups.ts#L7).
+- [Trang chủ bệnh nhân](../../../src/app/patient/index.tsx#L99), [nguồn nhắc chụp ảnh](../../../src/lib/reminders.ts#L46), [trang chủ quản trị](../../../src/app/admin/index.tsx#L48) và [màn xuất dữ liệu dùng chung](../../../src/app/admin/dataset.tsx#L63).
+- [Chuẩn cỡ chữ](../../../DESIGN_SYSTEM.md), [cỡ hiển thị](../../../src/theme.ts#L236), [màn vào ứng dụng](../../../src/app/index.tsx#L56), [thanh bên](../../../src/components/RoleTabs.tsx#L106), [biểu tượng bản thu thập](../../../app.config.js) và [favicon web](../../../app.json#L25).
+- [Trạng thái gửi ảnh](../../../src/app/patient-photo.tsx#L171) và [dòng trợ giúp nguyên nhân vết](../../../src/app/wound-cause/%5Bid%5D.tsx#L57).

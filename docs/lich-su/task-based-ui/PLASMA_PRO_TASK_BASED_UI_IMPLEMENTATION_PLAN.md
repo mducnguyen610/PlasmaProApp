@@ -6,7 +6,7 @@ Ngày: 13/11/2026 (22:45 giờ Việt Nam). Trạng thái: **chờ duyệt**, ch
 
 | Mục | Kết quả kiểm tra | Cách kiểm |
 |---|---|---|
-| Nhánh, commit | `master` = `13b68bf` (merge PR 36). Nhánh tài liệu `docs/task-based-ui-audit` (PR 41) chỉ thêm `docs/task-based-ui/` | `git log origin/master`, REST `pulls?state=open` |
+| Nhánh, commit | `master` = `13b68bf` (merge PR 36). Nhánh tài liệu `docs/task-based-ui-audit` (PR 41) chỉ thêm `docs/lich-su/task-based-ui/` | `git log origin/master`, REST `pulls?state=open` |
 | P0 | PR 32, 33, 34 đã merge | REST `pulls?state=closed` |
 | P1 | PR 35 đến 40 đã merge ngày 13/11/2026 (15:06 đến 15:09 UTC) | Như trên |
 | Các đợt UX trước | PR 19 đến 31 đã merge (bộ nhớ dự án, master `e1f9675` rồi `e2dec65`) | Bộ nhớ dự án, lịch sử git |

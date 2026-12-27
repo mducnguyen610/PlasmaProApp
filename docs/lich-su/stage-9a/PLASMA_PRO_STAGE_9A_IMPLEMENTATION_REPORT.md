@@ -74,8 +74,8 @@ Nhánh `ui/stage-9a-thiet-ke-lai`, tách từ master `457ee0c`. Không gộp PR 
 | `src/components/AccountScreen.tsx` | B14, N09, Q07: thẻ định danh. |
 | `src/components/DateBadge.tsx` | Màu theo nền thanh tiêu đề. |
 | `src/components/Sheet.tsx` | Bóng và lớp phủ navy. |
-| `docs/stage-9a/*.md` | 7 báo cáo. |
-| `docs/stage-9a/anh/*.jpg` | 10 ảnh ghép trước/sau. |
+| `docs/lich-su/stage-9a/*.md` | 7 báo cáo. |
+| `docs/lich-su/stage-9a/anh/*.jpg` | 10 ảnh ghép trước/sau. |
 
 ## Không đổi (đối chiếu yêu cầu STRICT)
 

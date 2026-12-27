@@ -18,7 +18,7 @@ Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Sửa `serv
 ## Đọc tiết kiệm
 
 - Tệp rất lớn: `src/app/guided-capture.tsx`, `src/lib/store.tsx`, `src/components/ui.tsx`, `src/app/evaluate/[woundId].tsx`, `DESIGN_SYSTEM.md`. Tìm bằng `grep -n` trước, rồi chỉ đọc đoạn cần.
-- `docs/PLASMA_PRO_*`, `docs/stage-*`, `docs/task-based-ui/`, `plans/` là báo cáo lịch sử, không phản ánh mã hiện tại. Chỉ đọc khi được hỏi về đợt đó. Tệp `.ignore` đã loại chúng khỏi `rg`.
+- `docs/lich-su/` là báo cáo lịch sử, không phản ánh mã hiện tại. Chỉ đọc khi được hỏi về đợt đó. Tệp `.ignore` đã loại thư mục này khỏi `rg`.
 - Lệnh có đầu ra dài (dựng web, kịch bản Playwright) ghi ra tệp rồi lọc dòng lỗi.
 
 ## Cấu trúc và ranh giới tầng

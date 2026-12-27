@@ -1,6 +1,6 @@
 # Đánh giá vết thương 6 bước theo danh mục chung (14/12/2026)
 
-Nhánh `feat/danh-gia-6-buoc-danh-muc`, tách từ master `bfa5e84`. Ảnh so sánh ở `docs/danh-gia-6-buoc/so-sanh/`, chụp từ bản web đang chạy (master dựng ở cổng 8090, nhánh ở cổng 8091), không dùng ảnh dựng tay.
+Nhánh `feat/danh-gia-6-buoc-danh-muc`, tách từ master `bfa5e84`. Ảnh so sánh ở `docs/lich-su/danh-gia-6-buoc/so-sanh/`, chụp từ bản web đang chạy (master dựng ở cổng 8090, nhánh ở cổng 8091), không dùng ảnh dựng tay.
 
 ## 1. Hiện trạng trước khi sửa (master bfa5e84)
 

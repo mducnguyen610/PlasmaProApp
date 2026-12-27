@@ -10,6 +10,6 @@
 | kiem-thu-xem-anh, tab-ho-so, ho-so-thong-bao-bac-si | Ảnh dọc/ngang, zoom, bộ ảnh, tab, ghi chú, thông báo và quyền | Ba suite trả 0. Chưa bao phủ refresh sau lọc một vết trong album. |
 | kiem-thu-loi-luu, nhóm phac-do | Giả lập đầy bộ nhớ, thử lại không nhân đôi bản ghi | 4/4. Lỗi lưu thực tế khác với thoát khi chưa lưu. |
 | kiem-thu-nam-anh, bo-cuc-chup, bo-anh-khao-sat | Xác nhận tem, đủ bộ, sửa ảnh, độ phủ, lưu và khảo sát | Kế thừa kết quả cùng e49c1c2: hai luồng lưu, 36 bố cục và 46/46; không tính là ca mới trong audit. |
-| theme.contrast, typography, architecture và tài liệu docs/kiem-thu | Tương phản nền–chữ theo token, nguyên tắc kiến trúc, các báo cáo QA trước | Token đạt không chứng minh toàn giao diện đạt WCAG. Ảnh chụp không tự là visual regression theo pixel. |
+| theme.contrast, typography, architecture và tài liệu docs/lich-su/kiem-thu | Tương phản nền–chữ theo token, nguyên tắc kiến trúc, các báo cáo QA trước | Token đạt không chứng minh toàn giao diện đạt WCAG. Ảnh chụp không tự là visual regression theo pixel. |
 
 Đã thêm ba script ngoài CI: bộ kiểm kê chính, thử ngoại lệ vòng hai và đối chiếu tiêu chí. Vì test thực hiện ở trình duyệt cục bộ, mọi dữ liệu tạo thêm chỉ ở browser context của test.

@@ -1,6 +1,6 @@
 # Đồng bộ giao diện Bác sĩ, Bệnh nhân và Quản trị viên
 
-Ngày 22/12/2026, PR #105. Giao diện bác sĩ là chuẩn về bố cục, component và cách tương tác. Quy tắc áp dụng về sau nằm ở mục 1.6 của [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) và mục "Nhất quán giữa ba vai trò" của [AGENTS.md](../AGENTS.md).
+Ngày 22/12/2026, PR #105. Giao diện bác sĩ là chuẩn về bố cục, component và cách tương tác. Quy tắc áp dụng về sau nằm ở mục 1.6 của [DESIGN_SYSTEM.md](../../DESIGN_SYSTEM.md) và mục "Nhất quán giữa ba vai trò" của [AGENTS.md](../../AGENTS.md).
 
 ## Màn đã rà soát và chỉnh sửa
 
