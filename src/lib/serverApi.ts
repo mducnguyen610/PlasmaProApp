@@ -43,9 +43,10 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
     let response: Response;
     let text: string;
     try {
+      // x-client-time: máy chủ so với giờ của mình để biết điện thoại lệch giờ bao nhiêu.
       response = await fetchImpl(`${url}/api/v1${path}`, {
         method, signal: abort.signal,
-        headers: { ...(body && !form ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        headers: { ...(body && !form ? { 'content-type': 'application/json', 'x-client-time': new Date().toISOString() } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
         body: form ? body : body ? JSON.stringify(body) : undefined,
       });
       text = await response.text();

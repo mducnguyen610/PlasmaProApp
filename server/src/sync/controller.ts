@@ -1,29 +1,20 @@
 /** Đồng bộ: đẩy các thay đổi xếp hàng trên điện thoại (changeId giữ nguyên khi gửi lại) và kéo thay đổi theo seq. */
-import { Body, Controller, DefaultValuePipe, Get, HttpCode, HttpException, ParseIntPipe, Post, Query, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, DefaultValuePipe, Get, Headers, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsIn, IsObject, IsUUID, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsNotEmpty, IsObject, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
-import { AckPlan, CreateDeviceEvent, CreateLink, CreatePlan, CreateReport, CreateSession, PushSessionNote } from '../care/dto.js';
-import { CareService, LINK, NOTE, PLAN, REPORT, SESSION, settleDue } from '../care/service.js';
-import { Db, type Queryable } from '../db.js';
+import { ResolveHeld } from '../care/dto.js';
+import { CareService, clockSkew, LINK, NOTE, PLAN, REPORT, SESSION, settleDue } from '../care/service.js';
+import { Db } from '../db.js';
 import { isDenied, logDenied } from '../errors.js';
 import { logView } from '../views.js';
-
-const OPS = {
-  'plan.create': [CreatePlan, 'createPlan'],
-  'plan.ack': [AckPlan, 'ackPlan'],
-  'session.create': [CreateSession, 'createSession'],
-  'session.note': [PushSessionNote, 'putNote'],
-  'report.create': [CreateReport, 'createReport'],
-  'link.create': [CreateLink, 'createLink'],
-  'event.create': [CreateDeviceEvent, 'createEvent'],
-} as const;
+import { applyChange, hold, isOp, OPS, type Refusal, refusalOf, resolveHeld } from './ops.js';
 
 class Change {
   @ApiProperty() @IsUUID() changeId!: string;
-  @ApiProperty({ enum: Object.keys(OPS) }) @IsIn(Object.keys(OPS)) type!: keyof typeof OPS;
+  @ApiProperty({ enum: Object.keys(OPS) }) @IsString() @IsNotEmpty() @MaxLength(60) type!: string;
   @ApiProperty() @IsObject() data!: object;
 }
 class Push {
@@ -40,8 +31,6 @@ const TABLES: Record<string, { key: string; columns: string }> = {
   device_link_log: { key: 'id', columns: LINK },
 };
 
-const validator = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
-
 @ApiTags('Đồng bộ')
 @ApiBearerAuth()
 @Roles('doctor', 'patient')
@@ -49,40 +38,56 @@ const validator = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: tr
 export class SyncController {
   constructor(private readonly db: Db, private readonly care: CareService) {}
 
-  /** Mỗi thay đổi một giao dịch: lỗi ở một thay đổi không chặn thay đổi sau. */
+  /**
+   * Mỗi thay đổi một giao dịch: lỗi ở một thay đổi không chặn thay đổi sau.
+   * Bị từ chối thì kèm reason; held: máy chủ đã giữ bản gốc, điện thoại được phép xóa; retry: gửi lại sau có thể được.
+   */
   @Post('push') @HttpCode(200)
-  async push(@CurrentUser() user: User, @Body() body: Push) {
+  async push(@CurrentUser() user: User, @Body() body: Push, @Headers('x-client-time') clock?: string) {
     const results = [];
+    const skewSec = clockSkew(clock);
+    const refused = (changeId: string, { status: code, reason, message }: Refusal, held: boolean, retry = false) => ({ changeId, status: 'rejected', code, reason, message, held, retry });
     // 'duplicate' chỉ khi chính tài khoản này đã gửi changeId đó; người khác dùng thì từ chối, không báo như đã nhận.
     const done = async (changeId: string) => {
-      const [row] = await this.db.query('SELECT account_id FROM sync_change WHERE change_id = $1', [changeId]);
+      const [row] = await this.db.query(
+        `SELECT account_id, NULL AS reason, NULL AS message FROM sync_change WHERE change_id = $1
+         UNION ALL SELECT account_id, reason, message FROM held_change WHERE change_id = $1 LIMIT 1`, [changeId]);
       if (!row) return null;
-      return row.account_id === user.id
-        ? { changeId, status: 'duplicate' }
-        : { changeId, status: 'rejected', code: 409, message: 'Mã thay đổi đã được dùng.' };
+      if (row.account_id !== user.id) return refused(changeId, { status: 409, reason: 'conflict', message: 'Mã thay đổi đã được dùng.' }, false);
+      return row.reason ? refused(changeId, { status: 409, reason: row.reason, message: row.message }, true) : { changeId, status: 'duplicate' };
     };
-    for (const { changeId, type, data } of body.changes) {
+    for (const change of body.changes) {
+      const { changeId, type } = change;
+      // Ứng dụng mới hơn máy chủ: điện thoại giữ lại, gửi được sau khi máy chủ cập nhật.
+      if (!isOp(type)) { results.push(refused(changeId, { status: 400, reason: 'unsupported_type', message: 'Máy chủ chưa hỗ trợ loại dữ liệu này.' }, false, true)); continue; }
       const before = await done(changeId);
       if (before) { results.push(before); continue; }
-      const [dto, method] = OPS[type];
       try {
-        const value = await validator.transform(data, { type: 'body', metatype: dto });
-        const record = await this.db.transaction(async (tx: Queryable) => {
-          await tx.query(`SELECT set_config('app.change_id', $1, true), set_config('app.account_id', $2, true)`, [changeId, user.id]);
-          return (this.care[method] as (tx: Queryable, user: User, body: unknown) => Promise<unknown>).call(this.care, tx, user, value);
-        });
+        const record = await this.db.transaction((tx) => applyChange(this.care, tx, user, change, { skewSec }));
         results.push({ changeId, status: 'applied', record });
       } catch (e: any) {
         // Cùng changeId vừa được một yêu cầu khác ghi xong.
         const other = e?.code === '23505' ? await done(changeId) : null;
         if (other) { results.push(other); continue; }
-        const invalid = typeof e?.code === 'string' && /^(22|23)/.test(e.code);
-        if (!(e instanceof HttpException) && !invalid) throw e;
+        const refusal = refusalOf(e);
+        if (!refusal) throw e;
         if (isDenied(e)) await logDenied(this.db, user, `sync ${type}`);
-        results.push({ changeId, status: 'rejected', code: invalid ? 400 : e.getStatus(), message: invalid ? 'Dữ liệu không hợp lệ hoặc không khớp nhau.' : (e.getResponse() as any)?.message ?? e.message });
+        // Xác nhận đọc một phiên bản đã thay không phải dữ liệu lâm sàng: không giữ.
+        const keep = user.role === 'patient' && type !== 'plan.ack';
+        const held = keep && await this.db.transaction((tx) => hold(tx, user, change, refusal, skewSec)).then(() => true, (error) => {
+          console.error('Không giữ được bản ghi bị từ chối:', error.message);
+          return false;
+        });
+        results.push(refused(changeId, refusal, held));
       }
     }
     return { results };
+  }
+
+  @Roles('doctor') @Patch('held/:id') @HttpCode(200)
+  async resolve(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: ResolveHeld) {
+    await this.db.transaction((tx) => resolveHeld(this.care, tx, user, id, body));
+    return { ok: true };
   }
 
   /** Bác sĩ nhận thay đổi của bệnh nhân mình phụ trách; bệnh nhân nhận của mình, chỉ thấy phác đồ đang áp dụng hoặc đã kết thúc. */

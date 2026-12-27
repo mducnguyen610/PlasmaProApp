@@ -1,5 +1,5 @@
 /** Dữ liệu mô phỏng qua được bước kiểm của máy chủ (src/lib/recordRules.ts). Dùng chung cho mọi tệp kiểm thử. */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { ensureTrialCatalog } from '../../src/lib/criteriaCatalog.ts';
 import { currentCatalog } from '../../src/lib/criteriaAssessment.ts';
 import { FIXED_STAMP } from '../../src/lib/stampCalibration.ts';
@@ -51,3 +51,17 @@ export const MARKED = {
   stamp: { kind: 'stamp', corners: STAMP, size: FIXED_STAMP, imageWidth: WIDTH, imageHeight: HEIGHT },
   review: { accepted: false, segment: { a: [0.2, 0.2], b: [0.6, 0.2] } },
 };
+
+/** Đủ câu trước khi kê, dùng được cho mọi vị trí vết. */
+export const CHECKS = { goal: 'both', bed_prep: 'cleaned', moisture: 'moist', limb_pulse: 'present', sensation: 'intact', caution: ['none'] };
+/** Thông số máy cần: mức, chế độ, thời gian. */
+export const DOSE = { durationSec: 180, doseLevel: 2, treatmentMode: 'cold' };
+/** Ảnh vết chụp hôm nay, chất lượng Đạt: phác đồ mới cần một ảnh như vậy làm căn cứ. Trả mã ảnh. */
+export async function basisPhoto(db, woundId, { quality = 'pass', capturedAt = now() } = {}) {
+  const bytes = jpeg(200), id = randomUUID();
+  await db.query(
+    `INSERT INTO wound_image (id, patient_id, wound_id, source, storage_key, sha256, byte_size, mime, width, height, captured_at, uploaded_by, marks)
+     SELECT $1, w.patient_id, w.id, 'doctor', $1::uuid::text, $3, $4, 'image/jpeg', $5, $6, $7, p.doctor_id, $8 FROM wound w JOIN patient p ON p.id = w.patient_id WHERE w.id = $2`,
+    [id, woundId, createHash('sha256').update(bytes).digest(), bytes.length, WIDTH, HEIGHT, capturedAt, { label: { quality } }]);
+  return id;
+}

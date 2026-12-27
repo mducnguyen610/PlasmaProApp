@@ -10,8 +10,10 @@ import { needsLabel } from './imageLabel.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { needsPatientAck } from './planVersion.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { heldFor } from './heldView.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { openReportsFor } from './reportView.ts';
-import type { AppData, Device, SymptomReport, TreatmentPlan, WoundImage } from './types';
+import type { AppData, Device, HeldChange, SymptomReport, TreatmentPlan, WoundImage } from './types';
 
 export interface DoctorTasks {
   unlabeled: WoundImage[];
@@ -20,10 +22,12 @@ export interface DoctorTasks {
   faults: Device[];
   /** Báo cáo chưa xử lý, mới trước. */
   reports: SymptomReport[];
+  /** Bản ghi máy chủ giữ lại chờ bác sĩ xem, mới trước. */
+  held: HeldChange[];
   total: number;
 }
 
-export function doctorTasks(data: Pick<AppData, 'patients' | 'images' | 'plans' | 'devices'> & { reports?: SymptomReport[] }, doctorId: string | undefined): DoctorTasks {
+export function doctorTasks(data: Pick<AppData, 'patients' | 'images' | 'plans' | 'devices'> & { reports?: SymptomReport[]; heldChanges?: HeldChange[] }, doctorId: string | undefined): DoctorTasks {
   const ids = new Set(data.patients.filter((p) => p.doctorId === doctorId && !p.archivedAt).map((p) => p.id));
   const mine = data.images.filter((i) => ids.has(i.patientId));
   const unlabeled = mine.filter((i) => needsLabel(i));
@@ -31,5 +35,6 @@ export function doctorTasks(data: Pick<AppData, 'patients' | 'images' | 'plans' 
   const awaitingAck = data.plans.filter((p) => ids.has(p.patientId) && needsPatientAck(p));
   const faults = data.devices.filter((d) => d.fault && (!d.patientId || ids.has(d.patientId)));
   const reports = openReportsFor(data, doctorId);
-  return { unlabeled, retakes, awaitingAck, faults, reports, total: unlabeled.length + retakes.length + awaitingAck.length + faults.length + reports.length };
+  const held = heldFor(data, doctorId);
+  return { unlabeled, retakes, awaitingAck, faults, reports, held, total: unlabeled.length + retakes.length + awaitingAck.length + faults.length + reports.length + held.length };
 }

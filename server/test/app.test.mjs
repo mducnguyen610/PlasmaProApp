@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { capture, emptyData, HEIGHT, jpegUrl, now, MARKED, WIDTH } from './fixtures.mjs';
+import { CHECKS, capture, emptyData, HEIGHT, jpegUrl, now, MARKED, WIDTH } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
 import { createServerClient } from '../../src/lib/serverApi.ts';
 import { createServerWorkspace, toAppData } from '../../src/lib/serverWorkspace.ts';
@@ -112,7 +112,7 @@ test('lập, sửa, tạm dừng, kết thúc phác đồ; giao và thu hồi m�
   const end = localDay(new Date(Date.now() + 14 * 86400_000));
   const input = {
     patientId, woundId, status: 'active', phases: [{ from: localDay(), to: end, pattern: 'daily', n: 1 }], sessionsPerDay: 1, minIntervalMin: 60, targetEnergyWh: null,
-    doseLevel: null, treatmentMode: null, durationSec: 120, secondsPerCm2: null, areaAtStart: 5.2, reviewAtDay: 28, startDate: localDay(), endDate: end,
+    doseLevel: 2, treatmentMode: 'cold', checks: CHECKS, durationSec: 120, secondsPerCm2: null, areaAtStart: 5.2, reviewAtDay: 28, startDate: localDay(), endDate: end,
     reviewSchedule: 'Hằng tuần', notes: '', reason: 'Lập phác đồ mới', confirmed: true, basisImageId: imageId,
   };
   await clinical.savePlan(input);

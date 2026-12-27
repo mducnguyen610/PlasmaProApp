@@ -66,6 +66,9 @@ export function longDay(date: string, today: string): string {
 /** Mã ảnh để hiện trên màn. Ảnh trên máy chủ có mã UUID dài: hiện 6 ký tự cuối. Mã trên máy (IMG0001) giữ nguyên. */
 export const imageCode = (id: string) => (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id) ? `IMG-${id.slice(-6).toUpperCase()}` : id);
 
+/** Tự chèn dấu hai chấm khi gõ giờ hh:mm. */
+export const maskTimeInput = (v: string) => { const d = v.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d; };
+
 /** Giờ và phút theo giờ Việt Nam, cùng mốc với fmtDateTime. */
 export function fmtClock(iso?: string | null): string {
   if (!iso) return '—';

@@ -32,6 +32,38 @@ export function timeProblem(at: string | null | undefined, now: number, what: st
   return t < Date.parse(EARLIEST) ? `${what} quá xa trong quá khứ. Kiểm tra giờ trên điện thoại.` : null;
 }
 
+/** Mức dài nhất ô thời gian của phác đồ nhận được. Phiên dài hơn là bản ghi cần xem lại, không phải ngưỡng lâm sàng. */
+export const MAX_PLAN_DURATION_SEC = 36_000;
+export interface SessionTimes { startedAt: string; endedAt?: string | null; durationSec: number; status: string }
+/** Phiên không thể có thật: giờ ở tương lai, kết thúc trước khi bắt đầu, hoàn thành mà không chạy giây nào. */
+export function sessionProblem(s: SessionTimes, now: number): string | null {
+  const time = timeProblem(s.startedAt, now, 'Giờ bắt đầu') ?? timeProblem(s.endedAt, now, 'Giờ kết thúc');
+  if (time) return time;
+  if (s.endedAt && Date.parse(s.endedAt) < Date.parse(s.startedAt)) return 'Giờ kết thúc trước giờ bắt đầu.';
+  return s.status === 'completed' && s.durationSec <= 0 ? 'Phiên hoàn thành nhưng thời lượng bằng 0.' : null;
+}
+/** Phiên nhận được nhưng bác sĩ nên xem lại. Tính lúc hiển thị nên áp dụng cho cả phiên cũ. */
+export function sessionFlags(s: SessionTimes): string[] {
+  const spanMs = s.endedAt ? Date.parse(s.endedAt) - Date.parse(s.startedAt) : null;
+  return [
+    s.durationSec > MAX_PLAN_DURATION_SEC && 'Thời lượng dài hơn 10 giờ.',
+    spanMs !== null && Math.abs(spanMs - s.durationSec * 1000) > CLOCK_SKEW_MS && 'Thời lượng không khớp giờ bắt đầu và kết thúc.',
+  ].filter((x): x is string => !!x);
+}
+
+/** occurredAt, recordedAt theo giờ điện thoại; receivedAt theo giờ máy chủ. */
+export interface ReportTimes { occurredAt?: string | null; recordedAt?: string | null; receivedAt: string; clockSkewSec?: number | null }
+/** Điểm đáng ngờ về giờ của báo cáo. Chỉ để bác sĩ biết: không bao giờ từ chối một báo cáo triệu chứng vì giờ. */
+export function reportTimeFlags(r: ReportTimes): string[] {
+  const at = r.occurredAt ? Date.parse(r.occurredAt) : null;
+  const skew = r.clockSkewSec ?? 0;
+  return [
+    Math.abs(skew) * 1000 > CLOCK_SKEW_MS && `Đồng hồ điện thoại ${skew > 0 ? 'nhanh' : 'chậm'} khoảng ${Math.round(Math.abs(skew) / 60)} phút so với máy chủ.`,
+    at !== null && at > Date.parse(r.recordedAt ?? r.receivedAt) + CLOCK_SKEW_MS && 'Giờ xảy ra sau lúc bệnh nhân lưu báo cáo.',
+    at !== null && at < Date.parse(EARLIEST) && 'Giờ xảy ra quá xa trong quá khứ.',
+  ].filter((x): x is string => !!x);
+}
+
 const areaProblem = (v: unknown) => (v == null || (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= MAX_AREA_CM2) ? null : 'Diện tích trên ảnh không hợp lệ.');
 const FITS = ['within', 'beyond', 'closed', 'skipped'];
 

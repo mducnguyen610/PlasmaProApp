@@ -81,13 +81,14 @@ export default function PatientHome() {
 
   const reopen = async () => {
     if (!followUp) return;
+    let held: string | null;
     try {
-      await addReport({ patientId: p.id, kind: 'symptom', woundId: followUp.w.id, content: `Vết thương ở ${woundInline(followUp.w)} có dấu hiệu mở lại.` });
+      held = await addReport({ patientId: p.id, kind: 'symptom', woundId: followUp.w.id, content: `Vết thương ở ${woundInline(followUp.w)} có dấu hiệu mở lại.` });
     } catch (e) {
       notify('Chưa lưu được', `${e instanceof Error ? e.message : String(e)}\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
       return;
     }
-    success('Đã lưu báo cáo', `${server ? 'Báo cáo sẽ được gửi cho bác sĩ khi có mạng.' : 'Báo cáo mới lưu trên điện thoại này, bác sĩ chưa nhận được.'} Hãy gọi bác sĩ để hẹn khám.\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
+    success('Đã lưu báo cáo', `${held ?? (server ? 'Báo cáo sẽ được gửi cho bác sĩ khi có mạng.' : 'Báo cáo mới lưu trên điện thoại này, bác sĩ chưa nhận được.')} Hãy gọi bác sĩ để hẹn khám.\nNếu chảy máu, có mủ hoặc sốt, hãy gọi 115 hoặc đến cơ sở y tế.`);
   };
 
   return (
