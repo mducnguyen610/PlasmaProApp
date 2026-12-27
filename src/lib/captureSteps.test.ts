@@ -1,7 +1,6 @@
 // Chạy: node src/lib/captureSteps.test.ts
 // Luồng chụp và đánh dấu từng bước (mỗi màn một nhiệm vụ).
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097
 import { resumeMarkStep, captureSteps, labelEditSteps, withSetReview, photoKindText, photoMeasureText, pointInPolygon, saveTargetLabel, snapToOutline, staleMarks, suggestionFit } from './captureSteps.ts';
 
 let n = 0;

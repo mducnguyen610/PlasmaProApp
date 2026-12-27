@@ -1,6 +1,5 @@
 // Chạy: node src/lib/serverApi.test.ts
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { createServerClient, normalizeServerUrl, ServerError } from './serverApi.ts';
 
 assert.equal(normalizeServerUrl(' 192.168.1.10:3000/ '), 'http://192.168.1.10:3000');

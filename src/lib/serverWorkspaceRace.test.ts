@@ -1,9 +1,7 @@
 // Chạy: node src/lib/serverWorkspaceRace.test.ts
 // Thứ tự hoàn thành giữa tải ảnh nền, sửa nháp, ghi hồ sơ, tải lại và đóng phiên. Mọi yêu cầu do kiểm thử tự cho kết thúc.
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { createServerClient, ServerError } from './serverApi.ts';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { createServerWorkspace, type ServerRecord, type ServerWoundRecord } from './serverWorkspace.ts';
 
 const wound = (extra: Partial<ServerWoundRecord> = {}): ServerWoundRecord => ({

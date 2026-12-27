@@ -6,11 +6,8 @@
  * - Bệnh nhân phải xác nhận đã đọc phiên bản đang áp dụng (patientAckAt) trước khi nạp liệu trình hay ghi phiên.
  * - Mỗi phiên điều trị ghi kèm mã phiên bản và phác đồ đang áp dụng lúc ghi; phiên cũ không có thì để trống, không suy đoán.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { localDay } from './course.ts';
-// @ts-ignore TS5097
 import { pendingExtension, runBlocker } from './planLifecycle.ts';
-// @ts-ignore TS5097
 import { awaitsWrongWoundAnswer, WRONG_WOUND_WAITING } from './wrongWound.ts';
 import type { DeviceLinkLog, DeviceSession, SessionChange, SymptomReport, TreatmentPlan, Wound, WoundImage } from './types.ts';
 

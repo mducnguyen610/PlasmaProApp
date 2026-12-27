@@ -11,7 +11,6 @@
  *   'any' (vị trí nhập tay) Trái, Phải, Đường giữa hoặc Không phân bên. Không chọn sẵn bên nào.
  * - "Khác" trong mỗi nhóm: nhập tên vị trí (lưu vào mô tả; mã "Vị trí khác" của vùng tương ứng, ví dụ lower_limb_other; nhóm Khác dùng other_site).
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { BODY_REGIONS, regionOf, type LocationCode, type RegionCode, type SideCode, type SiteCode } from './clinicalCatalog.ts';
 
 export type SideRule = 'lr' | 'lrm' | 'midline' | 'any';

@@ -1,6 +1,4 @@
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { applyHomography, homographyFrom, orderCorners, quadProblem, solve, type Quad } from '../stampCalibration.ts';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { MIN_STAMP_SIDE } from './markerQuality.ts';
 
 // Mã thiết kế sRGB, không lấy RGB từ WebP đã nén. Thứ tự hàng A, B, C.

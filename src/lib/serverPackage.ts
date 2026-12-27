@@ -1,11 +1,8 @@
 /** Gói nghiên cứu xuất từ máy chủ: thay mọi mã thật bằng mã của bộ dữ liệu rồi dùng chung các hàm xuất của ứng dụng. */
 import type JSZip from 'jszip';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { raterCodes, sealPackage, type Sha256 } from './datasetPackage.ts';
 import type { ImageLabel } from './imageLabel';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { splitForPatient } from './naming.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { packageFiles } from './packageFiles.ts';
 import type { AppData, WoundImage } from './types';
 

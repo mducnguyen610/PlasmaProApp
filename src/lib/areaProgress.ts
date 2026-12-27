@@ -1,6 +1,4 @@
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { areaMethodText } from './areaLabel.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { withStampAreas } from './stampArea.ts';
 /**
  * P2-02a: dữ liệu cho biểu đồ đường "Tiến triển diện tích" (đặc tả PLASMA_PRO_P2_WOUND_PROGRESS_CHART_SPEC mục 3 đến 7).

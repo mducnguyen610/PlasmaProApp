@@ -5,10 +5,8 @@
  * Bốn lớp dữ liệu (N5): ảnh gốc (WoundImage.uri, không sửa), dự đoán AI (capture.wound, không sửa), nhãn bác sĩ đang gán
  * (label, chưa xác nhận), nhãn đã xác nhận (label.confirmedAt). Sửa nhãn đã xác nhận đưa nhãn về Đang gán và ghi lịch sử.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { assessmentSourceProblem } from './captureSet.ts';
 import type { AppData, Patient, WoundImage } from './types.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { features } from './variant.ts';
 
 /** L1: loại ảnh. "data_collection" không gắn phiên, không tính cho phác đồ. */

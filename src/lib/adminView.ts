@@ -1,5 +1,4 @@
 // Hàm thuần cho khu vực quản trị (Stage 6): lọc, tìm, nhóm theo ngày. Chỉ đọc dữ liệu, không đổi quyền hay dữ liệu.
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { deviceHistory, type DeviceHistoryRow } from './deviceState.ts';
 import type { Account, AppData, Role, SyncError } from './types';
 

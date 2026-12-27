@@ -1,5 +1,4 @@
 import type { Point } from '../photoMarks';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { applyHomography, homographyFrom, solve, type Homography, type Quad } from '../stampCalibration.ts';
 import type { Raster } from './stampColor';
 

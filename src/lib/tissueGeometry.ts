@@ -2,9 +2,7 @@
 import clip, { type MultiPolygon, type Polygon } from 'polygon-clipping';
 
 import type { Point } from './imageLabel';
-// @ts-ignore TS5097: chạy kiểm thử trực tiếp bằng Node
 import { bridge } from './capture/tissueFill.ts';
-// @ts-ignore TS5097
 import { inRegion, MIN_REGION_AREA, newRegionId, polygonArea, polygonProblem, regionArea, selfIntersects, type RegionSource, type TissueRegion } from './tissueRegions.ts';
 
 type Shape = Pick<TissueRegion, 'polygon' | 'holes'>;

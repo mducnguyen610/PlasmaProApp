@@ -1,5 +1,4 @@
 // Chạy: node src/lib/ai/result.test.ts
-// @ts-ignore TS5097: kiểm thử bằng Node
 import { forTarget, fromV5, recognizeV5, V5_ID } from './v5.ts';
 import { automaticMeasurement, otherRois, roiFrom } from '../capture/recognition.ts';
 import { evaluateCandidates, evaluatePixels } from '../capture/quality.ts';

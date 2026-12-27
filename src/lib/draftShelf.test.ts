@@ -1,11 +1,8 @@
 // Chạy: node src/lib/draftShelf.test.ts
 // Nháp hồ sơ máy chủ chưa gửi xong: tắt ứng dụng không mất, chỉ đúng tài khoản đọc lại, máy chủ nhận đủ thì xóa.
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { createDraftShelf, SHELF_KEY } from './draftShelf.ts';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { createDraftSync, draftProblem, draftsOnDevice, draftSummary, draftSyncInfo, memoryFiles, NO_IMAGE, type DraftsState } from './draftSync.ts';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { ServerError } from './serverApi.ts';
 
 const tick = (ms = 10) => new Promise<void>((resolve) => { setTimeout(resolve, ms * 5); });

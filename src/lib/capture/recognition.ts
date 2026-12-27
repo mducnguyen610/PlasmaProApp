@@ -1,8 +1,6 @@
 import type { RecognitionResult } from '../ai/result';
-// @ts-ignore TS5097: chạy kiểm thử trực tiếp bằng Node
 import { V5_ID } from '../ai/v5.ts';
 import type { AreaEstimate } from './ar';
-// @ts-ignore TS5097: chạy kiểm thử trực tiếp bằng Node
 import { DEFAULT_ROI } from './quality.ts';
 import type { CaptureMetadata, Roi } from './types';
 

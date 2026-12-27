@@ -1,10 +1,7 @@
 // Chạy: node src/lib/capture/aim.test.ts
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: kiểm thử bằng Node
 import { followAim, startAim, type Aim } from './aim.ts';
-// @ts-ignore TS5097
 import { chooseAtTap, nothingAtTap, TAP_ID } from '../ai/tap.ts';
-// @ts-ignore TS5097
 import { V5_ID } from '../ai/v5.ts';
 import type { RecognitionResult } from '../ai/result.ts';
 import type { Point } from '../imageLabel.ts';

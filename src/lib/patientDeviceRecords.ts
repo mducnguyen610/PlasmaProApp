@@ -2,9 +2,7 @@
  * Bản ghi điện thoại bệnh nhân tạo ra khi làm việc với máy: lần nạp phác đồ và phiên điều trị.
  * Dùng chung cho dữ liệu trên máy (store.tsx) và hồ sơ máy chủ (serverPatient.ts). Hàm thuần.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { deviceHolderAt, resolveSessionLink } from './patientSessions.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { runningStartAt } from './device/session-tracker.ts';
 import type { Account, AppData, DeviceLinkLog, DeviceSession } from './types';
 

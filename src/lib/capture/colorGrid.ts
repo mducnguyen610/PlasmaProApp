@@ -1,11 +1,7 @@
 import type { Point } from '../photoMarks';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { applyHomography, homographyFrom, orderCorners, type Quad } from '../stampCalibration.ts';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { markerGeometry, MIN_STAMP_SIDE, seamQuality } from './markerQuality.ts';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { refineCorners } from './stampRefine.ts';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { fitSamples, matchesChart, sample, type Raster } from './stampColor.ts';
 
 type Edge = { slope: number; offset: number };

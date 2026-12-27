@@ -1,8 +1,6 @@
 import type { AppData } from './types';
 import type { CauseGroupCode, CauseSubtypeCode, WoundCause } from './clinicalCatalog';
-// @ts-ignore TS5097: kiểm thử trực tiếp bằng Node
 import { CAUSE_GROUPS } from './clinicalCatalog.ts';
-// @ts-ignore TS5097: kiểm thử trực tiếp bằng Node
 import { draftSummary, isOtherSite, locationToDraft, searchText } from './woundSites.ts';
 
 type Entry<T> = { key:string; value:T; at:string };

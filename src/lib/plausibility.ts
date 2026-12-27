@@ -1,4 +1,3 @@
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { withStampAreas } from './stampArea.ts';
 // Kiểm tra mức hợp lý của diện tích bác sĩ nhập, trước khi lưu.
 // Mục đích: bắt lỗi gõ nhầm (thừa số 0, nhầm mm² với cm², nhập vào nhầm ảnh) có thể làm sai diễn biến vết thương.

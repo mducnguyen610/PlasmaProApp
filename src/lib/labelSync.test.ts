@@ -1,6 +1,5 @@
 // Chạy: node src/lib/labelSync.test.ts
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { annotationFor, labelStatus } from './labelSync.ts';
 import type { ImageLabel } from './imageLabel.ts';
 

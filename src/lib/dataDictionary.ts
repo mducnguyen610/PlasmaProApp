@@ -3,25 +3,15 @@
  * Mã câu hỏi và mã danh mục lấy từ chính hằng số ứng dụng đang dùng. Cột mới chưa có mô tả thì dataDictionary.test.ts báo lỗi.
  * datapackage.json nằm trong gói; bản để đọc là docs/tu-dien-du-lieu.md (scripts/cong-cu/tao-tu-dien.ts).
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { BODY_REGIONS, CAUSE_GROUPS, SIDES } from './clinicalCatalog.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ALL_QUESTIONS, dateColumn, UNABLE, type Question, type QuestionSet } from './clinicalQuestions.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { AREA_METHOD_LABEL } from './datasetPackage.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { PLAN_STATUS, WOUND_STATUS } from './format.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { IMAGE_TYPE_LABEL, TRAIT_LEVEL_LABEL, TRAITS } from './imageLabel.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { FRAME_FIT_LABEL } from './photoMarks.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { MODE_NAME } from './capture/protocol.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { PWAT_FIELDS, PWAT_VERSION, pwatItem } from './pwat.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { LABEL_COLUMNS } from './research.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { PATIENT_COLUMNS, PLAN_COLUMNS, REPORT_COLUMNS, SESSION_COLUMNS, WOUND_COLUMNS } from './researchTables.ts';
 
 type FieldType = 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';

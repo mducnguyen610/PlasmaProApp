@@ -1,6 +1,4 @@
-// @ts-ignore TS5097: Node runs tests directly on TypeScript.
 import { LIVE_STAMP_SIDE, markerGeometry, seamQuality } from './markerQuality.ts';
-// @ts-ignore TS5097: Node runs tests directly on TypeScript.
 import { stampTilt } from './protocol.ts';
 import type { Raster } from './stampColor';
 import type { Quad } from '../stampCalibration';

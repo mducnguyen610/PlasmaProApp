@@ -1,7 +1,5 @@
 import type { CaptureShot } from '../types';
-// @ts-ignore TS5097: Node test imports.
 import { PREVIEW_PROFILE, similarPreview } from './quality.ts';
-// @ts-ignore TS5097: Node test imports.
 import { checkOverlap, FACE_SHOTS, frontIndex, isWhole, MAX_FRONT_TILT, MAX_MEASURE_TILT, MIN_VIEW_TILT, nearEdge, sameView, splitPlanes, stampsAround, stampTilt, type Mode } from './protocol.ts';
 
 /**

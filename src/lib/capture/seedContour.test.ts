@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import jpeg from 'jpeg-js';
-// @ts-ignore TS5097
 import { seedContour, adjustContour, sharedShare } from './seedContour.ts';
-// @ts-ignore TS5097
 import { pointInPolygon, type Point } from '../captureSteps.ts';
-// @ts-ignore TS5097
 import { polygonArea, selfIntersects } from '../tissueRegions.ts';
 
 const pixels = new Uint8Array(240 * 180 * 4);

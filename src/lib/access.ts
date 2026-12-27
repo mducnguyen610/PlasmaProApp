@@ -1,4 +1,3 @@
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { features } from './variant.ts';
 import type { Account, AppData, Evaluation, Patient, Severity, SymptomReport } from './types';
 

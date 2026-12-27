@@ -1,7 +1,5 @@
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ANGLES, PLANE_VIEWS } from './capture/protocol.ts';
 
-// @ts-ignore TS5097
 import { fmtDate } from './format.ts';
 
 type ShapeImg = {

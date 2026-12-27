@@ -1,12 +1,8 @@
 // Chạy: node src/lib/capture/tissueFill.test.ts
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: kiểm thử bằng Node
 import { fillCrop, fillTissue } from './tissueFill.ts';
-// @ts-ignore TS5097
 import { joinRegion } from '../tissueGeometry.ts';
-// @ts-ignore TS5097
 import { applyTissue, polygonArea, polygonProblem, sameRegions, tissueExport, type TissueRegion } from '../tissueRegions.ts';
-// @ts-ignore TS5097
 import { pointInPolygon } from '../captureSteps.ts';
 import type { Point } from '../imageLabel.ts';
 

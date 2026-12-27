@@ -11,9 +11,7 @@
  * Bệnh nhân chỉ thấy phiên bản bác sĩ đã xác nhận (không nháp, không bản chờ), không có nút tạo. Nháp chỉ bác sĩ phụ trách thấy.
  * Hồ sơ lưu trữ hoặc bác sĩ không phụ trách: chỉ xem, không tạo, không tiếp tục nháp.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { protocolsOfWound } from './planLifecycle.ts';
-// @ts-ignore TS5097
 import { inEffectVersion } from './planVersion.ts';
 import type { AppData, PlanDraftRecord, PlanStatus, TreatmentPlan } from './types.ts';
 

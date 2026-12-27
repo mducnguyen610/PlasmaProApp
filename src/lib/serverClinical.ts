@@ -4,25 +4,15 @@
  * rồi gửi bản ghi mới lên máy chủ. Máy chủ giữ nguyên nội dung ứng dụng (marks, content, extra) để đọc lại không mất trường.
  * Chạy được bằng node để kiểm thử.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyShareEvaluation, type EvaluationShare } from './shareEvaluation.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { capabilitiesFor, SIM_MODEL } from './device/capabilities.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { captureSaveIds, withoutHalfSaved, applyCompletedCapture } from './captureAssessment.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyFinalizeCriteria } from './criteriaAssessment.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { planDraftOf } from './planCard.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applySavePlan, type PlanInput } from './planSave.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { annotationFor, annotationProblem } from './labelSync.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { NO_IMAGE } from './draftSync.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyClinicalForm, latestForm, QUESTION_VERSION, type Answers, type ClinicalForm, type FormTarget } from './clinicalQuestions.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { vnTimestamp, type CaptureRecordInput } from './captureRecord.ts';
 import type { DraftRef } from './captureAssessment';
 import type { createServerWorkspace, LocalDrafts } from './serverWorkspace';

@@ -7,7 +7,6 @@
  * - qualityPass: chất lượng Đạt trong phiên bản nhãn trên máy chủ.
  * - eligible: đủ mọi điều kiện vào bộ dữ liệu theo máy chủ, gồm cả đồng ý nghiên cứu.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { EXPORT_BLOCKER_LABEL, labelState, missingForConfirm, TRAITS, type ExportBlocker, type ImageLabel, type LabelState } from './imageLabel.ts';
 import type { WoundImage } from './types';
 

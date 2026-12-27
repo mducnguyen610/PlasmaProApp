@@ -4,17 +4,12 @@
  * Mở ứng dụng chỉ tải bản gọn của mọi hồ sơ (danh sách, trang chủ). Mở hồ sơ nào thì tải đủ hồ sơ đó (hold), ghi xong chỉ tải lại hồ sơ vừa sửa.
  * Mỗi thao tác ghi gửi lên máy chủ trước, chỉ đổi màn hình sau khi máy chủ trả kết quả. Chạy được bằng node để kiểm thử.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { vnTimestamp } from './captureRecord.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ServerError, type ServerUser } from './serverApi.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { createDraftSync, NO_IMAGE, memoryFiles, type DraftFiles, type DraftKind, type DraftSyncMap, type LocalDrafts } from './draftSync.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { problemText, type SyncProblem } from './syncQueue.ts';
 import type { DraftShelf } from './draftShelf';
 import type { LocationCode, WoundCause } from './clinicalCatalog';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { toClinical, type ServerChildren, type ServerDevice } from './serverClinical.ts';
 import type { Account, AppData, CaptureSetDraft, Patient, TrackingEvent, Wound, WoundStatus } from './types';
 

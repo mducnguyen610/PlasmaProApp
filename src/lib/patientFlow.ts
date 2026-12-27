@@ -7,11 +7,8 @@
  *   không bị bác sĩ hủy hay hoãn hôm nay, đúng máy được giao (loadBlocker).
  * Không thêm quy tắc lâm sàng mới (khung giờ, số lần, liều): các quy tắc đó vẫn do máy và phác đồ của bác sĩ quyết định.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { localDay } from './course.ts';
-// @ts-ignore TS5097
 import { LINK_ISSUE_TEXT, resolveSessionLink } from './patientSessions.ts';
-// @ts-ignore TS5097
 import { activeVersionOf, loadBlocker } from './planVersion.ts';
 import type { DeviceLinkLog, SessionChange, SymptomReport, TreatmentPlan, Wound } from './types.ts';
 

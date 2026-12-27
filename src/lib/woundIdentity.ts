@@ -3,11 +3,8 @@
  * Thứ tự phân biệt: vị trí và mô tả, ngày bắt đầu của chính vết, rồi ngày của ảnh gần nhất.
  * Không trả về mã vết. Mã chỉ dùng để liên kết dữ liệu (woundDisplayName giữ cho vai trò khác).
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { woundShortName } from './woundLocation.ts';
-// @ts-ignore TS5097
 import { locationProblem, type LocationCode } from './clinicalCatalog.ts';
-// @ts-ignore TS5097
 import { isOtherSite } from './woundSites.ts';
 
 type W = { id: string; patientId: string; location: string; locationCode?: LocationCode; startDate?: string };

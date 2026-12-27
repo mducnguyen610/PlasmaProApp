@@ -1,9 +1,6 @@
 /** Bản ghi máy chủ giữ lại chờ bác sĩ: tên và các dòng nội dung. data là nội dung gốc điện thoại gửi, trường nào cũng có thể thiếu hoặc sai kiểu. */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { fmtDuration } from './course.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { fmtDateTime } from './format.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { doctorWoundName } from './woundIdentity.ts';
 import type { AppData, HeldChange, Patient } from './types';
 

@@ -3,15 +3,10 @@
  * - Thang của phiếu: revPWAT (có tổng khi đủ 8 tiêu chí), mẫu của khoa (không tính tổng, không tự suy nhãn nặng nhẹ), hoặc danh mục cũ.
  * - Thời điểm hiển thị theo lượt khám của phiếu (mã lượt, ngày, giờ) khi có; phiếu cũ không có lượt thì theo ngày.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import type { AppData, Evaluation } from './types.ts';
-// @ts-ignore TS5097
 import { recordMoment } from './activityGroups.ts';
-// @ts-ignore TS5097
 import { localDay } from './course.ts';
-// @ts-ignore TS5097
 import { catalogAt } from './criteriaCatalog.ts';
-// @ts-ignore TS5097
 import { EXUDATE_LEVELS, INFECTION_SIGNS, labelOf, PROGRESS_LEVELS } from './clinicalCatalog.ts';
 
 export type EvaluationScale = 'pwat' | 'dept' | 'criteria' | 'legacy';

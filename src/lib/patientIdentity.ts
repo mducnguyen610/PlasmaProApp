@@ -5,7 +5,6 @@
  * - Trùng cả họ tên, ngày sinh, số điện thoại: chặn và mở hồ sơ có sẵn. Chỉ trùng số điện thoại: cảnh báo, vẫn cho tạo.
  * - Tìm kiếm chỉ theo mã bệnh nhân, cho phép một phần mã, 20 hồ sơ mỗi trang.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { localDay } from './course.ts';
 import type { Patient } from './types.ts';
 

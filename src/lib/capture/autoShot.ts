@@ -1,7 +1,5 @@
 import type { CameraGuidance } from './cameraGuidance';
-// @ts-ignore TS5097: Node tests
 import { MAX_GAP, STAMP_TTL } from './liveGuidance.ts';
-// @ts-ignore TS5097: Node tests
 import { advanceHold, emptyHold, type HoldState } from './steady.ts';
 
 // Preview conditions are stricter than the manual shutter. The capture gate

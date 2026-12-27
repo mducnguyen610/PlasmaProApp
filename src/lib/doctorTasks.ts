@@ -5,15 +5,10 @@
  * Tab Quản lý: thêm loại thứ năm, báo cáo bất thường chưa xử lý (triệu chứng, sự cố máy) của hồ sơ mình phụ trách,
  * vì nhóm báo cáo đã rời tab Quản lý. Tính cả hồ sơ đã lưu trữ: bệnh nhân của hồ sơ đó vẫn gửi được báo cáo, không để sót.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { needsLabel } from './imageLabel.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { needsPatientAck } from './planVersion.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { heldFor } from './heldView.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { openReportsFor } from './reportView.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { awaitsWrongWoundAnswer } from './wrongWound.ts';
 import type { AppData, Device, HeldChange, SymptomReport, TreatmentPlan, WoundImage } from './types';
 

@@ -9,37 +9,22 @@
  * - Dữ liệu AI (capture.automaticMeasurement, capture.wound) không bị ghi đè; số đo tham chiếu của bác sĩ lưu riêng.
  * - Thiếu giá trị là null, không đổi thành 0.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { coverageComplete, tissueDecisionProblem, framingProblem, otherAreas, protocolProblem } from './capture/protocol.ts';
-// @ts-ignore TS5097: Node
 import { canManagePatient } from './access.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { SET_MAX, applyRefreshReconfirm, assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { causeProblem, labelsProblems, locationProblem, PROGRESS_TO_TREND, severityToLegacy, SYMPTOM_SOURCES, type AssessmentLabels, type CauseConfirmationCode, type CauseGroupCode, type CauseSubtypeCode, type LocationCode, type WoundCause, } from './clinicalCatalog.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { gateRecordValid } from './capture/gate.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canUseTemplates, customProblems, TemplateError, type CustomAssessment } from './deptTemplate.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyLabelPatch, withLabelPatch, EXPORT_BLOCKER_LABEL, exportBlockers, researchSourceValid, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyTissue, regionProblems, type TissueRegion } from './tissueRegions.ts';
 import type { CaptureMetadata } from './capture/types.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { MEASURE_METHODS } from './measureMethod.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { buildFilename } from './naming.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { marksProblem, measurable, type FrameFit, type ManualDims, type Segment } from './photoMarks.ts';
 import type { Account, AppData, CaptureSet, Evaluation, ShotEvent, EvaluationSnapshot, ImageVerification, Patient, VerificationStatus, VisitRecord, Wound, WoundImage } from './types.ts';
-// @ts-ignore TS5097
 import { nextVisitCode } from './visits.ts';
-// @ts-ignore TS5097: chạy bằng node cần phần mở rộng .ts
 import { segmentCmByStamp, invalidateStamp, stampEstimate, stampFromInput, type StampInput } from './stampCalibration.ts';
-// @ts-ignore TS5097
 import { woundLocationText, woundShortName } from './woundLocation.ts';
-// @ts-ignore TS5097
 import { isOtherSite, parseOnset } from './woundSites.ts';
 
 export const VERIFICATION_LABEL: Record<VerificationStatus, string> = {

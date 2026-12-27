@@ -1,9 +1,7 @@
 // node src/lib/woundPage.test.ts
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-// @ts-ignore TS5097
 import { changeLine, firstAndLatest, pairDay, shortChange, visitState } from './woundPage.ts';
-// @ts-ignore TS5097
 import type { Visit } from './visits.ts';
 
 const visit = (date: string, areaCm2: number | null, areaMethod = 'Đo theo tem'): Visit =>

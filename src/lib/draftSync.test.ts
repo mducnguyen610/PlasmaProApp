@@ -1,9 +1,7 @@
 // Chạy: node src/lib/draftSync.test.ts
 // Gửi nháp lên máy chủ: chỉ gửi bản mới nhất, chỉ báo đã giữ khi đủ tệp, lỗi và máy khác sửa thì không mất nháp.
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { createDraftSync, draftProblem, draftSummary, draftSyncInfo, memoryFiles, NO_IMAGE, type DraftsState } from './draftSync.ts';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { ServerError } from './serverApi.ts';
 
 interface Call { path: string; method: string; body: any; resolve: (value?: unknown) => void; reject: (e: Error) => void }

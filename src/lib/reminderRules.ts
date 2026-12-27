@@ -2,17 +2,11 @@
  * Mốc nhắc của bệnh nhân, tính riêng theo từng vết thương. Tệp này không dùng react-native để kiểm thử được bằng node;
  * phần đặt thông báo trên điện thoại ở reminders.ts.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { followUpDates } from './course.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { fmtDate } from './format.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { dayPast } from './patientDate.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { activeVersionOf } from './planVersion.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { parseEveryDays } from './reviewCycle.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { woundShortName } from './woundLocation.ts';
 import type { AppData } from './types';
 

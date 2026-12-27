@@ -6,9 +6,7 @@
  * Trừ plan, mỗi lần lưu thêm một bản ghi vào AppData.clinicalForms, bản mới nhất có hiệu lực, bản cũ giữ để truy vết.
  * Mã câu và mã lựa chọn đi vào gói xuất: không đổi nghĩa mã đã có, chỉ thêm mã mới. Không có câu nào tự đặt liều.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { sessionOwner } from './patientSessions.ts';
 import type { Account, AppData, DeviceSession, Wound } from './types';
 

@@ -14,27 +14,17 @@
  * AI chỉ đề xuất diện tích vết thương (capture.automaticMeasurement, hiển thị là "AI đề xuất, chưa xác nhận"); không có AI cho mô,
  * dịch tiết, da, đau, nhiễm trùng, liền thương, tiến triển hay mức độ.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyRefreshReconfirm, isHistoricalSource, assessmentSourceProblem, setOf } from './captureSet.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { snapshotOf } from './captureRecord.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { PROGRESS_TO_TREND, SYMPTOM_SOURCES, type FollowUpCode, type SymptomSourceCode } from './clinicalCatalog.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { activeOptions, onAssessmentForm, catalogAt, CRITERIA_GROUPS, currentCatalog, type CatalogCriterion, type CriteriaCatalog, type GroupCode, type LinkKey } from './criteriaCatalog.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { calibrationOf, segmentCm } from './photoMarks.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { inRegion, REGION_CHOICES, tissueState, type RegionTissue, type TissueRegion } from './tissueRegions.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { compareArea, methodOfArea, methodWarning } from './visits.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { imageWhen } from './woundImages.ts';
 import type { Account, AppData, Evaluation, EvaluationDraftRecord, EvaluationRevision, WoundImage } from './types.ts';
 
-// @ts-ignore TS5097: chạy trực tiếp bằng node
 import { confirmedArea, measureVersionOf, sameMeasure, tissueVersionOf } from './assessmentMeasurement.ts';
 export { confirmedArea, measureVersionOf, sameMeasure, tissueVersionOf };
 

@@ -1,10 +1,6 @@
-// @ts-ignore TS5097
 import { applyCaptureRecord, previewRecord, independentAreaProblem, type CaptureRecordInput } from './captureRecord.ts';
-// @ts-ignore TS5097
 import { applyDropCaptureDraft, canAccessCaptureDraft, measureBlocker } from './captureSet.ts';
-// @ts-ignore TS5097
 import { applyFinalizeCriteria, applySaveCriteriaDraft } from './criteriaAssessment.ts';
-// @ts-ignore TS5097
 import { parseArea } from './naming.ts';
 import type { CriteriaDraft } from './criteriaAssessment.ts';
 import type { Account, AppData, CaptureSetDraft } from './types.ts';

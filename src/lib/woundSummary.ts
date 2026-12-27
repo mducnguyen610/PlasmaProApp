@@ -1,4 +1,3 @@
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { withStampAreas } from './stampArea.ts';
 /**
  * P1-02: tóm tắt một vết thương từ dữ liệu sẵn có, dùng cho B04 (dòng vết) và B05 (khối Hiện trạng). Chỉ đọc, không suy luận.

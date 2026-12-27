@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: Node test imports.
 import { guideSeen, unseenWarnings, warningKeys } from './reviewState.ts';
 import type { ShotWarning } from './shotWarnings';
 

@@ -1,7 +1,6 @@
 // node src/lib/tissueChart.test.ts
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-// @ts-ignore TS5097
 import { pctLabel, slicesOfComposition, slicesOfSaved } from './tissueChart.ts';
 
 const comp = (pct: object, coverage: number, more = {}) => ({ pct: { granulation: null, epithelial: null, slough: null, necrotic: null, tissue_unknown: null, ...pct }, coverage, overlap: 0, outside: 0, ...more });

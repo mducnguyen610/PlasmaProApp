@@ -13,7 +13,6 @@
  * Đây là kiểm tra phía ứng dụng, dữ liệu trên một máy; đồng bộ mẫu giữa các thiết bị cần máy chủ (chưa có).
  * Không phụ thuộc React để dùng được ở tầng lưu và kiểm thử đơn vị.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import type { Account } from './types.ts';
 
 export type CriterionKind = 'choice' | 'presence' | 'nrs';

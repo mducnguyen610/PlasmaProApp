@@ -6,15 +6,10 @@
  * đúng phiên bản), Máy đã nhận phác đồ (lần nạp đã ACK khớp hồ sơ, vết, phiên bản và còn đủ điều kiện bắt đầu), Đang thực hiện.
  * Không thêm quy tắc lâm sàng: khung giờ chỉ hiện nếu bác sĩ đã đặt.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { startBlocker, type StartCheckData } from './patientFlow.ts';
-// @ts-ignore TS5097
 import { needsPatientAck } from './planVersion.ts';
-// @ts-ignore TS5097
 import { scheduleItems, type ScheduleItem } from './sessionSchedule.ts';
-// @ts-ignore TS5097
 import { woundDisplayName } from './woundLocation.ts';
-// @ts-ignore TS5097
 import { awaitsWrongWoundAnswer, WRONG_WOUND_WAITING } from './wrongWound.ts';
 import type { DeviceSession, LiveSession, SessionChange, Wound } from './types.ts';
 

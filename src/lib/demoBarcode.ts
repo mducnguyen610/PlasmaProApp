@@ -1,6 +1,4 @@
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng Node
 import { BarcodeError, type ScanDecision, type CodeBounds } from './barcode.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng Node
 import { codeOnlyPatient, nextPatientCode } from './captureRecord.ts';
 import type { AppData } from './types';
 

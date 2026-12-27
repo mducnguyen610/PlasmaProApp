@@ -4,7 +4,6 @@
  * Chưa có ngưỡng lâm sàng (liều tối đa, số ngày tối đa): chờ bác sĩ và nhóm làm máy chốt, không tự đặt số ở đây.
  * Mỗi hàm trả câu báo lỗi, hoặc null khi hợp lệ. Hàm thuần.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor } from './device/capabilities.ts';
 import type { CoursePhase } from './types';
 

@@ -11,7 +11,6 @@
  *   Phác đồ Tạm dừng giữ Tạm dừng; khi bác sĩ bấm Tiếp tục mà đã qua ngày kết thúc thì lần kiểm kế tiếp chuyển Hết hạn.
  */
 
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { addDays, localDay } from './course.ts';
 import type { PlanExtension, SessionChange, TreatmentPlan } from './types.ts';
 
