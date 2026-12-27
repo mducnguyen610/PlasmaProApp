@@ -24,14 +24,15 @@ function audit(scale) {
     if (r.width > box.width + 2 && cs.overflow === 'hidden' && cs.textOverflow !== 'ellipsis') bad.push('chữ bị cắt ngang: ' + name(e));
     if (parseFloat(cs.fontSize) < 13 * scale - 0.01 && !e.closest('svg')) bad.push(`chữ nhỏ ${cs.fontSize}: ` + name(e));
     // Từ bị ngắt giữa chừng (tiếng Việt chỉ được xuống dòng ở khoảng trắng).
-    for (const n of e.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(/[\p{L}\p{N}]+/gu)) {
+    // Địa chỉ web không có khoảng trắng nên được phép ngắt.
+    for (const n of e.childNodes) if (n.nodeType === 3 && !/https?:\/\//.test(n.textContent)) for (const m of n.textContent.matchAll(/[\p{L}\p{N}]+/gu)) {
       const w = document.createRange(); w.setStart(n, m.index); w.setEnd(n, m.index + m[0].length);
       const tops = new Set([...w.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top / 6)));
       if (tops.size > 1) bad.push(`ngắt giữa từ "${m[0]}": ` + name(e));
     }
-    // Chữ tràn khỏi nút hoặc ô chứa có bo nền.
+    // Chữ tràn khỏi nút hoặc ô chứa có bo nền. Khoảng trắng cuối dòng được phép thò ra, rộng khoảng 0,3 cỡ chữ.
     const btn = e.closest('[role="button"],[role="tab"],[role="radio"]');
-    if (btn) { const b = btn.getBoundingClientRect(); if (r.right > b.right + 2 || r.left < b.left - 2 || r.bottom > b.bottom + 3 || r.top < b.top - 3) bad.push('chữ tràn nút: ' + name(btn)); }
+    if (btn) { const b = btn.getBoundingClientRect(); if (r.right > b.right + 2 + parseFloat(cs.fontSize) * 0.3 || r.left < b.left - 2 || (cs.webkitLineClamp === 'none' ? r.bottom : box.bottom) > b.bottom + 3 || r.top < b.top - 3) bad.push('chữ tràn nút: ' + name(btn)); }
   }
   for (const e of document.querySelectorAll('[role="button"],[role="tab"],[role="radio"],[role="checkbox"],[role="switch"],[role="link"],[role="menuitem"],input,textarea,a')) {
     if (!seen(e) || hidden(e)) continue;

@@ -50,11 +50,11 @@ export default function DeviceDiagnostics() {
   // Thứ tự theo việc: nối máy, hỏi thông tin, xem dữ liệu đã truyền; đặc tả là thông tin tham chiếu nên thu gọn. Lệnh gửi và điều kiện giữ nguyên.
   const specSummary = `Giao thức ${PROTOCOL.protocolVersion} · ${PROTOCOL.confirmed ? 'đã xác nhận' : 'chưa được firmware xác nhận'}${problems.length ? ` · ${problems.length} lỗi` : ''}`;
   return (
-    <Screen header={<Header back help="diagnostics" title="Chẩn đoán kết nối" subtitle={LINK_LABEL[link.state]} />}>
+    <Screen header={<Header back help="diagnostics" title="Kiểm tra kết nối" subtitle={LINK_LABEL[link.state]} />}>
       {problems.length > 0 && <Notice tone="red" icon="alert-circle-outline">{problems.join('\n')}</Notice>}
       <Section title="Kết nối máy"><Card>
         <UsbLinkStatus state={link.state} simulated={link.kind === 'simulated'} />
-        <InfoRow label="Đang dùng" value={link.kind === 'usb-android' ? 'USB thật (Android)' : link.kind === 'simulated' ? 'Thiết bị giả lập' : link.kind} />
+        <InfoRow label="Đang dùng" value={link.kind === 'usb-android' ? 'USB thật (Android)' : link.kind === 'simulated' ? 'Máy giả lập' : link.kind} />
         {link.detail ? <Muted>{link.detail}</Muted> : null}
         {link.state === 'connected' ? (
           <Button label="Ngắt kết nối" variant="secondary" icon="close-circle-outline" onPress={link.disconnect} />
@@ -63,12 +63,12 @@ export default function DeviceDiagnostics() {
         )}
         {usbAndroidAvailable() ? (
           transportPreference() === 'auto' ? (
-            <Button label="Chuyển sang thiết bị giả lập" variant="ghost" icon="flask-outline" onPress={() => void setTransportPreference('simulated')} />
+            <Button label="Chuyển sang máy giả lập" variant="ghost" icon="flask-outline" onPress={() => void setTransportPreference('simulated')} />
           ) : (
             <Button label="Dùng USB thật" variant="ghost" icon="plasma-device" onPress={() => void setTransportPreference('auto')} />
           )
         ) : (
-          <Muted>Chỉ bản cài đặt trên Android nối được máy thật qua USB. Expo Go và trình duyệt dùng máy giả lập.</Muted>
+          <Muted>Chỉ bản cài đặt trên Android nối được máy thật qua USB. Trình duyệt và bản chạy thử dùng máy giả lập.</Muted>
         )}
       </Card></Section>
 
@@ -77,12 +77,12 @@ export default function DeviceDiagnostics() {
           <InfoRow label="Giao thức của máy" value={idInfo ? String(idInfo.protocolVersion) : link.identity?.kind === 'no_reply' ? 'Máy không trả lời' : 'Không rõ'} />
           {idInfo && <InfoRow label="Firmware" value={idInfo.firmwareVersion} />}
           {idInfo && <InfoRow label="Dòng máy" value={idInfo.model} />}
-          <InfoRow label="Mức và chế độ hỗ trợ" value={link.caps ? `Mức ${link.caps.energyLevels.join(', ')}; chế độ ${link.caps.treatmentModes.map((m) => m.label).join(', ')} (${link.capsSource === 'device' ? 'máy báo về' : 'theo bảng có sẵn'})` : 'Chưa có'} stack />
+          <InfoRow label="Mức và chế độ hỗ trợ" value={link.caps ? `Mức ${link.caps.energyLevels.join(', ')}, chế độ ${link.caps.treatmentModes.map((m) => m.label).join(', ')} (${link.capsSource === 'device' ? 'máy báo về' : 'theo bảng có sẵn'})` : 'Chưa có'} stack />
           <Button label="Hỏi thông tin máy" variant="secondary" icon="help-circle-outline" onPress={link.identify} />
           {simulated ? (
             <Button label="Gửi cấu hình thử tới máy giả lập" variant="secondary" icon="send-outline" onPress={sendTest} />
           ) : (
-            <Muted>Với máy thật, hãy nạp phác đồ từ tài khoản bệnh nhân để có nhật ký nạp.</Muted>
+            <Muted>Với máy thật, hãy nạp phác đồ bằng tài khoản bệnh nhân để lần nạp được ghi lại.</Muted>
           )}
           {note && <Notice tone="blue" icon="information-circle-outline">{note}</Notice>}
         </Card></Section>
@@ -105,9 +105,9 @@ export default function DeviceDiagnostics() {
           ))}</ActivityCard>
         )}
       </Section>
-      <Card style={{ paddingVertical: 4 }}>
+      <Card style={{ paddingVertical: space.xs }}>
         <Disclosure icon="document-text-outline" title="Đặc tả đang dùng" summary={specSummary}>
-          <View style={{ gap: 8, paddingBottom: 10 }}>
+          <View style={{ gap: space.s, paddingBottom: space.s }}>
             <InfoRow label="Kiểu khung" value={fr.kind === 'text' ? 'Văn bản ASCII' : 'Nhị phân'} />
             <InfoRow label="Checksum" value={PROTOCOL.checksum} mono />
             <InfoRow label="Phiên bản giao thức" value={String(PROTOCOL.protocolVersion)} />

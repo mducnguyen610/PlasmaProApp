@@ -1,7 +1,9 @@
 import { searchCauses, frequentSites, frequentCauses } from '../woundSuggestions.ts';
 import assert from 'node:assert/strict';
 import { similarPreview, evaluateCandidates, DEFAULT_ROI } from './quality.ts';
-import { suggestedPhoto, alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction, sameView, tiltFromFrontal } from './protocol.ts';
+import { frontAdvice, shotWarnings } from './shotWarnings.ts';
+import { angleName } from '../photoShape.ts';
+import { frontIndex, shotViews, suggestedPhoto, alternativePhoto, checkOverlap, nearEdge, quickFrame, coverageComplete, coveragePairs, areaDifference, tissueDecisionProblem, diameter, framingProblem, otherAreas, protocolProblem, shotInstruction, sameView, tiltFromFrontal, requiredStamps, stampTilt, faceStamp, splitPlanes, stampsAround, faceAreaOf, faceAreas, facesPending } from './protocol.ts';
 import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../stampCalibration.ts';
 import { confirmedArea, measureVersionOf } from '../assessmentMeasurement.ts';
 import { confirmedArea as timelineArea } from '../visits.ts';
@@ -33,10 +35,10 @@ assert.equal(alternativePhoto(dim,[{...better,referenceOnly:true},better]),bette
 assert.equal(alternativePhoto(good,[better]),undefined);
 assert.equal(alternativePhoto({...dim,framing:partial},[better]),undefined);
 assert.ok(quickFrame(good,'standard',[q1]));
-assert.deepEqual(quickFrame(good,'large',[q1,q2]),{...single,stamps:[q1,q2]});
+assert.deepEqual(quickFrame(good,'large',[q1,q2]),frame);
 assert.equal(framingProblem(frame,1000,1000),null);
 assert.deepEqual(quickFrame(good,'sections',[q1,q2]),partial);
-assert.equal(quickFrame(good,'large',[q1])?.mode,'standard');
+assert.equal(quickFrame(good,'large',[q1]),null,'vết lớn cần 2 tem');
 assert.equal(quickFrame(good,'large',[q1,q1]),null);
 assert.deepEqual(quickFrame(good,'standard',[q1,q2]),{...single,stamps:[q1,q2]});
 assert.equal(quickFrame(good,'standard',[]),null);
@@ -203,3 +205,74 @@ for (const deg of [15, 25, 35]) {
 }
 assert.equal(tiltFromFrontal(front, undefined), null);
 assert.equal(sameView(undefined, front), false);
+
+// Ảnh 3:4: tem vuông có tọa độ chuẩn hóa không vuông, độ nghiêng phải tính theo điểm ảnh.
+const square = (cx: number, cy: number, squeeze = 1, turn = 0, r = 60): Quad => ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([a, b]) => [
+  (cx + r * squeeze * (a * Math.cos(turn) - b * Math.sin(turn))) / 900, (cy + r * (a * Math.sin(turn) + b * Math.cos(turn))) / 1200]) as Quad;
+const flat = square(200, 300, 1, 0.5), leaning = square(650, 700, Math.cos(40 * Math.PI / 180), 0.3);
+assert.ok(stampTilt(flat, 900, 1200) < 0.5);
+assert.ok(Math.abs(stampTilt(leaning, 900, 1200) - 40) < 0.5);
+assert.ok(sameView({ ...single, stamps: [flat] }, { ...single, stamps: [square(400, 400, 1, 1.4)] }, 0.75), 'xoay máy trên ảnh 3:4 không phải đổi góc');
+assert.ok(splitPlanes({ ...frame, stamps: [flat, leaning] }, 900, 1200));
+assert.ok(!splitPlanes({ ...frame, stamps: [flat, square(650, 700)] }, 900, 1200));
+assert.ok(!splitPlanes({ ...frame, stamps: [leaning, square(200, 300, Math.cos(38 * Math.PI / 180))] }, 900, 1200), 'cả hai cùng nghiêng là do máy');
+assert.ok(stampsAround([flat, leaning], [.5, .45], 900, 1200));
+assert.ok(!stampsAround([flat, square(250, 420)], [.5, .45], 900, 1200));
+
+// Vết trên hai mặt: ảnh toàn cảnh cần 2 tem, ảnh từng mặt cần 1 tem, mỗi mặt đo theo tem của mặt đó.
+assert.deepEqual([0,1,2,3,4].map(i=>requiredStamps('planes',i)),[2,1,1,1,1]);
+assert.deepEqual([requiredStamps('standard'),requiredStamps('large'),requiredStamps('sections',3)],[1,2,2]);
+assert.equal(quickFrame(good,'planes',[q1],0),null);
+assert.deepEqual(quickFrame(good,'planes',[q1],1),{mode:'planes',whole:false,stamps:[q1],view:1});
+const planes = photos.map((c,i)=>({...c,framing:{mode:'planes' as const,whole:false,view:i,stamps:i?[q1]:[q1,q2]}} as CaptureMetadata));
+assert.equal(protocolProblem(planes),null);
+assert.ok(protocolProblem(planes.map((c,i)=>i===2?{...c,framing:{...c.framing!,view:1}}:c)),'hai ảnh cùng một mặt');
+assert.ok(protocolProblem(planes.map((c,i)=>i===2?{...c,framing:partial}:c)),'trộn hai chế độ');
+assert.ok(protocolProblem(planes.map((c,i)=>i?c:{...c,framing:{...c.framing!,stamps:[q1]}})),'toàn cảnh thiếu tem');
+assert.equal(faceStamp({...planes[1].framing!,stamps:[leaning,flat]},900,1200),1);
+const area = faceAreaOf(planes[1],outline,0)!;
+assert.equal(area,27);
+const measured = (joined: boolean, cm = area) => planes.map((c,i)=>i===1||i===2?{...c,faceArea:{outline,stamp:0,areaCm2:cm,joined}}:c);
+assert.equal(protocolProblem(measured(false)),null);
+assert.ok(protocolProblem(measured(false,30)),'diện tích phải khớp viền và tem');
+assert.ok(protocolProblem(planes.map((c,i)=>i===3?{...c,faceArea:{outline,stamp:0,areaCm2:area}}:c)),'ảnh nghiêng không dùng để đo');
+assert.equal(faceAreas(measured(false)).total,null,'chưa xác nhận đường ranh thì không cộng');
+assert.equal(faceAreas(measured(true)).total,54);
+assert.equal(faceAreas(planes.map((c,i)=>i===1?measured(true)[1]:c)).total,null);
+assert.ok(facesPending(planes.map(capture=>({capture}))));
+assert.ok(!facesPending(planes.map(capture=>({capture:{...capture,faceArea:null}}))));
+
+// Tên góc trong hồ sơ, so sánh: bộ hai mặt không được gọi là "Từ trái", "Từ phải".
+assert.equal(angleName({captureSetId:'s',setSeq:2,capture:planes[1]}),'Mặt 1');
+assert.equal(angleName({captureSetId:'s',setSeq:2,capture:{framing:{mode:'standard'}}}),'Từ trái');
+
+// 26/12/2026: ảnh chính diện chụp ở vị trí 3. Góc đi theo từng ảnh, bộ cũ vẫn đọc theo vị trí.
+assert.deepEqual(shotViews('standard',[]),[1,2,0,3,4]);
+assert.deepEqual(shotViews('large',[{view:1},{view:0}]),[1,0,2,3,4],'xóa ảnh giữa bộ: ảnh còn lại giữ góc, ảnh sau lấp góc thiếu');
+assert.deepEqual(shotViews('standard',[{},{}]),[0,1,2,3,4],'nháp cũ chụp tiếp, không lặp chính diện');
+assert.deepEqual(shotViews('sections',[{}]),[0,1,2,3,4]);
+assert.deepEqual(shotViews('planes',[{view:0}]),[0,1,2,3,4]);
+assert.equal(quickFrame(good,'standard',[q1],0)?.view,0);
+assert.equal(quickFrame(good,'standard',[q1])?.view,undefined);
+const seen = (view: number) => ({...good,captureId:'v'+view,framing:{...single,view}}) as CaptureMetadata;
+const fresh = [1,2,0,3,4].map(seen);
+assert.equal(frontIndex(fresh),2); assert.equal(frontIndex([seen(1)]),-1); assert.equal(frontIndex([good,good]),0);
+assert.equal(protocolProblem(fresh),null); assert.equal(protocolProblem([fresh[2],...fresh.filter((_,i)=>i!==2)]),null);
+assert.match(protocolProblem([...fresh.slice(0,4),seen(3)])!,/cùng góc/);
+assert.ok(framingProblem({...single,view:5},1000,1000));
+const boxed = fresh.map(c=>({...c,quality:{...c.quality,metrics:{laplacianVariance:1}},wound:{box:{x:.3,y:.3,width:.3,height:.3}}}) as CaptureMetadata);
+assert.equal(suggestedPhoto(boxed),boxed[2],'ưu tiên ảnh chính diện dù không phải ảnh đầu');
+const inSet = (setSeq: number, view?: number) => angleName({captureSetId:'B',setSeq,capture:{framing:{mode:'standard',view}}});
+assert.equal(inSet(3,0),'Chính diện'); assert.equal(inSet(1),'Chính diện'); assert.equal(inSet(1,1),'Từ trái');
+// Trước ảnh chính diện: đọc độ nghiêng của tem. Sau đó: đối chiếu với ảnh chính diện.
+const lean = (deg: number, x=.4): Quad => { const w=.1*Math.cos(deg*Math.PI/180); return [[x,.1],[x+w,.1],[x+w,.2],[x,.2]]; };
+const taken = (view: number, deg: number, extra = {}) => ({previewGrid:undefined,capture:{...seen(view),framing:{...single,view,stamps:[lean(deg)]},...extra}}) as unknown as Parameters<typeof shotWarnings>[0][number];
+const kinds = (list: ReturnType<typeof taken>[]) => shotWarnings(list,'standard').map(x=>x.map(y=>y.kind).join());
+assert.deepEqual(kinds([taken(1,25),taken(2,3)]),['','same_view']);
+assert.deepEqual(kinds([taken(1,25),taken(2,28),taken(0,3),taken(3,25),taken(4,2)]),['','','','','same_view']);
+assert.deepEqual(kinds([taken(1,25),taken(2,28),taken(0,17)]).at(-1),'tilt','ảnh chính nghiêng quá 15° thì nhắc');
+assert.deepEqual(kinds([taken(1,25),taken(2,28),taken(0,13)]).at(-1),'');
+const advise = (quality: object, box = {x:.3,y:.3,width:.3,height:.3}) => frontAdvice({quality:{...good.quality,...quality},wound:{box}} as unknown as CaptureMetadata);
+assert.equal(advise({}),null); assert.match(advise({lighting:'warn'})!,/Thêm ánh sáng/);
+assert.match(advise({lighting:'warn',reflection:'warn'})!,/lóa/); assert.match(advise({lighting:'warn',metrics:{clippedFraction:.39,darkFraction:0}})!,/lóa/,'chói không bị báo là tối'); assert.match(advise({reflection:'warn'},{x:0,y:.3,width:.3,height:.3})!,/Lùi máy/);
+console.log('PASS thứ tự chụp, ảnh chính diện ở vị trí 3');

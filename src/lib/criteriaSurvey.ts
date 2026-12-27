@@ -29,7 +29,7 @@ export interface SurveyCampaign {
   closedAt?: string;
   closedBy?: string;
   /** Lịch sử mở, đóng (chỉ thêm). */
-  history?: { at: string; by: string; action: 'create' | 'open' | 'close' | 'set_min'; note?: string }[];
+  history?: { at: string; by: string; action: 'create' | 'open' | 'close' | 'set_min' | 'update'; note?: string }[];
   /**
    * 16/12/2026 (review PR 101, P1-02): ảnh chụp tập bác sĩ của đợt lúc đóng (đủ điều kiện, đã gửi, khoa), để kết quả lịch sử
    * không đổi theo phiếu, tài khoản, khoa phát sinh sau đó. Mở lại đợt thì bỏ ảnh chụp, tính lại theo dữ liệu hiện tại.
@@ -214,13 +214,23 @@ export function applyCampaignMin<D extends SData>(d: D, id: string, minEvaluatio
   return { ...d, surveyCampaigns: campaignsOf(d).map((x) => (x.id === id ? { ...x, minEvaluations, history: [...(x.history ?? []), { at: ctx.now, by: ctx.actor!.id, action: 'set_min' as const, note: `${c.minEvaluations} → ${minEvaluations}` }] } : x)) };
 }
 
+/** Đợt mặc định đang mở mà chưa có phản hồi thì chuyển sang V1.0 hiện hành. Đã có phản hồi thì giữ phiên bản đang khảo sát. */
+function moveUnansweredCampaign<D extends SData>(d: D, now: string): D {
+  const c = d.surveyCampaigns?.find((x) => x.id === DEFAULT_CAMPAIGN_ID && x.status === 'open');
+  const next = catalogList(d).find((x) => x.label === TRIAL_LABEL && !x.prepared);
+  if (!c || !next || c.catalogVersion === next.version || (d.surveyResponses ?? []).some((r) => r.campaignId === c.id)) return d;
+  if (catalogAt(d, c.catalogVersion)?.label !== `${TRIAL_LABEL} (bản đầu)`) return d;
+  const moved: SurveyCampaign = { ...c, catalogVersion: next.version, history: [...(c.history ?? []), { at: now, by: 'he-thong', action: 'update', note: 'Chuyển sang V1.0 đã ghi đè' }] };
+  return { ...d, surveyCampaigns: d.surveyCampaigns!.map((x) => (x.id === c.id ? moved : x)) };
+}
+
 /**
  * Đợt khảo sát mặc định cho bộ thử nghiệm V1.0 (mở, tối thiểu 1 phiếu), chỉ tạo một lần khi dữ liệu CHƯA từng có danh sách đợt.
  * Quản trị viên đóng, mở, đổi số phiếu tối thiểu hoặc tạo đợt khác ở màn Khảo sát tiêu chí.
  */
 export const DEFAULT_CAMPAIGN_ID = 'KS-V1-DOT1';
 export function ensureDefaultCampaign<D extends SData>(d: D, now: string): D {
-  if (d.surveyCampaigns) return d;
+  if (d.surveyCampaigns) return moveUnansweredCampaign(d, now);
   const trial = catalogList(d).find((c) => c.label === TRIAL_LABEL && !c.prepared);
   if (!trial) return { ...d, surveyCampaigns: [] };
   const c: SurveyCampaign = {

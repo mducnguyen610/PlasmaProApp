@@ -66,6 +66,28 @@ const DOCTOR = (ids) => [
   ['b11-lap-phac-do', `/plan/${ids.patient}`],
   ['b12-dieu-khoan', '/terms'],
   ['b13-khao-sat', '/experience-survey'],
+  ['b14-khao-sat-tieu-chi', '/criteria-survey'],
+  ['b15-chon-vet-chup', `/patients/${ids.patient}?chup=1`],
+  ['b16-lan-kham', `/visits/${ids.visit}?patientId=${ids.evalPatient}&woundId=${ids.evalWound}`],
+  ['b17-chi-tiet-anh', `/images/${ids.image}`],
+  ['b18-phieu', `/evaluations/${ids.evaluation}`],
+  ['b19-phieu-vua-luu', `/evaluations/${ids.evaluation}?saved=1`],
+  ['b20-dien-phieu', `/evaluate/${ids.wound}`],
+  ['b21-so-sanh', `/compare/${ids.wound}`],
+  ['b22-vet-moi', `/wound-new/${ids.patient}`],
+  ['b23-sua-vet', `/wound-edit/${ids.wound}`],
+  ['b24-nguyen-nhan', `/wound-cause/${ids.wound}`],
+  ['b25-benh-nen-va-thuoc', `/clinical-form?kind=patient&id=${ids.patient}`],
+  ['b26-sua-benh-nhan', `/patient-edit/${ids.patient}`],
+  ['b27-phac-do-cua-vet', `/wound-plan/${ids.wound}`],
+  ['b28-chi-tiet-phac-do', `/plan-detail/${ids.protocol}`],
+  ['b29-doi-thong-so', `/plan/${ids.patient}?woundId=${ids.wound}`],
+  ['b30-lich-su-vet', `/wound-history/${ids.wound}`],
+  ['b31-bao-cao', `/reports/${ids.report}`],
+  ['b32-huong-dan', '/help'],
+  ['b33-can-cu-phap-ly', '/compliance'],
+  ['b34-buong-chup', `/guided-capture?woundId=${ids.wound}`],
+  ['b35-may-chu', '/server'],
 ];
 const ROLES = { patient: ['benhnhan', PATIENT], admin: ['quantri', ADMIN], doctor: ['bacsi', DOCTOR] };
 
@@ -101,7 +123,13 @@ async function open(browser, base, role, { width = 390, height = 844, seed, scal
     const d = JSON.parse(localStorage.getItem(k));
     const me = d.accounts.find((a) => a.username === 'benhnhan') || d.accounts.find((a) => a.role === 'patient');
     const crit = (d.criteriaCatalogs || d.criteriaVersions || []).at?.(-1);
+    // Phiếu theo bộ tiêu chí gần nhất và lần khám, ảnh của phiếu đó, cho các màn bác sĩ.
+    const form = d.evaluations.filter((e) => e.criteria).at(-1) || d.evaluations.at(-1);
+    const shot = d.images.find((i) => i.id === (form?.criteria?.imageId || form?.imageId));
+    const plan = d.plans.find((x) => x.patientId === me.patientId);
     return {
+      evaluation: form?.id, image: shot?.id || d.images[0]?.id, visit: shot?.visitId || form?.visitId, evalWound: form?.woundId,
+      evalPatient: d.wounds.find((w) => w.id === form?.woundId)?.patientId, protocol: plan?.protocolId || plan?.id, report: d.reports[0]?.id,
       patient: me.patientId, wound: d.wounds.find((w) => w.patientId === me.patientId)?.id,
       session: d.sessions.find((s) => s.patientId === me.patientId)?.sessionId, doctor: d.accounts.filter((a) => a.role === 'doctor').at(-1).id,
       device: d.devices[0]?.id, log: d.syncErrors[0]?.id, criterion: (crit?.groups || crit?.criteria || [])[0]?.id || 'size-area',

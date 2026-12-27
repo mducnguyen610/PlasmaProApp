@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
-import { C, radius, space, T } from '@/theme';
+import { useInk } from '@/components/surface';
+import { radius, space, T } from '@/theme';
 
 export function WoundContextLine({patient, wound, location}: {patient:string; wound?:string; location:string}) {
+  const K = useInk();
   return <View style={{marginHorizontal:space.l, paddingHorizontal:space.s, paddingVertical:space.xs,
-    borderRadius:radius.s, backgroundColor:C.surfaceMuted}}>
-    <Text style={{fontSize:T.small,color:C.textBody}} accessibilityLabel={`Bệnh nhân ${patient}, vết thương ${wound ? wound + ', ' : ''}${location}`}>
-      <Text style={{color:C.text,fontWeight:'700'}}>{patient}{wound ? ' · ' + wound : ''}</Text>{location ? '  ·  '+location : ''}
+    borderRadius:radius.s, backgroundColor:K.surfaceMuted}}>
+    <Text style={{fontSize:T.small,color:K.textBody}} accessibilityLabel={`Bệnh nhân ${patient}, vết thương ${wound ? wound + ', ' : ''}${location}`}>
+      <Text style={{color:K.text,fontWeight:'700'}}>{patient}{wound ? ' · ' + wound : ''}</Text>{location ? '  ·  '+location : ''}
     </Text>
   </View>;
 }

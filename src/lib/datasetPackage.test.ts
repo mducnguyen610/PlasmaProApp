@@ -82,8 +82,8 @@ assert.equal((await raterCodes(data, [old], sha256)).get('T')!.area, one.area, '
 
 // 5. Trường mới chỉ thêm vào cuối CSV, không đổi cột cũ.
 const [head, row] = researchCsv(data, [data.images[0]]).trim().split('\n').map(r => r.split(','));
-assert.deepEqual(head.slice(-5), ['check_distance_cm', 'area_method', 'device_platform', 'device_model', 'device_os_version']);
-assert.deepEqual(row.slice(-4), ['ruler_on_wound', 'android', 'Pixel 8', '15']);
+assert.deepEqual(head.slice(-6), ['check_distance_cm', 'area_method', 'device_platform', 'device_model', 'device_os_version', 'shot_view']);
+assert.deepEqual(row.slice(-5, -1), ['ruler_on_wound', 'android', 'Pixel 8', '15']);
 assert.equal(row.length, head.length);
 const json = researchLabels(data, [data.images[0]]), quality = researchCaptureMetadata([data.images[0]]);
 assert.equal(json[0].area_reference_method, 'ruler_on_wound');
@@ -104,4 +104,4 @@ const info = JSON.parse(await read.file(INFO_FILE)!.async('string'));
 assert.equal(info.schema_version, PACKAGE_SCHEMA_VERSION);
 assert.deepEqual(info.app, { version: '1.0.0', variant: 'thu-thap' });
 assert.equal(info.excluded.no_consent_image_count, 2);
-console.log('datasetPackage.test: đạt (cách đo, thiết bị, ảnh bị loại, mã người gán, mã kiểm tra)');
+console.log('datasetPackage.test: đạt (cách đo, máy, ảnh bị loại, mã người gán, mã kiểm tra)');

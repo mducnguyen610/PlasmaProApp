@@ -22,7 +22,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
  const click = async name => { await btn(name).click();await p.waitForTimeout(450); };
  const go = async path => { await p.goto(base+path);await p.waitForTimeout(1000); };
  // Chọn chế độ trước, rồi học các bài còn thiếu của chế độ đó (nếu có).
- const mode = async name => { await click(name); if (await p.getByTestId(/^hoc-chup-\d$/).count()) await require('./hoc-chup.cjs')(p,shot); };
+ const mode = async name => { if (name==='Chụp từng phần') { await click('Vết lớn'); await click('Không thấy trọn'); } else await click(name); if (await p.getByTestId(/^hoc-chup-\d$/).count()) await require('./hoc-chup.cjs')(p,shot); };
  // Camera thử lặp một cảnh nên ảnh sau thường bị báo gần trùng. Chọn tiếp tục như bác sĩ, tự chụp chạy lại nếu trước đó đang bật.
  const accept = async () => {
    const go = p.getByRole('button',{name:/^Tiếp tục (đo|kiểm tra độ phủ|(ảnh|phần) \d)$/}).filter({visible:true}).last();
@@ -80,20 +80,21 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    const savedSets=[];
    for(let cycle=0;cycle<(process.env.TWICE?2:1);cycle++) {
    if (cycle) await go('/guided-capture?woundId=w-1');
-   await btn('Chụp toàn vết').waitFor();
+   await btn('Vừa khung').waitFor();
    assert.equal(await p.getByTestId('chon-lan-kham').count(),0);
    await shot('prepare');
    if (process.env.BEFORE) return;
    assert.equal(await btn('1 tem').or(btn('2 tem')).count(),0);
    await shot('mode');
-   await mode(sections?'Chụp từng phần':'Chụp toàn vết');
+   await mode(sections?'Chụp từng phần':'Vừa khung');
    if (sections) { await shot('direction'); await click('Sang phải'); }
    if(process.env.SWITCH) {
      await p.getByTestId('lui-buoc-chup').click();
-     await mode(sections?'Chụp toàn vết':'Chụp từng phần');
+     if (sections) await p.getByTestId('lui-buoc-chup').click();
+     await mode(sections?'Vừa khung':'Chụp từng phần');
      if (!sections) await click('Xuống dưới');
      await p.getByTestId('lui-buoc-chup').click();
-     await mode(sections?'Chụp từng phần':'Chụp toàn vết');
+     await mode(sections?'Chụp từng phần':'Vừa khung');
      if (sections) await click('Sang phải');
    }
    assert.equal(await btn('Chọn ảnh có sẵn').count(),0);
@@ -126,7 +127,8 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    }
    if (!process.env.AUTO && !process.env.SERIES) await btn('Tạm dừng tự chụp').click();
    if(process.env.COLOR) {
-     await p.getByTestId('tem-xem-truoc').filter({hasText:`Thấy ${expectedStamps} tem`}).waitFor();
+     // Mỗi tem nhận được có hai nét khung trên lớp chỉ dẫn.
+     await p.waitForFunction(n=>document.querySelectorAll('[data-testid="lop-chi-dan"] polygon').length===n*2,expectedStamps);
    }
    await shot('camera');
    for(let i=1;i<=5;i++) {
@@ -135,10 +137,10 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
        await shot('second');
        if(process.env.DRAFT){
          await p.getByTestId('lui-buoc-chup').click();
-         await btn('Lưu nháp và thoát').waitFor();
+         await btn('Thoát lần khám').waitFor();
          await p.waitForTimeout(400);
          await shot('draft');
-         await click('Lưu nháp và thoát');
+         await click('Thoát lần khám');
          await go('/guided-capture?woundId=w-1');
          await p.getByTestId('o-anh-1').waitFor();
          await btn('Tiếp tục tự chụp').waitFor();
@@ -157,17 +159,17 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
        const header = await p.getByTestId('khung-tieu-de').last().boundingBox();
        const footer = await p.getByTestId('screen-footer').last().boundingBox();
        assert.ok(camera.y>=header.y+header.height-1 && camera.y+camera.height<=footer.y+1,JSON.stringify({camera,header,footer}));
-       await p.getByTestId('so-do-quet').waitFor();
+       // Ô đang chụp trên dải ảnh mang mũi tên theo hướng quét.
+       await p.getByTestId('mui-ten-o-phải').waitFor();
        // Kiểu họa tiết của camera thử có thể làm vùng chung mơ hồ hoặc thiếu chi tiết.
-       const match = p.getByText(/Nhiều vùng giống nhau|Khó nhận diện vùng chung|Chưa đủ chi tiết để đối chiếu|Có thể trùng ảnh trước/).last();
-       await match.waitFor();
-       const reason = await match.innerText();
-       const action = await p.getByTestId('huong-dan-chup').innerText();
-       if (/Có thể trùng/.test(reason)) {
+       const guide = p.getByTestId('huong-dan-chup').filter({hasText:/thêm một chút|khớp dải mờ|Căn một chi tiết trùng với dải mờ/}).last();
+       await guide.waitFor();
+       const action = await guide.innerText();
+       if (/thêm một chút/.test(action)) {
          await p.getByTestId('mui-ten-dich').waitFor();
        } else {
-         const unclear = /Nhiều vùng/.test(reason);
-         assert.match(action, unclear ? /Căn một chi tiết trùng với dải mờ/ : /Dịch máy sang trái đến khi khớp dải mờ/);
+         const unclear = /Căn một chi tiết/.test(action);
+         if (!unclear) assert.match(action, /Dịch máy sang trái đến khi khớp dải mờ/);
          // Mũi tên theo đúng câu nhắc: căn lại sang trái, hoặc không có khi chưa rõ hướng.
          assert.equal(await p.getByTestId('mui-ten-dich').count(), unclear ? 0 : 1);
          assert.equal(await p.getByLabel(/^Gợi ý dịch máy sang hướng trái/).count(), unclear ? 0 : 1);
@@ -190,7 +192,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
        await p.waitForTimeout(560); await shot('auto');
      } else if (process.env.SERIES && !sections) {
        await p.getByTestId('xac-nhan-goc').waitFor();
-       assert.match(await p.getByTestId('huong-dan-chup').innerText(),/Dịch máy.*hướng vào tâm/);
+       assert.match(await p.getByTestId('huong-dan-chup').innerText(),/^Dịch máy /);
        await p.getByTestId('mui-ten-dich').waitFor();
        await shot('confirm'+i);
        if(i===2) {
@@ -285,7 +287,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      assert.equal(await btn('Về phiếu đánh giá').count(),0);
      assert.equal(await btn('Chỉnh vùng mô').count(),0);
      await shot('partial');
-     assert.equal(await btn('Đã kiểm tra bờ và tem').count(),0);
+     assert.equal(await btn('Đúng').count(),0);
      assert.equal(await p.getByPlaceholder('Ví dụ 5,5').count(),0);
      if(process.env.MANUAL) {
        await p.getByRole('radio',{name:'Có số đo',exact:true}).click();
@@ -313,9 +315,9 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      }
      await p.mouse.up(); await p.waitForTimeout(500);
    };
-   await btn('Khoanh thủ công').or(btn('Chỉnh sửa')).last().waitFor();
-   if(process.env.DRAW && await btn('Chỉnh sửa').count()) await click('Chỉnh sửa');
-   if(process.env.DRAW || !await btn('Chỉnh sửa').count()){
+   await btn('Khoanh thủ công').or(btn('Sửa')).last().waitFor();
+   if(process.env.DRAW && await btn('Sửa').count()) await click('Sửa');
+   if(process.env.DRAW || !await btn('Sửa').count()){
      if(!await p.getByTestId('ve-vien-moi').count()) await click(await btn('Chỉnh đường viền').count()?'Chỉnh đường viền':'Khoanh thủ công');
      await draw(.21); await shot('draw'); await click('Lưu đường viền');
    }
@@ -338,13 +340,13 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await shot('calibration');
      await p.getByText('Xem chi tiết hiệu chuẩn',{exact:true}).last().click();
    }
-   if(process.env.DIRECT) await click('Đã kiểm tra bờ và tem');
+   if(process.env.DIRECT) await click('Đúng');
    else {
-   await click('Chỉnh sửa'); await click('Kiểm tra chiều dài'); await info(); await shot('area');
+   await click('Sửa'); await click('Kiểm tra chiều dài'); await info(); await shot('area');
    assert.match(await p.locator('body').innerText(),/AB =/);
    if(process.env.RECHECK) {
-     await click('Chỉnh sửa'); await click('Kiểm tra lại tem'); await confirmStamps();
-     await click('Chỉnh sửa'); await click('Kiểm tra chiều dài');
+     await click('Sửa'); await click('Kiểm tra lại tem'); await confirmStamps();
+     await click('Sửa'); await click('Kiểm tra chiều dài');
      const a=p.getByLabel('Điểm A',{exact:true}).first();
      await a.scrollIntoViewIfNeeded();
      const box=await a.boundingBox();
@@ -356,17 +358,19 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      assert.ok(start); assert.notEqual(await read(),start);
    }
    if (process.env.UNMEASURED) {
-     await click('Chỉnh sửa'); await click('Không thể đo');
+     await click('Sửa'); await click('Không thể đo');
      assert.ok(await btn('Tiếp tục không có số đo').isDisabled());
      await p.getByPlaceholder('Ví dụ không xác định rõ bờ').fill('Không rõ bờ');
      await click('Tiếp tục không có số đo');
    } else if (process.env.MANUAL) {
-     await click('Chỉnh sửa'); await click('Nhập số đo độc lập');
+     await click('Sửa'); await click('Nhập số đo độc lập');
      await p.getByPlaceholder('Ví dụ 5,5').fill('12,5');
      await p.getByText('Phần mềm đo trên ảnh',{exact:true}).last().click();
      await click('Lưu số đo');
-   } else await click('Đã kiểm tra bờ và tem');
+   } else await click('Đúng');
    }
+   // Hỏi ảnh đo ngay sau khi duyệt viền.
+   await click('Đạt');
    assert.equal(await btn('Bỏ qua gán vùng mô').count(),0);
    if(process.env.NO_TISSUE){
      await p.getByRole('checkbox',{name:'Không thể khoanh vùng mô'}).last().click();
@@ -379,15 +383,14 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    await p.getByTestId('hoan-tac-cac-vung').click();
    await p.getByTestId('lam-lai-cac-vung').click();
    if(process.env.MULTI) {
-     await p.getByTestId('doi-mo-slough').click();
+     await p.getByTestId('loai-mo-slough').click();
      await draw(.05);
-     assert.match(await p.getByTestId('so-vung-da-co').innerText(),/2 vùng/);
      await p.getByTestId('hoan-tac-cac-vung').click();
    }
+   await p.waitForTimeout(700); await shot('beforeform');
    await click('Xong');
    }
    }
-   if (!sections && !process.env.NO_TISSUE) { await p.waitForTimeout(550); await shot('beforeform'); await click('Về phiếu đánh giá'); }
    await p.waitForTimeout(1300); await shot('evaluate'); await info();
    const draft=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    assert.equal(draft.images.length,before.images.length+cycle*5);
@@ -434,7 +437,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      }
      await shot('entered');
    } else assert.equal(await p.getByTestId('chon-nguyen-nhan').count(),0);
-   await pick('tc-size-edge','rolled');
+   await pick('tc-size-edge','rolled'); await tap('tc-size-undermining-none'); await tap('tc-size-depth-class-superficial');
    if(process.env.FORM_RESUME) {
      const resumeUrl = p.url();
      await click('Tùy chọn phiếu'); await click('Tạm dừng và thoát');
@@ -442,39 +445,24 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      if(await btn('Tiếp').count()) await click('Tiếp');
      await p.getByTestId('so-buoc').waitFor();
      await p.waitForTimeout(1000);
-     await click('Quay lại'); await click(sections?'Về phiếu đánh giá':'Đã kiểm tra bờ và tem');
-     assert.doesNotMatch(await p.getByTestId('tc-size-edge-mo-bang').innerText(),/Chọn một/i);
+     await click('Quay lại'); await click(sections?'Về phiếu đánh giá':'Đúng');
+     assert.equal(await p.getByTestId('tc-size-edge-rolled').last().getAttribute('aria-checked'),'true');
    }
    if(process.env.BACK) {
-     await click(sections?'Quay lại':'Chỉnh vùng mô'); await click('Về phiếu đánh giá');
+     await click(sections?'Quay lại':'Chỉnh vùng mô'); await click(sections?'Về phiếu đánh giá':'Xong');
      await p.waitForTimeout(1000);
      assert.equal((await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')))).captureDrafts.at(-1).annotation.criteria.entries['size-edge'].value,'rolled');
    }
    if(sections) {
      await p.getByRole('checkbox',{name:/Mô hạt/}).last().click();
-     if(process.env.PERCENT) {
-       await click('Ước lượng tỷ lệ (tùy chọn)');
-       await p.getByTestId('tc-bed-gran-pct-uoc-luong-o-so').fill('18');
-     }
    } else if(process.env.REGIONS) {
-     await click('Dùng tỷ lệ đã vẽ cho mục còn trống');
-     await pick('tc-bed-necrotic-pct','none');
-   }
-   else if(!process.env.NO_TISSUE) {
-   await pick('tc-bed-necrotic-pct','none');await pick('tc-bed-gran-pct','estimate');
-   await p.getByTestId('tc-bed-gran-pct-uoc-luong-o-so').fill('18');
-   }
+     // Chọn loại mô đã vẽ: tỷ lệ của vùng được ghi kèm.
+     await tap('tc-bed-tissue-granulation');
+   } else if(!process.env.NO_TISSUE) await tap('tc-bed-tissue-granulation');
    await click('Tiếp tục'); await tap('tc-exu-amount-none');
    if (process.env.FILTER) {
-     await tap('tc-peri-skin-mo-bang');
-     await p.getByPlaceholder('Tìm lựa chọn').last().fill('viem da');
-     await tap('tc-peri-skin-dermatitis');
-     assert.equal(await p.getByTestId('tc-peri-skin-dry').count(),0);
-     await click('Xong');
-     await tap('tc-peri-skin-mo-bang');
-     assert.equal(await p.getByPlaceholder('Tìm lựa chọn').last().inputValue(),'');
-     await tap('tc-peri-skin-dry');
-     await click('Xong');
+     await tap('tc-peri-skin-dermatitis'); await tap('tc-peri-skin-dry');
+     assert.equal(await p.getByTestId('tc-peri-skin-dermatitis').last().getAttribute('aria-checked'),'true');
    }
    await tap('tc-peri-skin-intact');
    await click('Tiếp tục');await pick('nguon','doctor_exam');await tap('tc-sym-pain-3');
@@ -495,8 +483,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    await shot('review');await info();
    if(process.env.REVIEW_EDIT) for (const i of [1,2,3]) {
      await p.getByTestId('sua-nhom-'+i).click();
-     await p.getByText('Bước '+i+'/3',{exact:true}).last().waitFor();
-     if(i>1) await btn('Xem ảnh').waitFor();
+     await p.getByLabel(new RegExp('^Bước '+i+'/3')).last().waitFor();
      await click('Xem lại');
      await btn('Lưu ảnh và phiếu').waitFor();
    }
@@ -513,19 +500,19 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await p.getByTestId('nut-chup-bo').click(); await accept();
      await p.getByTestId('anh-duong-vien').waitFor();
      await p.waitForTimeout(500); // Chân màn vừa dựng lại sau khi thay ảnh, bấm ngay có thể trượt.
-     if (!await btn('Chỉnh sửa').count()) {
+     if (!await btn('Sửa').count()) {
        if (!await p.getByTestId('ve-vien-moi').count()) await click('Khoanh thủ công');
        await draw(.21); await click('Lưu đường viền');
      }
-     await click('Chỉnh sửa'); await click('Kiểm tra chiều dài'); await click('Đã kiểm tra bờ và tem');
+     await click('Sửa'); await click('Kiểm tra chiều dài'); await click('Đúng');
      await p.getByTestId('so-buoc').waitFor();
      if (process.env.NEW) {
        assert.match(await p.getByTestId('tom-tat-khoi-phat').innerText(),/29.02.2024/);
        assert.match(await p.locator('body').innerText(),/Bỏng nhiệt/);
      }
-     assert.doesNotMatch(await p.getByTestId('tc-size-edge-mo-bang').innerText(),/Chọn một/i);
-     await p.getByRole('checkbox',{name:'Không thể khoanh vùng mô'}).last().click();
-     await p.getByPlaceholder('Nhập lý do').fill('Ranh giới mô không rõ');
+     assert.equal(await p.getByTestId('tc-size-edge-rolled').last().getAttribute('aria-checked'),'true');
+     await click('Ghi lý do không khoanh được');
+     await p.getByLabel('Lý do không khoanh được vùng mô').last().fill('Ranh giới mô không rõ');
      assert.equal(await btn('Tiếp tục').count(),0);
      await click('Xem lại');
      await btn('Lưu ảnh và phiếu').waitFor();
@@ -577,8 +564,8 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
        await shot('retake');
        const bar=await p.getByTestId('screen-footer').last().boundingBox();
        const shutter=await p.getByTestId('nut-chup-bo').boundingBox();
-       // Số tem nằm trong dòng trạng thái ở chân màn, sát trên nút chụp.
-       for (const [k,limit] of [['khung-camera',bar],['huong-dan-chup',bar],['tem-xem-truoc',shutter]]) {
+       // Dải 5 ảnh nằm trên nút chụp.
+       for (const [k,limit] of [['khung-camera',bar],['huong-dan-chup',bar],['dai-anh',shutter]]) {
          const rect=await p.getByTestId(k).last().boundingBox();
          assert.ok(rect && rect.y+rect.height<=limit.y+1,JSON.stringify({k,rect,limit}));
        }
@@ -601,11 +588,15 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      await p.waitForTimeout(500);
    }
    await click('Lưu ảnh và phiếu');
-   if (flagged) {
+   // Hộp cảnh báo chỉ hiện khi còn ảnh có cảnh báo mà bác sĩ chưa xem lúc chụp hay ở bước này.
+   await p.waitForTimeout(700);
+   if (await btn('Xem lại ảnh').count()) {
+     assert.ok(flagged);
      await click('Xem lại ảnh');
      await click('Lưu ảnh và phiếu');
      await click('Đã xem, lưu phiếu');
    }
+   if (await p.getByTestId('hoi-anh-dat').count()) await click('Đạt');
    await p.waitForURL(/\/evaluations\//); await p.waitForTimeout(900);
    const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
    if(process.env.NEW) {
@@ -621,7 +612,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
      assert.equal(data.wounds.at(-1).locationCode.side,'left');
    }
    assert.equal(await p.getByTestId('survey-after-save').count(),0);
-   assert.match(await p.getByTestId('da-luu-phieu').innerText(),/Đã lưu ảnh và phiếu đánh\s+giá/);
+   assert.match(await p.getByTestId('da-luu-phieu').innerText(),/Đã lưu đánh\s+giá/);
    await shot('saved');
    const set=data.captureSets.at(-1);
    assert.equal(set.imageIds.length,5);
@@ -666,12 +657,11 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    const gran=evaluation.criteria.results.find(r=>r.criterionId==='bed-gran-pct');
    if(process.env.REGIONS && !process.env.PRIMARY) assert.equal(gran.source,'region_estimate');
    if(process.env.PRIMARY) {
-     assert.notEqual(gran.source,'region_estimate');
+     assert.notEqual(gran?.source,'region_estimate');
      assert.equal(evaluation.criteria.results.find(r=>r.criterionId==='sym-pain').value,3);
    }
    if(sections) {
-     assert.equal(gran.value,process.env.PERCENT?18:true);
-     assert.equal(gran.unit,process.env.PERCENT?'%':null);
+     assert.deepEqual(evaluation.criteria.results.find(r=>r.criterionId==='bed-tissue').value,['granulation']);
      assert.ok(set.coverageReview?.by);
      assert.equal(set.coverageReview.status,process.env.PARTIAL?'partial':'full');
      assert.equal(set.coverageReview.captureIds.length,5);
@@ -721,7 +711,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
    }
    if(process.env.TWICE) {
      await go('/patients/p-1');
-     await p.getByText('Lịch sử ghi nhận',{exact:true}).first().click();
+     await p.getByText('Lịch sử khám',{exact:true}).first().click();
      await p.getByTestId('lan-kham-'+savedSets[1].id).waitFor();
      await shot('history');
      await p.getByTestId('lan-kham-'+savedSets[0].id).click();

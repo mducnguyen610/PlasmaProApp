@@ -1,4 +1,6 @@
 import type { CoursePhase, DeviceSession, TreatmentPlan, WoundImage } from './types';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { withStampAreas } from './stampArea.ts';
 
 /**
  * Đợt điều trị plasma theo vết thương (tài liệu ui-review/chuc-nang-theo-dac-thu-dieu-tri-plasma.md):
@@ -160,17 +162,17 @@ export interface CourseStatus {
 
 /** Câu chính cho trang chủ bệnh nhân. `fmt` định dạng ngày (truyền từ giao diện). */
 export function courseStatus(pr: CourseProgress, fmt: (iso: string) => string): CourseStatus {
-  const nextText = pr.next ? `Buổi tiếp theo: ${fmt(pr.next)}.` : 'Không còn buổi nào theo lịch.';
-  if (pr.today === 'before') return { kind: 'before', title: 'Đợt điều trị chưa bắt đầu', detail: nextText };
-  if (pr.today === 'after') return { kind: 'after', title: 'Đã qua ngày dự kiến của đợt', detail: 'Bác sĩ sẽ xem lại vết thương và quyết định kết thúc hay kéo dài đợt.' };
+  const nextText = pr.next ? `Buổi tiếp theo: ${fmt(pr.next)}.` : 'Đã hết các buổi theo lịch.';
+  if (pr.today === 'before') return { kind: 'before', title: 'Phác đồ chưa bắt đầu', detail: nextText };
+  if (pr.today === 'after') return { kind: 'after', title: 'Đã qua ngày dự kiến của phác đồ', detail: 'Bác sĩ sẽ xem lại vết thương và quyết định kết thúc hay kéo dài phác đồ.' };
   if (pr.today === 'rest' && pr.todayCount > 0) return { kind: 'over', title: 'Hôm nay là ngày nghỉ theo lịch', detail: `Đã ghi nhận ${pr.todayCount} lần điều trị. Hãy báo bác sĩ phụ trách.` };
   if (pr.today === 'rest') return { kind: 'rest', title: 'Hôm nay nghỉ theo lịch', detail: nextText };
   if (pr.todayCount > pr.perVisit) return { kind: 'over', title: `Đã điều trị ${pr.todayCount} lần, nhiều hơn ${pr.perVisit}`, detail: 'Hãy báo bác sĩ phụ trách.' };
-  if (pr.todayCount >= pr.perVisit) return { kind: 'done', title: 'Đã xong buổi hôm nay', detail: `Buổi ${pr.done}/${pr.total} của đợt. ${nextText}` };
+  if (pr.todayCount >= pr.perVisit) return { kind: 'done', title: 'Đã xong buổi hôm nay', detail: `Buổi ${pr.done}/${pr.total} của phác đồ. ${nextText}` };
   return {
     kind: 'treat',
     title: 'Hôm nay có buổi điều trị',
-    detail: pr.perVisit > 1 ? `Hôm nay là buổi ${pr.done + (pr.todayCount > 0 ? 0 : 1)}/${pr.total} · đã điều trị ${pr.todayCount}/${pr.perVisit} lần` : `Hôm nay là buổi ${pr.done + 1}/${pr.total} của đợt`,
+    detail: pr.perVisit > 1 ? `Hôm nay là buổi ${pr.done + (pr.todayCount > 0 ? 0 : 1)}/${pr.total} · đã điều trị ${pr.todayCount}/${pr.perVisit} lần` : `Hôm nay là buổi ${pr.done + 1}/${pr.total} của phác đồ`,
   };
 }
 
@@ -202,7 +204,7 @@ export interface AreaReview {
  */
 export function areaReview(images: WoundImage[], plan: Pick<TreatmentPlan, 'startDate' | 'reviewAtDay' | 'areaAtStart'>, today: string): AreaReview {
   const reviewDate = addDays(plan.startDate, plan.reviewAtDay ?? DEFAULT_REVIEW_DAY);
-  const labeled = images.filter((i) => i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting').sort((a, b) => a.captureDate.localeCompare(b.captureDate));
+  const labeled = withStampAreas(images).filter((i) => i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting').sort((a, b) => a.captureDate.localeCompare(b.captureDate));
   const before = labeled.filter((i) => i.captureDate <= plan.startDate);
   const baseImg = before[before.length - 1] ?? labeled[0];
   const baseline = plan.areaAtStart ?? baseImg?.areaCm2 ?? null;

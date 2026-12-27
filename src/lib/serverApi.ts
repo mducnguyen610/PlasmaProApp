@@ -43,9 +43,10 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
     let response: Response;
     let text: string;
     try {
+      // x-client-time: máy chủ so với giờ của mình để biết điện thoại lệch giờ bao nhiêu.
       response = await fetchImpl(`${url}/api/v1${path}`, {
         method, signal: abort.signal,
-        headers: { ...(body && !form ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        headers: { ...(body && !form ? { 'content-type': 'application/json', 'x-client-time': new Date().toISOString() } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
         body: form ? body : body ? JSON.stringify(body) : undefined,
       });
       text = await response.text();
@@ -61,7 +62,8 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
     }
     if (!response.ok) {
       const message = Array.isArray(data?.message) ? 'Thông tin nhập chưa đúng định dạng.' : data?.message;
-      throw new ServerError(response.status === 429 ? 'Thử quá nhiều lần. Đợi một phút rồi thử lại.' : message || `Máy chủ báo lỗi ${response.status}.`, response.status, data?.code);
+      // Khóa tạm do sai mật khẩu có câu riêng nêu số phút. Giới hạn tần suất chung trả câu tiếng Anh của thư viện.
+      throw new ServerError(response.status === 429 && data?.code !== 'login_locked' ? 'Đã thử quá nhiều lần. Đợi một phút rồi thử lại.' : message || `Máy chủ báo lỗi ${response.status}.`, response.status, data?.code);
     }
     return data;
   }
@@ -116,6 +118,19 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
       session = { url, user, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken };
       return user;
     },
+    /** Đặt mật khẩu bằng mã kích hoạt rồi đăng nhập. */
+    async activate(address: string, username: string, code: string, password: string): Promise<ServerUser> {
+      const url = normalizeServerUrl(address);
+      if (!url) throw new ServerError('Nhập địa chỉ máy chủ.');
+      await send(url, '/auth/activate', 'POST', { username: username.trim(), code: code.trim(), password });
+      return this.login(url, username.trim(), password);
+    },
+    /** Máy chủ đăng xuất mọi máy khác và cấp phiên mới cho máy này. */
+    async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+      const current = session;
+      const tokens: Tokens = await request('/auth/password', 'POST', { currentPassword, newPassword });
+      if (session === current && current) Object.assign(current, { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+    },
     async logout() {
       const leaving = session;
       try { await request('/auth/logout', 'POST'); } catch { /* Mất mạng: phiên trên máy chủ tự hết hạn. */ }
@@ -123,7 +138,7 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
       if (session === leaving) session = null;
     },
     /** Tệp ảnh dạng data URL để hiện trên màn (thẻ ảnh không gửi kèm được token). null khi máy chủ không có tệp. */
-    image: (id: string) => file(`/images/${id}/file`),
+    image: (id: string, thumb = false) => file(`/images/${id}/file${thumb ? '?size=thumb' : ''}`),
     /** Tệp ở một đường dẫn bất kỳ của máy chủ, dạng data URL. */
     file,
     /** Gọi một đường dẫn bất kỳ của máy chủ bằng phiên hiện tại. */

@@ -13,22 +13,27 @@ const endings = new Set([
 
 // Chỉ dùng khi hiển thị. Giữ nguyên dấu thập phân, đơn vị và nội dung đã lưu.
 export function displayText(text: string): string {
-  const measured = text.replace(/(\d) (?=(?:mm²|cm²|mm|cm|mL|ml|kg|Hz|kHz|MHz|°C|%|phút|giây|giờ|ngày|ảnh|lần|buổi|tuần)(?![\p{L}\p{M}\d_]))/gu, '$1\u00a0');
+  const measured = text.replace(/(\d) (?=(?:mm²|cm²|mm|cm|mL|ml|kg|Hz|kHz|MHz|°C|%|phút|giây|giờ|ngày|tuổi|ảnh|lần|buổi|tuần)(?![\p{L}\p{M}\d_]))/gu, '$1\u00a0');
   // Chỉ kết dính tham chiếu ngắn. Bỏ qua mã, số dài và chuỗi phiên bản kỹ thuật.
   const references = measured.replace(
     /(^|[\s(“])([Pp]hiên bản|[Đđ]iều|[Bb]ước|[Mm]ục|[Pp]hần|[Cc]âu|[Tt]rang) (\d{1,3}(?:\/\d{1,3})?)(?=$|[\s,;:!?)”]|\.(?!\d))/gu,
     (_, prefix: string, label: string, n: string) => prefix + label.replace(' ', '\u00a0') + '\u00a0' + n,
   );
+  // 27/12/2026 (DESIGN_SYSTEM.md 3.1): bên của cơ thể, mặt của chi, ngày kèm thứ đọc như một từ.
+  const bound = references
+    .replace(/(?<![\p{L}\p{M}])(chân|tay|đùi|gối|mông|hông|vai|gót|khuỷu|bên|mặt|phía|gan|mu) (trái|phải|trước|sau|trong|ngoài|trên|dưới)(?![\p{L}\p{M}])/giu, '$1\u00a0$2')
+    .replace(/(?<![\p{L}\p{M}])(hôm nay,|(?:thứ (?:hai|ba|tư|năm|sáu|bảy)|chủ nhật),?) (?=\d{1,2}\/\d{1,2})/giu,
+      (_, words: string) => words.replaceAll(' ', '\u00a0') + '\u00a0');
   // Giữ cụm cuối ngắn trên cùng dòng, không nối cả câu hoặc mã định danh.
-  return references.replace(/ (\p{L}+) (\p{L}+)([.!?…]?)$/u,
+  return bound.replace(/ (\p{L}+) (\p{L}+)([.!?…]?)$/u,
     (match, left: string, right: string, end: string) =>
       endings.has((left + ' ' + right).toLowerCase()) ? ' ' + left + '\u00a0' + right + end : match);
 }
 
 // Không ép chiều cao cho đồng hồ, số liệu lớn và chữ có khung riêng.
 export function readingLine(size: number): number | undefined {
-  if (size < 13 || size > 24) return undefined;
-  return size <= 16 ? Math.floor(size * 1.5) : Math.min(30, size + 8);
+  if (size < 13 || size > 28) return undefined;
+  return Math.round(size * 1.35);
 }
 
 // Ước lượng để chọn bố cục ban đầu. Nhãn vẫn được phép xuống dòng.
@@ -36,8 +41,24 @@ export function choiceColumns(labels: string[], available: number, scale: number
   const n = labels.length;
   if (requested === 1 || n < 2 || n > 4) return 1;
   const longest = Math.max(...labels.map(label => label.length));
-  const fits = (cols: number) => (available - 8 * (cols - 1)) / cols >= 16 + longest * 9 * scale;
+  const fits = (cols: number) => (available - 8 * (cols - 1)) / cols >= 16 + longest * 10.3 * scale;
   if (requested === 4 && fits(4)) return 4;
   if (n === 3) return fits(3) ? 3 : 1;
   return fits(2) ? 2 : 1;
+}
+
+/** Lưới đều cột cho phiếu: số cột lớn nhất mà mọi nhãn còn vừa một dòng. Mục cuối kéo hết hàng để không có hàng lồi thụt. */
+export function gridRows(labels: string[], available: number, scale: number, requested?: number): { columns: number; rows: { index: number; span: number }[][] } {
+  const n = labels.length;
+  const longest = Math.max(0, ...labels.map(label => label.length));
+  const fits = (cols: number) => (available - 6 * (cols - 1)) / cols >= 12 + longest * 9.8 * scale;
+  // Bốn mục xếp 4 hoặc 2 cột (không 3 + 1). Từ năm mục trở lên tối đa 3 cột.
+  const order = n === 4 ? [4, 2] : n < 4 ? [n, 2] : [3, 2];
+  const columns = Math.max(1, Math.min(n || 1, requested ?? order.find(cols => cols <= n && fits(cols)) ?? 1));
+  const rows: { index: number; span: number }[][] = [];
+  for (let i = 0; i < n; i += columns) {
+    const count = Math.min(columns, n - i);
+    rows.push(Array.from({ length: count }, (_, k) => ({ index: i + k, span: k === count - 1 ? columns - count + 1 : 1 })));
+  }
+  return { columns, rows };
 }

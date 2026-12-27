@@ -1,11 +1,18 @@
-import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 import { CurrentUser, Roles } from '../auth/guard.js';
-import { revokeSessions } from '../auth/service.js';
+import { AuthService, clearAttempts, revokeSessions } from '../auth/service.js';
 import type { User } from '../auth/user.js';
 import { audit, Db } from '../db.js';
 
+const trimmed = (lower = false) => Transform(({ value }) => (typeof value !== 'string' ? value : lower ? value.trim().toLowerCase() : value.trim()));
+
+class NewDoctor {
+  @ApiProperty({ example: 'BS. Nguyễn Văn A' }) @trimmed() @IsString() @IsNotEmpty() @MaxLength(100) name!: string;
+  @ApiProperty({ example: 'bs.a' }) @trimmed(true) @Matches(/^[a-z0-9._-]{3,50}$/) username!: string;
+}
 class AccountPatch {
   @ApiProperty({ required: false }) @IsOptional() @IsBoolean() locked?: boolean;
   @ApiProperty({ required: false }) @IsOptional() @IsBoolean() pendingApproval?: boolean;
@@ -21,19 +28,31 @@ const COLUMNS = {
 } as const;
 // Bệnh nhân hiện mã hồ sơ, không hiện họ tên (accountDisplayName trong src/lib/adminView.ts).
 const SELECT = `SELECT a.id, a.role, coalesce(p.code, a.name) AS name, a.username, a.locked, a.pending_approval AS "pendingApproval",
-  a.research_access AS "researchAccess", a.template_editor AS "templateEditor"
-  FROM account a LEFT JOIN patient p ON p.id = a.patient_id`;
+  a.research_access AS "researchAccess", a.template_editor AS "templateEditor", a.password_hash IS NOT NULL AS activated,
+  CASE WHEN g.locked_until > now() THEN g.locked_until END AS "lockedUntil"
+  FROM account a LEFT JOIN login_guard g ON g.username_hash = sha256(convert_to(a.username, 'UTF8')) LEFT JOIN patient p ON p.id = a.patient_id`;
 
 @ApiTags('Quản trị')
 @ApiBearerAuth()
 @Roles('admin')
 @Controller()
 export class AccountsController {
-  constructor(private readonly db: Db) {}
+  constructor(private readonly db: Db, private readonly auth: AuthService) {}
 
   @Get('accounts')
   list() {
     return this.db.query(`${SELECT} ORDER BY a.role, a.username`);
+  }
+
+  /** Chỉ tạo tài khoản bác sĩ. Tài khoản quản trị tạo bằng db/create-account.mjs trên máy chủ. */
+  @Post('accounts')
+  create(@CurrentUser() user: User, @Body() body: NewDoctor) {
+    return this.auth.createDoctor(user, body.name, body.username);
+  }
+
+  @Post('accounts/:id/activation')
+  activation(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.auth.issueDoctorCode(user, id);
   }
 
   @Patch('accounts/:id')
@@ -50,6 +69,8 @@ export class AccountsController {
         [id, ...changes.map((k) => body[k])],
       );
       if (blocked) await revokeSessions(tx, id, 'locked');
+      // Mở khóa cũng bỏ khóa tạm do nhập sai mật khẩu.
+      if (body.locked === false) await clearAttempts(tx, before.username);
       const { rows: [after] } = await tx.query(`${SELECT} WHERE a.id = $1`, [id]);
       await audit(tx, { actorId: user.id, action: 'account_update', targetType: 'account', targetId: id, before, after });
       return after;

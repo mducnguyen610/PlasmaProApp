@@ -10,9 +10,9 @@ import { SEVERITY } from './lib/access.ts';
 
 // Cỡ hiển thị trước trợ năng. Không nhân hệ số lần thứ hai trong component.
 const sizes = [T.screenTitle, T.titleL, T.titleM, T.body, T.cardTitle, T.small, T.caption];
-assert.deepEqual(sizes.map(n => displaySize(n, FONT_SCALE)), [22, 20, 18, 16, 16, 15, 14]);
+assert.deepEqual(sizes.map(n => displaySize(n, FONT_SCALE)), [25, 22, 21, 19, 19, 18, 16]);
 for (const scale of Object.values(ROLE_SCALE)) {
-  assert.deepEqual(sizes.map(n => displaySize(n, scale)), [24, 22, 20, 18, 18, 16, 16]);
+  assert.deepEqual(sizes.map(n => displaySize(n, scale)), [27, 25, 22, 21, 21, 19, 19]);
 }
 
 const AA = 4.5;
@@ -29,7 +29,7 @@ assert.deepEqual(Object.values(space), [...Object.values(space)].sort((a, b) => 
 
 // Mọi biểu tượng có trong bộ Ionicons đang cài.
 const glyphs = JSON.parse(readFileSync(new URL('../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json', import.meta.url), 'utf8'));
-const tables = { USB_LINK: S.USB_LINK, CLOUD_LINK: S.CLOUD_LINK, SEND_RESULT: S.SEND_RESULT, SESSION: S.SESSION, ADHERENCE_DAY: S.ADHERENCE_DAY, PLAN: S.PLAN, WOUND: S.WOUND, SEVERITY_ROLE: S.SEVERITY_ROLE, TREND_ROLE: S.TREND_ROLE, SOURCE: S.SOURCE, AI_CONFIDENCE: S.AI_CONFIDENCE, LABEL: S.LABEL };
+const tables = { USB_LINK: S.USB_LINK, CLOUD_LINK: S.CLOUD_LINK, SEND_RESULT: S.SEND_RESULT, SESSION: S.SESSION, PLAN: S.PLAN, WOUND: S.WOUND, SEVERITY_ROLE: S.SEVERITY_ROLE, TREND_ROLE: S.TREND_ROLE, SOURCE: S.SOURCE, AI_CONFIDENCE: S.AI_CONFIDENCE, LABEL: S.LABEL };
 for (const [name, table] of Object.entries(tables)) {
   for (const [k, v] of Object.entries(table as Record<string, S.StatusStyle>)) {
     assert.ok(v.role in semantic, `${name}.${k}: vai trò ${v.role}`);

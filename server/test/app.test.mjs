@@ -2,15 +2,14 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
+import { CHECKS, capture, emptyData, HEIGHT, jpegUrl, now, MARKED, WIDTH } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
 import { createServerClient } from '../../src/lib/serverApi.ts';
 import { createServerWorkspace, toAppData } from '../../src/lib/serverWorkspace.ts';
 import { serverClinical } from '../../src/lib/serverClinical.ts';
 import { currentCatalog, newCriteriaDraft, applySaveCriteriaDraft, draftFromAssessment } from '../../src/lib/criteriaAssessment.ts';
-import { ensureTrialCatalog } from '../../src/lib/criteriaCatalog.ts';
 import { addShot, applySaveCaptureDraft, chooseRepresentative, draftScope, newDraft } from '../../src/lib/captureSet.ts';
 import { withLabelConfirmed, withLabelPatch } from '../../src/lib/imageLabel.ts';
-import { captureGate, gateRecord } from '../../src/lib/capture/gate.ts';
 import { localDay } from '../../src/lib/course.ts';
 
 // Ứng dụng đọc ảnh tải về bằng FileReader, node không có sẵn.
@@ -20,17 +19,10 @@ globalThis.FileReader ??= class {
   }
 };
 
-const segment = (marker, data) => Buffer.concat([Buffer.from([0xff, marker, (data.length + 2) >> 8, (data.length + 2) & 0xff]), data]);
-const jpeg = (n) => Buffer.concat([Buffer.from([0xff, 0xd8]), segment(0xe0, Buffer.from('JFIF\0')), segment(0xda, Buffer.from([1, 2])), Buffer.from([n, 0xff, 0, 3, 0xff, 0xd9])]);
-
 let server, base, workspace, clinical, adminToken;
-const empty = ensureTrialCatalog({
-  accounts: [], patients: [], wounds: [], images: [], evaluations: [], plans: [], devices: [], sessions: [], sessionNotes: [], reports: [], syncErrors: [],
-  captureSets: [], captureDrafts: [], counters: { image: 0, patient: 0 },
-}, new Date().toISOString());
+const empty = emptyData();
 const data = () => toAppData(workspace.state(), empty);
 const actor = () => data().accounts.find((a) => a.id === workspace.state().user.id);
-const now = () => new Date().toISOString();
 
 before(async () => {
   server = await startServer();
@@ -43,24 +35,13 @@ before(async () => {
   adminToken = await server.token('quantri');
   workspace = createServerWorkspace(client, randomUUID);
   await workspace.open();
+  for (const r of workspace.state().records) await workspace.openRecord(r.id);
   clinical = serverClinical({
     workspace, data, actorId: () => workspace.state().user.id, newId: randomUUID, now, today: localDay,
     readFile: async (uri) => (await fetch(uri)).blob(),
   });
 });
 after(() => server.stop());
-
-const stdGate = gateRecord(captureGate({ ar: false, cameraReady: true, readiness: { checks: [
-  { key: 'wound', label: 'wound', ok: true, detail: '', required: true }, { key: 'light', label: 'light', ok: true, detail: '', required: true },
-], ready: true, headline: '', tone: 'green' } }), now());
-const capture = (id) => ({
-  schemaVersion: '1.0', captureId: id, sessionId: 's', selectedFrameId: 'f', imageSource: 'live_camera', mode: 'guided_photo', width: 100, height: 80,
-  capturedAt: now(), recordedAt: now(), sourceDateKnown: true, roi: { x: 0, y: 0, width: 1, height: 1 }, roiCoordinates: 'saved_image_normalized', previewGuideMapped: false,
-  quality: { profileId: 'q', profileValidated: false, lighting: 'unknown', sharpness: 'unknown', reflection: 'unknown', movement: 'unknown', metrics: null, warnings: [] },
-  capabilities: { platform: 'web' }, visualReview: { framing: true, lighting: true, sharpness: true, reviewedAt: 'x' },
-  distance: { valueM: null, source: 'none', status: 'unavailable' }, automaticMeasurement: { areaCm2: null, status: 'unavailable', method: null, reasonCodes: [] },
-  manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null }, geometry: null, gate: stdGate,
-});
 
 let patientId, woundId, imageId, evaluationId;
 
@@ -69,7 +50,7 @@ test('lưu bộ 5 ảnh kèm phiếu, đọc lại đủ; gửi lại không t�
   const wound = d0.wounds.find((w) => w.status === 'active' && d0.patients.some((p) => p.id === w.patientId && !p.archivedAt));
   ({ patientId, id: woundId } = wound);
   const before = { images: d0.images.filter((i) => i.woundId === woundId).length, evaluations: d0.evaluations.filter((e) => e.woundId === woundId).length };
-  const shots = [1, 2, 3, 4, 5].map((n) => ({ key: `S${n}`, uri: `data:image/jpeg;base64,${jpeg(n).toString('base64')}`, ext: 'jpg', takenAt: now(), width: 100, height: 80, capture: capture(`CAP-${randomUUID()}`) }));
+  const shots = [1, 2, 3, 4, 5].map((n) => ({ key: `S${n}`, uri: jpegUrl(n), ext: 'jpg', takenAt: now(), width: WIDTH, height: HEIGHT, capture: capture() }));
   const scope = draftScope(actor().id, { bn: patientId, vet: woundId });
   let draft = newDraft({ id: 'nd-1', by: actor().id, scope, params: {}, patientId, woundId, visitId: null, now: now() });
   for (const s of shots) draft = addShot(draft, s, now());
@@ -86,6 +67,7 @@ test('lưu bộ 5 ảnh kèm phiếu, đọc lại đủ; gửi lại không t�
     patient: { kind: 'existing', id: patientId }, wound: { kind: 'existing', id: woundId },
     verification: { status: 'no_result', referenceAreaCm2: 5.2, referenceMethod: 'Thước đo trên vết thương' }, labels: null,
     outline: { points: [[0.2, 0.2], [0.6, 0.2], [0.6, 0.6]], source: 'manual', start: null },
+    ...MARKED,
     set: { id: 'cs-x', repSeq: 1, supporting: shots.slice(1).map((s, i) => ({ id: `IMG${i}`, seq: i + 2, photo: { uri: s.uri, ext: 'jpg', captureDate: localDay(), capture: s.capture } })) },
   };
   const saved = await clinical.saveCaptureRecord(input, draft);
@@ -103,6 +85,7 @@ test('lưu bộ 5 ảnh kèm phiếu, đọc lại đủ; gửi lại không t�
   const evaluation = d.evaluations.find((e) => e.id === evaluationId);
   assert.equal(evaluation.criteria.results.length > 0, true);
   assert.equal(d.captureDrafts.length, 0);
+  workspace.needPhoto(imageId, false);
   // Tệp ảnh tải về dưới dạng data URL sau khi tải hồ sơ.
   for (let i = 0; i < 50 && !data().images.find((x) => x.id === imageId).uri.startsWith('data:image/jpeg'); i++) await new Promise((r) => setTimeout(r, 100));
   assert.match(data().images.find((x) => x.id === imageId).uri, /^data:image\/jpeg;base64,/);
@@ -129,7 +112,7 @@ test('lập, sửa, tạm dừng, kết thúc phác đồ; giao và thu hồi m�
   const end = localDay(new Date(Date.now() + 14 * 86400_000));
   const input = {
     patientId, woundId, status: 'active', phases: [{ from: localDay(), to: end, pattern: 'daily', n: 1 }], sessionsPerDay: 1, minIntervalMin: 60, targetEnergyWh: null,
-    doseLevel: null, treatmentMode: null, durationSec: 120, secondsPerCm2: null, areaAtStart: 5.2, reviewAtDay: 28, startDate: localDay(), endDate: end,
+    doseLevel: 2, treatmentMode: 'cold', checks: CHECKS, durationSec: 120, secondsPerCm2: null, areaAtStart: 5.2, reviewAtDay: 28, startDate: localDay(), endDate: end,
     reviewSchedule: 'Hằng tuần', notes: '', reason: 'Lập phác đồ mới', confirmed: true, basisImageId: imageId,
   };
   await clinical.savePlan(input);

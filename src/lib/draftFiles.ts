@@ -1,6 +1,6 @@
 /**
  * Ảnh của nháp máy chủ trong lúc mở hồ sơ. Web: object URL trong bộ nhớ. Android, iOS: tệp trong bộ nhớ đệm của ứng dụng, như ảnh tạm của camera.
- * Xóa hết khi đóng hồ sơ và khi ứng dụng mở lại. Không dùng chung nơi lưu với ảnh nháp của dữ liệu trên máy (draftImageBackend.ts).
+ * Xóa hết khi đóng hồ sơ và khi ứng dụng mở lại; ảnh chưa gửi xong có bản riêng ở draftShelf.ts. Không dùng chung nơi lưu với ảnh nháp của dữ liệu trên máy (draftImageBackend.ts).
  */
 import { Platform } from 'react-native';
 
@@ -59,7 +59,7 @@ const native: DraftFiles = {
     }).catch(() => undefined);
   },
   clear() {
-    void fs().then(({ Directory, Paths }) => { const dir = new Directory(Paths.cache, FOLDER); if (dir.exists) dir.delete(); }).catch(() => undefined);
+    return fs().then(({ Directory, Paths }) => { const dir = new Directory(Paths.cache, FOLDER); if (dir.exists) dir.delete(); }).catch(() => undefined);
   },
 };
 

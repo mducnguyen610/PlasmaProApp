@@ -38,7 +38,7 @@ Expo tự tạo thư mục `android/`, biên dịch ứng dụng và cài đặt
 
 ## Kiểm tra đường truyền
 
-1. Chọn vai trò **Quản trị viên**. Trong mục **Thiết bị**, chọn **Chẩn đoán kết nối USB/UART**.
+1. Chọn vai trò **Quản trị viên**. Trong mục **Thiết bị**, chọn **Kiểm tra kết nối**.
 2. Kiểm tra dòng **Đang dùng** trong phần **Đường truyền**. Nếu ứng dụng đang dùng **Thiết bị giả lập**, chọn **Dùng USB thật**. Dòng trạng thái cần hiển thị **USB thật (Android)**.
 3. Kết nối điện thoại với mạch bằng cáp OTG. Chọn **Kết nối** và cấp quyền truy cập thiết bị USB khi Android yêu cầu.
 4. Đối chiếu nhật ký với bảng dưới đây. Các câu hỏi F3, F8 và F13 thuộc [đặc tả giao tiếp USB/UART](../thiet-ke/icd-usb-uart.md).

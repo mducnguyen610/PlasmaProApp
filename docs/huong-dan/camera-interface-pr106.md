@@ -34,7 +34,7 @@ Với thanh chụp cố định của màn cha, giữ `useLayoutEffect` và ref 
 | `previous` | URI ảnh vuông liền trước cho từng phần. Để trống ở ảnh 1. |
 | `instruction`, `primaryPhoto` | Lời nhắc theo bước và cờ kiểm tra bờ cho ảnh chính. |
 | `prefer`, `onCapabilities` | Chế độ mở lại và callback nhận khả năng thiết bị. |
-| `onCaptured(photo)` | Nhận `CapturedPhoto` sau khi chụp qua cổng và cắt vuông. Có thể trả Promise. |
+| `onCaptured(photo)` | Nhận `CapturedPhoto` sau khi chụp qua cổng và cắt theo khung ngắm (3:4 toàn vết, vuông từng phần). Có thể trả Promise. |
 
 ## Phiên camera và thao tác
 
@@ -46,7 +46,7 @@ Với thanh chụp cố định của màn cha, giữ `useLayoutEffect` và ref 
 | `gate.checks`, `gate.reasons`, `firstBlock`, `statusText` | Hiển thị lý do chặn và hành động khắc phục. Điều kiện chưa xác định có `ok = null`. |
 | `permission`, `needsPermission`, `opening`, `busy` | Quản lý cấp quyền và khóa nút trong lúc xử lý. |
 | `error`, `issueCode`, `blocked` | Lỗi thao tác, mã sự cố và lý do bị chặn tại lần bấm. Đọc riêng kể cả khi phase đã thay đổi. |
-| `bindings` | Gọi `setView({width,height})` từ onLayout của vùng ảnh vuông. Camera thường dùng `camera` làm ref, `onCameraReady`, `onCameraError` cho onMountError. AR dùng `arCamera`, `focusPoint`, `onTracking`, `onARError`. |
+| `bindings` | Gọi `setView({width,height})` từ onLayout của vùng ảnh (3:4 khi chụp toàn vết, vuông khi chụp từng phần). Camera thường dùng `camera` làm ref, `onCameraReady`, `onCameraError` cho onMountError. AR dùng `arCamera`, `focusPoint`, `onTracking`, `onARError`. |
 | `actions` | `start()` mở hoặc thử lại, `take()` chụp và kiểm lại điều kiện, `switchCamera()` đổi AR khi `arAvailable`, `dispatch(action)` điều khiển ảnh trước. |
 
 `actions.take()` trả Promise<void>. Ảnh trả qua `onCaptured`, có `uri`, `width`, `height`, `takenAt`, `sessionId`, `imageSource`, `gate` và `ar?`. Để màn cha xử lý ảnh tạm. Không chụp màn hình, lưu lớp phủ, ghi log URI hay tự gọi camera từ nút UI.

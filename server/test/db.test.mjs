@@ -1,6 +1,7 @@
 /** Chạy trên PostgreSQL thật. Tạo một cơ sở dữ liệu tạm rồi xóa, không đụng dữ liệu đang có. */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
 import { databaseUrl } from '../db/config.mjs';
@@ -17,7 +18,7 @@ before(async () => {
   admin = new pg.Client({ connectionString: databaseUrl });
   await admin.connect();
   await admin.query(`CREATE DATABASE ${name}`);
-  assert.equal((await migrate(url)).length, 9);
+  assert.equal((await migrate(url)).length, 17);
   assert.equal(await seed(url), true);
   db = new pg.Client({ connectionString: url });
   await db.connect();
@@ -50,6 +51,23 @@ const set3 = (extra = {}) => ({ id: randomUUID(), imageIds: uuids(5), patientId:
 const evaluation = (extra) => ({
   patient_id: ID.patient3, wound_id: ID.wound3, doctor_id: ID.doctor1, updated_by: ID.doctor1, evaluated_at: AT,
   form_kind: 'criteria', catalog_version: '1', content: {}, ...extra,
+});
+
+rolledBack('giờ kết thúc phác đồ: điền lại từ nhật ký, đã ghi thì không sửa được', async () => {
+  const key = randomUUID(), [v1, v2, open] = uuids(3);
+  const add = (id, plan_key, version, status, superseded_by = null) => insert(db, 'treatment_plan', { id, plan_key, version, patient_id: ID.patient3, wound_id: ID.wound3, status,
+    start_date: '2026-12-01', end_date: '2026-12-31', effective_from: '2026-12-01', dose_level: 2, treatment_mode: 'cold', duration_sec: 180, reason: 'x', created_by: ID.doctor1, superseded_by });
+  await add(v1, key, 1, 'ended', v2);
+  await add(v2, key, 2, 'ended');
+  await add(open, randomUUID(), 1, 'active');
+  // Bác sĩ bấm kết thúc ở phiên bản cũ: giờ vẫn thuộc cả phác đồ.
+  await db.query("INSERT INTO audit_log (at, actor_id, action, patient_id, target_type, target_id) VALUES ($1, $2, 'plan_end', $3, 'treatment_plan', $4)", [AT, ID.doctor1, ID.patient3, v1]);
+  const sql = await readFile(new URL('../db/migrations/015_gio_ket_thuc_phac_do.sql', import.meta.url), 'utf8');
+  await db.query(sql.slice(sql.indexOf('UPDATE treatment_plan t')));
+  const at = async (id) => (await db.query('SELECT ended_at FROM treatment_plan WHERE id = $1', [id])).rows[0].ended_at?.toISOString() ?? null;
+  assert.deepEqual([await at(v1), await at(v2), await at(open)], [null, new Date(AT).toISOString(), null]);
+  await rejects(() => db.query('UPDATE treatment_plan SET ended_at = now() WHERE id = $1', [v2]), CHECK, /không sửa được/);
+  await rejects(() => db.query('UPDATE treatment_plan SET ended_at = now() WHERE id = $1', [open]), CHECK, /ended_at_check/);
 });
 
 test('chạy lại migration và seed không đổi gì', async () => {
@@ -109,7 +127,7 @@ rolledBack('version tăng khi sửa, người sửa sau với version cũ không
 
 rolledBack('bảng lịch sử không sửa, không xóa được', async () => {
   await insert(db, 'audit_log', { action: 'thu' });
-  for (const t of ['audit_log', 'research_consent', 'patient_demographic', 'wound_cause', 'tracking_event', 'ai_result', 'image_label', 'tissue_label', 'measurement', 'evaluation_revision']) {
+  for (const t of ['audit_log', 'research_consent', 'patient_demographic', 'wound_cause', 'tracking_event', 'ai_result', 'image_label', 'tissue_label', 'measurement', 'evaluation_revision', 'device_event']) {
     await rejects(() => db.query(`DELETE FROM ${t}`), RESTRICT);
     await rejects(() => db.query(`TRUNCATE ${t} CASCADE`), RESTRICT);
   }
@@ -165,6 +183,22 @@ rolledBack('số đo phải có phương pháp, diện tích không âm', async 
   await insert(db, 'measurement', { ...m, area_cm2: null, verification: 'no_result' });
 });
 
+rolledBack('chép số đo từ marks: bỏ giá trị hỏng của dữ liệu cũ, chạy lại không thêm dòng', async () => {
+  const copy = async (marks, capture = null) => {
+    await db.query('UPDATE wound_image SET marks = $2, capture = $3 WHERE id = $1', [ID.homePhoto, JSON.stringify(marks), JSON.stringify(capture)]);
+    await db.query('SELECT record_image_results($1, $2, now())', [ID.homePhoto, ID.doctor1]);
+    const count = (t) => db.query(`SELECT count(*)::int AS n FROM ${t} WHERE image_id = $1`, [ID.homePhoto]).then((r) => r.rows[0].n);
+    return [await count('measurement'), await count('tissue_label'), await count('ai_result')];
+  };
+  const junk = { verification: 'x', dims: { lengthCm: '3', widthCm: 0 }, independentArea: { areaCm2: -1 }, stampReview: { accepted: 'true', areaCm2: 1 }, tissue: { regions: {} } };
+  assert.deepEqual(await copy(junk, { wound: 5 }), [0, 0, 0]);
+  assert.deepEqual(await copy([]), [0, 0, 0]);
+  const good = [{ dims: { lengthCm: 2, widthCm: null }, independentArea: { areaCm2: 3.00001, method: 'Thước' }, tissue: { version: 4, regions: [{ id: 'R1' }] } }, { wound: { confidence: 7 } }];
+  assert.deepEqual(await copy(...good), [2, 1, 1]);
+  assert.deepEqual(await copy(...good), [2, 1, 1]);
+  assert.deepEqual(await copy({ ...good[0], tissue: { ...good[0].tissue, confirmedVersion: 4 } }), [2, 2, 1]);
+});
+
 rolledBack('phiếu chỉ gắn ảnh đại diện hiện hành, mỗi bộ ảnh một phiếu', async () => {
   const s = set3();
   await insertCaptureSet(db, s);
@@ -199,4 +233,13 @@ rolledBack('sửa phiếu giữ mã, tăng revision và lưu nguyên bản cũ',
   assert.deepEqual([now.revision, Number(now.area_cm2)], [2, 5]);
   const { rows: [old] } = await db.query('SELECT * FROM evaluation_revision WHERE evaluation_id = $1', [ID.evaluation1]);
   assert.deepEqual([old.revision, old.superseded_by, old.data.area_cm2], [1, ID.doctor2, 6.4]);
+});
+
+test('sơ đồ trong README có đủ bảng và không nhắc bảng lạ', async () => {
+  const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
+  const drawn = new Set([...readme.matchAll(/^ {2}(\w+) [|}o]{2}--[|{o]{2} (\w+) :/gm)].flatMap((m) => [m[1], m[2]]));
+  // Bảng không nối bảng nào đứng riêng một dòng.
+  for (const [, name] of readme.matchAll(/^ {2}([a-z_]+)$/gm)) drawn.add(name);
+  const { rows } = await db.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migration'");
+  assert.deepEqual([...drawn].sort(), rows.map((r) => r.tablename).sort());
 });

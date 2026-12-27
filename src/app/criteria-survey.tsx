@@ -105,25 +105,25 @@ export default function CriteriaSurvey() {
       setSavedAt(draft?.updatedAt ?? null); setSave('idle'); setError(''); setShowErrors(false);
       setForm(true);
     };
-    return <Screen header={<Header help="criteria" back title="Khảo sát bộ tiêu chí" subtitle={context} />}>
-      <Card testID="khao-sat-trang-thai" style={{ gap: 10 }}>
+    return <Screen header={<Header help="criteria" back title="Khảo sát tiêu chí" subtitle={context} />}>
+      <Card testID="khao-sat-trang-thai" style={{ gap: space.s }}>
         <View testID="khao-sat-nhan-trang-thai"><Chip label={SURVEY_STATUS_LABEL[st.status]} tone={tone} /></View>
         <Text style={{ color: C.textBody }}>{`Khảo sát ý kiến của bác sĩ sau khi dùng bộ tiêu chí trong thực tế: ${cat ? `${surveyCriteria(cat, 'core').length} tiêu chí cốt lõi, ${surveyCriteria(cat, 'extra').length} tiêu chí bổ sung` : 'tiêu chí cốt lõi, tiêu chí bổ sung'}, đánh giá tổng thể và đề xuất cải tiến.`}</Text>
-        {campaign ? <Text testID="khao-sat-dieu-kien" style={[{ color: C.text, fontWeight: '600' }, numeric]}>{`Phiếu đánh giá đã hoàn thành bằng ${cat ? catalogName(cat) : 'phiên bản này'}: ${st.completed}/${st.needed}`}</Text> : null}
-        {st.status === 'not_eligible' ? <Notice icon="information-circle-outline" tone="gray">{`Cần hoàn thành tối thiểu ${st.needed} phiếu đánh giá vết thương bằng ${cat ? catalogName(cat) : 'bộ tiêu chí này'} trước khi trả lời khảo sát.`}</Notice> : null}
+        {campaign && st.status !== 'not_eligible' ? <Text testID="khao-sat-dieu-kien" style={[{ color: C.text, fontWeight: '600' }, numeric]}>{`Phiếu đánh giá đã hoàn thành bằng ${cat ? catalogName(cat) : 'phiên bản này'}: ${st.completed} (cần ít nhất ${st.needed})`}</Text> : null}
+        {st.status === 'not_eligible' ? <Notice icon="information-circle-outline" tone="gray">{`Đã hoàn thành ${st.completed} trên ${st.needed} phiếu cần có bằng ${cat ? catalogName(cat) : 'bộ tiêu chí này'}. Đủ số phiếu thì trả lời được khảo sát.`}</Notice> : null}
         {st.status === 'submitted' && st.response?.submittedAt ? <Text testID="khao-sat-da-gui" style={[{ color: C.textBody }, numeric]}>{`Đã gửi ${fmtDate(st.response.submittedAt.slice(0, 10))} · ${vnTime(st.response.submittedAt)}${st.response.revision > 1 ? ` · gửi lại ${st.response.revision - 1} lần` : ''}`}</Text> : null}
         {st.status === 'closed' ? <Notice icon="lock-closed-outline" tone="gray">Đợt khảo sát đã đóng.</Notice> : null}
         {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         {st.status === 'none' ? <Muted>Chưa có đợt khảo sát nào đang mở.</Muted> : null}
         {editable && <>
-          <Muted>Mỗi lượt khảo sát có một phiếu riêng. Chỉ mở lại bản nháp của chính bạn.</Muted>
+          <Muted>Mỗi lượt khảo sát có một phiếu riêng. Chỉ mở lại được bản nháp của chính mình.</Muted>
           <View testID="khao-sat-mo"><Button label={st.status === 'submitted' ? 'Khảo sát lại' : st.status === 'in_progress' ? 'Bắt đầu lượt mới' : 'Bắt đầu khảo sát'} onPress={() => start()} /></View>
           {data.surveyResponses?.filter(x => x.campaignId === campaign?.id && x.respondentId === me.id && x.status === 'draft').reverse().map((x,i) =>
             <Button key={x.id} label={i ? 'Nháp ' + fmtDate(x.updatedAt.slice(0,10)) + ' · ' + vnTime(x.updatedAt) : 'Tiếp tục khảo sát'} variant="secondary" onPress={() => start(x)} />)}
         </>}
-        {st.status === 'in_progress' && st.response ? <Muted>{`Đang ở phần ${SECTIONS.find((s) => s.code === st.response!.section)?.title ?? ''}. Ứng dụng tự động lưu câu trả lời trên thiết bị này.`}</Muted> : null}
+        {st.status === 'in_progress' && st.response ? <Muted>{`Đang ở phần ${SECTIONS.find((s) => s.code === st.response!.section)?.title ?? ''}. Ứng dụng tự động lưu câu trả lời trên điện thoại này.`}</Muted> : null}
       </Card>
-      <Card style={{ gap: 6 }}>
+      <Card flat style={{ gap: space.s }}>
         <Text style={{ color: C.text, fontWeight: '700' }}>Nội dung khảo sát</Text>
         {SECTIONS.filter((s) => s.code !== 'review').map((s) => <Text key={s.code} style={{ color: C.textBody }}>{`${s.code}. ${s.title}`}</Text>)}
         <Muted>Mất khoảng 10 đến 15 phút. Có thể dừng giữa chừng và tiếp tục sau.</Muted>
@@ -158,16 +158,16 @@ export default function CriteriaSurvey() {
   const label = (text: string, id: string, note?: string) => <Text style={{ color: errOf(id) ? C.red : C.text, fontWeight: '700' }}>{text}{note ? <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}>{` ${note}`}</Text> : null}</Text>;
   const deps = data.departments ?? [];
 
-  const partA = <Card style={{ gap: 12 }}>
+  const partA = <Card flat style={{ gap: space.m }}>
     {label('Khoa công tác', 'khoa')}
     <Options testID="ks-khoa" items={deps.map((d) => ({ code: d.code, label: d.name }))} columns={1} value={r.partA.departmentId} onPick={(k) => update({ ...r, partA: { ...r.partA, departmentId: k } })} />
     {label('Nhóm vết thương thường gặp tại khoa', 'nhom-vet', '(chọn một hoặc nhiều)')}
     <Options testID="ks-nhom-vet" multi columns={2} items={WOUND_GROUPS.map((g) => ({ code: g.code, label: g.label }))} value={r.partA.woundGroups}
       onPick={(k) => update({ ...r, partA: { ...r.partA, woundGroups: r.partA.woundGroups.includes(k) ? r.partA.woundGroups.filter((x) => x !== k) : [...r.partA.woundGroups, k] } })} />
-    <View style={{ gap: 2 }}>
+    <View style={{ gap: space.xxs }}>
       <Text style={{ color: C.text, fontWeight: '700' }}>Số phiếu đã hoàn thành bằng bộ tiêu chí này</Text>
       <Text testID="ks-so-phieu" style={[{ color: C.text, fontSize: T.titleM, fontWeight: '700' }, numeric]}>{`${st.completed} phiếu`}</Text>
-      <Muted>Số phiếu tính chung cho những người dùng tài khoản này trên cùng thiết bị.</Muted>
+      <Muted>Số phiếu tính chung cho những người dùng tài khoản này trên cùng điện thoại.</Muted>
     </View>
     {label('Thang điểm đang dùng tại khoa', 'thang', '(không bắt buộc)')}
     <Options testID="ks-thang" columns={2} items={LOCAL_SCALES.map((s) => ({ code: s.code, label: s.label }))} value={r.partA.localScale} onPick={(k) => update({ ...r, partA: { ...r.partA, localScale: r.partA.localScale === k ? null : k } })} />
@@ -227,7 +227,7 @@ export default function CriteriaSurvey() {
   </>;
 
   const partE = <>
-    <Card style={{ gap: 12 }}>
+    <Card style={{ gap: space.m }}>
       <Muted>Có thể bỏ qua phần góp ý này.</Muted>
       {OPEN_FIELDS.map(f => <Disclosure key={f.id} title={f.label} summary={r.open[f.id]?.trim() ? 'Đã ghi ý kiến' : undefined}>
         <Field testID={`ks-mo-${f.id}`} label="Ý kiến" accessibilityLabel={`${f.label}, không bắt buộc`} multiline value={r.open[f.id] ?? ''}
@@ -238,7 +238,7 @@ export default function CriteriaSurvey() {
     {r.suggestions.length === 0 ? <Muted>Bạn có thể thêm nhiều đề xuất.</Muted> : null}
     {r.suggestions.map((s, i) => {
       const set = (patch: Partial<typeof s>) => update({ ...r, suggestions: r.suggestions.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
-      return <Card key={i} testID={`ks-de-xuat-${i + 1}`} style={{ gap: 10, borderWidth: errOf(`de-xuat-${i}`) ? 2 : 0, borderColor: C.red }}>
+      return <Card key={i} testID={`ks-de-xuat-${i + 1}`} style={{ gap: space.s, borderWidth: errOf(`de-xuat-${i}`) ? 2 : 0, borderColor: C.red }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{`Đề xuất ${i + 1}`}</Text>
           <TextLink label="Xóa" accessibilityLabel={`Xóa đề xuất ${i + 1}`} onPress={() => update({ ...r, suggestions: r.suggestions.filter((_, j) => j !== i) }, true)} />
@@ -253,16 +253,16 @@ export default function CriteriaSurvey() {
   </>;
 
   const reviewPart = <>
-    {problems.length ? <View testID="ks-con-thieu" style={{ gap: 6, padding: 12, borderRadius: radius.m, borderWidth: 1, borderColor: C.amber, backgroundColor: C.amberSoft }}>
+    {problems.length ? <View testID="ks-con-thieu" style={{ gap: space.s, padding: space.m, borderRadius: radius.m, borderWidth: 1, borderColor: C.amber, backgroundColor: C.amberSoft }}>
       <Text style={{ color: C.text, fontWeight: '700' }}>{`Còn ${problems.length} câu chưa trả lời`}</Text>
       {ORDER.filter((s) => s !== 'review').map((s) => {
         const n = problems.filter((p) => p.section === s).length;
-        return n ? <Pressable key={s} testID={`ks-thieu-${s}`} accessibilityRole="button" onPress={() => goMissing(s)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        return n ? <Pressable key={s} testID={`ks-thieu-${s}`} accessibilityRole="button" onPress={() => goMissing(s)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <Text style={{ flex: 1, color: C.textBody }}>{`Phần ${s}. ${SECTIONS.find((x) => x.code === s)!.title}: còn ${n}`}</Text>
           <Ionicons name="chevron-forward" size={16} color={C.textSoft} />
         </Pressable> : null;
       })}
-    </View> : <View testID="ks-du" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+    </View> : <View testID="ks-du" style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
       <Ionicons name="checkmark-circle" size={20} color={C.green} /><Text style={{ color: C.text, fontWeight: '600' }}>Đã trả lời đủ. Kiểm tra lại rồi gửi.</Text>
     </View>}
     {ORDER.filter((s) => s !== 'review').map((s) => {
@@ -277,7 +277,7 @@ export default function CriteriaSurvey() {
         return [`Đã trả lời ${list.filter((c) => r.criteria[c.id]?.placement).length}/${list.length}`, `Cốt lõi ${by(['keep_core', 'to_core'])} · Bổ sung ${by(['to_extra', 'keep_extra'])} · Loại bỏ ${by(['remove'])} · Chưa đủ cơ sở ${by(['no_basis'])}`];
       })() : s === 'D' ? [`Đã trả lời ${LIKERT_ITEMS.filter((i) => r.likert[i.id] !== undefined).length}/${LIKERT_ITEMS.length}`]
         : [`Ý kiến: ${OPEN_FIELDS.filter((f) => r.open[f.id]?.trim()).length} mục · Đề xuất tiêu chí mới: ${r.suggestions.length}`];
-      return <Card key={s} testID={`ks-xem-lai-${s}`} style={{ gap: 4 }}>
+      return <Card key={s} testID={`ks-xem-lai-${s}`} style={{ gap: space.xs }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{`${s}. ${t}`}</Text>
           <TextLink label="Sửa" accessibilityLabel={`Sửa phần ${s}`} onPress={() => goSection(s)} />
@@ -294,7 +294,7 @@ export default function CriteriaSurvey() {
     try {
       queue.take();
       await submitSurveyResponse(r);
-      success('Đã lưu phản hồi', 'Khảo sát bộ tiêu chí đã được lưu trên thiết bị này. Cảm ơn bác sĩ.');
+      success('Đã lưu phản hồi', 'Khảo sát đã được lưu trên điện thoại này. Cảm ơn bác sĩ.');
       setForm(false); setShowErrors(false);
     } catch (e) { notify('Chưa lưu được phản hồi', e instanceof Error ? e.message : undefined, submit); }
     finally { setBusy(false); }
@@ -302,23 +302,23 @@ export default function CriteriaSurvey() {
   const saveText = save === 'saving' ? 'Đang lưu' : save === 'error' ? 'Chưa lưu được' : savedAt ? `Đã lưu nháp ${vnTime(savedAt)}` : '';
 
   return <Screen scrollRef={scrollRef} header={<View>
-    <Header help="criteria" back onBack={() => { void flush(); setForm(false); }} title="Khảo sát bộ tiêu chí" subtitle={context} />
-    <View testID="ks-dau" style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8, gap: 6, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider }}>
+    <Header help="criteria" back onBack={() => { void flush(); setForm(false); }} title="Khảo sát tiêu chí" subtitle={context} />
+    <View testID="ks-dau" style={{ paddingHorizontal: space.l, paddingTop: space.xs, paddingBottom: space.s, gap: space.s, backgroundColor: C.card, borderBottomWidth: 1, borderBottomColor: C.divider }}>
       <View testID="ks-tien-do" accessible accessibilityLabel={`Đã trả lời ${answered}/${total} câu bắt buộc`} style={{ height: 6, borderRadius: 3, backgroundColor: C.border, overflow: 'hidden' }}>
         <View style={{ width: `${Math.round((answered / total) * 100)}%`, height: 6, backgroundColor: C.primary }} />
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         {section.code !== 'review' && <Text testID="ks-phan" style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{`Phần ${section.code}`}</Text>}
         <Text accessibilityRole="header" style={{ flex: 1, color: C.text, fontWeight: '500', fontSize: T.titleM }}>{section.title}</Text>
         {last > 0 && <Text testID="ks-trang" accessibilityLabel={`Trang ${page + 1} trên ${last + 1}`} style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${page + 1}/${last + 1}`}</Text>}
       </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: space.s }}>
         <Text testID="ks-da-tra-loi" style={[{ flex: 1, color: C.textSoft, fontSize: T.caption }, numeric]}>{`Đã trả lời ${answered}/${total}`}</Text>
         {saveText ? <Text testID="ks-trang-thai-luu" style={[{ flexShrink: 1, color: save === 'error' ? C.red : C.textSoft, fontSize: T.caption }, numeric]}>{saveText}</Text> : null}
       </View>
     </View>
   </View>}
-    footer={<View style={{ gap: 8 }}>
+    footer={<View style={{ gap: space.s }}>
       {error ? <Text accessibilityRole="alert" testID="ks-loi" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
       <BottomActionBar>
         {idx > 0 ? <Button label="Quay lại" variant="secondary" onPress={previous} /> : null}

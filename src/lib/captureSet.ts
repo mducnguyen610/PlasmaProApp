@@ -33,7 +33,6 @@ export function matchingCoverage(draft: CaptureSetDraft) {
 }
 
 export const SET_MIN = 5;
-export const SET_RECOMMENDED = 5;
 export const SET_MAX = 5;
 
 export class CaptureSetError extends Error {}
@@ -90,9 +89,6 @@ export function measureBlocker(dr: Pick<CaptureSetDraft, 'shots' | 'representati
   return null;
 }
 
-/** Thứ tự trong bộ (1..5) của một ảnh. */
-export const seqOf = (dr: Pick<CaptureSetDraft, 'shots'>, key: string) => dr.shots.findIndex((s) => s.key === key) + 1;
-
 export function newDraft(args: { id: string; by: string; scope: string; params: Record<string, string>; patientId: string | null; woundId: string | null; visitId: string | null; now: string }): CaptureSetDraft {
   return { id: args.id, by: args.by, scope: args.scope, params: args.params, patientId: args.patientId, woundId: args.woundId, visitId: args.visitId, shots: [], representativeKey: null, history: [], createdAt: args.now, updatedAt: args.now };
 }
@@ -104,7 +100,6 @@ export function draftScope(by: string, p: Record<string, string | undefined>): s
 }
 
 export const draftOf = (d: Pick<AppData, 'captureDrafts'>, scope: string) => (d.captureDrafts ?? []).find((x) => x.scope === scope);
-export const draftsBy = (d: Pick<AppData, 'captureDrafts'>, by: string | undefined) => (d.captureDrafts ?? []).filter((x) => x.by === by);
 
 // Các bản cũ chỉ lưu lần khám chọn tại buồng chụp trong lkChon.
 export const captureDraftVisit = (dr: Pick<CaptureSetDraft, 'visitId' | 'params'>) =>
@@ -145,10 +140,6 @@ export function applyDropCaptureDraft(d: AppData, id: string, actor?: Account | 
 
 // ---- Bộ ảnh đã lưu ----
 export const setOf = (d: Pick<AppData, 'captureSets'>, id: string | undefined | null) => (id ? (d.captureSets ?? []).find((s) => s.id === id) : undefined);
-export const setOfImage = (d: Pick<AppData, 'captureSets' | 'images'>, imageId: string) => {
-  const im = d.images.find((i) => i.id === imageId);
-  return im?.captureSetId ? setOf(d, im.captureSetId) : undefined;
-};
 // Phiếu của bộ đã thay chỉ được xem lại. Đổi đại diện trong cùng bộ vẫn cho phép xác nhận lại.
 export function isHistoricalSource(d: Pick<AppData, 'images' | 'captureSets'>, source: { imageId?: string | null; captureSetId?: string | null }) {
   const image = source.imageId ? d.images.find(i => i.id === source.imageId) : undefined;
@@ -167,9 +158,6 @@ export function setImages(d: Pick<AppData, 'images'>, set: CaptureSet): { image:
     return image ? [{ image, seq: image.setSeq ?? i + 1, representative: id === set.representativeImageId }] : [];
   });
 }
-
-/** Ảnh hỗ trợ: không cần nhãn, không tính là ảnh thiếu nhãn, không vào tập dữ liệu có nhãn. */
-export const isSupporting = (im: Pick<WoundImage, 'setRole'>) => im.setRole === 'supporting';
 
 /** Ảnh đã có dữ liệu hình học (đo, viền, vùng mô, hiệu chuẩn) do bác sĩ nhập. */
 export function hasGeometry(im: WoundImage): boolean {
@@ -263,8 +251,6 @@ export function applyRefreshReconfirm(d: AppData, setId: string, now: string): A
   if (reconfirmReasons(d, set).length) return d;
   return { ...d, captureSets: (d.captureSets ?? []).map((s) => (s.id === setId ? { ...s, needsReconfirm: false, updatedAt: now } : s)) };
 }
-/** Giữ tên cũ cho chỗ gọi trước đây: chỉ bỏ cờ khi không còn lý do. */
-export const applyReconfirmSet = applyRefreshReconfirm;
 
 /**
  * 16/12/2026 (review PR 101, P0-02): kiểm tra tập trung nguồn ảnh của phiếu đánh giá (nháp, lưu nháp, hoàn tất).
@@ -280,7 +266,7 @@ export function assessmentSourceProblem(d: Pick<AppData, 'images' | 'captureSets
   if (x.visitId && im.visitId && im.visitId !== x.visitId) return 'Ảnh thuộc lần khám khác.';
   if (!usable(im)) return 'Ảnh đã bị loại hoặc đã được thay, không dùng để đánh giá.';
   if (!im.captureSetId && !im.setRole) return null;
-  if (im.setRole === 'supporting') return 'Ảnh bổ sung chỉ để xem tham khảo. Muốn dùng ảnh này để đo và đánh giá, đổi ảnh đại diện của bộ ảnh trước.';
+  if (im.setRole === 'supporting') return 'Ảnh bổ sung chỉ để xem tham khảo. Muốn đo và đánh giá trên ảnh này, hãy đổi ảnh đại diện của bộ trước.';
   const set = setOf(d, im.captureSetId) ?? null;
   if (!set) return 'Không tìm thấy bộ ảnh của ảnh này.';
   const wound = d.wounds.find((w) => w.id === x.woundId);
@@ -322,20 +308,11 @@ export const setDraft = (d: Pick<AppData, 'evaluationDrafts' | 'images'>, set: C
   (d.evaluationDrafts ?? []).find((x) => !!x.criteria && (x.captureSetId === set.id || (!!x.imageId && set.imageIds.includes(x.imageId))));
 
 export type SetAssessmentState = 'none' | 'draft' | 'done' | 'reconfirm';
-/** 16/12/2026 (review PR 101, P0-03): nút của bộ ảnh: Đánh giá vết thương, Tiếp tục đánh giá, Xem/Chỉnh sửa đánh giá, Cần xác nhận lại. */
+/** 16/12/2026 (review PR 101, P0-03): nút của bộ ảnh: Điền phiếu, Điền tiếp phiếu, Xem/Chỉnh sửa đánh giá, Cần xác nhận lại. */
 export function setAssessmentState(d: Pick<AppData, 'evaluations' | 'evaluationDrafts' | 'images'>, set: CaptureSet, doctorId?: string): SetAssessmentState {
   if (set.needsReconfirm && set.assessmentId) return 'reconfirm';
   const dr = setDraft(d, set);
   if (dr && (!doctorId || dr.doctorId === doctorId)) return 'draft';
   if (set.assessmentId) return set.needsReconfirm ? 'reconfirm' : 'done';
   return 'none';
-}
-
-/** Gắn phiếu đánh giá chính thức vào bộ ảnh của lần khám (mỗi bộ một phiếu có hiệu lực), rồi tính lại cờ xác nhận lại. */
-export function applyLinkAssessment(d: AppData, setId: string | undefined | null, evaluationId: string, now: string): AppData {
-  const set = setOf(d, setId);
-  if (!set) return d;
-  if (set.assessmentId && set.assessmentId !== evaluationId) fail('Bộ ảnh đã có phiếu đánh giá đang có hiệu lực.');
-  const linked = { ...d, captureSets: (d.captureSets ?? []).map((s) => (s.id === set.id ? { ...s, assessmentId: evaluationId, updatedAt: now } : s)) };
-  return applyRefreshReconfirm(linked, set.id, now);
 }

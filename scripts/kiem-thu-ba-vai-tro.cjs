@@ -16,28 +16,35 @@ const PNG = (w, h) => { const zlib = require('zlib'); const crc = (b) => { let c
 
 async function benhNhan({ page: p, go, ids }) {
   await go('/patient');
-  const order = await p.evaluate(() => ['Phiên sắp tới', 'Theo dõi vết thương', 'Ghi chú của bác sĩ', 'Truy cập nhanh', 'Hỗ trợ'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
+  const order = await p.evaluate(() => ['Hôm nay, thứ ba 22/12', 'Buổi điều trị tiếp theo', 'Lời dặn của bác sĩ', 'Báo bất thường'].map((t) => [...document.querySelectorAll('div,h1,h2,h3')].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.innerText.replace(/\u00a0/g, ' ') === t)?.getBoundingClientRect().top ?? null));
   const tops = order.filter((x) => x !== null);
-  rec('BN-01', 'Trang chủ: các phần đúng thứ tự lịch, việc, vết thương, ghi chú, hướng dẫn', tops.length === 5 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
-  for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Thiết bị', '/patient/device'], ['Trang chủ', '/patient']]) {
+  rec('BN-01', 'Hôm nay: việc hôm nay, buổi tiếp theo, lời dặn, báo bất thường đúng thứ tự, chạm thẻ buổi tiếp theo để xem lịch', tops.length === 4 && await p.getByRole('button', { name: /Xem lịch điều trị/ }).locator('visible=true').count() === 1 && tops.every((x, i) => !i || x > tops[i - 1]), JSON.stringify(order));
+  for (const [t, u] of [['Lịch', '/patient/schedule'], ['Hồ sơ', '/patient/history'], ['Máy plasma', '/patient/device'], ['Trang chủ', '/patient']]) {
     await vis(p.getByRole('tab', { name: new RegExp('^' + t) })).last().click(); await wait(p, 600);
     rec('BN-02 ' + t, 'Thanh tab mở đúng màn', new URL(p.url()).pathname === u, p.url());
   }
   await go('/patient/schedule');
-  rec('BN-03', 'Lịch tách phiên sắp tới và đã thực hiện; lịch tương lai không dùng nhóm thời gian quá khứ', await id(p, 'phan-sap-toi').isVisible() && !/3 ngày qua|7 ngày qua|Vừa thực hiện/.test(await body(p)), await body(p));
-  await vis(p.getByRole('tab', { name: 'Đã thực hiện' })).last().click(); await wait(p);
+  rec('BN-03', 'Lịch một danh sách theo ngày, các buổi đã làm thu gọn; lịch tương lai không dùng nhóm thời gian quá khứ', await id(p, 'phan-sap-toi').isVisible() && !/3 ngày qua|7 ngày qua|Vừa thực hiện/.test(await body(p)), await body(p));
+  const cells = () => vis(p.locator('[data-testid^="o-20"]')).count();
+  const week = await cells(); await id(p, 'doi-tuan-thang').click(); await wait(p, 300);
+  rec('LB-01', 'Lịch mở ở tuần này, mở rộng tại chỗ thành cả tháng', week === 7 && await cells() === 31, String(week));
+  await btn(p, 'Tháng sau').click(); await wait(p, 300);
+  await id(p, 'o-2027-01-01').click(); await wait(p, 300);
+  rec('LB-02', 'Buổi ở tháng sau có trong lịch, chạm ngày thì khối dưới đổi theo', /Thứ sáu, 1\/1\/2027[\s\S]*Buổi điều trị/.test((await id(p, 'ngay-dang-chon').innerText()).replace(/\u00a0/g, ' ')), await body(p));
+  await id(p, 've-hom-nay').click(); await wait(p, 300); await id(p, 'doi-tuan-thang').click(); await wait(p, 300);
+  rec('LB-03', 'Về hôm nay, thu gọn về tuần: bảy ngày, hôm nay không lặp khối của Hôm nay', await cells() === 7 && /Hôm nay/.test(await id(p, 'ngay-dang-chon').innerText()) && !await p.locator('[data-testid="viec-hom-nay"]:visible').count(), await body(p));
+  await id(p, 'mo-buoi-da-lam').click(); await wait(p);
   const first = vis(p.locator('[data-testid^="phien-"]')).first(); await first.click(); await wait(p);
-  await vis(p.getByRole('radio', { name: 'Đau trước phiên 7' })).last().click();
-  await vis(p.getByRole('tab', { name: 'Sắp tới' })).last().click(); await wait(p, 300);
-  await vis(p.getByRole('tab', { name: 'Đã thực hiện' })).last().click(); await wait(p, 300);
-  rec('BN-04', 'Đổi tab giữ mức đau chưa lưu', (await vis(p.getByRole('radio', { name: 'Đau trước phiên 7' })).last().getAttribute('aria-checked')) === 'true');
+  await vis(p.getByRole('radio', { name: 'Đau trước khi điều trị 7' })).last().click();
+  await id(p, 'mo-buoi-da-lam').click(); await wait(p, 300);
+  await id(p, 'mo-buoi-da-lam').click(); await wait(p, 300);
+  rec('BN-04', 'Thu gọn rồi mở lại giữ mức đau chưa lưu', (await vis(p.getByRole('radio', { name: 'Đau trước khi điều trị 7' })).last().getAttribute('aria-checked')) === 'true');
   await btn(p, 'Lưu').click(); await wait(p, 700);
   rec('BN-05', 'Đau 7/10: lưu và cảnh báo gọi 115 hoặc đến cơ sở y tế, không hứa gửi bác sĩ', /115/.test(await body(p)) && !/Bác sĩ sẽ thấy/.test(await body(p)) && (await store(p)).sessionNotes.some((n) => n.painBefore === 7), await body(p));
 
   await go(`/wounds/${ids.wound}`);
   rec('BN-06', 'Hồ sơ vết: không có điểm tiến triển hoặc kết luận lành theo diện tích', !/điểm tiến triển|PUSH|PWAT|đang lành|xấu đi|nặng hơn/i.test(await body(p)), await body(p));
-  for (const t of ['Ảnh', 'Nhận xét', 'Tổng quan']) { await vis(p.getByRole('tab', { name: t, exact: true })).last().click(); await wait(p, 350); }
-  rec('BN-07', 'Ba tab hồ sơ vết chuyển được, đang ở Tổng quan', (await vis(p.getByRole('tab', { name: 'Tổng quan', exact: true })).last().getAttribute('aria-selected')) === 'true');
+  rec('BN-07', 'Hồ sơ vết một trang: không còn tab, nút Báo bất thường luôn thấy', !(await vis(p.getByRole('tab', { name: 'Tổng quan', exact: true })).count()) && await id(p, 'bao-bat-thuong').isVisible(), await body(p));
   await btn(p, 'Hướng dẫn: Theo dõi vết thương').click(); await wait(p);
   const quick = await body(p);
   rec('BN-08', 'Hướng dẫn nhanh có lối mở bản đầy đủ', /Xem hướng dẫn đầy đủ|Xem đầy đủ/.test(quick) && !/gán nhãn|duyệt tài khoản/i.test(quick), quick);
@@ -54,7 +61,7 @@ async function benhNhan({ page: p, go, ids }) {
   const n0 = (await store(p)).reports.length;
   await btn(p, 'Lưu báo cáo').click(); await wait(p, 700);
   const d = await store(p), sent = d.reports.at(-1).painLevel === 8 ? d.reports.at(-1) : d.reports[0];
-  rec('BN-11', 'Lưu báo cáo đúng vết, đúng mức đau và nói rõ chỉ lưu trên máy', d.reports.length === n0 + 1 && sent.woundId === ids.wound && sent.painLevel === 8 && /không (được )?gửi|chỉ lưu/i.test(await body(p)), JSON.stringify(sent));
+  rec('BN-11', 'Lưu báo cáo đúng vết, đúng mức đau và nói rõ chỉ lưu trên điện thoại', d.reports.length === n0 + 1 && sent.woundId === ids.wound && sent.painLevel === 8 && /không (được )?gửi|chỉ lưu/i.test(await body(p)), JSON.stringify(sent));
 
   await go('/notifications');
   rec('BN-12', 'Thông báo: có mốc sắp tới kèm lưu ý ngày dự kiến', await id(p, 'nhom-moc-sap-toi').isVisible() && /dự kiến/.test(await body(p)), await body(p));
@@ -75,14 +82,14 @@ async function benhNhan({ page: p, go, ids }) {
 async function phien({ page: p, go, ids }) {
   await go(`/connect-device?woundId=${ids.wound}`);
   if (await has(p, 'Đã đọc')) { const b = btn(p, /Đã đọc/, false); if (await b.count()) { await b.click(); await wait(p, 600); } }
-  rec('PH-01', 'Chuẩn bị phiên: nêu bước hiện tại, mã bệnh nhân và mã vết', /Bước 2\/4 · Nạp phác đồ/.test(await body(p)) && /BN001/.test(await body(p)) && /VT01/.test(await body(p)), await body(p));
+  rec('PH-01', 'Chuẩn bị phiên: nêu bước hiện tại, không hiện mã vết', /Nối máy và nạp/.test(await body(p)) && !/VT01/.test(await body(p)), await body(p));
   await btn(p, 'Kết nối').click(); await wait(p, 2500);
   const load = btn(p, 'Nạp phác đồ vào máy'); await load.waitFor(); await wait(p, 1500);
   rec('PH-02', 'Sau kết nối: nút chính là Nạp phác đồ vào máy', await load.isVisible(), await body(p));
-  await load.click(); await btn(p, 'Theo dõi phiên điều trị').waitFor({ timeout: 8000 }).catch(() => {});
-  rec('PH-03', 'Máy xác nhận: bước 3 và nút Theo dõi phiên điều trị', /Bước 3\/4 · Máy đã nhận phác đồ/.test(await body(p)), await body(p));
-  await wait(p, 900); await btn(p, 'Theo dõi phiên điều trị').click(); await wait(p, 1200);
-  rec('PH-04', 'Mở màn Theo dõi phiên điều trị', new URL(p.url()).pathname === '/session-monitor' && await has(p, 'Theo dõi phiên điều trị'), p.url());
+  await load.click(); await btn(p, 'Bắt đầu điều trị').waitFor({ timeout: 8000 }).catch(() => {});
+  rec('PH-03', 'Máy xác nhận: báo đã nhận và dặn bấm nút trên máy', /Máy đã nhận phác đồ/.test(await body(p)) && /Bấm nút bắt đầu trên máy/.test(await body(p)), await body(p));
+  await wait(p, 900);
+  rec('PH-04', 'Tự sang màn theo dõi', new URL(p.url()).pathname === '/session-monitor' && await has(p, 'Bắt đầu trên máy'), p.url());
   await btn(p, 'Bắt đầu điều trị').click(); await wait(p, 600);
   const ask = btn(p, /^(Bắt đầu|Đồng ý|Xác nhận)$/, true); if (await ask.count()) { await ask.click(); await wait(p, 600); }
   await id(p, 'dung-phien').waitFor({ timeout: 6000 }).catch(() => {});
@@ -98,7 +105,7 @@ async function phien({ page: p, go, ids }) {
 async function quanTri({ page: p, go, ids }) {
   const badge = async () => await body(p);
   await go('/admin');
-  rec('QT-01', 'Trang chủ: cảnh báo sự cố đứng trước Việc đang chờ, Tổng quan, Quản lý, Hoạt động', await p.evaluate(() => { const y = ['viec-dang-cho', 'tong-quan', 'hoat-dong-gan-day'].map((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].find((e) => e.checkVisibility())?.getBoundingClientRect().top); const a = [...document.querySelectorAll('[data-testid^="canh-bao"]')].find((e) => e.checkVisibility())?.getBoundingClientRect().top; return a < y[0] && y[0] < y[1] && y[1] < y[2]; }), await badge());
+  rec('QT-01', 'Hôm nay: cảnh báo sự cố đứng trước Tổng quan, Quản lý, Hoạt động; không có việc chờ thì không hiện mục', await p.evaluate(() => { const y = ['tong-quan', 'hoat-dong-gan-day'].map((t) => [...document.querySelectorAll(`[data-testid="${t}"]`)].find((e) => e.checkVisibility())?.getBoundingClientRect().top); const a = [...document.querySelectorAll('[data-testid^="canh-bao"]')].find((e) => e.checkVisibility())?.getBoundingClientRect().top; return a < y[0] && y[0] < y[1] && ![...document.querySelectorAll('[data-testid="viec-dang-cho"]')].some((e) => e.checkVisibility()); }), await badge());
   await go('/admin/accounts');
   const search = vis(p.getByPlaceholder('Tìm tên, mã')).last();
   await search.fill('khong-ton-tai'); await wait(p);
@@ -127,12 +134,12 @@ async function quanTri({ page: p, go, ids }) {
   rec('QT-09', 'Xác nhận thì khóa', (await store(p)).accounts.find((a) => a.id === ids.doctor).locked === true);
 
   await go('/admin/devices');
-  await id(p, 'menu-thiet-bi').click(); await wait(p, 400); await btn(p, 'Đăng ký thiết bị').click(); await wait(p, 500);
+  await id(p, 'menu-thiet-bi').click(); await wait(p, 400); await btn(p, 'Đăng ký máy').click(); await wait(p, 500);
   await vis(p.getByPlaceholder('TB-004')).last().fill('TB-001');
   await vis(p.getByPlaceholder('Số in trên nhãn máy')).last().fill('HFP-0009'); await wait(p, 300);
   rec('QT-10', 'Đăng ký máy trùng mã: báo lỗi và khóa nút', (await btn(p, 'Đăng ký').getAttribute('aria-disabled')) === 'true' && /trùng|đã có|đã tồn tại|đã dùng/i.test(await body(p)), await badge());
   await vis(p.getByRole('button', { name: 'Đóng' })).last().click(); await wait(p, 400);
-  await id(p, 'menu-thiet-bi').click(); await wait(p, 400); await btn(p, 'Đăng ký thiết bị').click(); await wait(p, 500);
+  await id(p, 'menu-thiet-bi').click(); await wait(p, 400); await btn(p, 'Đăng ký máy').click(); await wait(p, 500);
   rec('QT-11', 'Đóng bảng rồi mở lại giữ dữ liệu đã nhập', (await vis(p.getByPlaceholder('Số in trên nhãn máy')).last().inputValue()) === 'HFP-0009');
   await vis(p.getByPlaceholder('TB-004')).last().fill('TB-009'); await btn(p, 'Đăng ký').click(); await wait(p, 800);
   rec('QT-12', 'Đăng ký máy mới thành công', (await store(p)).devices.some((d) => d.code === 'TB-009'));
@@ -179,7 +186,7 @@ async function danhSach({ page: p, go }, role) {
     await go('/admin/accounts');
     const over = await p.evaluate(() => [...document.querySelectorAll('[data-testid^="tai-khoan-"]')].some((e) => e.scrollWidth > e.clientWidth + 1) || document.documentElement.scrollWidth > innerWidth + 1);
     rec('DS-01', '200 tài khoản, tên rất dài: không tràn ngang', !over && (await p.locator('[data-testid^="tai-khoan-"]').count()) >= 200);
-    await go('/admin/devices'); rec('DS-02', 'Không có thiết bị: trạng thái trống nói rõ chưa có', await has(p, 'Chưa có thiết bị.'));
+    await go('/admin/devices'); rec('DS-02', 'Không có máy: trạng thái trống nói rõ chưa có', await has(p, 'Chưa có máy.'));
     await go('/admin/logs'); rec('DS-03', 'Không có lỗi: trạng thái trống', /Không còn lỗi|Chưa có lỗi|Không có lỗi/.test(await body(p)), await body(p));
   } else {
     await go('/patient'); const t = await body(p);

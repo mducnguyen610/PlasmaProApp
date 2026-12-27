@@ -60,7 +60,6 @@ const errors = [];
   await go('/patients/p-1'); await shot('04-bs-benh-nhan');
   await go('/wounds/w-1'); await shot('05-bs-vet-thuong');
   await go('/wound-history/w-1'); await shot('06-bs-lich-su-vet');
-  await go('/new-capture'); await shot('07-bs-chon-luong');
   await go('/capture'); await shot('08-bs-luong-b-buoc-1');
 
   // Luồng B, VT01 của BN001.

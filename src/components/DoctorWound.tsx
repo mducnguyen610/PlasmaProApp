@@ -1,57 +1,69 @@
 import { patientTitle } from '@/lib/patientIdentity';
 import { confirmDanger, inform, notify, success } from '@/lib/dialog';
 /**
- * 09/12/2026: hồ sơ vết tổ chức lại thành ba tab Ảnh → Đánh giá → Phác đồ (WoundTabs.tsx), cùng kiểu Segmented với hồ sơ bệnh nhân.
- * Đầu màn: tên màn cố định, bên dưới là bệnh nhân và vị trí kèm mô tả. Chi tiết có trạng thái theo dõi.
- * Bỏ hai nút lần khám ở đầu màn (nút Chụp ảnh / Chụp lại ở tab Ảnh), bỏ thẻ "Ảnh ngoài lần khám" và "Tất cả ảnh".
- * 08/12/2026 (chỉnh UI ba nhóm): hồ sơ vết trả lời "Vết này đang điều trị và tiến triển thế nào?": nhận diện và hai nút lần khám,
- * phác đồ hiện tại, diễn biến diện tích, lịch sử lần khám; sau đó mục Đánh giá (mở màn Xem đánh giá), album ảnh, buổi điều trị (thu gọn),
- * liền thương và kết thúc theo dõi. Bỏ ba thẻ Ảnh, Đánh giá, Phác đồ để không phải đổi thẻ.
- * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 3.4; M11, M12, M17..M21, M36): trang vết thương của bác sĩ.
- * Bản trình bày 30/11/2026: tổng quan gọn (tên vết, bệnh nhân, vị trí đầy đủ, trạng thái, tóm tắt diện tích), ba thẻ Ảnh (n), Đánh giá,
- * Phác đồ đưa lên ngay sau tổng quan. Nhóm vết, ngày ghi nhận và thông tin bổ sung chuyển vào "Chi tiết vết thương" trong menu ba chấm,
- * cùng các thao tác sửa vị trí, Cần tái khám, xóa vết nhập sai (quyền, điều kiện, hộp xác nhận giữ nguyên). ClosureActions giữ nguyên quy trình.
+ * 26/12/2026 (phương án A, người dùng duyệt): trang vết thương của bác sĩ là một trang, thay ba tab Ảnh, Đánh giá, Phác đồ.
+ * Từ trên xuống: ảnh lần đầu cạnh ảnh gần nhất, thay đổi diện tích (chạm mở biểu đồ), thẻ phác đồ, danh sách lần khám.
+ * Hai bản ứng dụng dùng chung màn này; bản đầy đủ chỉ thêm thẻ phác đồ (features.plan), chạm mở màn /wound-plan.
+ * Nút chính theo việc còn thiếu của lần chụp gần nhất (visitFooter). Việc ít dùng, kể cả đánh dấu lành và mở lại, nằm trong menu ba chấm.
+ * Logic trạng thái, quyền và hộp xác nhận: TONG-HOP-LOGIC-BAC-SI.md mục 3.4 (M11, M12, M17..M21, M36), không đổi.
  */
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { doctorWoundName } from '@/lib/woundIdentity';
-import { visitFooter } from '@/components/WoundSets';
-import { useWoundSelection, WoundAssessTab, WoundPhotosTab, WoundPlanTab } from '@/components/WoundTabs';
-import { ReasonSheet, UndoNotice } from '@/components/RecordParts';
+import { useVisitWork, visitFooter, visitRecords } from '@/components/WoundSets';
+import { useActivityDay } from '@/components/ActivityHeading';
+import { ClosureActions, useClosure } from '@/components/ClosureActions';
+import { PendingAssessment } from '@/components/DoctorVisit';
+import { ChangeSummary, PhotoPair } from '@/components/PhotoPair';
+import { WoundPlanCard } from '@/components/PlanCard';
+import { Text } from '@/components/Text';
+import { useWoundVisits, VisitAreaChart, VisitHistory } from '@/components/WoundVisits';
+import { recordDay } from '@/lib/activityGroups';
+import { areaMethodText } from '@/lib/areaLabel';
+import { draftsOf } from '@/lib/evaluationDraft';
+import { formatAreaDisplay } from '@/lib/naming';
+import { areaStats, compareText } from '@/lib/visits';
+import { localDay } from '@/lib/course';
+import { pairDay, changeLine, firstAndLatest } from '@/lib/woundPage';
+import { FormPrompt } from '@/components/FormPrompt';
+import { ReasonSheet, RevisitSheet, UndoNotice } from '@/components/RecordParts';
 import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/tracking';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
-import { Chip, Disclosure, Header, InfoRow, Notice, Screen, Segmented, StatusChip } from '@/components/ui';
+import { Card, Chip, Disclosure, Empty, Header, InfoRow, Notice, Screen, StatusChip, TextLink, MainCard } from '@/components/ui';
+import { answerText, latestForm, missingCount, outcomeQuestions, visibleQuestions, woundQuestions } from '@/lib/clinicalQuestions';
 import { causeText } from '@/lib/clinicalCatalog';
-import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS, imageCode } from '@/lib/format';
+import { fmtDate, fmtDateTime, imageCode, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { features } from '@/lib/variant';
-import { CARE_STATUS, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
+import { CARE_STATUS, lastExams, revisitFlagged, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
 import { onsetText } from '@/lib/woundSites';
+import { C, space } from '@/theme';
 import { WOUND } from '@/theme.status';
 
 
 const byCapture = (a: WoundImage, b: WoundImage) => (a.captureDate || a.uploadDate).localeCompare(b.captureDate || b.uploadDate) || a.id.localeCompare(b.id);
 
-/** 09/12/2026: ba tab của hồ sơ vết. Giá trị ghi lên đường dẫn (?the=); giá trị cũ khác (ví dụ lan-kham) mở tab Ảnh. */
-export type WoundTab = 'anh' | 'danh-gia' | 'phac-do';
-export const WOUND_TABS: { value: WoundTab; label: string }[] = [{ value: 'anh', label: 'Ảnh' }, { value: 'danh-gia', label: 'Đánh giá' },
-  ...(features.plan ? [{ value: 'phac-do' as const, label: 'Phác đồ' }] : [])];
-
-export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: { patient: Patient; wound: Wound; initialTab?: string; initialImage?: string }) {
+export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound: Wound }) {
   const { data, me, server, setWoundRevisit, deleteWound, endWoundTracking, reopenWoundTracking } = useStore();
   const { imagesOf, account } = useLookups();
   // 08/12/2026: kết thúc theo dõi, mở lại (lý do bắt buộc) và thông báo Hoàn tác ngay sau khi kết thúc.
   const [endOpen, setEndOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
+  // Mở sẵn khi có từ hai lần đo; một điểm thì biểu đồ không nói thêm gì.
+  const [chartShown, setChart] = useState<boolean>();
   const [undo, setUndo] = useState(false);
   const [undoBusy, setUndoBusy] = useState(false);
   const archived = !!p.archivedAt;
   const canEdit = p.doctorId === me?.id && !archived;
-  const careKey = woundCareStatus(w, data.plans);
+  const exams = lastExams(data);
+  const careKey = woundCareStatus(w, data.plans, exams);
+  // Đã có lần khám mới sau lúc đặt thì dấu hết hiệu lực, đặt lại được.
+  const flagged = revisitFlagged(w, exams);
+  const [revisitOpen, setRevisitOpen] = useState(false);
   const care = CARE_STATUS[careKey];
   const images = [...imagesOf(w.id)].sort(byCapture);
   const views = protocolsOfWound(data.plans, p.id, w.id);
@@ -61,6 +73,7 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
   const endWhy = endWoundBlocker(w, data.plans);
   const ended = w.status === 'closed' ? activeEndEvent(data.trackingEvents, w.id) : undefined;
   const askEnd = () => (endWhy ? notify('Chưa kết thúc theo dõi được', endWhy) : setEndOpen(true));
+  const { markHealed } = useClosure(w.id);
   const undoEnd = async () => {
     if (undoBusy) return;
     setUndoBusy(true);
@@ -69,63 +82,88 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
     finally { setUndoBusy(false); }
   };
 
+  // 26/12/2026: câu hỏi một lần của vết và kết cục.
+  const profile = latestForm(data, { kind: 'wound', patientId: p.id, woundId: w.id })?.answers;
+  const outcome = latestForm(data, { kind: 'outcome', patientId: p.id, woundId: w.id })?.answers;
+  const openForm = (kind: 'wound' | 'outcome') => router.push({ pathname: '/clinical-form', params: { kind, id: w.id } });
+  const profileLeft = missingCount(woundQuestions(w), profile);
+
   const menu: MenuItem[] = canEdit ? [
-    { label: 'Chỉnh sửa vị trí', icon: 'create-outline', testID: 'menu-sua-vi-tri', onPress: () => router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } }) },
+    { label: 'Sửa vị trí', icon: 'create-outline', testID: 'menu-sua-vi-tri', onPress: () => router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } }) },
     // 01/12/2026 (mục 10): sửa nguyên nhân sau; nguyên nhân cũ vào lịch sử, đánh giá cũ không đổi.
     { label: w.cause ? 'Sửa nguyên nhân' : 'Ghi nguyên nhân', icon: 'git-branch-outline', testID: 'menu-sua-nguyen-nhan', onPress: () => router.push({ pathname: '/wound-cause/[id]', params: { id: w.id } }) },
-    { label: w.revisitAt ? 'Bỏ "Cần tái khám"' : 'Đặt "Cần tái khám"', icon: 'flag-outline', testID: 'menu-tai-kham', onPress: () => {
-      setWoundRevisit(w.id, !w.revisitAt).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
-    } },
+    { label: 'Phân loại vết', icon: 'clipboard-outline', testID: 'menu-phan-loai', onPress: () => openForm('wound') },
+    { label: 'Ghi kết cục', icon: 'checkmark-done-outline', testID: 'menu-ket-cuc', onPress: () => openForm('outcome') },
+    ...(w.status !== 'closed' || flagged ? [{ label: flagged ? 'Bỏ "Cần tái khám"' : 'Đặt "Cần tái khám"', icon: 'flag-outline' as const, testID: 'menu-tai-kham', onPress: () => {
+      if (!flagged) { setRevisitOpen(true); return; }
+      setWoundRevisit(w.id, false).catch((e) => notify('Chưa lưu được', e instanceof Error ? e.message : String(e)));
+    } }] : []),
+    // Máy chủ chưa có chỗ ghi hai lần xác nhận liền nên chỉ hiện với hồ sơ trên máy.
+    ...(w.status === 'active' && !server ? [{ label: 'Đánh dấu đã liền', icon: 'checkmark-circle-outline' as const, testID: 'menu-da-lanh', onPress: markHealed }] : []),
+    ...(w.status === 'closed' ? [{ label: 'Mở lại theo dõi', icon: 'arrow-undo-outline' as const, testID: 'menu-mo-lai', onPress: () => setReopenOpen(true) }] : []),
     ...(w.status !== 'closed' ? [{ label: 'Kết thúc theo dõi', icon: 'archive-outline' as const, testID: 'menu-ket-thuc-theo-doi', onPress: askEnd }] : []),
-    ...(!deleteWhy && !server ? [{ label: 'Xóa vết nhập sai', icon: 'trash-outline' as const, danger: true, testID: 'menu-xoa-vet', onPress: () => confirmDanger(`Xóa vết thương?`, `Vết ở ${doctorWoundName(w, data)} chưa có ảnh, phác đồ hay phiên điều trị.\nThao tác được ghi vào nhật ký và không thể hoàn tác.`, async () => {
+    ...(!deleteWhy && !server ? [{ label: 'Xóa vết nhập sai', icon: 'trash-outline' as const, danger: true, testID: 'menu-xoa-vet', onPress: () => confirmDanger(`Xóa vết thương?`, `${doctorWoundName(w, data)} chưa có ảnh, phác đồ hay phiên điều trị.\nThao tác được ghi vào nhật ký và không thể hoàn tác.`, async () => {
       try { await deleteWound(w.id); success('Đã xóa vết thương'); router.back(); } catch (e) { notify('Chưa xóa được', e instanceof Error ? e.message : String(e)); }
     }, 'Xóa vết') }] : []),
   ] : [];
 
-  const tab: WoundTab = WOUND_TABS.some((t) => t.value === initialTab) ? (initialTab as WoundTab) : 'anh';
-  const [tabNow, setTabState] = useState<WoundTab>(tab);
-  const selection = useWoundSelection(w, tabNow === 'anh', initialImage);
-  const footer = tabNow === 'phac-do' ? null : visitFooter(selection.work, canEdit && w.status !== 'closed', tabNow === 'anh');
-  const setTab = (t: WoundTab) => { setTabState(t); router.setParams({ the: t }); };
+  const today = useActivityDay();
+  const { visits, loose, images: shots } = useWoundVisits(w);
+  const { choices, first, latest } = firstAndLatest(visits, shots);
+  const work = useVisitWork(w, latest?.visit ?? visits[visits.length - 1]);
+  const topAction = visitFooter(work, canEdit && w.status !== 'closed', true);
   const location = doctorWoundName(w, data);
 
   const details = () => (
     <Disclosure title="Chi tiết vết thương" icon="information-circle-outline" initiallyOpen>
-      <View testID="chi-tiet-vet" style={{ paddingBottom: 8 }}>
+      <View testID="chi-tiet-vet" style={{ paddingBottom: space.s }}>
         <InfoRow label="Trạng thái vết" value={WOUND_STATUS[w.status].label} />
         <InfoRow label="Vị trí" value={location} />
         <InfoRow label="Nguyên nhân" value={causeText(w.cause)} />
         {w.onsetDate || w.onsetUnknown ? <InfoRow label="Ngày xuất hiện" value={w.onsetUnknown ? 'Không rõ ngày' : onsetText(w.onsetDate)} /> : null}
-        {w.group ? <InfoRow label="Nhóm vết thương (bản cũ)" value={w.group} /> : null}
+        {profile ? woundQuestions(w).filter((q) => profile[q.id] !== undefined).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, profile[q.id])} />) : null}
+        {outcome ? visibleQuestions(outcomeQuestions(), outcome).filter((q) => outcome[q.id] !== undefined).map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, outcome[q.id])} />) : null}
+        {w.group && !w.cause ? <InfoRow label="Nhóm vết thương đã ghi" value={w.group} /> : null}
         <InfoRow label="Ngày ghi nhận" value={fmtDate(w.startDate)} />
         {features.plan && <InfoRow label="Phác đồ" value={open ? PLAN_STATUS[open.current.status].label : 'Chưa có'} />}
-        {w.revisitAt ? <InfoRow label='Đặt "Cần tái khám"' value={fmtDateTime(w.revisitAt)} /> : null}
-        <InfoRow label="Bác sĩ phụ trách" value={data.accounts.find((a) => a.id === p.doctorId)?.name ?? 'Chưa gán'} />
+        {flagged ? <InfoRow label='Đặt "Cần tái khám"' value={fmtDateTime(w.revisitAt!)} /> : null}
+        {flagged && w.revisitDate ? <InfoRow label="Ngày hẹn tái khám" value={fmtDate(w.revisitDate)} /> : null}
+        <InfoRow label="Bác sĩ phụ trách" value={data.accounts.find((a) => a.id === p.doctorId)?.name ?? 'Chưa có'} />
       </View>
     </Disclosure>
   );
   const careChip = features.plan ? careKey !== 'treating' : careKey === 'revisit' || careKey === 'ended';
-  const showChips = careChip || w.status === 'awaiting_closure' || !!w.revisitAt || retakes.length > 0;
+  const history: MenuItem = { label: 'Xem toàn bộ lịch sử', icon: 'time-outline', testID: 'menu-lich-su', onPress: () => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id } }) };
+  const stats = areaStats(visits);
+  const measured = visits.filter((v) => v.areaCm2 !== null).length;
+  const chart = chartShown ?? measured >= 2;
+  const openVisit = (key: string, anh?: string) => router.push({ pathname: '/visits/[visitKey]', params: { visitKey: key, patientId: p.id, woundId: w.id, ...(anh ? { anh } : {}) } });
+  const side = (s: NonNullable<typeof latest>, label: string) => ({ image: s.primary, label, area: s.visit.areaCm2 == null ? 'Chưa đo' : formatAreaDisplay(s.visit.areaCm2), onPress: () => openVisit(s.visit.key, s.primary.id) });
+  const latestDay = latest && recordDay(latest.visit.date, today);
+  // Phiếu nháp không gắn với lần khám nào trong danh sách (ví dụ nháp trên bộ ảnh đã thay) vẫn phải có chỗ mở.
+  const listed = new Set(visits.map((v) => visitRecords(data, me?.id, w, v).draft?.id));
+  const strayDrafts = canEdit ? draftsOf(data, w.id, me?.id).filter((d) => !listed.has(d.id)) : [];
+  const showChips = careChip || w.status === 'awaiting_closure' || flagged || retakes.length > 0;
 
-  // 15/12/2026 (theo màn mẫu ở giữa): tiêu đề màn là vị trí vết, dòng phụ "BN003 · VT02", menu ba chấm ở thanh tiêu đề.
-  // Bỏ khối tổng quan riêng; chip trạng thái chỉ hiện khi cần chú ý (khác "Đang điều trị", chờ lành, cần tái khám, cần chụp lại).
   return (
-    <Screen footer={footer} rememberScroll={w.id + tabNow} header={<Header help={tabNow === 'phac-do' ? 'plan' : tabNow === 'danh-gia' ? 'history' : 'wound'} back title="Vết thương" identity={{ patient: p, location }} subtitleTestID="dong-benh-nhan" rightInline
-      right={<MoreMenu title="Vết thương" testID="menu-vet" items={menu}>{details}</MoreMenu>} />}>
-    <View style={{ gap: 16 }}>
+    <Screen topAction={topAction} rememberScroll={w.id} header={<Header help="wound" back title="Vết thương" identity={{ patient: p, location }} subtitleTestID="dong-benh-nhan" rightInline
+      right={<MoreMenu title="Vết thương" testID="menu-vet" items={[history, ...menu]}>{details}</MoreMenu>} />}>
+    <View testID="trang-vet-thuong" style={{ gap: space.l }}>
       {archived && <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice>}
       {undo && w.status === 'closed' ? <UndoNotice text={`Đã kết thúc theo dõi ${location}.`} busy={undoBusy} onUndo={() => void undoEnd()} onClose={() => setUndo(false)} /> : null}
       {ended ? <View testID="da-ket-thuc-theo-doi"><Notice tone="gray" icon="archive-outline">{`Kết thúc theo dõi ${fmtDateTime(ended.at)} bởi ${account(ended.by)?.name ?? ended.by}. Lý do: ${ended.reason}${ended.note ? `. Ghi chú: ${ended.note}` : ''}.`}</Notice></View> : null}
-      {showChips ? <View testID="tong-quan-vet" style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+      {showChips ? <View testID="tong-quan-vet" style={{ flexDirection: 'row', gap: space.s, flexWrap: 'wrap' }}>
         {(features.plan || careChip) && <Chip label={care.label} tone={care.tone} icon="medkit-outline" />}
         {w.status === 'awaiting_closure' && <StatusChip status={WOUND[w.status]} label={WOUND_STATUS[w.status].label} />}
-        {w.revisitAt && care.label !== CARE_STATUS.revisit.label && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
+        {flagged && careKey !== 'revisit' && <Chip label="Cần tái khám" tone="amber" icon="flag-outline" />}
+        {flagged && w.revisitDate ? <Chip label={`Hẹn ${fmtDate(w.revisitDate)}`} tone="amber" icon="calendar-outline" /> : null}
         {retakes.length > 0 && (
           <Pressable accessibilityRole="button" hitSlop={10} onPress={() => inform(`Đã yêu cầu chụp lại ${retakes.length} ảnh`, retakes.map((im) => `${imageCode(im.id)}: ${im.retakeRequested}`).join('\n'))}>
             <Chip icon="camera-reverse-outline" tone="amber" label={`Chụp lại ${retakes.length} ảnh`} />
           </Pressable>
         )}
       </View> : null}
+      {canEdit && <RevisitSheet visible={revisitOpen} target={`${patientTitle(p)} · ${location}`} today={localDay()} onClose={() => setRevisitOpen(false)} onConfirm={(date) => setWoundRevisit(w.id, true, date)} />}
       {canEdit && <ReasonSheet visible={endOpen} testID="hop-ket-thuc-theo-doi" title="Kết thúc theo dõi?" target={`${patientTitle(p)} · ${location}`}
         consequence={`Vết thương này ngừng nhận ảnh và phiếu mới cho tới khi mở lại. Ảnh, số đo và lịch sử vẫn xem được. Các vết khác trong hồ sơ không thay đổi.`}
         suggestions={END_REASON_SUGGESTIONS} withNote confirmLabel="Kết thúc theo dõi" onClose={() => setEndOpen(false)}
@@ -134,13 +172,30 @@ export function DoctorWound({ patient: p, wound: w, initialTab, initialImage }: 
         consequence="Vết trở về đúng trạng thái trước khi kết thúc và nhận lại ảnh, phiếu mới. Thao tác được ghi vào lịch sử."
         confirmLabel="Mở lại theo dõi" onClose={() => setReopenOpen(false)} onConfirm={async (reason) => { await reopenWoundTracking({ woundId: w.id, reason }); }} />}
 
-      {/* 09/12/2026: ba tab cố định Ảnh → Đánh giá → Phác đồ, cùng kiểu Segmented với hồ sơ bệnh nhân; tab ghi lên đường dẫn (?the=). */}
-      <View testID="tab-ho-so-vet">
-        <Segmented<WoundTab> value={tabNow} onChange={setTab} options={WOUND_TABS} />
-      </View>
-      {tabNow === 'anh' ? <WoundPhotosTab selection={selection} patient={p} wound={w} canEdit={canEdit} initialImage={initialImage} />
-        : tabNow === 'danh-gia' ? <WoundAssessTab selection={selection} patient={p} wound={w} canEdit={canEdit} />
-        : <WoundPlanTab patient={p} wound={w} canEdit={canEdit} onEndTracking={askEnd} onReopen={() => setReopenOpen(true)} />}
+      {canEdit && (w.status === 'closed' || !server) ? <ClosureActions wound={w} onEndTracking={askEnd} onReopen={() => setReopenOpen(true)} /> : null}
+      <PendingAssessment wound={w} canEdit={canEdit} />
+
+      <MainCard testID="tien-trien-vet" photo={latest ? <PhotoPair items={[...(first ? [side(first, `Lần đầu, ${pairDay(recordDay(first.visit.date, today), today)}`)] : []), side(latest, latestDay === 'Hôm nay' ? latestDay : `Gần nhất, ${pairDay(latestDay ?? '', today)}`)]} />
+          : <Empty icon="image-outline" text="Chưa có ảnh vết thương." />}>
+        {visits.length ? <View style={{ gap: space.s }}>
+          <ChangeSummary line={changeLine((latest?.visit ?? visits[visits.length - 1])!, latest ? first?.visit : visits.length > 1 ? visits[0] : undefined)} visits={visits} expanded={chart} onToggle={() => setChart(!chart)}
+            notes={[areaMethodText((latest?.visit ?? visits[visits.length - 1])?.areaMethod)]} />
+          {chart ? <View testID="dien-bien-dien-tich" style={{ gap: space.s }}>
+            <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700' }}>Diện tích (cm²)</Text>
+            <VisitAreaChart visits={visits} patientId={p.id} />
+            {stats.previous && measured > 2 ? <InfoRow label="So với lần đo trước" value={compareText(stats.previous)} /> : null}
+          </View> : null}
+          {choices.length > 1 ? <TextLink label="So sánh hai lần khám" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id, kieu: 'lan-kham', truoc: choices[1].primary.id, sau: choices[0].primary.id } })} /> : null}
+        </View> : null}
+      </MainCard>
+
+      {features.plan && <WoundPlanCard patient={p} wound={w} />}
+      <FormPrompt testID="ghi-phan-loai" label="Phân loại vết" left={canEdit ? profileLeft : 0} onPress={() => openForm('wound')} />
+
+      {visits.length || strayDrafts.length || loose.patientSent.length || loose.unassigned.length ? <Card testID="cac-lan-kham" style={{ paddingVertical: space.s }}>
+        {strayDrafts.map((d) => <TextLink key={d.id} label={`Phiếu nháp lưu ${recordDay(d.updatedAt, today).toLowerCase()}`} onPress={() => router.push({ pathname: '/evaluate/[woundId]', params: { woundId: w.id, nhap: d.id } })} />)}
+        <VisitHistory patient={p} wound={w} visits={visits} loose={loose} />
+      </Card> : null}
     </View>
     </Screen>
   );

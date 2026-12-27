@@ -43,7 +43,7 @@ export async function persistDraftShots(b: DraftImageBackend, dr: CaptureSetDraf
     }
   } catch (e) {
     for (const u of added) await b.remove(u).catch(() => undefined);
-    throw new DraftImageError(quota(e) ? 'Máy không đủ dung lượng để lưu ảnh nháp. Giải phóng bộ nhớ rồi thử lại; ảnh vẫn còn trên màn này.' : 'Chưa lưu được ảnh nháp vào bộ nhớ máy. Ảnh vẫn còn trên màn này; thử lại.');
+    throw new DraftImageError(quota(e) ? 'Điện thoại không đủ dung lượng để lưu ảnh nháp. Hãy xóa bớt dữ liệu rồi thử lại. Ảnh vẫn còn trên màn hình này.' : 'Chưa lưu được ảnh nháp. Ảnh vẫn còn trên màn hình này. Hãy thử lại.');
   }
   return {
     persisted: { ...dr, shots: shots.map((sh) => ({ ...sh, uri: sh.storedUri! })) },
@@ -77,4 +77,4 @@ export async function restoreDraft(b: DraftImageBackend, dr: CaptureSetDraft, no
   const rep = dr.representativeKey && shots.some((s) => s.key === dr.representativeKey) ? dr.representativeKey : null;
   return { draft: { ...dr, shots, representativeKey: rep, history, updatedAt: now }, missing };
 }
-export const missingText = (missing: number[]) => (missing.length ? `Không tìm thấy ${missing.length > 1 ? 'các ' : ''}ảnh ${missing.join(', ')} của bộ nháp trên máy (có thể đã bị xóa). Chụp lại ${missing.length > 1 ? 'các ảnh này' : 'ảnh này'}.` : '');
+export const missingText = (missing: number[]) => (missing.length ? `Không tìm thấy ${missing.length > 1 ? 'các ' : ''}ảnh ${missing.join(', ')} của bộ nháp trên điện thoại. Hãy chụp lại ${missing.length > 1 ? 'các ảnh này' : 'ảnh này'}.` : '');

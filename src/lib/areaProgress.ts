@@ -1,3 +1,7 @@
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { areaMethodText } from './areaLabel.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { withStampAreas } from './stampArea.ts';
 /**
  * P2-02a: dữ liệu cho biểu đồ đường "Tiến triển diện tích" (đặc tả PLASMA_PRO_P2_WOUND_PROGRESS_CHART_SPEC mục 3 đến 7).
  * Hàm thuần, không đọc store. Chỉ đọc số đo đã lưu trên chính ảnh (WoundImage.areaCm2); không tính lại diện tích,
@@ -45,13 +49,13 @@ const validDay = (d: string) => ISO.test(d) && !Number.isNaN(Date.parse(`${d}T00
 
 /** Khóa nhóm phương pháp: chuỗi đã trim, không phân biệt hoa thường; trống là nhóm "Chưa ghi phương pháp". Không gộp chuỗi khác nhau. */
 export function methodKey(method?: string | null): string { return (method ?? '').trim().toLowerCase(); }
-export function methodLabel(method?: string | null): string { return (method ?? '').trim() || 'Chưa ghi phương pháp'; }
+export function methodLabel(method?: string | null): string { return areaMethodText(method) ?? 'Chưa ghi phương pháp'; }
 
 export function progressInput<T extends Img>(images: T[], woundId: string, today: string, evaluations: Ev[] = [], sourceOf: (im: T) => { by: string; at: string | null } | null = () => null): ProgressInput {
   const excluded: ExcludedCount = { unmeasured: 0, unknownDate: 0, invalid: 0, sameDayHidden: 0, rejected: 0 };
   const unmeasuredDates = new Set<string>();
   const valid: T[] = [];
-  for (const im of images) {
+  for (const im of withStampAreas(images)) {
     if (im.woundId !== woundId) continue; // V1
     if (im.status === 'excluded') { excluded.rejected++; continue; }
     // 16/12/2026 (review PR 101, P0-01): ảnh bổ sung của bộ ảnh (kể cả ảnh đại diện cũ đã đổi, còn giữ số đo làm lịch sử) không là điểm đo.
@@ -210,12 +214,10 @@ export function xScale(date: string, from: string, to: string, x0: number, x1: n
 const MONTH_DAY = (d: string) => `ngày ${Number(d.slice(8, 10))} tháng ${Number(d.slice(5, 7))}`;
 /** Ngày viết đầy đủ cho trình đọc màn hình: "ngày 1 tháng 10 năm 2026". */
 export function spokenDate(d: string): string { return `${MONTH_DAY(d)} năm ${d.slice(0, 4)}`; }
-const spokenArea = (a: number) => `${(Math.round(a * 10) / 10).toFixed(1).replace('.', ',')} xăng ti mét vuông`;
-export function pointLabel(p: AreaPoint): string { return `${spokenDate(p.date)}, ${spokenArea(p.areaCm2)}, ${methodLabel(p.method).toLowerCase()}`; }
 /** Nhãn tóm tắt của cả biểu đồ (mục 11): ngày đầy đủ, không từ chủ quan. */
 export function chartLabel(code: string, drawn: AreaPoint[], axisMax: number): string {
   if (drawn.length === 0) return `Biểu đồ đường diện tích vết thương ${code}. Chưa có lần đo.`;
   const a = drawn[0], b = drawn[drawn.length - 1];
   return `Biểu đồ đường diện tích vết thương ${code}. ${drawn.length} lần đo từ ${spokenDate(a.date)} đến ${spokenDate(b.date)}. `
-    + `Trục dọc từ 0 đến ${String(axisMax).replace('.', ',')} xăng ti mét vuông. Lần đầu ${fmtArea(a.areaCm2).replace(' cm²', '')}; gần nhất ${fmtArea(b.areaCm2).replace(' cm²', '')}.`;
+    + `Trục dọc từ 0 đến ${String(axisMax).replace('.', ',')} xăng ti mét vuông. Lần đầu ${fmtArea(a.areaCm2).replace(' cm²', '')}, gần nhất ${fmtArea(b.areaCm2).replace(' cm²', '')}.`;
 }

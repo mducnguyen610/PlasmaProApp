@@ -33,10 +33,10 @@ export default function ExperienceSurvey() {
     setForm({ accountId: me.id, id: Crypto.randomUUID(), createdAt: now, updatedAt: now,
       version: 'UX-2', appVersion: Constants.expoConfig?.version ?? '', page: 0, answers: {}, issues: [], other: '', comment: '' });
   };
-  if (!form) return <Screen header={<Header help="experience" back title="Trải nghiệm ứng dụng" />}>
-    <Card style={{gap: 12}}>
+  if (!form) return <Screen header={<Header help="experience" back title="Góp ý ứng dụng" />}>
+    <Card style={{gap: space.m}}>
       <Text style={{color: C.text, fontWeight: '700'}}>20 câu · Khoảng 4–5 phút</Text>
-      <Muted>Hãy đánh giá trải nghiệm sử dụng ứng dụng. Bác sĩ không cần nhập tên. Mỗi lượt gửi được lưu riêng trên máy.</Muted>
+      <Muted>Hãy đánh giá trải nghiệm sử dụng ứng dụng. Bác sĩ không cần nhập tên. Mỗi lượt gửi được lưu riêng trên điện thoại này.</Muted>
       <Button label={sent ? 'Khảo sát lại' : 'Bắt đầu khảo sát'} onPress={start} />
     </Card>
     {drafts.map(x => <Card key={x.id} onPress={() => {setForm(x); setStatus(''); setError('');}}>
@@ -56,7 +56,7 @@ export default function ExperienceSurvey() {
       setStatus(submit ? '' : 'Đã lưu nháp');
       if (submit) {
         setForm(undefined);
-        success('Đã lưu phản hồi', 'Khảo sát trải nghiệm đã được lưu trên thiết bị này. Cảm ơn bác sĩ.');
+        success('Đã lưu phản hồi', 'Khảo sát đã được lưu trên điện thoại này. Cảm ơn bác sĩ.');
       }
     } catch (e) {
       if (seq.current === n) {
@@ -73,7 +73,7 @@ export default function ExperienceSurvey() {
   const other = issues.includes(difficulties.length - 1);
   const ready = page === 4 ? issues.length > 0 && (!other || !!form.other.trim()) : items.every((_, j) => answers[bounds[page]+j] !== undefined);
   const back = () => { if (busy) return; if (page) void update({ page: page-1 }); else {setForm(undefined); setStatus('');} };
-  return <Screen key={page} header={<Header help="experience" back onBack={back} title="Trải nghiệm ứng dụng" subtitle={`Bước ${page+1}/${pages.length} · ${pages[page]}${status ? ' · ' + status : ''}`} />}
+  return <Screen key={page} header={<Header help="experience" back onBack={back} title="Góp ý ứng dụng" subtitle={`Bước ${page+1}/${pages.length} · ${pages[page]}${status ? ' · ' + status : ''}`} />}
     footer={<View style={{ gap: space.s }}>
       {!!error && <Text accessibilityRole="alert" style={{ color: C.red }}>{error}</Text>}
       <BottomActionBar>
@@ -86,12 +86,12 @@ export default function ExperienceSurvey() {
     {items.map((q,j) => {
       const i = bounds[page]+j, value = answers[i];
       const pick = (v: number | 'NA') => void update({answers:{...answers,[i]:v}});
-      return <Card key={i} style={{gap:10}}>
+      return <Card key={i} style={{gap:space.s}}>
         <Text style={{color:C.text,fontWeight:'600'}}>{i+1}. {q}</Text>
-        <View style={{flexDirection:'row',gap:4}}>
+        <View style={{flexDirection:'row',gap:space.xs}}>
           {labels.map((label,k) => <Pressable key={label} testID={`ux-${i}-${k+1}`} accessibilityRole="radio" accessibilityLabel={q+' '+label}
             accessibilityState={{ checked: value === k + 1 }} aria-checked={value === k + 1} onPress={() => pick(k+1)}
-            style={{flex:1,minHeight:48,borderRadius:12,alignItems:'center',justifyContent:'center',backgroundColor:value===k+1?C.primary:C.border}}>
+            style={{flex:1,minHeight:48,borderRadius: radius.m,alignItems:'center',justifyContent:'center',backgroundColor:value===k+1?C.primary:C.border}}>
             <Text style={{fontWeight:'700',color:value===k+1?C.onPrimary:C.text}}>{k+1}</Text>
           </Pressable>)}
         </View>
@@ -105,7 +105,7 @@ export default function ExperienceSurvey() {
       </Card>;
     })}
     {page===4 && <>
-      <Card style={{gap:6}}>
+      <Card flat style={{gap:space.s}}>
         <Text style={{fontWeight:'700',color:C.text}}>19. Bác sĩ gặp khó khăn ở thao tác nào?</Text>
         <Muted>Có thể chọn nhiều mục. Không nhập thông tin nhận dạng bệnh nhân.</Muted>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
@@ -118,7 +118,7 @@ export default function ExperienceSurvey() {
         </View>
         {other && <Field label="Khó khăn khác" maxLength={500} value={form.other} onChangeText={other => void update({other})}/>}
       </Card>
-      <Card><Field label="20. Bác sĩ muốn ưu tiên cải thiện điều gì ở Plasma Pro?" optional multiline maxLength={2000} value={form.comment} onChangeText={comment=>void update({comment})}/></Card>
+      <Card flat><Field label="20. Bác sĩ muốn ưu tiên cải thiện điều gì ở Plasma Pro?" optional multiline maxLength={2000} value={form.comment} onChangeText={comment=>void update({comment})}/></Card>
     </>}
   </Screen>;
 }

@@ -204,11 +204,6 @@ export function openVisit<R extends VRec & { patientId: string }>(records: R[], 
   return records.filter((r) => r.patientId === patientId && day(vn(r.startedAt)) === today).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
 }
 
-/** 09/12/2026: các lần khám (có mã) của hồ sơ bắt đầu trong ngày, sớm trước. Dùng cho lựa chọn "Thêm vào lần khám đang có". */
-export function todayVisits<R extends VRec & { patientId: string }>(records: R[], patientId: string, today: string): R[] {
-  return records.filter((r) => r.patientId === patientId && day(vn(r.startedAt)) === today).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
-}
-
 export function methodOfArea(im: VImg): string | undefined {
   if (im.frameFit === 'beyond' && im.independentArea) return 'Đo độc lập · ' + im.independentArea.method;
   if (im.stampReview?.accepted && !im.stamp?.invalidatedAt && im.stampEstimate?.areaCm2 === im.stampReview.areaCm2) return 'Đo theo tem';
@@ -223,7 +218,7 @@ export function methodWarning(before?: string | null, current?: string | null) {
   return key(before) === key(current) ? null : 'Hai lần dùng phương pháp đo khác nhau. Chênh lệch có thể do cách đo.';
 }
 
-function compareVisits(current: Visit, base: Visit): CompareLine {
+export function compareVisits(current: Visit, base: Visit): CompareLine {
   if (current.areaCm2 != null && base.areaCm2 != null && methodWarning(base.areaMethod, current.areaMethod))
     return {kind:'insufficient', methodMismatch:true};
   return compareArea(current.areaCm2, base.areaCm2);
@@ -286,7 +281,7 @@ export function areaTrend(visits: Visit[]): { measured: number; count: number; h
     if (ok(prev)) lines.push({ label: 'So với lần trước', text: compareText(compareVisits(last, prev)) });
     if (n >= 3 && ok(visits[0])) lines.push({ label: 'So với lần đầu', text: compareText(compareVisits(last, visits[0])) });
   }
-  return { measured, count: n, headline: `Đã đo ${measured} trong ${n} lần ghi nhận`, lines };
+  return { measured, count: n, headline: `Đã đo ${measured} trong ${n} lần khám`, lines };
 }
 
 export function compareText(c: CompareLine): string {
@@ -333,7 +328,7 @@ export function shortVisitDate(iso: string, today: string): string {
 export type PatientSort = 'default' | 'recent' | 'oldest' | 'code';
 export const PATIENT_SORT_LABEL: Record<PatientSort, string> = {
   default: 'Mặc định (hồ sơ của mình, mới cập nhật trước)',
-  recent: 'Mới ghi nhận nhất',
+  recent: 'Mới khám nhất',
   oldest: 'Lâu chưa cập nhật',
   code: 'Theo mã hồ sơ',
 };

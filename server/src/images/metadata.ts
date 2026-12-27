@@ -42,6 +42,9 @@ function jpeg(data: Buffer): Buffer | null {
   return null;
 }
 
+/** Hướng xoay ghi trong JPEG đã qua stripMetadata, 0 khi không có. Từ 5 trở lên là xoay 90 độ: rộng và cao đổi chỗ khi hiện. */
+export const orientationOf = (data: Buffer) => (data[2] === 0xff && data[3] === 0xe1 ? readOrientation(data.subarray(6)) : 0);
+
 function readOrientation(body: Buffer): number {
   if (body.toString('latin1', 0, 6) !== 'Exif\0\0') return 0;
   const tiff = body.subarray(6);

@@ -8,14 +8,19 @@ import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
 import { photoDay } from '@/components/history';
 import type { WoundImage } from '@/lib/types';
-import { C, numeric, radius, stage, T } from '@/theme';
+import { C, numeric, radius, stage, T, space } from '@/theme';
+import { angleName } from '@/lib/photoShape';
 
 type Props = {
   images: WoundImage[]; selected: WoundImage; select: (id: string) => void;
   coverId?: string; representative?: string; withLabels?: boolean; initialOverlay?: boolean;
   context: 'album' | 'visit' | 'wound'; title: string; replaced?: boolean;
+  /** Mỗi ảnh là một màn riêng (Chi tiết ảnh): không đổi màn khi đang vuốt toàn màn. */
+  detached?: boolean;
   /** Bệnh nhân: không ghi vai trò ảnh trong bộ, vốn chỉ có nghĩa với bác sĩ. */
   plain?: boolean;
+  /** Ngày chụp đặt cùng số thứ tự ngay trên ảnh, thay cho dòng chữ dưới dải ảnh. */
+  caption?: string;
 };
 
 export function FullWoundPhoto({ image, title, overlay, close, swipe, rotate }: {
@@ -30,8 +35,9 @@ export function FullWoundPhoto({ image, title, overlay, close, swipe, rotate }: 
   </FullscreenPhoto>;
 }
 
-export function PhotoGallery({ images, selected, select, representative, coverId, context, withLabels, initialOverlay, title, replaced, plain }: Props) {
-  const [open, setOpen] = useState(false);
+export function PhotoGallery({ images, selected, select, representative, coverId, context, withLabels, initialOverlay, title, replaced, plain, detached, caption }: Props) {
+  // Ảnh đang mở toàn màn. Với `detached`, vuốt chỉ đổi ảnh trong lớp toàn màn, đóng lại mới báo ảnh đã chọn cho màn gọi.
+  const [full, setFull] = useState<string | null>(null);
   const [overlay, setOverlay] = useState(!!initialOverlay);
   const [width, setWidth] = useState(0);
   const [railWidth, setRailWidth] = useState(0);
@@ -41,15 +47,27 @@ export function PhotoGallery({ images, selected, select, representative, coverId
   const dragged = useRef(false);
   const index = images.findIndex(i => i.id === selected.id);
   const multiple = images.length > 1;
-  const labelled = !!withLabels && hasOverlay(selected) && (!representative || selected.id === representative);
-  const role = plain ? '' : context === 'wound' && coverId
-    ? [selected.id === coverId && 'Ảnh bìa',selected.id === representative && 'Nguồn đánh giá'].filter(Boolean).join(' · ') || 'Bổ sung'
-    : representative ? selected.id === representative ? 'Đại diện' : 'Bổ sung'
-    : selected.setRole === 'representative' ? 'Đại diện' : selected.setRole === 'supporting' ? 'Bổ sung' : '';
+  const isLabelled = (x: WoundImage) => !!withLabels && hasOverlay(x) && (!representative || x.id === representative);
+  const labelled = isLabelled(selected);
+  const roleOf = (x: WoundImage) => plain ? '' : context === 'wound' && coverId
+    ? [x.id === coverId && 'Ảnh bìa',x.id === representative && 'Đại diện'].filter(Boolean).join(' · ') || 'Bổ sung'
+    : representative ? x.id === representative ? 'Đại diện' : 'Bổ sung'
+    : x.setRole === 'representative' ? 'Đại diện' : x.setRole === 'supporting' ? 'Bổ sung' : '';
+  const role = roleOf(selected);
   const count = `${index + 1}/${images.length}`;
   const change = (direction: number) => {
     const next = images[index + direction];
     if (next) select(next.id);
+  };
+  const shown = (detached && images.find(i => i.id === full)) || selected;
+  const swipeFull = (direction: number) => {
+    if (!detached) return change(direction);
+    const next = images[images.indexOf(shown) + direction];
+    if (next) setFull(next.id);
+  };
+  const closeFull = () => {
+    setFull(null);
+    if (shown.id !== selected.id) select(shown.id);
   };
   useEffect(() => {
     if (railWidth && index >= 0) rail.current?.scrollToOffset({
@@ -74,7 +92,7 @@ export function PhotoGallery({ images, selected, select, representative, coverId
       <Ionicons name={dir < 0 ? 'chevron-back' : 'chevron-forward'} size={23} color={disabled ? C.border : C.primary} />
     </Pressable>;
   };
-  return <View style={{ gap: 8 }}>
+  return <View style={{ gap: space.s }}>
     <View testID={context === 'wound' ? 'vuot-anh' : 'trinh-xem-anh'} {...pan.panHandlers}
       onResponderGrant={event => {
         dragged.current = true;
@@ -84,42 +102,45 @@ export function PhotoGallery({ images, selected, select, representative, coverId
         ...(Platform.OS === 'web' ? { touchAction: 'pan-y' } : {}) }}>
       <Pressable testID={context === 'visit' ? 'anh-dang-xem' : 'anh-xem-truoc'} accessibilityRole="imagebutton"
         accessibilityLabel={`Phóng to ảnh ${selected.id}, ${photoDay(selected)}`}
-        onPressIn={() => { dragged.current = false; }} onPress={() => { if (!dragged.current) setOpen(true); }}>
+        onPressIn={() => { dragged.current = false; }} onPress={() => { if (!dragged.current) setFull(selected.id); }}>
         {width > 0 && <OverlayPhoto key={selected.id} im={selected} width={width} maxHeight={Math.max(176, height * (multiple ? 0.38 : 0.46))}
           testID={'anh-lon-' + selected.id} overlay={labelled && overlay} />}
+        {caption ? <View pointerEvents="none" style={{ position: 'absolute', left: 8, bottom: 8, maxWidth: '92%', borderRadius: radius.m, paddingHorizontal: space.s, paddingVertical: space.xs, backgroundColor: stage.bg }}>
+          <Text testID="so-thu-tu-anh" style={[{ color: stage.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{[multiple && `Ảnh ${count}`, caption].filter(Boolean).join(' · ')}</Text>
+        </View> : null}
         <ExpandBadge testID={context === 'album' ? 'album-phong-to' : 'phong-to-anh'} />
       </Pressable>
     </View>
-    {multiple && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+    {multiple && <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
       {arrow(-1)}
       <FlatList ref={rail} horizontal data={images} testID="dai-anh" showsHorizontalScrollIndicator={false}
         onLayout={e => setRailWidth(e.nativeEvent.layout.width)} keyExtractor={x => x.id} extraData={selected.id}
         getItemLayout={(_, i) => ({ length: step, offset: i * step, index: i })}
         style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
         renderItem={({ item: x, index: i }) => <Pressable testID={miniId(x, i)} accessibilityRole="button"
-          accessibilityState={{ selected: x.id === selected.id }} accessibilityLabel={`Ảnh ${i + 1}${x.id === representative ? ', nguồn đánh giá' : ''}${x.id === coverId ? ', ảnh bìa' : ''}, ${photoDay(x)}`}
-          style={{ width: step, paddingHorizontal: 3, justifyContent: 'center' }} onPress={() => select(x.id)}>
+          accessibilityState={{ selected: x.id === selected.id }} accessibilityLabel={`Ảnh ${i + 1}${x.id === representative ? ', ảnh đại diện' : ''}${x.id === coverId ? ', ảnh bìa' : ''}, ${photoDay(x)}`}
+          style={{ width: step, paddingHorizontal: space.xs, justifyContent: 'center' }} onPress={() => select(x.id)}>
           <SetThumbnail image={x} representative={representative ? x.id === representative : x.setRole === 'representative'} selected={selected.id === x.id} />
-          {x.id === coverId && <View pointerEvents="none" style={{position:'absolute',bottom:4,left:6,backgroundColor:C.navy,borderRadius:radius.s,padding:2}}>
+          {x.id === coverId && <View pointerEvents="none" style={{position:'absolute',bottom:4,left:6,backgroundColor:C.navy,borderRadius:radius.s,padding:space.xxs}}>
             <Ionicons name="image-outline" color={C.onPrimary} size={16}/>
           </View>}
         </Pressable>} />
       {arrow(1)}
     </View>}
-    {(multiple || labelled || role) && <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-      <Text testID="so-thu-tu-anh" style={[{ color: C.textBody, fontWeight: '600', fontSize: T.small, flexGrow: 1 }, numeric]}>
-        {[`Ảnh ${count}`, role].filter(Boolean).join(' · ')}
+    {(caption ? labelled || role || angleName(selected) : multiple || labelled || role) && <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
+      <Text testID={caption ? undefined : 'so-thu-tu-anh'} style={[{ color: C.textBody, fontWeight: '600', fontSize: T.small, flexGrow: 1 }, numeric]}>
+        {[!caption && `Ảnh ${count}`, plain ? '' : angleName(selected), role].filter(Boolean).join(' · ')}
       </Text>
       {labelled && <Pressable testID="bat-tat-lop-nhan" accessibilityRole="switch" accessibilityState={{ checked: overlay }}
         accessibilityLabel="Hiện đường viền và vùng mô" onPress={() => setOverlay(v => !v)}
-        style={{ flexDirection: 'row', minHeight: 44, alignItems: 'center', gap: 6 }}>
+        style={{ flexDirection: 'row', minHeight: 44, alignItems: 'center', gap: space.s }}>
         <Ionicons name="layers-outline" size={20} color={C.primary} />
         <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{overlay ? 'Xem ảnh gốc' : 'Xem đánh dấu'}</Text>
       </Pressable>}
     </View>}
-    {open && <Modal visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={() => setOpen(false)}>
-      <FullWoundPhoto image={selected} close={() => setOpen(false)} swipe={change} overlay={labelled && overlay}
-        title={[title, photoDay(selected), multiple && count, role, replaced && 'Bộ đã thay thế', selected.status === 'excluded' && 'Không sử dụng'].filter(Boolean).join(' · ')} />
+    {full && <Modal visible animationType="fade" supportedOrientations={['portrait', 'landscape']} onRequestClose={closeFull}>
+      <FullWoundPhoto image={shown} close={closeFull} swipe={swipeFull} overlay={isLabelled(shown) && overlay}
+        title={[title, photoDay(shown), multiple && `${images.indexOf(shown) + 1}/${images.length}`, roleOf(shown), replaced && 'Bộ đã thay thế', shown.status === 'excluded' && 'Không sử dụng'].filter(Boolean).join(' · ')} />
     </Modal>}
   </View>;
 }

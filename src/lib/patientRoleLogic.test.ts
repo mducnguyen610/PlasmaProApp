@@ -42,7 +42,7 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   const input = { wounds, patientId: 'P', sessions: [], changes: [], today: TODAY, from: TODAY, to: TODAY, confirmedOnly: true };
   const a = scheduleItems({ ...input, plans: [A1, B1] });
   const b = scheduleItems({ ...input, plans: [B1, A1], wounds: [...wounds].reverse() });
-  assert.deepEqual(a.map((i) => i.woundCode), ['VT-01', 'VT-02'], 'T01: hai phiên hôm nay, một cho mỗi vết');
+  assert.deepEqual(a.map((i) => i.woundCode), ['VT-01', 'VT-02'], 'T01: hai buổi hôm nay, một cho mỗi vết');
   assert.deepEqual(a.map((i) => i.key), b.map((i) => i.key), 'T01: thứ tự không phụ thuộc thứ tự mảng');
   assert.ok(a.every((i) => i.status === 'due_today'), 'T01: cả hai đến hạn hôm nay');
   // Trang chủ không tự chọn vết: nhiều vết đang điều trị thì treating trống, liệt kê tất cả.
@@ -51,7 +51,7 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   assert.deepEqual(home.treatingAll.map((c) => c.w.id), ['A', 'B']);
 }
 
-// T02. Định danh phiên theo lịch là (mã phác đồ, ngày) của bác sĩ; không có mã phiên giả. Chọn B trả đúng phiên bản B1.
+// T02. Định danh buổi theo lịch là (mã phác đồ, ngày) của bác sĩ; không có mã phiên giả. Chọn B trả đúng phiên bản B1.
 {
   const items = scheduleItems({ plans: [A1, B1], wounds, patientId: 'P', sessions: [], changes: [], today: TODAY, from: TODAY, to: TODAY, confirmedOnly: true });
   const b = items.find((i) => i.woundId === 'B')!;
@@ -67,11 +67,11 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   const unacked = d.plans[1];
   assert.equal(needsPatientAck(unacked), true, 'T03: B1 chưa được bệnh nhân xác nhận đọc');
   assert.equal(canLoadPlan(unacked), false);
-  assert.match(loadBlocker(d, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /chưa xác nhận đã đọc phiên bản 1/);
+  assert.match(loadBlocker(d, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /chưa xác nhận đã đọc phác đồ/);
   const acked = { ...d, plans: [A1, B1] };
   assert.equal(loadBlocker(acked, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' }), null, 'T03: đủ điều kiện nạp B1 vào D1');
   // Phiên bản của vết A không nạp được dưới tên vết B; máy không phải máy được giao thì chặn.
-  assert.match(loadBlocker(acked, meP, { patientId: 'P', woundId: 'B', planId: 'A1', deviceId: 'D1' })!, /không thuộc vết thương này/);
+  assert.match(loadBlocker(acked, meP, { patientId: 'P', woundId: 'B', planId: 'A1', deviceId: 'D1' })!, /không thuộc vết thương đang chọn/);
   assert.match(loadBlocker(acked, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D2' })!, /không phải máy bác sĩ giao/);
   assert.match(loadBlocker(acked, { role: 'patient', locked: false, patientId: 'Q' }, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /Chỉ bệnh nhân của hồ sơ/);
   // Bác sĩ chưa xác nhận: bệnh nhân không thấy phiên bản trong lịch.
@@ -91,8 +91,8 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   assert.equal(r.link?.planVersion, 1);
   // Sau khi B2 có hiệu lực, nạp lại B1 bị chặn, và B2 cần xác nhận đọc.
   const after = { plans: [A1, { ...B1, status: 'ended' as const }, B2], wounds, patients, devices };
-  assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /không còn đợt|đã áp dụng phiên bản 2/);
-  assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B2', deviceId: 'D1' })!, /chưa xác nhận đã đọc phiên bản 2/);
+  assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B1', deviceId: 'D1' })!, /Bác sĩ đã đổi phác đồ/);
+  assert.match(loadBlocker(after, meP, { patientId: 'P', woundId: 'B', planId: 'B2', deviceId: 'D1' })!, /chưa xác nhận đã đọc phác đồ/);
 }
 
 // T05. Liên kết phiên với lần nạp: không có lần nạp, lần gửi sau chưa có xác nhận, lệch vết đều không gắn vết nào.
@@ -149,10 +149,10 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   assert.equal(reconciledThrough(), null, 'T08: chưa có nguồn đối soát đầy đủ');
   assert.equal(sessionResultLabel(S({ status: 'completed', endState: 'done' })), 'Hoàn thành');
   assert.equal(sessionResultLabel(S({ status: 'interrupted', endState: 'stopped' })), 'Bị gián đoạn');
-  assert.equal(sessionResultLabel(S({ status: 'interrupted', endState: 'error' })), 'Thất bại');
+  assert.equal(sessionResultLabel(S({ status: 'interrupted', endState: 'error' })), 'Không thành công');
   assert.match(sessionResultLabel(S({ status: 'unknown' })), /Chưa đủ dữ liệu/, 'T08: mất cáp hoặc rời màn');
-  assert.equal(syncText(S({ source: 'device' }), 'patient'), 'Đã lưu trên điện thoại, chưa đồng bộ máy chủ', 'T08: không giả đồng bộ');
-  assert.equal(syncText(S({ source: 'device' }), 'doctor'), 'Chỉ có trên máy này, chưa qua máy chủ');
+  assert.equal(syncText(S({ source: 'device' }), 'patient'), 'Mới lưu trên điện thoại này', 'T08: không giả đồng bộ');
+  assert.equal(syncText(S({ source: 'device' }), 'doctor'), 'Mới lưu trên điện thoại này, chưa lên máy chủ');
   const yesterday = '2026-11-26';
   const slots = protocolSlots({ versions: [B1], sessions: [S({ woundId: 'B', protocolId: 'prB', status: 'unknown', start: at(yesterday, '09:00') })], changes: [], today: TODAY });
   assert.equal(slots.find((s) => s.date === yesterday)!.status, 'no_data', 'T08: phiên không rõ kết quả');
@@ -194,9 +194,9 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   const acc = (x: object) => ({ id: 'u', name: 'u', role: 'doctor', locked: false, ...x }) as never;
   const d = { reports, patients };
   assert.deepEqual(reportsVisibleTo(acc({ role: 'patient', patientId: 'P' }), d).map((r) => r.id), ['r1', 'r2'], 'T11: bệnh nhân thấy báo cáo của mình');
-  assert.deepEqual(reportsVisibleTo(acc({ id: 'bs-1' }), d).map((r) => r.id), ['r1', 'r2'], 'T11: bác sĩ phụ trách thấy vết và thiết bị');
+  assert.deepEqual(reportsVisibleTo(acc({ id: 'bs-1' }), d).map((r) => r.id), ['r1', 'r2'], 'T11: bác sĩ phụ trách thấy vết và máy');
   assert.deepEqual(reportsVisibleTo(acc({ id: 'bs-3' }), d).map((r) => r.id), [], 'T11: bác sĩ khác không thấy');
-  assert.deepEqual(reportsVisibleTo(acc({ role: 'admin' }), d).map((r) => r.id), ['r2'], 'T11: quản trị chỉ thấy sự cố thiết bị');
+  assert.deepEqual(reportsVisibleTo(acc({ role: 'admin' }), d).map((r) => r.id), ['r2'], 'T11: quản trị chỉ thấy sự cố máy');
 }
 
 // T12. Ngày Việt Nam (UTC+7) ở hai phía nửa đêm, không theo múi giờ máy chạy.
@@ -255,7 +255,7 @@ const base30 = (x: object = {}) => ({ plans: [A1, B1, QA1], wounds: woundsPQ, pa
   assert.equal(startBlocker(base30({ plans: today, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at(TODAY, '09:00') }), null, 'T16: máy giữ B1 vẫn bắt đầu được hôm nay');
   const later = settlePlans([A1, B1, B2], '2026-11-29');
   assert.equal(later.find((p) => p.id === 'B2')!.status, 'active', 'T16: B2 có hiệu lực đúng ngày');
-  assert.match(startBlocker(base30({ plans: later, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at('2026-11-29', '09:00') }) ?? '', /Máy đang giữ phiên bản 1/, 'T16: cấu hình cũ trên máy bị chặn khi bắt đầu');
+  assert.match(startBlocker(base30({ plans: later, deviceLinks: links }), meP, { patientId: 'P', woundId: 'B', deviceId: 'D1', now: at('2026-11-29', '09:00') }) ?? '', /Máy đang giữ phác đồ cũ/, 'T16: cấu hình cũ trên máy bị chặn khi bắt đầu');
 }
 
 // T17. Gia hạn chưa xác nhận đọc: chặn phiên sau ngày kết thúc cũ, không chặn trước đó.

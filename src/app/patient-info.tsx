@@ -29,17 +29,17 @@ export default function PatientInfo() {
         return;
       }
       await recordDemographics(id, Number(age), sex);
-      if (from === 'capture') router.replace({ pathname: '/capture', params: { bn: id } });
+      if (from === 'capture') router.replace({ pathname: '/patients/[id]', params: { id, chup: '1' } });
       else if (from === 'edit') router.back();
       else router.replace({ pathname: '/patients/[id]', params: { id } });
     } catch (e) { setError(e instanceof Error ? e.message : 'Chưa lưu được thông tin.'); setBusy(false); }
   };
   return <Screen header={<Header back title={creating ? 'Thêm hồ sơ' : 'Thông tin bệnh nhân'} identity={p && { patient: p }} />}
     footer={<Button loading={busy} disabled={!valid || !sex} label={creating ? 'Tạo hồ sơ' : from === 'edit' ? 'Lưu' : 'Tiếp tục'} onPress={() => void save()} />}>
-    <Card>
+    <Card flat>
       <SectionTitle>Giới tính</SectionTitle>
       {(['Nam', 'Nữ', 'Chưa rõ'] as const).map(v => <Button key={v} label={v} variant={sex === v ? 'primary' : 'secondary'} onPress={() => setSex(v)} />)}
-      <Field label="Tuổi tại lần ghi nhận" keyboardType="number-pad" maxLength={3} value={age} onChangeText={setAge}
+      <Field label="Tuổi khi khám" keyboardType="number-pad" maxLength={3} value={age} onChangeText={setAge}
         error={age && !valid ? 'Nhập số tuổi từ 0 đến 130.' : undefined} />
       {error ? <Muted>{error}</Muted> : null}
     </Card>

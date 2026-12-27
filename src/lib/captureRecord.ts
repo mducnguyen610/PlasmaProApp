@@ -22,7 +22,7 @@ import { gateRecordValid } from './capture/gate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canUseTemplates, customProblems, TemplateError, type CustomAssessment } from './deptTemplate.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { applyLabelPatch, EXPORT_BLOCKER_LABEL, exportBlockers, researchSourceValid, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
+import { applyLabelPatch, withLabelPatch, EXPORT_BLOCKER_LABEL, exportBlockers, researchSourceValid, type ExportBlocker, type ImageLabel, type LabelEvent, type Point } from './imageLabel.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyTissue, regionProblems, type TissueRegion } from './tissueRegions.ts';
 import type { CaptureMetadata } from './capture/types.ts';
@@ -179,6 +179,10 @@ export interface CaptureRecordInput {
    * nhãn của ảnh cũ ở lại với ảnh cũ, ảnh mới không thừa kế.
    */
   replaces?: string;
+  /** 26/12/2026: bác sĩ trả lời "Ảnh đo có đạt chất lượng không?" lúc lưu. Chưa đạt thì kèm lý do. Trống: chưa đánh giá, không tự suy ra. */
+  imageQuality?: 'pass' | 'fail';
+  /** Bắt buộc khi chưa đạt (withLabelPatch kiểm). */
+  imageQualityReason?: string;
   /** 15/12/2026: kết quả bước Hiệu chuẩn (tem tham chiếu) của ảnh mới. Trống: ảnh không qua bước này, ghi "Chưa hiệu chuẩn". */
   stamp?: StampInput;
   review?: { unavailableReason?: string; accepted: boolean; segment?: Segment; framing?: CaptureMetadata['framing'] };
@@ -206,7 +210,7 @@ export function tissueInputProblem(t: CaptureRecordInput['tissue'], frameFit: Fr
 /** Kiểm số đo độc lập kèm ảnh một phần. */
 export function independentAreaProblem(v: CaptureRecordInput['independentArea'], frameFit: FrameFit | undefined): string | null {
   if (!v) return null;
-  if (frameFit !== 'beyond') return 'Số đo độc lập chỉ ghi kèm ảnh của vết thương quá lớn; ảnh toàn cảnh ghi diện tích ở Kiểm chứng.';
+  if (frameFit !== 'beyond') return 'Số đo độc lập chỉ ghi cho ảnh vết thương quá lớn. Ảnh thấy trọn vết ghi diện tích ở bước Kiểm chứng.';
   if (!Number.isFinite(v.areaCm2) || v.areaCm2 <= 0) return 'Diện tích phải lớn hơn 0.';
   if (!v.method || !(MEASURE_METHODS as readonly string[]).includes(v.method)) return 'Chọn phương pháp đo.';
   if (!v.confirmed) return 'Xác nhận đây là kết quả đo độc lập toàn vết.';
@@ -253,12 +257,12 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
   if (!gateRecordValid(input.photo.capture.gate)) fail('Ảnh chưa qua đủ điều kiện chụp bắt buộc nên không lưu được.');
   if ((input.photo.capture.gate!.profile === 'gallery_static') !== (input.photo.capture.imageSource === 'gallery')) fail('Nguồn ảnh không khớp với kiểm tra đã chạy.');
   if (input.photo.capture.automaticMeasurement.areaCm2 !== null && !input.photo.capture.ar) fail('Diện tích tự động chỉ được lưu khi có dữ liệu phiên AR.');
-  if (input.photo.capture.framing?.mode === 'sections') {
-    if (input.photo.capture.tissueUnavailableReason) fail('Ảnh từng phần không ghi nhận vùng mô toàn vết.');
+  if (input.photo.capture.framing?.whole === false) {
+    if (input.photo.capture.tissueUnavailableReason) fail('Ảnh từng phần hoặc từng mặt không ghi nhận vùng mô toàn vết.');
     if (!preview && !input.set?.coverage && input.set?.coverageConfirmed !== true) fail('Xác nhận các ảnh có vùng chung và phủ đủ toàn vết.');
     if (input.marks?.frameFit !== 'beyond' || input.verification.status !== 'no_result' ||
         input.verification.referenceAreaCm2 != null || input.outline || input.tissue?.regions.length)
-      fail('Ảnh từng phần chỉ nhận số đo toàn vết từ phương pháp độc lập.');
+      fail('Ảnh từng phần hoặc từng mặt chỉ nhận số đo toàn vết từ phương pháp độc lập.');
   }
   if (input.photo.capture.framing?.whole && !preview) {
     const problem = tissueDecisionProblem(input.tissue?.regions.length ?? 0, input.photo.capture.tissueUnavailableReason);
@@ -405,7 +409,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
       filename: buildFilename(patient.code, wound.code, sp.id, null, sp.photo.ext),
       captureDate: sp.photo.captureDate, uploadDate: today, uploadedBy: actor!.id, source: 'doctor' as const,
       capturedAt: sp.photo.capture.capturedAt ?? now, areaCm2: null, status: 'unlabeled' as const, history: [],
-      ...(sp.photo.capture.framing?.mode === 'sections' ? { frameFit: 'beyond' as const } : {}),
+      ...(sp.photo.capture.framing?.whole === false ? { frameFit: 'beyond' as const } : {}),
       capture: { ...sp.photo.capture, manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null } },
       ...(visitId ? { visitId } : {}), captureSetId: st.id, setSeq: sp.seq, setRole: 'supporting' as const,
     }));
@@ -419,7 +423,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
       .filter((v): v is string => !!v && Number.isFinite(Date.parse(v))).sort((a,b) => Date.parse(a) - Date.parse(b))[0];
     newSet = {
       id: st.id, patientId: patient.id, woundId: wound.id, ...(visitId ? { visitId } : { capturedAt: capturedAt ?? now }), doctorId: actor!.id, imageIds: ordered.map((x) => x.id),
-      ...(!preview && capture.framing?.mode === 'sections' ? { coverageReview: { by: actor!.id, at: now, checkedPairs: st.checkedPairs, ...st.coverage } } : {}),
+      ...(!preview && capture.framing?.whole === false ? { coverageReview: { by: actor!.id, at: now, checkedPairs: st.checkedPairs, ...st.coverage } } : {}),
       representativeImageId: image.id, status: 'complete', createdAt: now, updatedAt: now, ...(st.history?.length ? { shotHistory: st.history } : {}),
     };
   }
@@ -439,6 +443,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
   const stamped = applyStamp(image, input.stamp, actor!.id, now, fail, input.review);
   Object.assign(image, stamped);
   if (!stamped.stampEstimate) delete image.stampEstimate;
+  if (input.imageQuality) Object.assign(image, withLabelPatch(image, { quality: input.imageQuality, qualityReason: input.imageQuality === 'fail' ? input.imageQualityReason : undefined }, actor!.id, now));
   const evaluation = input.labels ? evaluationFromLabels({ id: ids.evaluationId, wound, image, labels: input.labels, doctorId: actor!.id, now, today }) : null;
   if (evaluation) {
     if (visitId) evaluation.visitId = visitId;
@@ -473,7 +478,7 @@ export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, inpu
     if (issue) return issue;
   }
   if (!st) return null;
-  if (input.photo.capture.framing?.mode === 'sections') {
+  if (input.photo.capture.framing?.whole === false) {
     const ids = [...st.supporting, {seq:st.repSeq, photo:input.photo}].sort((a,b)=>a.seq-b.seq).map(x=>x.photo.capture.captureId);
     if (!preview && st.coverage) {
       const {status,reason,captureIds} = st.coverage;
@@ -517,12 +522,12 @@ function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, n
     next.capture = { ...next.capture, framing: review.framing };
   }
   const framing = next.capture?.framing;
-  if (framing?.mode === 'sections') {
+  if (framing?.whole === false) {
     if (next.frameFit !== 'beyond' || review?.accepted || review?.segment || next.areaCm2 != null ||
         next.verification?.referenceAreaCm2 != null || next.label?.outline?.length || next.tissue?.regions?.length)
       fail('Không suy ra diện tích toàn vết từ một phần ảnh.');
     if (!next.stamp?.corners || JSON.stringify(next.stamp.corners) !== JSON.stringify(framing.stamps[0]))
-      fail('Kiểm tra lại tem chính trên ảnh từng phần.');
+      fail('Kiểm tra lại tem chính trên ảnh.');
     if (next.independentArea) delete next.unavailableAreaReason;
     else if (review?.unavailableReason?.trim()) next.unavailableAreaReason = review.unavailableReason.trim();
     return next;
@@ -581,7 +586,7 @@ export function recordReference(im: WoundImage, area: number | null, method: str
   if (area !== null) {
     if (!Number.isFinite(area) || area < 0) throw new Error('Diện tích không hợp lệ.');
     if (im.frameFit && im.frameFit !== 'within') throw new Error('Ảnh này không dùng để đo diện tích toàn vết.');
-    if (im.capture && !m) throw new Error('Hãy ghi phương pháp đo để truy xuất số đo tham chiếu.');
+    if (im.capture && !m) throw new Error('Hãy ghi phương pháp đo.');
   }
   const next: WoundImage = { ...im, filename, areaCm2: area, measureMethod: m ?? undefined,
     status: im.status === 'excluded' ? 'excluded' : area === null ? 'unlabeled' : 'labeled',
@@ -775,7 +780,7 @@ export function datasetCounts(d: Pick<AppData, 'evaluations' | 'patients'>, imag
   return {
     total: images.length,
     withReference: images.filter((im) => (im.verification ? im.verification.referenceAreaCm2 !== null : im.areaCm2 !== null)).length,
-    withEvaluation: images.filter((im) => d.evaluations.some((e) => e.imageId === im.id && !!e.labels)).length,
+    withEvaluation: images.filter((im) => d.evaluations.some((e) => (e.imageId ?? e.criteria?.imageId) === im.id && !!(e.labels || e.criteria))).length,
     excluded: st.filter((s) => s === 'excluded').length,
     awaitingLabel: st.filter((s) => s === 'awaiting_label').length,
     eligible: st.filter((s) => s === 'eligible').length,

@@ -88,7 +88,7 @@ export function applySaveDraft(d: AppData, input: { woundId: string; draft: Asse
   const srcErr = input.imageId ? assessmentSourceProblem(d, { woundId: wound.id, imageId: input.imageId }) : null;
   if (srcErr) throw new DraftError(srcErr);
   // 08/12/2026: lượt khám của phiếu phải thuộc hồ sơ của vết; ảnh đã gắn lượt thì lượt của phiếu theo ảnh.
-  if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new DraftError('Lượt khám không thuộc hồ sơ này.');
+  if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new DraftError('Lần khám không thuộc hồ sơ này.');
   const prev = draftOf(d, wound.id, ctx.actor!.id);
   const rec: EvaluationDraftRecord = prev
     ? { ...prev, draft: { ...input.draft }, updatedAt: ctx.now, ...(input.imageId !== undefined ? { imageId: input.imageId ?? undefined } : {}), ...(input.visitId !== undefined ? { visitId: input.visitId ?? undefined } : {}) }

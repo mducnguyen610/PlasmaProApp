@@ -10,10 +10,10 @@ export function PainScale({ label, value, onChange }: { label: string; value: nu
   const cells = Array.from({ length: Math.ceil(11 / perRow) * perRow }, (_, i) => (i <= 10 ? i : null));
   const rows = Array.from({ length: cells.length / perRow }, (_, r) => cells.slice(r * perRow, (r + 1) * perRow));
   return (
-    <View style={{ gap: 6 }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: 6 }}>
+    <View style={{ gap: space.s }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: space.s }}>
         {rows.map((row, r) => (
-          <View key={r} style={{ flexDirection: 'row', gap: 6 }}>
+          <View key={r} style={{ flexDirection: 'row', gap: space.s }}>
             {row.map((n, i) => n === null ? <View key={`trong-${i}`} style={{ flex: 1, minWidth: size.touch }} /> : (
               <Pressable key={n} onPress={() => onChange(n)} accessibilityRole="radio"
                 accessibilityLabel={`${label} ${n}${n === 0 ? ', không đau' : n === 10 ? ', đau nhất' : ''}`}

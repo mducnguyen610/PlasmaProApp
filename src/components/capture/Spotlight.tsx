@@ -3,8 +3,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FontScaleContext, Text } from '@/components/Text';
+import { CompactTextContext, FontScaleContext, Text } from '@/components/Text';
 import { boxText } from '@/components/ui';
+import { guideSeen } from '@/lib/capture/reviewState';
 import { captureGuidance } from '@/lib/store';
 import { captureUI, space, APP_SCALE, primaryActionWeight, radius, stage, T } from '@/theme';
 import { captions, Player, type Gesture, useMotion } from './GestureGuide';
@@ -83,11 +84,11 @@ function Overlay({ demo, control, close }: { demo: Demo; control: Control; close
   const bottom = insets.bottom + 8;
   const maxHeight = Math.min(height-top-bottom, height*0.85);
   // Buồng chụp dùng hệ số chữ 1; hộp này dùng cùng cỡ chữ với mọi hộp thông báo khác.
-  return <FontScaleContext value={APP_SCALE}><Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={close}>
+  return <FontScaleContext value={APP_SCALE}><CompactTextContext value={false}><Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={close}>
     <View testID="lop-huong-dan" accessibilityViewIsModal
-      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Math.max(top, bottom), paddingHorizontal: 20 }}>
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: Math.max(top, bottom), paddingHorizontal: space.l }}>
       <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.78)' }]} />
-      <View testID="hop-minh-hoa" style={{ width: '100%', maxWidth: 480, maxHeight: overview ? height-top-bottom : maxHeight, backgroundColor: stage.surfaceHi, borderRadius: radius.card, paddingHorizontal: 20, paddingVertical: space.l }}>
+      <View testID="hop-minh-hoa" style={{ width: '100%', maxWidth: 480, maxHeight: overview ? height-top-bottom : maxHeight, backgroundColor: stage.surfaceHi, borderRadius: radius.card, paddingHorizontal: space.l, paddingVertical: space.l }}>
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: space.s }}>
           <Text accessibilityRole="header" style={{ ...boxText.title, color: stage.text }}>{overview ? `Hướng dẫn · ${index+1}/${tour.length}` : 'Minh họa thao tác'}</Text>
           <Player key={kind + run} kind={kind} dark />
@@ -114,7 +115,7 @@ function Overlay({ demo, control, close }: { demo: Demo; control: Control; close
         </View>
       </View>
     </View>
-  </Modal></FontScaleContext>;
+  </Modal></CompactTextContext></FontScaleContext>;
 }
 
 export function Spotlight({ children, fallback, paused, menu, automatic }: {
@@ -162,7 +163,7 @@ export function Spotlight({ children, fallback, paused, menu, automatic }: {
       return () => clearTimeout(timer);
     }
     if (paused || !kind || !seenKey) return;
-    if (!requested && (!enabled || !automatic || seen.current.has(seenKey))) return;
+    if (!requested && (!enabled || !automatic || guideSeen(seen.current, seenKey))) return;
     const timer = setTimeout(() => {
       seen.current.add(seenKey);
       request(undefined);
@@ -170,7 +171,7 @@ export function Spotlight({ children, fallback, paused, menu, automatic }: {
     }, requested ? 350 : 180);
     return () => clearTimeout(timer);
   }, [kind, seenKey, focused, enabled, automatic, menu, paused, requested, visible]);
-  // Mỗi thao tác chỉ tự hiện một lần trên máy. Bật lại công tắc thì hiện lại từ đầu.
+  // Mỗi việc (khoanh viền, gán vùng mô…) chỉ tự hiện một lần trên máy. Bật lại công tắc thì hiện lại từ đầu.
   const close = () => {
     if (visible && visible !== 'tour') captureGuidance.writeSeen([...seen.current]).catch(() => undefined);
     show(undefined);

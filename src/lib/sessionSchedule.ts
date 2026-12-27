@@ -11,7 +11,7 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { addDays, isScheduled, localDay } from './course.ts';
 // @ts-ignore TS5097
-import { protocolsOfWound, versionStart } from './planLifecycle.ts';
+import { planEndTime, protocolsOfWound, versionStart } from './planLifecycle.ts';
 import type { DeviceSession, LiveSession, SessionChange, TreatmentPlan } from './types.ts';
 
 /**
@@ -20,16 +20,16 @@ import type { DeviceSession, LiveSession, SessionChange, TreatmentPlan } from '.
  */
 export type SlotStatus = 'upcoming' | 'due_today' | 'running' | 'completed' | 'missed' | 'no_data' | 'postponed' | 'cancelled' | 'failed' | 'interrupted';
 
-export const SLOT_STATUS: Record<SlotStatus, { label: string; tone: 'gray' | 'blue' | 'teal' | 'green' | 'amber' | 'red' | 'violet' }> = {
-  upcoming: { label: 'Sắp đến lịch', tone: 'gray' },
+export const SLOT_STATUS: Record<SlotStatus, { label: string; tone: 'gray' | 'blue' | 'teal' | 'green' | 'amber' | 'red' }> = {
+  upcoming: { label: 'Sắp tới', tone: 'gray' },
   due_today: { label: 'Đến lịch hôm nay', tone: 'blue' },
   running: { label: 'Đang thực hiện', tone: 'teal' },
   completed: { label: 'Hoàn thành', tone: 'green' },
   missed: { label: 'Đã bỏ lỡ', tone: 'amber' },
   no_data: { label: 'Chưa đủ dữ liệu', tone: 'gray' },
-  postponed: { label: 'Đã hoãn', tone: 'violet' },
+  postponed: { label: 'Đã hoãn', tone: 'gray' },
   cancelled: { label: 'Đã hủy', tone: 'gray' },
-  failed: { label: 'Thất bại', tone: 'red' },
+  failed: { label: 'Không thành công', tone: 'red' },
   interrupted: { label: 'Bị gián đoạn', tone: 'amber' },
 };
 
@@ -57,8 +57,8 @@ export function protocolLastDay(versions: TreatmentPlan[], nextProtocolStart?: s
   const latest = versions[versions.length - 1];
   const end = latest.endDate;
   if (latest.status !== 'ended' || latest.supersededBy) return end;
-  const ev = [...(latest.statusLog ?? [])].reverse().find((e) => e.action === 'end');
-  if (ev) return localDay(ev.at) < end ? localDay(ev.at) : end;
+  const at = planEndTime(latest);
+  if (at) return localDay(at) < end ? localDay(at) : end;
   // Dữ liệu cũ: phác đồ kết thúc khi lập phác đồ mới cho vết, không có mốc kết thúc. Dừng trước ngày bắt đầu phác đồ sau.
   if (nextProtocolStart && addDays(nextProtocolStart, -1) < end) return addDays(nextProtocolStart, -1);
   return end;
@@ -164,12 +164,12 @@ export function slotSummary(slots: Slot[]): SlotSummary {
 
 /** M29: chỉ hoãn, hủy phiên chưa diễn ra (Sắp đến lịch hoặc Đến lịch hôm nay). Trả lý do chặn hoặc null. */
 export function slotChangeBlocker(slot: Slot | undefined, kind: 'postpone' | 'cancel', reason: string, newDate: string | null, today: string): string | null {
-  if (!slot) return 'Không tìm thấy phiên.';
-  if (slot.status !== 'upcoming' && slot.status !== 'due_today') return 'Chỉ hoãn hoặc hủy phiên chưa diễn ra.';
+  if (!slot) return 'Không tìm thấy buổi điều trị.';
+  if (slot.status !== 'upcoming' && slot.status !== 'due_today') return 'Chỉ hoãn hoặc hủy được buổi chưa diễn ra.';
   if (!reason.trim()) return kind === 'postpone' ? 'Nhập lý do hoãn.' : 'Nhập lý do hủy.';
   if (kind === 'postpone') {
     if (!newDate) return 'Nhập ngày mới dạng dd/mm/yyyy.';
-    if (newDate <= slot.date || newDate < today) return 'Ngày mới phải sau ngày của phiên.';
+    if (newDate <= slot.date || newDate < today) return 'Ngày mới phải sau ngày của buổi này.';
   }
   return null;
 }
@@ -242,4 +242,14 @@ export function scheduleItems(input: {
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.woundCode.localeCompare(b.woundCode) || a.protocolId.localeCompare(b.protocolId));
+}
+
+/** Buổi theo lịch, chia theo ngày để không lặp ngày ở từng dòng. */
+export function scheduleDays(items: ScheduleItem[]): { date: string; items: ScheduleItem[] }[] {
+  const days: { date: string; items: ScheduleItem[] }[] = [];
+  for (const item of items) {
+    const last = days.at(-1);
+    if (last?.date === item.date) last.items.push(item); else days.push({ date: item.date, items: [item] });
+  }
+  return days;
 }

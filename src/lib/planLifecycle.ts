@@ -18,7 +18,7 @@ import type { PlanExtension, SessionChange, TreatmentPlan } from './types.ts';
 /** Trạng thái còn thuộc phác đồ hiện tại của vết (chưa kết thúc): bác sĩ còn gia hạn hoặc kết thúc được. */
 export const isOpenStatus = (s: TreatmentPlan['status']) => s === 'active' || s === 'paused' || s === 'expired';
 
-export const EXPIRED_TEXT = 'Phác đồ đã hết hạn. Liên hệ bác sĩ để gia hạn.';
+export const EXPIRED_TEXT = 'Phác đồ đã hết hạn. Hãy gọi bác sĩ để được gia hạn.';
 /** Bệnh nhân có phác đồ đã xác nhận nhưng hết hạn: báo đúng lý do, không báo là bác sĩ chưa xác nhận. */
 export const hasExpiredPlan = (plans: TreatmentPlan[], patientId: string) => plans.some((x) => x.patientId === patientId && x.confirmed && x.status === 'expired');
 
@@ -47,6 +47,10 @@ export function versionStart(v: TreatmentPlan, first: boolean): string {
 export function settlePlans(plans: TreatmentPlan[], today: string): TreatmentPlan[] {
   return expirePlans(applyDueVersions(plans, today), today);
 }
+
+/** Lúc bác sĩ kết thúc phác đồ: máy chủ ghi ở endedAt, hồ sơ trên máy ghi trong nhật ký. Dữ liệu cũ không có. */
+export const planEndTime = (p: Pick<Partial<TreatmentPlan>, 'statusLog' | 'endedAt'>): string | undefined =>
+  p.statusLog?.filter((x) => x.action === 'end').at(-1)?.at ?? p.endedAt;
 
 /** Thời điểm ghi nhật ký Hết hạn: đầu ngày sau ngày kết thúc, giờ máy. */
 export const expiryAt = (endDate: string) => new Date(`${addDays(endDate, 1)}T00:00:00`).toISOString();
@@ -181,7 +185,7 @@ export function changeHistory(versions: TreatmentPlan[], fmt: (iso: string) => s
 }
 
 /**
- * Lý do bệnh nhân chưa chạy được phiên hôm nay theo quy tắc phác đồ (P5, M31, M32, M29, P6). null khi không có chặn nào.
+ * Lý do bệnh nhân chưa chạy được buổi hôm nay theo quy tắc phác đồ (P5, M31, M32, M29, P6). null khi không có chặn nào.
  * Không gồm điều kiện của máy (kết nối, nạp liệu trình); không chặn ngoài khung giờ (giả định 5 mục 8).
  */
 export function runBlocker(plan: TreatmentPlan | undefined, changes: SessionChange[], today: string): string | null {
@@ -194,7 +198,7 @@ export function runBlocker(plan: TreatmentPlan | undefined, changes: SessionChan
   if (ext && today > ext.fromEnd) return `Bệnh nhân chưa xác nhận đã đọc ngày kết thúc mới (${ext.toEnd}).`;
   const mine = changes.filter((c) => c.protocolId === plan.protocolId).sort((a, b) => a.at.localeCompare(b.at));
   const last = mine.filter((c) => c.date === today).pop();
-  if (last?.kind === 'cancel') return 'Bác sĩ đã hủy phiên hôm nay.';
-  if (last?.kind === 'postpone') return `Bác sĩ đã hoãn phiên hôm nay sang ${last.newDate}.`;
+  if (last?.kind === 'cancel') return 'Bác sĩ đã hủy buổi hôm nay.';
+  if (last?.kind === 'postpone') return `Bác sĩ đã hoãn buổi hôm nay sang ${last.newDate}.`;
   return null;
 }

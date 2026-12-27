@@ -1,8 +1,8 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { features } from './variant.ts';
-import type { Account, AppData, Evaluation, Patient, Severity } from './types';
+import type { Account, AppData, Evaluation, Patient, Severity, SymptomReport } from './types';
 
-export const TERMS_VERSION = features.demoData ? 'demo-2026-10-12' : 'thu-thap-2026-12-25';
+export const TERMS_VERSION = features.demoData ? 'demo-2026-10-12' : 'thu-thap-2026-12-28';
 export const SEVERITY = {
   // Tông theo SEVERITY_ROLE (src/theme.status.ts): Nhẹ là neutral để xanh lá chỉ còn nghĩa hoàn thành.
   mild: { label: 'Nhẹ', tone: 'gray' },
@@ -50,7 +50,7 @@ export function canResolveSyncError(actor: Account | null | undefined) {
  * Bác sĩ không phụ trách không nhận báo cáo nào của hồ sơ (CN1 H9 cho xem hồ sơ và lịch sử điều trị, không gồm hộp báo cáo).
  * Đây là kiểm tra phía ứng dụng; dữ liệu nằm trên máy nên chưa thay được phân quyền máy chủ (NFR3).
  */
-export function reportsVisibleTo<R extends { patientId: string; kind: 'symptom' | 'device' }>(
+export function reportsVisibleTo<R extends { patientId: string; kind: SymptomReport['kind'] }>(
   actor: Account | null | undefined,
   data: { reports: R[]; patients: Pick<Patient, 'id' | 'doctorId'>[] },
 ): R[] {

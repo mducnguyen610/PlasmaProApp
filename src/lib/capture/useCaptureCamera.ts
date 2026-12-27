@@ -18,8 +18,9 @@ import { frameMirrored } from './grabFrame';
 import { useWoundTracker } from './useWoundTracker';
 import { waitForFrame } from './waitForFrame';
 import { coverMap } from './woundDetect';
-import { squarePhoto, discardShot } from './squarePhoto';
-import { nearEdge } from './protocol';
+import { cropPhoto, discardShot } from './cropPhoto';
+import { SQUARE_RATIO, WHOLE_RATIO } from './square';
+import { isWhole, nearEdge, type Mode } from './protocol';
 import type { PoseAnchor } from './relativePose';
 import { useGhostFrame, usePhotoReference } from './useGhostFrame';
 import { cameraGuidance, registerFrame } from './cameraGuidance';
@@ -46,7 +47,7 @@ export interface CaptureOptions {
   prefer?: 'camera' | 'library';
   primaryPhoto?: boolean;
   previous?: string;
-  needTwo?: boolean;
+  mode?: Mode;
   guideIndex?: number;
   instruction?: string;
   compact?: boolean;
@@ -61,12 +62,13 @@ export function useCaptureCamera({
   primaryPhoto,
   previous,
   scanEdge,
-  needTwo,
+  mode = 'standard',
   guideIndex,
   instruction = 'Hướng camera vào vết thương',
   compact = false,
   arViewInBuild,
 }: CaptureOptions) {
+  const scan = mode === 'sections';
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
   const focused = useIsFocused();
   const camera = useRef<CameraView>(null);
@@ -97,9 +99,11 @@ export function useCaptureCamera({
   const [view, setView] = useState({ width: 0, height: 0 });
 
   const [primary, setPrimary] = useState<{ uri: string; anchor: PoseAnchor | null } | null>(null);
-  const comparePrimary = compact && !needTwo && !!guideIndex && focused && active && live;
-  const { reference, dispatch, grid } = useGhostFrame(compact && needTwo ? previous : undefined, scanEdge);
-  const guideKey = guideIndex === undefined ? undefined : `${needTwo ? 'sections' : 'standard'}:${guideIndex}`;
+  const comparePrimary = compact && isWhole(mode) && !!guideIndex && focused && active && live;
+  const { reference, dispatch, grid } = useGhostFrame(compact && scan ? previous : undefined, scanEdge);
+  // Khung ngắm, bộ dò và ảnh lưu dùng cùng một tỷ lệ: thấy gì trên khung thì có đúng phần đó trong ảnh.
+  const ratio = compact && !scan ? WHOLE_RATIO : SQUARE_RATIO;
+  const guideKey = guideIndex === undefined ? undefined : `${mode}:${guideIndex}`;
   const arAvailable = arViewInBuild && capabilities?.arAdapter === 'available';
   const useAr = arAvailable && cameraMode === 'ar';
   const liveVisible = live && focused && active;
@@ -111,6 +115,7 @@ export function useCaptureCamera({
     shutter,
     guideKey,
     previous,
+    ratio,
   );
   const primaryGrid = usePhotoReference(comparePrimary && !useAr ? primary?.uri : undefined)?.grid ?? null;
   const band = tracker.guide?.band ?? null;
@@ -291,7 +296,7 @@ export function useCaptureCamera({
     setBusy(true);
     const token = generation.current;
     // Đọc trước khi khung xem dừng, vì lúc đó điểm chạm bị xóa.
-    const aimed = needTwo ? null : tracker.aimPoint();
+    const aimed = scan ? null : tracker.aimPoint();
     const target: [number, number] | undefined = aimed ? [frameMirrored() ? 1 - aimed[0] : aimed[0], aimed[1]] : undefined;
     try {
       const out = await guardedCapture(
@@ -351,7 +356,7 @@ export function useCaptureCamera({
         return;
       }
       const { g, capturedAt } = out.value;
-      const photo = await squarePhoto(out.value.photo);
+      const photo = await cropPhoto(out.value.photo, ratio);
       if (token !== generation.current || !mounted.current) {
         await discardShot(photo);
         return;
@@ -363,9 +368,9 @@ export function useCaptureCamera({
         setLive(false);
         setReady(false);
       }
-      // Keep only the reference to shot 1 in this mounted camera. The next step
+      // Keep only the reference to the frontal shot in this mounted camera. The next step
       // activates it only if the caller accepts the shot and advances the index.
-      if (compact && !needTwo && guideIndex === 0) {
+      if (compact && isWhole(mode) && guideIndex === 0) {
         const ar = photo.ar;
         setPrimary({
           uri: photo.uri,
@@ -430,7 +435,7 @@ export function useCaptureCamera({
   const guidance = cameraGuidance(
     {
       now: clock,
-      mode: needTwo ? 'sections' : 'standard',
+      mode,
       index: guideIndex,
       allowed,
       busy,
@@ -463,10 +468,12 @@ export function useCaptureCamera({
     permission: permission?.status ?? null,
     arAvailable,
     useAr,
+    /** Có ảnh chính diện chụp bằng AR để so hướng. Chưa có thì bác sĩ tự xác nhận góc, như camera thường. */
+    hasPose: useAr && !!primary?.anchor,
     view,
     liveWound,
     aim: tracker.aim,
-    canAim: liveVisible && ready && !busy && !needTwo,
+    canAim: liveVisible && ready && !busy && !scan,
     gate,
     statusText,
     firstBlock,

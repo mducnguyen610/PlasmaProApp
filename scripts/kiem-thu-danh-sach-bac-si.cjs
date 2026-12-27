@@ -10,7 +10,9 @@ async function checkScrollFilters(p, route, shot) {
   const compact = p.getByTestId('loc-thu-gon');
   const floating = p.getByTestId('loc-nhanh-khi-cuon');
   const strip = p.getByTestId('bo-loc-nhanh');
-  const selected = () => strip.getByRole('tab', { selected: true }).innerText();
+  // Album Hình ảnh không còn hàng tab, chỉ còn nút lọc thu gọn khi cuộn.
+  const tabs = route !== 'doctor/images';
+  const selected = () => tabs ? strip.getByRole('tab', { selected: true }).innerText() : '';
   const before = await selected();
   const list = await filter.evaluateHandle(el => {
     while (el && getComputedStyle(el).overflowY !== 'auto') el = el.parentElement;
@@ -35,11 +37,11 @@ async function checkScrollFilters(p, route, shot) {
   await p.getByTestId('bang-loc').waitFor({ state: 'hidden' });
   assert.equal(await list.evaluate(el => el.scrollTop), 194, 'Áp dụng lại tiêu chí cũ phải giữ vị trí');
   await move(150);
-  await floating.waitFor();
-  assert.equal(await strip.count(), 1);
+  if (tabs) await floating.waitFor();
+  assert.equal(await strip.count(), tabs ? 1 : 0);
   assert.equal(await selected(), before);
   const head = await p.getByTestId('khung-tieu-de').last().boundingBox();
-  assert.ok(Math.abs((await floating.boundingBox()).y - head.y - head.height) <= 1);
+  if (tabs) assert.ok(Math.abs((await floating.boundingBox()).y - head.y - head.height) <= 1);
   await shot(route.split('/')[1] + '-loc-khi-cuon');
   await move(196);
   assert.equal(await floating.count(), 0);
@@ -66,14 +68,13 @@ async function checkScrollFilters(p, route, shot) {
   if (route === 'doctor/images') {
     await move(200);
     await move(150);
-    await floating.waitFor();
     const original = p.viewportSize();
     for (const viewport of [{ width: 844, height: 390 }, original]) {
       await p.setViewportSize(viewport);
       await p.waitForTimeout(400);
-      assert.equal(await floating.count(), 0, 'Hàng lọc che nút lọc khi album đổi số cột');
+      assert.equal(await floating.count(), 0);
       assert.equal(await compact.count(), 0);
-      assert.equal(await strip.count(), 1);
+      assert.equal(await strip.count(), 0);
       await filter.click({ trial: true });
     }
   }
@@ -121,16 +122,17 @@ async function checkServerList(p, shot) {
   await add.waitFor();
   const row = p.getByTestId('the-bn-server-0').last();
   await row.waitFor();
-  assert.match(await row.innerText(), /18\/12\/2026/);
+  assert.match(await row.innerText(), /tuổi/);
+  assert.doesNotMatch(await row.innerText(), /18\/12\/2026/);
   assert.match(await row.innerText(), /Cập nhật.*22\/12/);
   assert.doesNotMatch(await row.innerText(), /Chưa có lần khám|VT01|TEST0/);
-  assert.deepEqual(await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts(), ['Tất cả', 'Tái khám']);
-  for (const name of ['Hình ảnh', 'Đánh giá', 'Thiết bị']) await tab(name).waitFor();
+  assert.deepEqual((await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), ['Tất cả', 'Tái khám', 'Có báo cáo']);
+  for (const name of ['Trang chủ', 'Máy plasma']) await tab(name).waitFor();
   await p.waitForTimeout(400);
   await shot('may-chu');
   const more = p.getByTestId('mo-rong-vet-server-0').last();
   await more.click();
-  const fifth = p.getByText(/Đầu gối trái/).last();
+  const fifth = p.getByText(/Đầu gối\strái/).last();
   await fifth.waitFor();
   await p.waitForTimeout(300);
   await shot('may-chu-mo-rong');
@@ -154,21 +156,23 @@ async function checkServerList(p, shot) {
   await p.waitForTimeout(300);
   await shot('may-chu-bo-loc');
   await sheet.getByTestId('loc-plan').click();
-  await sheet.getByRole('radio', { name: /^Có phác đồ hoạt động/ }).click();
+  await sheet.getByRole('radio', { name: /^Đang có phác đồ/ }).click();
   await sheet.getByRole('button', { name: 'Áp dụng' }).click();
   await sheet.waitFor({ state: 'hidden' });
   await p.getByText('Không có hồ sơ phù hợp với bộ lọc.').last().waitFor();
   await button('Xóa tất cả bộ lọc').click();
   await row.waitFor();
   for (const name of ['Hình ảnh', 'Đánh giá']) {
-    await tab(name).click();
+    await tab('Bệnh nhân').click();
+    await p.getByTestId('menu-ho-so-bn').last().click();
+    await p.getByTestId(name === 'Hình ảnh' ? 'loi-vao-hinh-anh' : 'loi-vao-danh-gia').last().click();
     await button(name === 'Hình ảnh' ? 'Lọc ảnh' : 'Lọc đánh giá').click();
     await sheet.waitFor();
     await sheet.getByRole('button', { name: 'Áp dụng' }).click();
     await sheet.waitFor({ state: 'hidden' });
     assert.equal(await p.getByRole('button', { name: /^Quét mã bệnh nhân/ }).count(), 0);
   }
-  await tab('Thiết bị').click();
+  await tab('Máy plasma').click();
   await p.waitForURL('**/doctor/devices');
   await tab('Bệnh nhân').click();
   await add.waitFor();
@@ -202,8 +206,7 @@ async function checkServerList(p, shot) {
   await p.waitForURL('**/patients/server-1');
   const clickText = t => p.getByText(t, { exact: true }).filter({ visible: true }).last().click();
   await clickText(positions[2]);
-  await clickText('Phác đồ');
-  await clickText('Tạo phác đồ');
+  await clickText('Tạo');
   await clickText('Lưu nháp');
   await p.getByText(/Bản nháp sẽ mất khi đăng xuất/).last().waitFor();
   await button('Xong').click();
@@ -216,6 +219,7 @@ async function checkServerList(p, shot) {
   assert.match((await dialog.innerText()).replace(/\s+/g, ' '), warning);
   await shot('may-chu-dang-xuat');
   await dialog.getByRole('button', { name: 'Hủy' }).click();
+  if (!await p.getByText('Máy chủ (bản thử)', { exact: true }).last().isVisible().catch(() => false)) await p.getByRole('button', { name: /^Thông tin ứng dụng/ }).last().click();
   await clickText('Máy chủ (bản thử)');
   await button('Đăng xuất máy chủ').click();
   await p.getByText(/sẽ làm mất 1 bản nháp/).last().waitFor();
@@ -274,7 +278,7 @@ async function check(browser, width) {
       await go('/' + route);
       await p.getByTestId('thanh-tieu-de').first().waitFor();
       if (['doctor/patients', 'doctor/images', 'doctor/evaluations'].includes(route)) await checkScrollFilters(p, route, shot);
-      if (route === 'doctor') await p.getByTestId('mo-benh-nhan').waitFor();
+      if (route === 'doctor') await p.getByTestId('menu-trang-chu').waitFor();
       if (route === 'doctor/patients') {
         await p.getByRole('tab', { name: 'Bệnh nhân', exact: true }).waitFor();
         const header = p.getByTestId('khung-tieu-de').last();
@@ -296,12 +300,12 @@ async function check(browser, width) {
         await p.getByTestId('nut-loc').last().scrollIntoViewIfNeeded();
       }
       if (route === 'doctor/evaluations') {
-        assert.match(await rows.first().innerText(), /Hồ sơ tạo/);
+        assert.match((await rows.first().innerText()).replace(/\s+/g, ' '), /(Nam|Nữ), \d+ tuổi|Chưa ghi giới, tuổi/);
         assert.doesNotMatch(await p.locator('body').innerText(), /BN-2026-1234567890/);
       }
       for (const scale of [1,1.15,1.3]) {
         const overflow = await p.evaluate(k => {
-          const text = [...document.querySelectorAll('[dir="auto"],input,textarea')].filter(el => getComputedStyle(el).fontFamily.includes('GoogleSans'));
+          const text = [...document.querySelectorAll('[dir="auto"],input,textarea')].filter(el => getComputedStyle(el).fontFamily.includes('PlasmaProSans'));
           for (const el of text) {
             const cs = getComputedStyle(el);
             el.dataset.originalSize ||= cs.fontSize;
@@ -318,7 +322,7 @@ async function check(browser, width) {
               (el.scrollWidth > el.clientWidth+2 && el.tagName === 'DIV'));
           }).map(el => el.innerText);
         }, scale);
-        if (['doctor/evaluations','doctor/patients','doctor/images','doctor/devices'].includes(route)) {
+        if (['doctor/evaluations','doctor/patients','doctor/devices'].includes(route)) {
           await p.waitForTimeout(300);
           const strip = p.getByTestId('bo-loc-nhanh');
           const tabs = strip.getByRole('tab');

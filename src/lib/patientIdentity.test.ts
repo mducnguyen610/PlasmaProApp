@@ -5,7 +5,7 @@ import { demoCrop, demoPayload, demoPlan, saveDemoLink } from './demoBarcode.ts'
 import { checkPatientPayload, barcodeFrame, scanStability, assertSameScan, nativeDecision, barcodePlan, barcodeOwner, linkBarcode } from './barcode.ts';
 import type { AppData, Patient } from './types.ts';
 import {
-  birthLabel, birthShort, findDuplicates, foldVi, isoToVn, matchesCode, matchesNameOrCode, ownName, paginate, patientIdLine, patientTitle, parseBirthDate, patientEditEntries, patientFormDirty, validateNewPatient, validatePatientEdit,
+  birthLabel, birthShort, findDuplicates, foldVi, isoToVn, matchesCode, matchesNameOrCode, ownName, paginate, patientIdLine, patientTitle, patientTraits, parseBirthDate, patientEditEntries, patientFormDirty, validateNewPatient, validatePatientEdit,
 } from './patientIdentity.ts';
 
 const TODAY = '2026-11-23';
@@ -105,12 +105,14 @@ assert.deepEqual(patientEditEntries(p1, p1, 'u', 't', String), []);
 // 05/12/2026 (Quản lý bệnh nhân theo mã): giao diện bác sĩ ẩn mã, kể cả hồ sơ cũ có họ tên; dữ liệu cũ không bị xóa.
 {
   const old = P({ code: 'BN001' });
-  assert.equal(patientTitle(old), 'Hồ sơ tạo 01/10/2026', 'không lộ mã hoặc tên hồ sơ cũ');
+  assert.doesNotMatch(patientTitle(old, '2026-12-27'), /BN001|Nguyễn|Hồ sơ tạo/, 'không lộ mã, tên hoặc ngày tạo hồ sơ');
+  assert.equal(patientTitle({ sex: 'Nam', birthYear: 1958 }, '2026-12-27'), 'Nam, 68 tuổi');
+  assert.equal(patientTitle(undefined), 'Không mở được hồ sơ');
   assert.equal(patientIdLine(old), 'Hồ sơ cũ', 'dòng phụ không có ngày sinh, giới');
   assert.equal(ownName(old), 'Nguyễn Văn A', 'bệnh nhân tự xem vẫn thấy họ tên của mình');
   assert.equal((old as { name?: string }).name, 'Nguyễn Văn A', 'không xóa họ tên đã lưu');
   const coded = { id: 'p-2', code: 'BN-012', identity: 'code_only', doctorId: 'u-bs1', researchConsent: false } as never;
-  assert.equal(patientTitle(coded), 'Hồ sơ bệnh nhân');
+  assert.equal(patientTitle(coded), 'Chưa ghi giới, tuổi');
   assert.equal(patientIdLine(coded), 'Hồ sơ bệnh nhân');
   assert.equal(ownName(coded), 'BN-012');
   // Tìm theo mã không phân biệt dấu gạch: "BN012", "bn-012", "012" đều khớp BN-012; mã cũ BN001 khớp "BN-001".
@@ -119,6 +121,20 @@ assert.deepEqual(patientEditEntries(p1, p1, 'u', 't', String), []);
   assert.equal(matchesCode(coded, '012'), true);
   assert.equal(matchesCode(old, 'BN-001'), true);
   assert.equal(matchesCode(old, 'Nguyễn'), false, 'không tìm theo họ tên');
+}
+
+// Giới tính và tuổi trong luồng chụp: đủ, thiếu một phần, thiếu hết; không lộ ngày sinh.
+{
+  const today = '2026-12-26';
+  const said = (age: number, sex: 'Nam' | 'Nữ' | 'Chưa rõ') => ({ age, sex, date: '2026-12-01', by: 'u-bs1' });
+  assert.equal(patientTraits({ demographics: [said(60, 'Nam'), said(61, 'Nam')] }, today), 'Nam, 61 tuổi', 'lấy lần khai gần nhất');
+  assert.equal(patientTraits({ demographics: [said(61, 'Chưa rõ')] }, today), '61 tuổi');
+  assert.equal(patientTraits({ sex: 'Nữ', birthDate: '1965-12-27' }, today), 'Nữ, 60 tuổi', 'chưa tới sinh nhật');
+  assert.equal(patientTraits({ sex: 'Nữ', birthDate: '1965-12-26' }, today), 'Nữ, 61 tuổi');
+  assert.equal(patientTraits({ sex: 'Nam', birthYear: 1958 }, today), 'Nam, 68 tuổi');
+  assert.equal(patientTraits({ sex: 'Nam' }, today), 'Nam');
+  assert.equal(patientTraits({}, today), '');
+  assert.equal(patientTraits(undefined, today), '');
 }
 
 console.log('patientIdentity.test: đạt');

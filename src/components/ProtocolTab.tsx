@@ -7,13 +7,14 @@ import { notify, success } from '@/lib/dialog';
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
+import { PatientRow } from '@/components/PatientCheck';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Screen, Notice, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound } from '@/lib/course';
 import { sessionsOfPatient } from '@/lib/patientSessions';
 import { planDraftOf } from '@/lib/planCard';
@@ -24,14 +25,14 @@ import { extendBlocker, isOpenStatus, protocolsOfWound, versionStatusLabel, type
 import { protocolSlots, slotChangeBlocker, slotSummary, SLOT_STATUS, type Slot } from '@/lib/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device, DeviceEvent, DeviceSession, Patient, TreatmentPlan, Wound } from '@/lib/types';
-import { bar, C, numeric, radius, T } from '@/theme';
+import { bar, C, numeric, radius, T, space } from '@/theme';
+import { PLAN } from '@/theme.status';
 
 export const fromVnDate = (s: string) => {
   const m = s.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
 };
 
-const PLAN_TONE: Record<TreatmentPlan['status'], 'green' | 'amber' | 'gray' | 'blue'> = { active: 'green', paused: 'amber', expired: 'amber', ended: 'gray', draft: 'gray', scheduled: 'blue' };
 
 /** Tóm tắt thông số và lịch của một phiên bản (một dòng mỗi ý). */
 export function planSummaryLines(v: TreatmentPlan): string[] {
@@ -51,7 +52,8 @@ export function woundSessions<S extends DeviceSession>(data: { sessions: S[]; de
 
 type Ask = { kind: 'extend' | 'pause' | 'end' | 'endThenNew'; view: ProtocolView } | { kind: 'slot'; view: ProtocolView; slot: Slot; change: 'postpone' | 'cancel' };
 
-export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patient; wound: Wound; canEdit: boolean }) {
+/** Cả màn Phác đồ của một vết. `header` và phần căn cứ (`children`) do màn truyền vào; nút bắt đầu việc nằm ngay dưới tiêu đề (DESIGN_SYSTEM.md 1.14). */
+export function ProtocolTab({ patient: p, wound: w, canEdit, header, children }: { patient: Patient; wound: Wound; canEdit: boolean; header: ReactNode; children?: ReactNode }) {
   const { data, me, extendPlan, setPlanPaused, endPlan, changeSessionSlot } = useStore();
   const { account } = useLookups();
   const today = localDay();
@@ -100,7 +102,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
     const newDate = ask.change === 'postpone' ? fromVnDate(date) : null;
     const why = slotChangeBlocker(ask.slot, ask.change, reason, newDate, today);
     if (why) return setErr(why);
-    return run(() => changeSessionSlot({ protocolId: ask.view.protocolId, date: ask.slot.date, kind: ask.change, newDate: newDate ?? undefined, reason }), ask.change === 'postpone' ? 'Đã hoãn phiên' : 'Đã hủy phiên');
+    return run(() => changeSessionSlot({ protocolId: ask.view.protocolId, date: ask.slot.date, kind: ask.change, newDate: newDate ?? undefined, reason }), ask.change === 'postpone' ? 'Đã hoãn buổi' : 'Đã hủy buổi');
   };
 
   // M23: vết chưa từng có phác đồ. 30/11/2026: bỏ khối Tổng quan (lặp diện tích và số ảnh của phần đầu trang); các bước tạo phác đồ
@@ -115,9 +117,9 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
         <Notice tone={eligible ? 'green' : 'amber'}>{eligible ? 'Đã có ảnh đạt yêu cầu hôm nay.' : 'Cần ảnh đạt yêu cầu trong ngày để tạo phác đồ.'}</Notice>
         <Button label={eligible ? draft ? 'Tiếp tục thiết lập' : 'Tạo phác đồ' : 'Chụp ảnh'} onPress={eligible ? openNew : capture} />
           <Disclosure title="Điều kiện tạo phác đồ" icon="list-outline">
-            <View style={{ gap: 6, paddingBottom: 8 }}>
-              {['Chụp ảnh căn cứ của vết trong ngày, chất lượng Đạt.', 'Đặt thông số, lịch và khung giờ thực hiện.', 'Bệnh nhân xác nhận đã đọc phác đồ trước phiên đầu tiên.'].map((t, i) => (
-                <View key={t} style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ gap: space.s, paddingBottom: space.s }}>
+              {['Có ảnh vết thương chụp hôm nay, chất lượng Đạt.', 'Đặt thông số, lịch và khung giờ.', 'Bệnh nhân xác nhận đã đọc trước buổi đầu tiên.'].map((t, i) => (
+                <View key={t} style={{ flexDirection: 'row', gap: space.s }}>
                   <Text style={[{ color: C.primary, fontWeight: '700' }, numeric]}>{i + 1}.</Text>
                   <Text style={{ flex: 1, color: C.text }}>{t}</Text>
                 </View>
@@ -135,20 +137,25 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
   const manage: MenuItem[] = openView && cur && canEdit ? [
     ...(isLive ? [{ label: 'Gia hạn', icon: 'calendar-outline' as const, testID: 'menu-gia-han', onPress: () => setAsk({ kind: 'extend', view: openView }) }] : []),
     ...(isLive && !expired ? [{ label: cur.status === 'active' ? 'Tạm dừng' : 'Tiếp tục', icon: (cur.status === 'active' ? 'pause-outline' : 'play-outline') as 'pause-outline', testID: 'menu-tam-dung', onPress: () => setAsk({ kind: 'pause', view: openView }) }] : []),
-    { label: 'Tạo phác đồ mới', icon: 'add-circle-outline', testID: 'menu-tao-moi', onPress: () => setAsk({ kind: 'endThenNew', view: openView }) },
+    { label: 'Tạo phác đồ', icon: 'add-circle-outline', testID: 'menu-tao-moi', onPress: () => setAsk({ kind: 'endThenNew', view: openView }) },
     { label: expired ? 'Kết thúc phác đồ' : 'Kết thúc sớm', icon: 'stop-circle-outline', danger: true, testID: 'menu-ket-thuc', onPress: () => setAsk({ kind: 'end', view: openView }) },
   ] : [];
   const next = slots.find(s => !s.extra && (s.status === 'due_today' || s.status === 'upcoming'));
   const [, sched, window] = cur ? planSummaryLines(cur) : [];
+  const action = !openView || !cur || !canEdit ? undefined : expired ? <Button label="Gia hạn" icon="calendar-outline" onPress={() => setAsk({ kind: 'extend', view: openView })} />
+    : cur.status === 'paused' ? <Button label="Tiếp tục phác đồ" icon="play-outline" onPress={() => setAsk({ kind: 'pause', view: openView })} />
+    : cur.status === 'active' && !openView.pending ? <Button label="Đổi thông số" icon="create-outline" onPress={openNew} /> : undefined;
   return (
-    <View style={{ gap: 12 }}>
+    <Screen rememberScroll={'phac-do-' + w.id} header={header} topAction={action}>
+    <View testID="man-phac-do" style={{ gap: space.l }}>
+      {children}
       {openView && cur ? (
         <>
         <Card testID="phac-do-dang-hoat-dong">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+            <View style={{ flex: 1, gap: space.xs }}>
               <Text accessibilityRole="header" style={{ fontWeight: '700', fontSize: T.titleM, color: C.text }}>{openView.title}</Text>
-              <View style={{ flexDirection: 'row' }}><Chip label={PLAN_STATUS[cur.status].label} tone={PLAN_TONE[cur.status]} /></View>
+              <View style={{ flexDirection: 'row' }}><StatusChip status={PLAN[cur.status]} label={PLAN_STATUS[cur.status].label} /></View>
             </View>
             <MoreMenu title="Quản lý phác đồ" label="Quản lý phác đồ" testID="menu-phac-do" items={manage} />
           </View>
@@ -161,12 +168,9 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
           <InfoRow label="Lịch áp dụng" value={sched} />
           <InfoRow label="Khung giờ" value={window.replace(/^Khung giờ /, '')} />
           </Disclosure>
-          {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không chạy được phiên. Gia hạn để tiếp tục điều trị, hoặc kết thúc phác đồ.`}</Notice>}
+          {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không điều trị được. Hãy gia hạn hoặc kết thúc phác đồ.`}</Notice>}
           {openView.pending && <Notice tone="blue" icon="time-outline">{`Phiên bản ${openView.pending.version} chờ áp dụng từ ${fmtDate(openView.pending.effectiveFrom)}.`}</Notice>}
           <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: openView.protocolId } })} />
-          {canEdit && (expired ? <Button label="Gia hạn" onPress={() => setAsk({ kind: 'extend', view: openView })} />
-            : cur.status === 'paused' ? <Button label="Tiếp tục phác đồ" onPress={() => setAsk({ kind: 'pause', view: openView })} />
-            : cur.status === 'active' && !openView.pending ? <Button label="Đổi thông số" onPress={openNew} /> : null)}
         </Card>
         <Card>
           <SectionTitle>Lịch điều trị</SectionTitle>
@@ -178,22 +182,22 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
       ) : empty}
 
       {openView && showSlots && (
-        <Card testID="lich-dieu-tri">
-          <SectionTitle>Các buổi điều trị</SectionTitle>
+        <Card flat testID="lich-dieu-tri">
+          <SectionTitle>Các buổi theo lịch</SectionTitle>
           <SlotList limit={3} slots={slots} plan={cur} canChange={canEdit && isLive && !expired} onChange={(slot, change) => setAsk({ kind: 'slot', view: openView, slot, change })} />
         </Card>
       )}
 
       {history.length > 0 && (
-        <Card testID="lich-su-phac-do" style={{ paddingVertical: 4 }}>
+        <Card flat testID="lich-su-phac-do" style={{ paddingVertical: space.xs }}>
           <Disclosure title={`Lịch sử phác đồ (${history.length})`}>
-            <View style={{ gap: 4, paddingBottom: 8 }}>
+            <View style={{ gap: space.xs, paddingBottom: space.s }}>
               {history.map((v) => {
                 const lastV = v.versions[v.versions.length - 1];
                 const label = versionStatusLabel(lastV) ?? PLAN_STATUS[v.current.status].label;
                 return (
                   <Disclosure key={v.protocolId} title={`${v.title}`} summary={`${fmtDate(v.startDate)} đến ${fmtDate(v.endDate)} · ${label} · ${account(v.createdBy)?.name ?? 'Không rõ người tạo'}`}>
-                    <View style={{ gap: 6, paddingBottom: 8 }}>
+                    <View style={{ gap: space.s, paddingBottom: space.s }}>
                       {planSummaryLines(v.current).map((l) => <Muted key={l}>{l}</Muted>)}
                       <SlotList slots={slotsOf(v)} plan={v.current} canChange={false} onChange={() => {}} />
                       <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: v.protocolId } })} />
@@ -208,15 +212,16 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
 
       <Sheet centered visible={!!ask} onClose={close} testID="bang-phac-do"
         title={askTitle(ask)}>
+        {(ask?.kind === 'extend' || (ask?.kind === 'pause' && ask.view.current.status === 'paused')) && <PatientRow patient={p} wound={w} />}
         {ask?.kind === 'extend' && <>
           <Muted>{`Ngày kết thúc hiện tại là ${fmtDate(ask.view.current.endDate)}. Gia hạn không tạo phiên bản mới.`}</Muted>
-          <Muted>Bệnh nhân cần xác nhận đã đọc ngày mới thì mới chạy được các phiên sau ngày kết thúc cũ.</Muted>
+          <Muted>Bệnh nhân cần xác nhận đã đọc để điều trị tiếp sau ngày kết thúc cũ.</Muted>
         </>}
-        {ask?.kind === 'pause' && <Muted>{ask.view.current.status === 'active' ? 'Các phiên sắp tới sẽ không chạy được. Ứng dụng không gửi lệnh dừng xuống máy.' : 'Bệnh nhân sẽ điều trị lại theo phiên bản đang áp dụng.'}</Muted>}
+        {ask?.kind === 'pause' && <Muted>{ask.view.current.status === 'active' ? 'Bệnh nhân không điều trị được các buổi sắp tới. Nếu máy đang chạy, máy không tự dừng.' : 'Bệnh nhân sẽ điều trị lại theo phiên bản đang áp dụng.'}</Muted>}
         {(ask?.kind === 'end' || ask?.kind === 'endThenNew') && <Muted>{ask.kind === 'endThenNew'
           ? `Mỗi vết chỉ có một phác đồ đang hoạt động. ${ask.view.title} sẽ kết thúc, phác đồ mới được sao chép từ phác đồ này để chỉnh sửa.`
-          : `${ask.view.title} sẽ chuyển xuống Lịch sử phác đồ, các phiên đã ghi giữ nguyên. Kết thúc phác đồ không tự dừng thiết bị.`}</Muted>}
-        {ask?.kind === 'slot' && <Muted>{ask.change === 'postpone' ? 'Chuyển phiên sang ngày khác. Bệnh nhân chỉ thấy kết quả.' : 'Bệnh nhân không cần thực hiện phiên này nữa. Phiên đã hủy vẫn hiện trong lịch.'}</Muted>}
+          : `${ask.view.title} sẽ chuyển xuống Lịch sử phác đồ, các phiên đã ghi giữ nguyên. Nếu máy đang chạy, máy không tự dừng.`}</Muted>}
+        {ask?.kind === 'slot' && <Muted>{ask.change === 'postpone' ? 'Chuyển buổi sang ngày khác. Bệnh nhân thấy ngày mới, không thấy lý do.' : 'Bệnh nhân không cần điều trị buổi này. Buổi đã hủy vẫn hiện trong lịch.'}</Muted>}
         {(ask?.kind === 'extend' || (ask?.kind === 'slot' && ask.change === 'postpone')) && (
           <Field label={ask.kind === 'extend' ? 'Ngày kết thúc mới' : 'Ngày mới'} value={date} onChangeText={(v) => setDate(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" />
         )}
@@ -226,12 +231,13 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
           variant={ask && (ask.kind === 'end' || ask.kind === 'endThenNew' || (ask.kind === 'slot' && ask.change === 'cancel')) ? 'danger' : 'primary'} loading={working} onPress={submit} />
       </Sheet>
     </View>
+    </Screen>
   );
 }
 
 function askTitle(ask: Ask | null): string {
   if (!ask) return '';
-  if (ask.kind === 'slot') return `${ask.change === 'postpone' ? 'Hoãn' : 'Hủy'} phiên ${fmtDate(ask.slot.date)}?`;
+  if (ask.kind === 'slot') return `${ask.change === 'postpone' ? 'Hoãn' : 'Hủy'} buổi ${fmtDate(ask.slot.date)}?`;
   if (ask.kind === 'pause') return ask.view.current.status === 'active' ? 'Tạm dừng phác đồ?' : 'Tiếp tục phác đồ?';
   if (ask.kind === 'end' && ask.view.current.status === 'expired') return 'Kết thúc phác đồ?';
   return { extend: 'Gia hạn phác đồ', end: 'Kết thúc sớm phác đồ?', endThenNew: 'Kết thúc phác đồ hiện tại?' }[ask.kind];
@@ -239,13 +245,13 @@ function askTitle(ask: Ask | null): string {
 
 function askButton(ask: Ask | null): string {
   if (!ask) return '';
-  if (ask.kind === 'slot') return ask.change === 'postpone' ? 'Hoãn phiên' : 'Hủy phiên';
+  if (ask.kind === 'slot') return ask.change === 'postpone' ? 'Hoãn buổi' : 'Hủy buổi';
   if (ask.kind === 'pause') return ask.view.current.status === 'active' ? 'Tạm dừng' : 'Tiếp tục';
   if (ask.kind === 'end' && ask.view.current.status === 'expired') return 'Kết thúc phác đồ';
   return { extend: 'Gia hạn', end: 'Kết thúc sớm', endThenNew: 'Kết thúc và tạo mới' }[ask.kind];
 }
 
-const SLOT_TONE = { gray: 'gray', blue: 'blue', teal: 'teal', green: 'green', amber: 'amber', red: 'red', violet: 'violet' } as const;
+const SLOT_TONE = { gray: 'gray', blue: 'blue', teal: 'teal', green: 'green', amber: 'amber', red: 'red' } as const;
 
 /** Danh sách phiên dự kiến: ngày, giờ, chip trạng thái; phiên có dữ liệu máy mở chi tiết phiên (M28). */
 export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slots: Slot[]; plan?: TreatmentPlan; canChange: boolean; onChange: (s: Slot, kind: 'postpone' | 'cancel') => void; limit?: number }) {
@@ -255,18 +261,18 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
   const center = slots.findIndex((s) => s.date >= today);
   const start = Math.max(0, Math.min(slots.length - limit, (center < 0 ? slots.length : center) - Math.floor(limit / 2)));
   const shown = all ? slots : slots.slice(start, start + limit);
-  if (!slots.length) return <Muted>Chưa có phiên dự kiến.</Muted>;
+  if (!slots.length) return <Muted>Chưa có buổi dự kiến.</Muted>;
   return (
-    <View style={{ gap: 2 }}>
+    <View style={{ gap: space.xxs }}>
       {shown.map((s) => {
         const st = SLOT_STATUS[s.status];
         const time = s.sessions[0] ? fmtDateTime(s.sessions[0].start).slice(0, 5) : plan?.timeWindow ? `${plan.timeWindow.from} đến ${plan.timeWindow.to}` : 'Chưa đặt giờ';
         const open = () => s.sessions[0] && router.push({ pathname: '/session-detail/[id]', params: { id: s.sessions[0].sessionId } });
         return (
-          <View key={`${s.date}-${s.originDate ?? ''}`} testID={`phien-${s.date}`} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.divider, gap: 4 }}>
+          <View key={`${s.date}-${s.originDate ?? ''}`} testID={`phien-${s.date}`} style={{ paddingVertical: space.s, borderTopWidth: 1, borderTopColor: C.divider, gap: space.xs }}>
             <Pressable disabled={!s.sessions[0]} onPress={open} accessibilityRole={s.sessions[0] ? 'button' : undefined}
-              accessibilityLabel={`Phiên ${fmtDate(s.date)}, ${time}, ${st.label}${s.originDate ? `, hoãn từ ${fmtDate(s.originDate)}` : ''}`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              accessibilityLabel={`Buổi ${fmtDate(s.date)}, ${time}, ${st.label}${s.originDate ? `, hoãn từ ${fmtDate(s.originDate)}` : ''}`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
               <View style={{ flex: 1 }}>
                 <Text style={[{ color: C.text, fontWeight: '600' }, numeric]}>{fmtDate(s.date)}</Text>
                 <Text style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>{time}{s.originDate ? ` · hoãn từ ${fmtDate(s.originDate)}` : ''}{s.extra ? ' · ngoài lịch' : ''}</Text>
@@ -275,15 +281,15 @@ export function SlotList({ slots, plan, canChange, onChange, limit = 14 }: { slo
               <Chip label={st.label} tone={SLOT_TONE[st.tone]} />
             </Pressable>
             {canChange && (s.status === 'upcoming' || s.status === 'due_today') && (
-              <View style={{ flexDirection: 'row', gap: 16 }}>
-                <TextLink label="Hoãn" accessibilityLabel={`Hoãn phiên ${fmtDate(s.date)}`} onPress={() => onChange(s, 'postpone')} />
-                <TextLink label="Hủy" tone={C.red} accessibilityLabel={`Hủy phiên ${fmtDate(s.date)}`} onPress={() => onChange(s, 'cancel')} />
+              <View style={{ flexDirection: 'row', gap: space.l }}>
+                <TextLink label="Hoãn" accessibilityLabel={`Hoãn buổi ${fmtDate(s.date)}`} onPress={() => onChange(s, 'postpone')} />
+                <TextLink label="Hủy" tone={C.red} accessibilityLabel={`Hủy buổi ${fmtDate(s.date)}`} onPress={() => onChange(s, 'cancel')} />
               </View>
             )}
           </View>
         );
       })}
-      {slots.length > shown.length && <TextLink label={`Xem tất cả ${slots.length} phiên`} onPress={() => setAll(true)} />}
+      {slots.length > shown.length && <TextLink label={`Xem tất cả ${slots.length} buổi`} onPress={() => setAll(true)} />}
     </View>
   );
 }
@@ -298,7 +304,7 @@ const SLOT_MARK: Record<SlotState, { icon: keyof typeof Ionicons.glyphMap; color
   running: { icon: 'play-circle', color: bar.teal },
   due_today: { icon: 'radio-button-on', color: bar.blue },
   upcoming: { icon: 'ellipse-outline', color: bar.blue },
-  postponed: { icon: 'arrow-redo-circle-outline', color: bar.violet },
+  postponed: { icon: 'arrow-redo-circle-outline', color: C.textSoft },
   cancelled: { icon: 'close-circle-outline', color: C.textSoft },
   missed: { icon: 'remove-circle', color: bar.amber },
   interrupted: { icon: 'pause-circle', color: bar.amber },
@@ -327,21 +333,21 @@ function PlanProgress({ slots, today, expanded }: { expanded: boolean; slots: Sl
   const weekStatuses = SLOT_ORDER.filter((st) => days.some((d) => slots.find((x) => x.date === d && !x.extra)?.status === st));
   const pickedSlot = picked ? slots.find((x) => x.date === picked && !x.extra) : undefined;
   return (
-    <View testID="tien-do-phac-do" style={{ gap: 10, paddingTop: 4 }}>
-      {sum.planned ? <View style={{ gap: 6 }} accessible accessibilityRole="progressbar" accessibilityLabel={`Tiến độ: ${sum.completed} trên ${sum.planned} buổi · ${pct}% hoàn thành`}
+    <View testID="tien-do-phac-do" style={{ gap: space.s, paddingTop: space.xs }}>
+      {sum.planned ? <View style={{ gap: space.s }} accessible accessibilityRole="progressbar" accessibilityLabel={`Tiến độ: ${sum.completed} trên ${sum.planned} buổi · ${pct}% hoàn thành`}
         accessibilityValue={{ min: 0, max: sum.planned, now: sum.completed }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           <Text style={{ flex: 1, color: C.textSoft, fontSize: T.small }}>Tiến độ</Text>
           <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`${sum.completed}/${sum.planned} buổi · ${pct}%`}</Text>
         </View>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: C.neutralSoft, overflow: 'hidden' }}>
-          <View style={{ width: `${pct}%`, height: 8, borderRadius: 4, backgroundColor: bar.green }} />
+          <View style={{ width: `${pct}%`, height: 8, borderRadius: 4, backgroundColor: pct >= 100 ? bar.green : bar.blue }} />
         </View>
       </View> : null}
       {/* 15/12/2026 (duyệt PR 98): mỗi trạng thái buổi một biểu tượng và màu riêng (SLOT_MARK), có chú giải; chạm một ngày để xem chi tiết. */}
-      {expanded && <View testID="lich-tuan" style={{ gap: 6 }}>
+      {expanded && <View testID="lich-tuan" style={{ gap: space.s }}>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>Tuần này · chạm ngày để xem</Text>
-        <View style={{ flexDirection: 'row', gap: 4 }}>
+        <View style={{ flexDirection: 'row', gap: space.xs }}>
           {days.map((d, i) => {
             const sl = slots.find((x) => x.date === d && !x.extra);
             const isToday = d === today;
@@ -349,19 +355,19 @@ function PlanProgress({ slots, today, expanded }: { expanded: boolean; slots: Sl
             return <Pressable key={d} testID={`ngay-lich-${d}`} accessibilityRole="button" accessibilityState={{ selected: on }}
               accessibilityLabel={`${WEEKDAY[i]} ${d.slice(8, 10)}/${d.slice(5, 7)}: ${sl ? SLOT_STATUS[sl.status].label : 'không có buổi'}`}
               onPress={() => setPicked(on ? null : d)}
-              style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: 6, minHeight: 44, borderRadius: radius.s + 2, borderWidth: on ? 1.5 : 0, borderColor: C.primary, backgroundColor: isToday ? C.primarySoft : 'transparent' }}>
+              style={{ flex: 1, alignItems: 'center', gap: space.xs, paddingVertical: space.s, minHeight: 44, borderRadius: radius.s + 2, borderWidth: on ? 1.5 : 0, borderColor: C.primary, backgroundColor: isToday ? C.primarySoft : 'transparent' }}>
               <Text style={{ color: isToday ? C.primary : C.textSoft, fontSize: T.caption, fontWeight: isToday ? '700' : '500' }}>{WEEKDAY[i]}</Text>
               <Text style={[{ color: C.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{d.slice(8, 10)}</Text>
               {sl ? <SlotIcon status={sl.status} /> : <View style={{ width: 16, height: 16 }} />}
             </Pressable>;
           })}
         </View>
-        {picked ? <View testID="chi-tiet-ngay" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
+        {picked ? <View testID="chi-tiet-ngay" style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.s, borderRadius: radius.m, backgroundColor: C.surfaceMuted }}>
           {pickedSlot ? <SlotIcon status={pickedSlot.status} /> : null}
           <Text style={[{ flex: 1, color: C.textBody, fontSize: T.small }, numeric]}>{`${fmtDate(picked)}: ${pickedSlot ? SLOT_STATUS[pickedSlot.status].label : 'Không có buổi theo lịch'}${pickedSlot?.originDate ? ` (hoãn từ ${fmtDate(pickedSlot.originDate)})` : ''}${pickedSlot?.sessions.length ? ` · ${pickedSlot.sessions.length} phiên máy báo về` : ''}${pickedSlot?.change?.reason ? ` · Lý do: ${pickedSlot.change.reason}` : ''}`}</Text>
         </View> : null}
-        <View testID="chu-giai-lich-tuan" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 6 }}>
-          {(fullLegend ? SLOT_ORDER : weekStatuses).map((st) => <View key={st} testID={`chu-giai-${st}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        <View testID="chu-giai-lich-tuan" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m, rowGap: space.s }}>
+          {(fullLegend ? SLOT_ORDER : weekStatuses).map((st) => <View key={st} testID={`chu-giai-${st}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             <SlotIcon status={st} /><Text style={{ color: C.textSoft, fontSize: T.caption }}>{SLOT_STATUS[st].label}</Text>
           </View>)}
         </View>

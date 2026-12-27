@@ -99,7 +99,8 @@ export function saveTargetLabel(woundCode: string, visitCode: string | null): st
 }
 
 /** Tên trạng thái ảnh theo phân loại, dùng chung ở Xem lại, trang ảnh và album. */
-export function photoKindText(fit: FrameFit | undefined): string | null {
+export function photoKindText(fit: FrameFit | undefined, mode?: string): string | null {
+  if (fit === 'beyond' && mode === 'planes') return 'Vết trên hai mặt';
   if (fit === 'beyond') return 'Vết thương quá lớn';
   if (fit === 'closed') return 'Vết đã đóng';
   if (fit === 'skipped') return 'Chỉ ghi nhận ảnh';

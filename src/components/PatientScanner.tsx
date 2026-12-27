@@ -193,15 +193,15 @@ export function PatientScanner({ patient, scope, capture, onDone }: {
   const action = plan?.action === 'create' ? 'Tạo hồ sơ' : plan?.action === 'link' ? 'Liên kết mã' :
     plan?.action === 'photo' ? (previous ? 'Thay ảnh mã' : 'Lưu ảnh mã') :
     scope === 'active' ? 'Xem kết quả' : capture && !plan?.patient.archivedAt ? 'Tiếp tục' : 'Mở hồ sơ';
-  const title = previous ? 'Thay ảnh mã' : patient ? 'Liên kết mã' : 'Quét mã bệnh nhân';
+  const title = previous ? 'Thay ảnh mã' : patient ? 'Liên kết mã' : 'Quét mã';
   return <Screen header={<Header back help="barcode" title={title} />}
     footer={error ? <Button label="Quét lại" onPress={reset} /> : preview ?
       <Button key="confirm" label={action} armAfterMs={350} onPress={() => void confirm()} loading={busy} /> : undefined}>
-    {error ? <Card>
+    {error ? <Card flat>
       <Text accessibilityRole="alert" style={{ color: C.red }}>{error}</Text>
       {manualOption}
     </Card> : preview && plan ? <Card>
-      <Text style={{ fontWeight: '700', color: C.navy }}>{plan.action === 'create' ? 'Mã mới trên thiết bị này' :
+      <Text style={{ fontWeight: '700', color: C.navy }}>{plan.action === 'create' ? 'Mã mới trên điện thoại này' :
         plan.action === 'link' ? 'Liên kết với ' + patientTitle(plan.patient) + '?' : patientTitle(plan.patient) + (plan.patient.archivedAt ? ' · Đã lưu trữ' : '')}</Text>
       {linkedWounds.length > 0 && <Muted>{linkedWounds.map(woundShortName).join(' · ')}</Muted>}
       {preview.photo && <Image accessibilityLabel="Ảnh mã vừa chụp" source={{ uri: 'data:image/jpeg;base64,' + preview.photo }}

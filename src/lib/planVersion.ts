@@ -10,7 +10,9 @@
 import { localDay } from './course.ts';
 // @ts-ignore TS5097
 import { pendingExtension, runBlocker } from './planLifecycle.ts';
-import type { DeviceLinkLog, DeviceSession, SessionChange, TreatmentPlan, Wound, WoundImage } from './types.ts';
+// @ts-ignore TS5097
+import { awaitsWrongWoundAnswer, WRONG_WOUND_WAITING } from './wrongWound.ts';
+import type { DeviceLinkLog, DeviceSession, SessionChange, SymptomReport, TreatmentPlan, Wound, WoundImage } from './types.ts';
 
 /**
  * Phiên bản bác sĩ đã xác nhận, đang áp dụng, nhưng bệnh nhân chưa xác nhận đã đọc; hoặc (logic chốt 25/11, M32) đã gia hạn mà
@@ -26,6 +28,15 @@ export function needsPatientAck(plan: TreatmentPlan | undefined | null): boolean
 /** Chỉ phiên bản đang áp dụng, bác sĩ đã xác nhận và bệnh nhân đã xác nhận đọc mới được nạp xuống máy hay ghi phiên. */
 export function canLoadPlan(plan: TreatmentPlan | undefined | null): boolean {
   return !!plan && plan.status === 'active' && plan.confirmed && !!plan.patientAckAt;
+}
+
+/**
+ * Xếp bản mới trước: bản còn mở trước bản đã kết thúc, rồi ngày bắt đầu, số phiên bản, giờ sửa.
+ * Không xếp chỉ theo số phiên bản vì trên máy chủ mỗi phác đồ mới đếm lại từ 1.
+ */
+export function newestPlanFirst(a: TreatmentPlan, b: TreatmentPlan): number {
+  const open = (p: TreatmentPlan) => Number(p.status !== 'ended');
+  return open(b) - open(a) || b.startDate.localeCompare(a.startDate) || b.version - a.version || (b.editedAt ?? '').localeCompare(a.editedAt ?? '');
 }
 
 /** Phiên bản đang áp dụng (đã xác nhận) của một vết thương; phiên bản cao nhất nếu có nhiều. */
@@ -60,7 +71,7 @@ export function protocolIdFor(plans: TreatmentPlan[], patientId: string, woundId
   const prev = plans
     .filter((p) => p.patientId === patientId && (p.woundId ?? null) === (woundId ?? null))
     .sort((a, b) => b.version - a.version)[0];
-  return prev?.protocolId ?? makeId();
+  return openProtocolId(plans, patientId, woundId) ?? prev?.protocolId ?? makeId();
 }
 
 /**
@@ -88,10 +99,13 @@ export function migratePlans(plans: TreatmentPlan[], wounds: Wound[]): Treatment
  * (nháp, đang áp dụng hoặc tạm dừng). Không có thì lần lưu kế tiếp là phác đồ mới cho đợt khác.
  */
 export function openProtocolId(plans: TreatmentPlan[], patientId: string, woundId: string | undefined): string | undefined {
-  const latest = plans
-    .filter((p) => p.patientId === patientId && (p.woundId ?? null) === (woundId ?? null))
-    .sort((a, b) => b.version - a.version)[0];
-  return latest && latest.status !== 'ended' ? latest.protocolId : undefined;
+  // Xét phiên bản cao nhất của từng phác đồ: trên máy chủ mỗi phác đồ mới đếm lại phiên bản từ 1.
+  const latest = new Map<string | undefined, TreatmentPlan>();
+  for (const p of plans) {
+    if (p.patientId !== patientId || (p.woundId ?? null) !== (woundId ?? null)) continue;
+    if (p.version > (latest.get(p.protocolId)?.version ?? 0)) latest.set(p.protocolId, p);
+  }
+  return [...latest.values()].filter((p) => p.status !== 'ended').sort(newestPlanFirst)[0]?.protocolId;
 }
 
 /**
@@ -121,13 +135,13 @@ export function planDeleteBlocker(
   if (!versions.length) return 'Không tìm thấy phác đồ.';
   const ids = new Set(versions.map((p) => p.id));
   const linked = sessions.filter((s) => s.protocolId === protocolId || (s.planId && ids.has(s.planId))).length;
-  if (linked) return `Phác đồ đã có ${linked} phiên điều trị. Chỉ kết thúc được, không xóa.`;
-  if (links.some((l) => ids.has(l.planId))) return 'Phác đồ đã được nạp xuống máy. Chỉ kết thúc được, không xóa.';
+  if (linked) return `Phác đồ đã có ${linked} phiên điều trị nên không xóa được. Có thể kết thúc phác đồ.`;
+  if (links.some((l) => ids.has(l.planId))) return 'Phác đồ đã nạp vào máy nên không xóa được. Có thể kết thúc phác đồ.';
   const woundId = versions[0].woundId;
   const from = versions.reduce((m, p) => (p.startDate < m ? p.startDate : m), versions[0].startDate);
   const to = versions.reduce((m, p) => (p.endDate > m ? p.endDate : m), versions[0].endDate);
   const legacy = sessions.filter((s) => !s.planId && s.woundId === woundId && s.start.slice(0, 10) >= from && s.start.slice(0, 10) <= to).length;
-  if (legacy) return `Có ${legacy} phiên cũ của vết này trong thời gian phác đồ (chưa ghi phiên bản). Chỉ kết thúc được, không xóa.`;
+  if (legacy) return `Có ${legacy} phiên cũ của vết này trong thời gian phác đồ nên không xóa được. Có thể kết thúc phác đồ.`;
   return null;
 }
 
@@ -143,6 +157,7 @@ export function loadBlocker(
     wounds: Pick<Wound, 'id' | 'patientId'>[];
     patients: { id: string; deviceId?: string }[];
     devices: { id: string; patientId?: string }[];
+    reports?: SymptomReport[];
   },
   actor: { role: string; locked: boolean; patientId?: string } | null | undefined,
   input: { patientId: string; woundId: string; planId: string; deviceId: string; today?: string; changes?: SessionChange[] },
@@ -151,11 +166,12 @@ export function loadBlocker(
   const wound = d.wounds.find((w) => w.id === input.woundId);
   if (!wound || wound.patientId !== input.patientId) return 'Vết thương không thuộc hồ sơ của bạn.';
   const plan = d.plans.find((p) => p.id === input.planId);
-  if (!plan || plan.patientId !== input.patientId || plan.woundId !== input.woundId) return 'Phiên bản đợt điều trị không thuộc vết thương này.';
+  if (!plan || plan.patientId !== input.patientId || plan.woundId !== input.woundId) return 'Phác đồ này không thuộc vết thương đang chọn.';
   const current = activeVersionOf(d.plans, input.patientId, input.woundId);
-  if (!current) return 'Vết thương này không còn đợt điều trị đang áp dụng.';
-  if (current.id !== plan.id) return `Bác sĩ đã áp dụng phiên bản ${current.version}. Hãy đọc và xác nhận phiên bản ${current.version} trước khi nạp.`;
-  if (!canLoadPlan(plan)) return `Bạn chưa xác nhận đã đọc phiên bản ${plan.version}.`;
+  if (!current) return 'Vết thương này không còn phác đồ đang áp dụng.';
+  if (current.id !== plan.id) return `Bác sĩ đã đổi phác đồ. Hãy đọc và xác nhận phác đồ mới trước khi nạp.`;
+  if (awaitsWrongWoundAnswer(d.reports, plan)) return WRONG_WOUND_WAITING;
+  if (!canLoadPlan(plan)) return `Bạn chưa xác nhận đã đọc phác đồ này.`;
   // 30/11/2026 (FR7, M32): gia hạn chưa xác nhận đọc thì chặn sau ngày kết thúc cũ; phiên bác sĩ đã hủy, hoãn hôm nay thì chặn.
   const today = input.today ?? localDay();
   const ext = pendingExtension(plan);
@@ -175,5 +191,5 @@ export function loadBlocker(
 export function inEffectVersion(plans: TreatmentPlan[], patientId: string, woundId: string, opts?: { patientView?: boolean }): TreatmentPlan | undefined {
   return plans
     .filter((p) => p.patientId === patientId && p.woundId === woundId && p.status !== 'draft' && p.status !== 'scheduled' && (!opts?.patientView || p.confirmed))
-    .sort((a, b) => b.version - a.version)[0];
+    .sort(newestPlanFirst)[0];
 }

@@ -1,0 +1,60 @@
+# Chạy mọi kiểm thử của ứng dụng và máy chủ cho mỗi pull request. Chỉ dùng dữ liệu mô phỏng, không cần secret.
+name: Kiểm thử
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+concurrency:
+  group: kiem-thu-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ung-dung:
+    name: Ứng dụng
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+      - run: npm test
+
+  may-chu:
+    name: Máy chủ
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_USER: plasma
+          POSTGRES_PASSWORD: chi-dung-trong-kiem-thu
+          POSTGRES_DB: plasma
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U plasma" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://plasma:chi-dung-trong-kiem-thu@localhost:5432/plasma
+      APP_DB_PASSWORD: chi-dung-trong-kiem-thu-app
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test

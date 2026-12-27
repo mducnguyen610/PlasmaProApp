@@ -7,14 +7,14 @@ export const lessons = {
     quick: [
       'Xử lý các cảnh báo ở đầu trang trước.',
       'Xem “Việc đang chờ” để duyệt tài khoản hoặc phân công bác sĩ.',
-      'Chọn một chức năng ở thanh dưới hoặc trong “Quản lý”.',
+      'Chọn một chức năng ở thanh dưới hoặc trong danh sách bên dưới cảnh báo.',
     ],
     purpose: 'Biết việc cần xử lý và mở nhanh các chức năng quản lý.',
     steps: [
-      'Đọc cảnh báo về lỗi đồng bộ và thiết bị báo lỗi. Chạm để mở danh sách tương ứng.',
+      'Đọc khối “Cần xử lý”: lỗi đồng bộ, máy báo lỗi và sự cố do bệnh nhân báo. Chạm để mở danh sách tương ứng.',
       'Chạm từng dòng trong “Việc đang chờ” để xử lý.',
-      'Xem các số chính trong “Tổng quan”.',
-      'Chọn chức năng trong “Quản lý” để mở danh sách đầy đủ.',
+      'Xem số tài khoản, hồ sơ bệnh nhân, máy đang giao và ảnh đủ điều kiện xuất.',
+      'Chạm “Tiêu chí đánh giá” hoặc “Khảo sát và góp ý” để quản lý phiếu của bác sĩ.',
     ],
     result: 'Cảnh báo và việc đã xử lý không còn hiện ở Trang chủ.',
     note: 'Quản trị viên chỉ thấy mã hồ sơ, không xem được dữ liệu lâm sàng.',
@@ -33,7 +33,7 @@ export const lessons = {
       'Trong chi tiết tài khoản, xem quyền và thông tin đăng nhập.',
       'Mở biểu tượng ba chấm để khóa hoặc mở khóa tài khoản.',
     ],
-    result: 'Trạng thái tài khoản được cập nhật ngay trên thiết bị này.',
+    result: 'Trạng thái tài khoản được cập nhật ngay trên điện thoại này.',
     note: 'Không thể đổi vai trò, đổi tên hoặc xóa tài khoản trong bản này.',
   },
   assign: {
@@ -54,7 +54,7 @@ export const lessons = {
     note: 'Kiểm tra báo cáo chưa xử lý và phác đồ đang áp dụng trước khi chuyển.',
   },
   devices: {
-    title: 'Quản lý thiết bị',
+    title: 'Quản lý máy',
     quick: [
       'Tìm theo mã máy, số sê-ri hoặc mã hồ sơ.',
       'Chạm một máy để xem tổng quan, bảo trì và nhật ký.',
@@ -64,14 +64,14 @@ export const lessons = {
     steps: [
       'Xem nhóm “Lỗi” trước.',
       'Chạm một máy để mở chi tiết.',
-      'Để thêm máy, mở biểu tượng ba chấm và chọn “Đăng ký thiết bị”.',
+      'Để thêm máy, mở biểu tượng ba chấm và chọn “Đăng ký máy”.',
       'Để sửa mã hoặc số sê-ri, mở chi tiết máy rồi chọn “Sửa thông tin máy” trong biểu tượng ba chấm.',
     ],
     result: 'Danh mục máy được cập nhật.',
-    note: 'Bác sĩ giao, thu hồi, khử khuẩn và xử lý lỗi máy. Quản trị viên chỉ xem các thông tin này.',
+    note: 'Bác sĩ là người giao, thu hồi, khử khuẩn và xử lý lỗi máy. Quản trị viên chỉ xem các thông tin này.',
   },
   deviceLog: {
-    title: 'Chi tiết thiết bị',
+    title: 'Chi tiết máy',
     quick: [
       'Xem trạng thái và lần đồng bộ gần nhất trong “Tổng quan”.',
       'Chọn “Bảo trì” để xem các mục đến hạn.',
@@ -80,14 +80,14 @@ export const lessons = {
     purpose: 'Tra cứu tình trạng và lịch sử của một máy.',
     steps: [
       'Kiểm tra mã máy và trạng thái ở đầu trang.',
-      'Trong “Tổng quan”, xem thông tin vận hành trước. Mở “Thông số kỹ thuật” khi cần.',
+      'Trong “Tổng quan”, xem thông tin vận hành trước. Mở “Thông tin kỹ thuật” khi cần.',
       'Trong “Nhật ký”, đối chiếu thời gian, thời lượng và kết quả từng phiên.',
     ],
     result: 'Bạn có đủ thông tin để chuyển cho bác sĩ hoặc nhóm kỹ thuật.',
     note: 'Ngày chưa đồng bộ được ghi là chưa có dữ liệu, không có nghĩa là không sử dụng.',
   },
   diagnostics: {
-    title: 'Chẩn đoán kết nối',
+    title: 'Kiểm tra kết nối',
     quick: [
       'Chạm “Kết nối” để mở đường truyền tới máy.',
       'Chạm “Hỏi thông tin máy” để kiểm tra phản hồi.',
@@ -95,7 +95,7 @@ export const lessons = {
     ],
     purpose: 'Kiểm tra đường truyền giữa ứng dụng và máy.',
     steps: [
-      'Kiểm tra loại kết nối đang dùng: USB thật hoặc thiết bị giả lập.',
+      'Kiểm tra loại kết nối đang dùng: USB thật hoặc máy giả lập.',
       'Kết nối rồi hỏi thông tin máy.',
       'Xem dữ liệu gửi và nhận. Mở “Đặc tả đang dùng” khi cần đối chiếu.',
     ],
@@ -106,13 +106,13 @@ export const lessons = {
     title: 'Lỗi đồng bộ',
     quick: [
       'Xem các lỗi trong “Chưa xử lý” trước.',
-      'Chạm một lỗi để xem thời điểm và thiết bị liên quan.',
+      'Chạm một lỗi để xem thời điểm và máy liên quan.',
       'Chạm “Đánh dấu đã xử lý” sau khi đã kiểm tra.',
     ],
     purpose: 'Theo dõi lỗi do ứng dụng ghi lại khi đồng bộ dữ liệu của máy.',
     steps: [
       'Chọn “Chưa xử lý” để xem lỗi còn mở.',
-      'Mở chi tiết lỗi, sau đó mở thiết bị liên quan để kiểm tra.',
+      'Mở chi tiết lỗi, sau đó mở máy liên quan để kiểm tra.',
       'Khi đã xử lý xong, chạm “Đánh dấu đã xử lý”.',
     ],
     result: 'Lỗi chuyển sang “Đã xử lý” và vẫn được giữ trong danh sách.',
@@ -122,13 +122,13 @@ export const lessons = {
     title: 'Dữ liệu nghiên cứu',
     quick: [
       'Kiểm tra số ảnh đủ điều kiện và quyền xuất của tài khoản.',
-      'Chọn “Bộ ảnh hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
-      'Chọn mã nghiên cứu rồi tải tệp ZIP.',
+      'Chọn “Chỉnh màu” để lấy đủ 5 ảnh hoặc “Có nhãn” để lấy dữ liệu huấn luyện.',
+      'Chọn mã nghiên cứu nếu cần, rồi tải tệp ZIP khi đã đủ ảnh.',
     ],
     purpose: 'Xuất bộ ảnh kèm dữ liệu tem hoặc ảnh có nhãn đã xác nhận.',
     steps: [
       'Nếu tài khoản chưa có quyền xuất, cấp quyền trong chi tiết tài khoản.',
-      'Chọn “Bộ ảnh hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
+      'Chọn “Chỉnh màu” để lấy đủ 5 ảnh hoặc “Có nhãn” để lấy dữ liệu huấn luyện.',
       'Kiểm tra số ảnh phù hợp rồi tải bộ dữ liệu.',
     ],
     result: 'Bộ màu có 5 cặp PNG và JSON theo thứ tự chụp. Tệp manifest.json liên kết mỗi ảnh với dữ liệu tem tương ứng.',
@@ -155,17 +155,17 @@ export const lessons = {
     title: 'Khảo sát và góp ý',
     quick: [
       'Chọn đợt khảo sát cần xem.',
-      'Xem số phiếu đã gửi và kết quả từng tiêu chí.',
-      'Đóng đợt khảo sát khi đã đủ phiếu.',
+      'Chọn “Kết quả” để xem số phiếu đã gửi và kết quả từng tiêu chí.',
+      'Chạm “Đóng khảo sát” khi đã đủ phiếu.',
     ],
     purpose: 'Theo dõi ý kiến của bác sĩ về bộ tiêu chí và trải nghiệm sử dụng.',
     steps: [
-      'Xem trạng thái của đợt khảo sát ở đầu trang.',
-      'Mở từng mục kết quả để đọc chi tiết.',
+      'Trong “Đợt”, xem trạng thái của đợt khảo sát.',
+      'Chọn “Kết quả” để đọc từng tiêu chí, “Sử dụng” để xem góp ý về ứng dụng.',
       'Kiểm tra số phiếu trước khi đóng đợt.',
     ],
-    result: 'Kết quả được tổng hợp từ các phiếu trên thiết bị này.',
-    note: 'Phiếu trên các thiết bị khác không tự gộp vào kết quả.',
+    result: 'Kết quả được tổng hợp từ các phiếu trên điện thoại này.',
+    note: 'Phiếu trên các điện thoại khác không tự gộp vào kết quả.',
   },
   notifications: {
     title: 'Thông báo',
@@ -183,9 +183,9 @@ export const lessons = {
     note: 'Danh sách được tính từ dữ liệu hiện có, không phải tin nhắn gửi từ máy chủ.',
   },
   storage: {
-    title: 'Dữ liệu trên thiết bị',
+    title: 'Dữ liệu trên điện thoại',
     quick: [
-      'Ứng dụng chỉ lưu dữ liệu trên thiết bị này.',
+      'Ứng dụng chỉ lưu dữ liệu trên điện thoại này.',
       'Mở “Cài đặt” để xem thông tin ứng dụng.',
       'Chỉ khôi phục dữ liệu mô phỏng khi muốn bắt đầu lại từ đầu.',
     ],
@@ -196,7 +196,7 @@ export const lessons = {
       'Đọc cảnh báo trước khi xác nhận.',
     ],
     result: 'Sau khi khôi phục, ứng dụng trở về dữ liệu mô phỏng ban đầu.',
-    note: 'Khôi phục xóa mọi thay đổi của cả ba vai trò trên thiết bị này và không thể hoàn tác.',
+    note: 'Khôi phục xóa mọi thay đổi của cả ba vai trò trên điện thoại này và không thể hoàn tác.',
   },
   errors: {
     title: 'Lỗi thường gặp',
@@ -221,7 +221,7 @@ export type AdminTopic = keyof typeof lessons;
 export const groups = [
   ['Bắt đầu sử dụng', 'compass-outline', ['start']],
   ['Tài khoản', 'people-outline', ['accounts', 'assign']],
-  ['Thiết bị', 'plasma-device', ['devices', 'deviceLog', 'diagnostics']],
+  ['Máy plasma', 'plasma-device', ['devices', 'deviceLog', 'diagnostics']],
   ['Lỗi đồng bộ', 'warning-outline', ['logs']],
   ['Dữ liệu nghiên cứu', 'layers-outline', ['dataset']],
   ['Tiêu chí đánh giá', 'assessment-list', ['criteria']],

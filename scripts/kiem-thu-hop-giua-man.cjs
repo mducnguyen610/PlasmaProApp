@@ -1,5 +1,5 @@
 // Hộp thông báo của ba vai trò luôn ở giữa màn hình, ở ba cỡ máy, dùng chung một bộ kiểu chữ:
-// tiêu đề 20/28, nội dung 18/26 (nhãn phụ 16), không chữ đậm ngoài nút, căn trái cùng một mép.
+// tiêu đề 22/31, nội dung 21 (nhãn phụ 18, 19), không chữ đậm ngoài nút, căn trái cùng một mép.
 // node scripts/kiem-thu-hop-giua-man.cjs <thư mục web> [thư mục ảnh]
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -32,7 +32,7 @@ async function run() {
         // Hồ sơ đang giữ máy thì không lưu trữ được, nên chọn hồ sơ không giữ máy.
         const free = await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('plasmapro.demo.v2')); const me = d.patients.find((p) => p.id === d.wounds.find((w) => w.id === 'w-4').patientId).doctorId; return d.patients.find((p) => p.doctorId === me && !p.archived && !d.devices.some((x) => x.patientId === p.id))?.id; });
         await go(`/patients/${free}`); await id('menu-ho-so').click(); await page.waitForTimeout(450); await tap('Lưu trữ hồ sơ'); await tap('Lưu trữ hồ sơ'); }],
-      ['danh-dau-lanh', 'dialog-confirm', async () => { await go('/wounds/w-4?the=phac-do'); await tap(/^Liền thương/); await tap('Đánh dấu đã lành'); }],
+      ['danh-dau-lanh', 'dialog-confirm', async () => { await go('/wounds/w-4'); await id('menu-vet').click(); await page.waitForTimeout(450); await id('menu-da-lanh').click(); }],
     ],
     patient: ({ page, go, id, tap }) => [
       ['luu-bao-cao', 'dialog-success', async () => {
@@ -73,10 +73,10 @@ async function run() {
         assert.ok(Math.abs(b.y + b.height / 2 - height / 2) <= 1.5, `lệch dọc ${Math.round(b.y + b.height / 2 - height / 2)}`);
         assert.ok(b.x >= 8 && b.y >= 8, 'hộp chạm mép màn hình');
         const texts = await id(box).evaluate(readText);
-        assert.ok(texts.some((t) => t.head && t.size === 20 && t.line === 28), `tiêu đề ${JSON.stringify(texts.filter((t) => t.head))}`);
+        assert.ok(texts.some((t) => t.head && t.size === 22 && t.line === 31), `tiêu đề ${JSON.stringify(texts.filter((t) => t.head))}`);
         for (const t of texts) {
           assert.ok(!/Bold/.test(t.font), `chữ đậm "${t.text}"`);
-          assert.ok(t.head || (t.size === 18 && t.line === 26) || t.size === 16, `cỡ ${t.size}/${t.line} "${t.text}"`);
+          assert.ok(t.head || (t.size === 21 && t.line >= 27) || t.size === 19 || t.size === 18, `cỡ ${t.size}/${t.line} "${t.text}"`);
           assert.ok(t.align !== 'center', `căn giữa "${t.text}"`);
         }
         // Hai nút cạnh nhau phải cao bằng nhau.

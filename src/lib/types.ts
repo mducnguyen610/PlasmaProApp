@@ -86,7 +86,7 @@ export interface Patient {
   /** Đồng ý cho phép dùng ảnh (đã mã hóa) để nghiên cứu, huấn luyện mô hình. */
   researchConsent: boolean;
   consentDate?: string;
-  /** Bản thu thập: phiếu đồng ý trên giấy do bác sĩ ghi nhận. Mã phiếu để đối chiếu với bản lưu, không đưa vào tệp xuất. */
+  /** Dữ liệu cũ của bản thu thập (trước 28/12/2026): phiếu đồng ý trên giấy. Không ghi mới; giữ để tôn trọng hồ sơ đã rút đồng ý. */
   consentForm?: { code: string; by: string; at: string };
   createdAt: string;
   /**
@@ -99,6 +99,8 @@ export interface Patient {
   /** 08/12/2026: lý do và ngày hiệu lực của lần lưu trữ đang áp dụng (lịch sử đầy đủ ở AppData.trackingEvents). */
   archiveReason?: string;
   archiveEffectiveDate?: string;
+  /** 27/12/2026: ghi chú nhận diện do bác sĩ đặt, ví dụ "đi nạng, khám sáng thứ hai". Không ghi họ tên, không đưa vào tệp xuất. */
+  cue?: string;
 }
 
 export interface Wound {
@@ -116,6 +118,8 @@ export interface Wound {
   followUpFrom?: string;
   /** Giai đoạn B (CN1 H7): thời điểm bác sĩ đặt "Cần tái khám" thủ công; trống là không đặt. */
   revisitAt?: string;
+  /** 26/12/2026: ngày hẹn tái khám (yyyy-mm-dd), không bắt buộc, đặt cùng dấu trên. */
+  revisitDate?: string;
   /** Lần sửa vị trí, nhóm hoặc trạng thái tái khám gần nhất (để xếp vết mới cập nhật trước). */
   updatedAt?: string;
   /** 01/12/2026: vị trí theo danh mục (clinicalCatalog). location vẫn giữ câu hiển thị. Vết cũ để trống. */
@@ -171,6 +175,8 @@ export interface WoundImage {
   patientId: string;
   /** Đường dẫn tệp trên máy; null nếu là ảnh mẫu đóng gói sẵn. */
   uri: string | null;
+  /** Ảnh thu nhỏ của hồ sơ máy chủ, chỉ để xem trong danh sách (photoFiles.ts). Không có ở ảnh lưu trên máy. */
+  thumbUri?: string;
   /** Mã ảnh trong assets/public-wounds. Các mã 1 đến 6 là ảnh mẫu đã ngừng sử dụng. */
   demoAsset?: number;
   ext: 'jpg' | 'jpeg' | 'png' | 'heic' | 'webp';
@@ -218,7 +224,7 @@ export interface WoundImage {
   /**
    * 09/12/2026: số đo diện tích toàn vết bác sĩ đo độc lập (không tính từ ảnh), ghi kèm ảnh một phần ở bước Kiểm chứng.
    * Ảnh vẫn là "Ảnh một phần" (areaCm2 null). Biểu đồ dùng số này khi lần khám không có ảnh toàn cảnh đã xác nhận, và chạm điểm
-   * mở bản ghi đo thủ công (/measurements/[id], id là mã ảnh) để xem phương pháp.
+   * mở bản ghi đo thủ công (/images/[id], id là mã ảnh) để xem phương pháp.
    */
   independentArea?: IndependentArea;
   /** 08/12/2026: hướng đầu bệnh nhân trên ảnh gốc (0..359 độ), do bác sĩ đặt hoặc xác nhận. */
@@ -538,6 +544,10 @@ export interface TreatmentPlan {
   /** Ngày thứ mấy của đợt cần xem lại hiệu quả (mặc định 28, Sheehan 2003). */
   reviewAtDay?: number | null;
   endReason?: CourseEndReason;
+  /** 26/12/2026: câu trả lời trước khi kê phiên bản này (clinicalQuestions.ts, planQuestions). Bản cũ để trống. */
+  checks?: import('./clinicalQuestions').Answers;
+  /** 26/12/2026: phiên bản không đổi liều hay tần suất, dùng câu trả lời của phiên bản này (planChecks.ts). Khi đó checks để trống. */
+  checksFrom?: number;
   version: number;
   status: PlanStatus;
   sessionsPerDay: number | null;
@@ -563,6 +573,8 @@ export interface TreatmentPlan {
   basisImageId?: string;
   /** Giai đoạn B (CN3 P8, AU-08): nhật ký tạm dừng, tiếp tục của phiên bản này (người, thời điểm, lý do). */
   statusLog?: PlanStatusEvent[];
+  /** 27/12/2026: lúc bác sĩ kết thúc, do máy chủ ghi. Hồ sơ trên máy để trống, lấy ở statusLog. */
+  endedAt?: string;
   /** Logic chốt 25/11 (P4, M33): tên phác đồ bác sĩ đặt; trống thì hiện "Phác đồ số 00n". */
   title?: string;
   /** M33: khung giờ thực hiện (HH:MM). Chỉ để hiển thị và nhắc, không đổi quy tắc Đã bỏ lỡ, không chặn phiên (giả định 5 mục 8). */
@@ -681,15 +693,39 @@ export interface DeviceSession {
 export interface SymptomReport {
   id: string;
   patientId: string;
+  /** Lúc lưu trên máy này; hồ sơ máy chủ là lúc máy chủ nhận. */
   date: string;
-  kind: 'symptom' | 'device';
+  /** Lúc xảy ra và lúc bấm lưu, theo điện thoại của bệnh nhân. Báo cáo cũ không có. */
+  occurredAt?: string;
+  recordedAt?: string;
+  /** Giờ điện thoại trừ giờ máy chủ lúc gửi, tính bằng giây. Chỉ có ở hồ sơ máy chủ. */
+  clockSkewSec?: number;
+  /** wrong_wound: phác đồ không phải cho vết thương của bệnh nhân (wrongWound.ts). */
+  kind: 'symptom' | 'device' | 'wrong_wound';
   content: string;
   painLevel?: number;
   handled: boolean;
+  /** Phiên bản và phác đồ bị báo sai vết. Chỉ có ở wrong_wound. */
+  planId?: string;
+  protocolId?: string;
+  /** Câu trả lời của bác sĩ cho wrong_wound, có khi đã xử lý. */
+  outcome?: 'plan_wrong' | 'plan_correct';
   /** 30/11/2026 (FR10, FR15, FR18): máy bệnh nhân giữ lúc báo sự cố. Báo cáo cũ không có trường này: máy chưa xác định. */
   deviceId?: string;
   /** Vết thương của báo bất thường (khi báo từ hồ sơ vết). */
   woundId?: string;
+}
+
+/** Bản ghi điện thoại bệnh nhân gửi mà máy chủ chưa đưa vào hồ sơ. data là nội dung gốc, có thể sai kiểu. */
+export interface HeldChange {
+  id: string;
+  patientId: string;
+  type: string;
+  data: Record<string, unknown>;
+  message: string;
+  /** Bác sĩ nhận được vào hồ sơ. false: nội dung sai, chỉ xem và ghi lý do không dùng. */
+  acceptable: boolean;
+  receivedAt: string;
 }
 
 export interface SyncError {
@@ -734,6 +770,8 @@ export interface AppData {
   sessions: DeviceSession[];
   sessionNotes: SessionNote[];
   reports: SymptomReport[];
+  /** Chỉ có ở hồ sơ máy chủ. */
+  heldChanges?: HeldChange[];
   syncErrors: SyncError[];
   /** Nhật ký gửi cấu hình xuống máy. Tùy chọn để dữ liệu cũ đọc được. */
   deviceLinks?: DeviceLinkLog[];
@@ -759,6 +797,8 @@ export interface AppData {
   trackingEvents?: TrackingEvent[];
   /** 09/12/2026: lượt khám có mã và giờ bắt đầu. Tùy chọn để dữ liệu cũ đọc được. */
   visits?: VisitRecord[];
+  /** 26/12/2026: câu hỏi theo bệnh nhân, vết, phiên và kết cục (clinicalQuestions.ts). Chỉ thêm; bản mới nhất có hiệu lực. */
+  clinicalForms?: import('./clinicalQuestions').ClinicalForm[];
   /** 09/12/2026: bản nháp biểu mẫu phác đồ theo vết. Tùy chọn để dữ liệu cũ đọc được. */
   planDrafts?: PlanDraftRecord[];
   /**

@@ -1,16 +1,17 @@
 import { BadRequestException, Body, Controller, ConflictException, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsISO8601, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { assertNotArchived, lockOwnedPatient, nextCode, stale, today, woundOf } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
 import type { User } from '../auth/user.js';
 import { audit, Db, type Queryable } from '../db.js';
+import { rules } from '../shared.js';
 import { PatientsService } from '../patients/service.js';
 import { WOUND_COLUMNS } from './columns.js';
 
 const optional = { required: false } as const;
-/** Mã nhóm, loại nguyên nhân theo src/lib/clinicalCatalog.ts của ứng dụng. Danh mục còn đổi nên máy chủ chỉ kiểm dạng. */
+/** Mã nhóm, loại nguyên nhân theo src/lib/clinicalCatalog.ts của ứng dụng. assertCodes kiểm mã thuộc danh mục. */
 class Cause {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(60) group!: string;
   @ApiProperty(optional) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(60) subtype?: string | null;
@@ -31,6 +32,8 @@ class UpdateWound {
   @ApiProperty(optional) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(200) location?: string;
   @ApiProperty(optional) @IsOptional() @IsObject() locationCode?: object;
   @ApiProperty({ ...optional, description: 'Đặt hoặc bỏ dấu Cần tái khám' }) @IsOptional() @IsBoolean() revisit?: boolean;
+  @ApiProperty({ ...optional, example: '2027-01-15', description: 'Ngày hẹn tái khám, chỉ gửi cùng revisit: true. Đặt dấu mà không gửi ngày thì ngày hẹn cũ bị bỏ' })
+  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsISO8601({ strict: true }) revisitDate?: string | null;
 }
 class SetCause extends Onset {
   @ApiProperty() @IsInt() version!: number;
@@ -48,6 +51,11 @@ function onsetValues(body: Onset): [string | null, string | null, boolean] {
   if (body.onsetUnknown) throw new BadRequestException('Chọn ngày xuất hiện hoặc không rõ, không chọn cả hai.');
   if (date > today()) throw new BadRequestException('Ngày xuất hiện không được sau hôm nay.');
   return date.length === 7 ? [`${date}-01`, 'month', false] : [date, 'day', false];
+}
+
+function assertCodes(body: { locationCode?: object; cause?: Cause }) {
+  const problem = rules.woundCodesProblem(body);
+  if (problem) throw new BadRequestException(problem);
 }
 
 @ApiTags('Vết thương')
@@ -69,6 +77,7 @@ export class WoundsController {
         }
       }
       assertNotArchived(patient);
+      assertCodes(body);
       const { rows: [{ id }] } = await tx.query(
         `INSERT INTO wound (id, patient_id, code, location, location_code, start_date, onset_date, onset_precision, onset_unknown)
          VALUES (coalesce($1, uuidv7()), $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
@@ -82,16 +91,21 @@ export class WoundsController {
 
   @Patch('wounds/:id')
   update(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateWound) {
+    assertCodes(body);
+    if (body.revisitDate && !body.revisit) throw new BadRequestException('Ngày hẹn chỉ gửi kèm khi đặt "Cần tái khám".');
+    if (body.revisitDate && body.revisitDate < today()) throw new BadRequestException('Ngày hẹn phải từ hôm nay trở đi.');
     return this.change(user, id, body.version, 'wound_update', (tx) => tx.query(
       `UPDATE wound SET location = coalesce($2, location), location_code = coalesce($3, location_code),
-         revisit_at = CASE WHEN $4::boolean IS NULL THEN revisit_at WHEN $4 THEN now() END WHERE id = $1`,
-      [id, body.location, body.locationCode && JSON.stringify(body.locationCode), body.revisit],
+         revisit_at = CASE WHEN $4::boolean IS NULL THEN revisit_at WHEN $4 THEN now() END,
+         revisit_date = CASE WHEN $4::boolean IS NULL THEN revisit_date WHEN $4 THEN $5::date END WHERE id = $1`,
+      [id, body.location, body.locationCode && JSON.stringify(body.locationCode), body.revisit, body.revisitDate],
     ));
   }
 
   /** Nguyên nhân cũ được giữ lại. Không gửi onsetDate và onsetUnknown thì ngày xuất hiện không đổi. */
   @Post('wounds/:id/causes')
   setCause(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: SetCause) {
+    assertCodes(body);
     return this.change(user, id, body.version, 'wound_cause', async (tx) => {
       const keep = body.onsetDate === undefined && body.onsetUnknown === undefined;
       const [date, precision, unknown] = onsetValues(body);

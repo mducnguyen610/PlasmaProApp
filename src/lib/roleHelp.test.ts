@@ -33,7 +33,7 @@ for (const [role, book] of Object.entries(books)) {
 }
 
 const all = (book: HelpBook) => JSON.stringify(book.lessons);
-assert.doesNotMatch(all(books.patient), /gán nhãn|khoanh|phân công|duyệt tài khoản|J\/cm|mức năng lượng \d|\d+ (giây|mm)/i, 'Bệnh nhân: không có thao tác của vai trò khác và không có thông số thiết bị');
+assert.doesNotMatch(all(books.patient), /gán nhãn|khoanh|phân công|duyệt tài khoản|J\/cm|mức năng lượng \d|\d+ (giây|mm)/i, 'Bệnh nhân: không có thao tác của vai trò khác và không có thông số máy');
 assert.doesNotMatch(all(books.admin), /lập phác đồ|khoanh vết|ghi cảm giác/i, 'Quản trị viên: không có thao tác lâm sàng');
 
 assert.deepEqual(searchBook(books.admin, 'phan cong').includes('assign'), true, 'Tìm không dấu');
