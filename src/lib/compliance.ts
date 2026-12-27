@@ -1,3 +1,5 @@
+import { features } from './variant';
+
 // Căn cứ pháp lý áp dụng cho ứng dụng. Mỗi mục có nguồn để tự kiểm tra lại.
 // "verified": đã đối chiếu số hiệu, ngày ban hành/hiệu lực với nguồn ngày 12/10/2026.
 // Không phải tư vấn pháp lý; nhóm cần đối chiếu văn bản gốc trước khi triển khai thật.
@@ -128,7 +130,10 @@ export const LEGAL_GROUPS: { group: string; items: LegalRef[] }[] = [
         appliesTo:
           'Ảnh vết thương, triệu chứng, nhật ký điều trị là dữ liệu về tình trạng sức khỏe, thuộc dữ liệu cá nhân nhạy cảm; cần sự đồng ý của chủ thể dữ liệu.',
         inApp:
-          'Ứng dụng thông báo về xử lý dữ liệu khi đăng nhập. Từng bệnh nhân có thể đồng ý hoặc rút lại sự đồng ý nghiên cứu. Dữ liệu xuất chỉ dùng mã nội bộ để liên kết với bệnh nhân.',
+          (features.consent
+            ? 'Ứng dụng thông báo về xử lý dữ liệu khi đăng nhập. Từng bệnh nhân có thể đồng ý hoặc rút lại sự đồng ý nghiên cứu. '
+            : 'Bác sĩ hỏi ý kiến bệnh nhân trực tiếp. Ứng dụng không ghi nhận việc đồng ý. ') +
+          'Dữ liệu xuất chỉ dùng mã nội bộ để liên kết với bệnh nhân.',
         source: 'https://ketoananpha.vn/luat-bao-ve-du-lieu-ca-nhan-nam-2025',
         verified: true,
       },
@@ -171,7 +176,9 @@ export const LEGAL_GROUPS: { group: string; items: LegalRef[] }[] = [
         issuer: 'Bộ Y tế',
         appliesTo:
           'Thu thập ảnh bệnh nhân để huấn luyện mô hình là nghiên cứu trên người; đề cương thu thập dữ liệu nên được Hội đồng đạo đức xem xét.',
-        inApp: 'Chỉ xuất ảnh của bệnh nhân đã đồng ý; chỉ bác sĩ được cấp quyền nghiên cứu mới xuất được.',
+        inApp: features.consent
+          ? 'Chỉ xuất ảnh của bệnh nhân đã đồng ý; chỉ bác sĩ được cấp quyền nghiên cứu mới xuất được.'
+          : 'Việc xin đồng ý và phê duyệt thực hiện ngoài ứng dụng. Chỉ bác sĩ đã khai báo trên máy xuất được dữ liệu.',
         source:
           'https://caselaw.vn/van-ban-phap-luat/413160-thong-tu-so-43-2024-tt-byt-ngay-12-12-2024-cua-bo-truong-bo-y-te-quy-dinh-viec-thanh-lap-to-chuc-va-hoat-dong-cua-hoi-dong-dao-duc-trong-nghien-cuu-y-sinh-hoc',
         verified: true,

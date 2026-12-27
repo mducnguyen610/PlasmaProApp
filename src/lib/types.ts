@@ -86,7 +86,7 @@ export interface Patient {
   /** Đồng ý cho phép dùng ảnh (đã mã hóa) để nghiên cứu, huấn luyện mô hình. */
   researchConsent: boolean;
   consentDate?: string;
-  /** Bản thu thập: phiếu đồng ý trên giấy do bác sĩ ghi nhận. Mã phiếu để đối chiếu với bản lưu, không đưa vào tệp xuất. */
+  /** Dữ liệu cũ của bản thu thập (trước 28/12/2026): phiếu đồng ý trên giấy. Không ghi mới; giữ để tôn trọng hồ sơ đã rút đồng ý. */
   consentForm?: { code: string; by: string; at: string };
   createdAt: string;
   /**

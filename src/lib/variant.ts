@@ -1,7 +1,7 @@
 /**
  * Hai bản ứng dụng dựng từ cùng một kho mã. EXPO_PUBLIC_APP_VARIANT được đọc lúc dựng (app.config.js và gói JS), không đổi khi chạy.
  * - day-du (mặc định): ba vai trò, phác đồ, thiết bị, dữ liệu mô phỏng.
- * - thu-thap: chỉ bác sĩ chụp ảnh, gán nhãn, ghi nhận đồng ý và xuất dữ liệu; mở ra không có hồ sơ mẫu.
+ * - thu-thap: chỉ bác sĩ chụp ảnh, gán nhãn và xuất dữ liệu; mở ra không có hồ sơ mẫu.
  * Giao diện hỏi theo tên chức năng (features), không so tên bản. Chi tiết: docs/huong-dan/hai-ban-ung-dung.md.
  */
 export type Variant = 'day-du' | 'thu-thap';
@@ -19,8 +19,8 @@ export const featuresOf = (variant: Variant) => {
     roles: full,
     /** Hồ sơ và tài khoản mô phỏng có sẵn. */
     demoData: full,
-    /** Bác sĩ ghi nhận phiếu đồng ý đã ký, thay cho tài khoản bệnh nhân. */
-    paperConsent: !full,
+    /** Ứng dụng ghi nhận đồng ý nghiên cứu và chỉ xuất ảnh đã có đồng ý. Ở bản thu thập, bác sĩ hỏi bệnh nhân trực tiếp ngoài ứng dụng. */
+    consent: full,
     /** Bác sĩ tự xuất dữ liệu nghiên cứu. */
     doctorExport: !full,
   };

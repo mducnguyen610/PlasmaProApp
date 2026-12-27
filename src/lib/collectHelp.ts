@@ -26,12 +26,12 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
   start: {
     quick: [
       'Khai họ tên bác sĩ trong lần mở đầu tiên.',
-      'Mở hồ sơ rồi ghi nhận phiếu đồng ý.',
+      'Mở hồ sơ bệnh nhân và chọn vết thương.',
       'Chụp ảnh, gán nhãn rồi xuất dữ liệu.',
     ],
     purpose: 'Thu thập ảnh vết thương đã gán nhãn từ lúc quét mã đến lúc xuất tệp.',
     steps: [
-      'Mở hồ sơ trong danh sách bệnh nhân phụ trách. Trên điện thoại hỗ trợ quét, quét mã bệnh viện để mở hoặc tạo hồ sơ. Ghi nhận phiếu đồng ý đã ký trong hồ sơ bệnh nhân.',
+      'Mở hồ sơ trong danh sách bệnh nhân phụ trách. Trên điện thoại hỗ trợ quét, quét mã bệnh viện để mở hoặc tạo hồ sơ.',
       'Chọn vết thương đang theo dõi hoặc thêm vết thương mới. Kiểm tra bên cơ thể.',
       'Chụp một bộ ảnh, chọn một ảnh đại diện để đo và gán nhãn. Kiểm tra lại đường viền do ứng dụng gợi ý.',
       'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để làm tiếp lần khám đang dở, mở “Trang chủ”.',
@@ -71,22 +71,6 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
 };
 
 export const COLLECT_LESSONS: Readonly<Record<string, Lesson>> = {
-  consent: {
-    title: 'Ghi nhận phiếu đồng ý',
-    quick: [
-      'Cho bệnh nhân ký phiếu đồng ý trên giấy.',
-      'Mở hồ sơ rồi chọn “Ghi nhận phiếu đồng ý”.',
-      'Nhập ngày ký và mã phiếu.',
-    ],
-    purpose: 'Chỉ đưa vào tệp xuất ảnh của bệnh nhân đã đồng ý.',
-    steps: [
-      'Giải thích mục đích thu thập ảnh và để bệnh nhân hoặc người đại diện ký phiếu.',
-      'Trong hồ sơ, chọn “Ghi nhận phiếu đồng ý”. Nhập ngày ký và mã trên phiếu rồi chọn “Lưu phiếu đồng ý”.',
-      'Khi bệnh nhân đổi ý, chọn “Ghi nhận rút đồng ý”.',
-    ],
-    result: 'Hồ sơ hiện trạng thái, mã phiếu và ngày ký.',
-    note: 'Rút đồng ý không thu hồi tệp đã gửi. Cần báo nơi nhận dữ liệu xóa ảnh.',
-  },
   export: {
     title: 'Xuất dữ liệu',
     quick: [
@@ -97,12 +81,12 @@ export const COLLECT_LESSONS: Readonly<Record<string, Lesson>> = {
     purpose: 'Gửi ảnh và nhãn đã xác nhận cho nhóm nghiên cứu.',
     steps: [
       'Chọn “Chỉnh màu” để tải bộ 5 ảnh và dữ liệu tem hoặc “Có nhãn” để tải dữ liệu huấn luyện.',
-      'Kiểm tra mục “Ảnh chưa xuất được”. Bổ sung đồng ý hoặc xác nhận nhãn khi cần.',
-      'Xem lại ảnh sẽ xuất. Bỏ ảnh có khuôn mặt, giấy tờ hoặc dấu nhận dạng.',
+      'Kiểm tra mục “Ảnh chưa xuất được”. Xác nhận nhãn hoặc chụp lại khi cần.',
+      'Xem lại ảnh sẽ xuất. Nếu ảnh có khuôn mặt, giấy tờ hoặc bệnh nhân không muốn dùng ảnh, mở ảnh đó và chọn “Không sử dụng ảnh” trong menu ba chấm.',
       'Khi có ảnh đủ điều kiện, chọn mã nghiên cứu. Với ảnh có nhãn, chọn cách đặt tên rồi nhấn “Tải bộ dữ liệu”. Gửi tệp qua kênh được đơn vị cho phép.',
     ],
     result: 'Tệp ZIP dùng mã nghiên cứu. Ảnh chỉnh màu có dữ liệu tem. Ảnh có nhãn đi kèm labels.csv và labels.json.',
     note: 'Tệp có thể gồm cả ảnh đã xuất lần trước nếu còn phù hợp với lựa chọn.',
   },
 };
-export const COLLECT_GROUP: HelpGroup = ['Đồng ý và xuất dữ liệu', 'server-outline', ['consent', 'export']];
+export const COLLECT_GROUP: HelpGroup = ['Xuất dữ liệu', 'server-outline', ['export']];
