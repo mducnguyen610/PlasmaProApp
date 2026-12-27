@@ -173,9 +173,18 @@ export const EXPORT_BLOCKER_LABEL: Record<ExportBlocker, string> = {
   no_consent: 'Chưa có đồng ý nghiên cứu',
   supporting: 'Ảnh hỗ trợ (không gán nhãn)',
 };
+type ConsentFields = Pick<Patient, 'researchConsent' | 'consentForm'>;
+/**
+ * Hồ sơ được dùng ảnh cho nghiên cứu. Bản đầy đủ cần đồng ý ghi trong ứng dụng. Bản thu thập không ghi nhận đồng ý,
+ * nhưng hồ sơ từng ghi rút đồng ý ở phiên bản cũ (có consentForm, researchConsent false) vẫn không được xuất.
+ */
+export const researchAllowed = (p: ConsentFields, consentInApp = features.consent) =>
+  p.researchConsent || (!consentInApp && !p.consentForm);
+
 export function exportBlockers(
   im: Img & Pick<WoundImage, 'patientId'>,
-  patient: Pick<Patient, 'id' | 'researchConsent'> | undefined,
+  patient: (Pick<Patient, 'id'> & ConsentFields) | undefined,
+  consentInApp = features.consent,
 ): ExportBlocker[] {
   const out: ExportBlocker[] = [];
   if (im.demoAsset != null || isUnused(im)) out.push('excluded');
@@ -185,17 +194,17 @@ export function exportBlockers(
   if (im.frameFit === 'beyond') out.push('frame_partial');
   if (im.label?.quality === 'fail') out.push('quality_fail');
   else if (!im.label?.confirmedAt || im.label.quality !== 'pass') out.push('awaiting_label');
-  if (!patient || patient.id !== im.patientId || !patient.researchConsent) out.push('no_consent');
+  if (!patient || patient.id !== im.patientId || !researchAllowed(patient, consentInApp)) out.push('no_consent');
   return out;
 }
 
 /**
  * N9, C1, C2: ảnh vào tập huấn luyện khi nhãn đã xác nhận, chất lượng Đạt, không bị đánh dấu không sử dụng, và bệnh nhân
- * đang đồng ý cho dùng dữ liệu (kiểm tại thời điểm dựng tập, nên ảnh chụp trước khi đồng ý chỉ vào sau khi đồng ý).
+ * đang đồng ý cho dùng dữ liệu (kiểm tại thời điểm dựng tập, nên ảnh chụp trước khi đồng ý chỉ vào sau khi đồng ý). Bản thu thập: xem researchAllowed.
  */
 export function trainingEligible(
   im: Img & Pick<WoundImage, 'patientId'>,
-  patient: Pick<Patient, 'id' | 'researchConsent'> | undefined,
+  patient: (Pick<Patient, 'id'> & ConsentFields) | undefined,
 ): boolean {
   return exportBlockers(im, patient).length === 0;
 }
@@ -227,7 +236,7 @@ export function researchSourceValid(d: SourceContext, im: WoundImage) {
 
 /** Ảnh đủ điều kiện xuất theo điều kiện của ảnh, không xét quyền tài khoản (để hiển thị số ảnh và lý do). */
 export function eligibleImages<T extends WoundImage & { label?: ImageLabel }>(
-  data: SourceContext & { images: T[]; patients: Pick<Patient, 'id' | 'researchConsent'>[] },
+  data: SourceContext & { images: T[]; patients: (Pick<Patient, 'id'> & ConsentFields)[] },
 ): T[] {
   return data.images.filter(
     (im: T) =>
@@ -367,7 +376,7 @@ export function suggestImageType(
 export function trainingImages(
   data: SourceContext & {
     images: (WoundImage & { label?: ImageLabel })[];
-    patients: Pick<Patient, 'id' | 'researchConsent'>[];
+    patients: (Pick<Patient, 'id'> & ConsentFields)[];
   },
   actor: { role: string; locked: boolean; pendingApproval?: boolean; researchAccess?: boolean } | null | undefined,
 ): WoundImage[] {

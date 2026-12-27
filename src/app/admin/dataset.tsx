@@ -80,7 +80,9 @@ export default function TechnicalDataset() {
       ? 'Mã đã chọn không còn ảnh đủ điều kiện. Chọn lại mã nghiên cứu.'
       : !filtered.length
         ? color
-          ? 'Cần đủ 5 ảnh có tem và có đồng ý nghiên cứu.'
+          ? features.consent
+            ? 'Cần đủ 5 ảnh có tem và có đồng ý nghiên cứu.'
+            : 'Cần đủ 5 ảnh có tem.'
           : !data.images.length
             ? doctor
               ? 'Chưa có ảnh. Hãy chụp ảnh và xác nhận nhãn.'
@@ -217,11 +219,15 @@ export default function TechnicalDataset() {
         <Disclosure icon="shield-checkmark-outline" title="Điều kiện và bảo vệ dữ liệu">
           {color ? (
             <Muted>
-              Chỉ xuất bộ ảnh của bệnh nhân đã đồng ý nghiên cứu. Cả bộ bị bỏ nếu thiếu ảnh, thiếu tem, hoặc có ảnh bị
-              loại, không đạt, đang chờ chụp lại. Không cần nhãn mô.
+              {features.consent ? 'Chỉ xuất bộ ảnh của bệnh nhân đã đồng ý nghiên cứu. ' : ''}Cả bộ bị bỏ nếu thiếu ảnh,
+              thiếu tem, hoặc có ảnh bị loại, không đạt, đang chờ chụp lại. Không cần nhãn mô.
             </Muted>
           ) : (
-            <Muted>Chỉ xuất ảnh đã xác nhận nhãn, chất lượng Đạt, còn sử dụng và có đồng ý của bệnh nhân.</Muted>
+            <Muted>
+              {features.consent
+                ? 'Chỉ xuất ảnh đã xác nhận nhãn, chất lượng Đạt, còn sử dụng và có đồng ý của bệnh nhân.'
+                : 'Chỉ xuất ảnh đã xác nhận nhãn, chất lượng Đạt và còn sử dụng.'}
+            </Muted>
           )}
           <Muted>Tệp dùng mã nghiên cứu. Không có họ tên, số điện thoại, năm sinh hay hồ sơ lâm sàng.</Muted>
           <Muted>Ảnh trong tệp đã bỏ thông tin ẩn như thời gian, nơi chụp. Ảnh gốc giữ nguyên.</Muted>

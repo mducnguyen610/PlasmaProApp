@@ -7,7 +7,7 @@
 | Vai trò | Bác sĩ, bệnh nhân, quản trị viên | Bác sĩ |
 | Phác đồ, thiết bị | Có | Không |
 | Dữ liệu lúc cài | Hồ sơ mô phỏng | Trống, bác sĩ khai họ tên |
-| Đồng ý dùng ảnh | Bệnh nhân bật trong tài khoản | Bác sĩ ghi nhận phiếu giấy đã ký |
+| Đồng ý dùng ảnh | Bệnh nhân bật trong tài khoản | Bác sĩ hỏi trực tiếp, ứng dụng không ghi nhận |
 | Xuất dữ liệu | Quản trị viên | Bác sĩ, mục Dữ liệu |
 
 Hai bản cài song song trên cùng điện thoại và không dùng chung dữ liệu.

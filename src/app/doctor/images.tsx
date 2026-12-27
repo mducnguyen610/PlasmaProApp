@@ -38,7 +38,9 @@ import { EVALUATION_TODO } from '@/theme.status';
 import { features } from '@/lib/variant';
 import { C, layout, navigation, numeric, size, space, T, radius } from '@/theme';
 
-const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
+const STATUS_KEYS = (Object.keys(DATA_STATUS_LABEL) as DataStatus[]).filter(
+  (k) => features.consent || k !== 'no_consent',
+);
 
 export default function DoctorImages() {
   const params = useLocalSearchParams<{ trangThai?: string; scanned?: string; scanAt?: string }>();
@@ -481,8 +483,9 @@ function Album({
           )}
         </View>
         <Muted>
-          Ảnh đủ điều kiện xuất khi đạt yêu cầu chất lượng, có nhãn đã xác nhận, được phép sử dụng và có sự đồng ý của
-          bệnh nhân.
+          {features.consent
+            ? 'Ảnh đủ điều kiện xuất khi đạt yêu cầu chất lượng, có nhãn đã xác nhận, được phép sử dụng và có sự đồng ý của bệnh nhân.'
+            : 'Ảnh đủ điều kiện xuất khi đạt yêu cầu chất lượng, có nhãn đã xác nhận và được phép sử dụng.'}
         </Muted>
         <Muted>Nếu ảnh chưa đủ điều kiện, ứng dụng hiển thị lý do đầu tiên.</Muted>
         <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>

@@ -1,7 +1,7 @@
 import { features } from './variant.ts';
 import type { Account, AppData, Evaluation, Patient, Severity, SymptomReport } from './types';
 
-export const TERMS_VERSION = features.demoData ? 'demo-2026-10-12' : 'thu-thap-2026-12-25';
+export const TERMS_VERSION = features.demoData ? 'demo-2026-10-12' : 'thu-thap-2026-12-28';
 export const SEVERITY = {
   // Tông theo SEVERITY_ROLE (src/theme.status.ts): Nhẹ là neutral để xanh lá chỉ còn nghĩa hoàn thành.
   mild: { label: 'Nhẹ', tone: 'gray' },

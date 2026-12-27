@@ -278,7 +278,7 @@ export const dataTables = (): Table[] => [
   {
     path: 'patients.csv',
     title: 'Người bệnh',
-    description: 'Mỗi dòng một người bệnh đã đồng ý và có ảnh trong gói.',
+    description: 'Mỗi dòng một người bệnh có ảnh trong gói.',
     primaryKey: ['subject_code'],
     fields: fields(PATIENT_COLUMNS, PATIENTS, answers('patient')),
   },

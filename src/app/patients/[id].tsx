@@ -39,7 +39,6 @@ import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, space, T } from '@/theme';
 import { patientVisits } from '@/lib/visits';
-import { ConsentCard } from '@/components/ConsentCard';
 import { features } from '@/lib/variant';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
@@ -363,7 +362,6 @@ export default function PatientDetail() {
         >{`Hồ sơ đã lưu trữ ngày ${fmtDate(localDay(p.archivedAt!))}${account(p.archivedBy ?? '')?.name ? ` bởi ${account(p.archivedBy ?? '')!.name}` : ''}${p.archiveReason ? `. Lý do: ${p.archiveReason}` : ''}${p.archiveEffectiveDate ? `. Hiệu lực từ ${fmtDate(p.archiveEffectiveDate)}` : ''}. Khôi phục hồ sơ để thêm hoặc sửa dữ liệu.`}</Notice>
       )}
 
-      {features.paperConsent && <ConsentCard patient={p} canEdit={canEdit} />}
       <View style={{ gap: space.s }}>
         <SectionTitle>{following.length > 1 ? `${following.length} vết thương` : 'Vết thương'}</SectionTitle>
         {following.map((w) => (
@@ -508,14 +506,16 @@ export default function PatientDetail() {
               {unlinked.length > 0 && (
                 <Notice icon="link-outline">{`${unlinked.length} phiên chưa rõ của vết thương nào nên chưa tính vào tiến độ.`}</Notice>
               )}
-              <InfoRow
-                label="Đồng ý dùng dữ liệu nghiên cứu"
-                value={
-                  p.researchConsent
-                    ? `Đã đồng ý${p.consentDate ? ` ngày ${fmtDate(p.consentDate)}` : ''}`
-                    : 'Chưa đồng ý. Ảnh vẫn lưu và gán nhãn được, nhưng không dùng cho nghiên cứu.'
-                }
-              />
+              {features.consent && (
+                <InfoRow
+                  label="Đồng ý dùng dữ liệu nghiên cứu"
+                  value={
+                    p.researchConsent
+                      ? `Đã đồng ý${p.consentDate ? ` ngày ${fmtDate(p.consentDate)}` : ''}`
+                      : 'Chưa đồng ý. Ảnh vẫn lưu và gán nhãn được, nhưng không dùng cho nghiên cứu.'
+                  }
+                />
+              )}
             </>
           )}
           {panel === barcodeTitle && isOwner && (

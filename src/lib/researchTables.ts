@@ -16,6 +16,7 @@ import {
 } from './clinicalQuestions.ts';
 import { localDay } from './course.ts';
 import { sessionsOfPatient } from './patientSessions.ts';
+import { researchAllowed } from './imageLabel.ts';
 import { ageGroup, csvCell, dayIndex } from './research.ts';
 import type { AppData, Wound, WoundImage } from './types';
 
@@ -130,7 +131,7 @@ export const REPORT_COLUMNS = [
 export function researchTables(data: AppData, images: WoundImage[]) {
   const patientIds = new Set(images.map((i) => i.patientId)),
     woundIds = new Set(images.map((i) => i.woundId));
-  const patients = data.patients.filter((p) => patientIds.has(p.id) && p.researchConsent && p.researchCode);
+  const patients = data.patients.filter((p) => patientIds.has(p.id) && researchAllowed(p) && p.researchCode);
   const wounds = patients.flatMap((p) =>
     data.wounds.filter((w) => w.patientId === p.id && woundIds.has(w.id)).map((w) => ({ p, w })),
   );

@@ -16,7 +16,7 @@ const fullBook: HelpBook = {
   issues: doctor.doctorIssues,
   related: doctor.related,
 };
-/** Bản thu thập bỏ bài về thiết bị, phác đồ; thêm bài về đồng ý và xuất dữ liệu. */
+/** Bản thu thập bỏ bài về thiết bị, phác đồ; thêm bài về xuất dữ liệu. */
 const collectBook: HelpBook = {
   ...fullBook,
   lessons: {
