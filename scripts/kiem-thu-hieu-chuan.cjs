@@ -38,14 +38,14 @@ async function brand(browser, base, collecting) {
   await p.close();
 }
 
-// Ngày tạo đầy đủ và mốc cập nhật có nhãn phải đọc được trên thẻ, kể cả khi đổi cách sắp xếp.
-async function cardDates(row, created, updated) {
+// Giới, tuổi và mốc cập nhật có nhãn phải đọc được trên thẻ, kể cả khi đổi cách sắp xếp.
+async function cardDates(row, updated) {
   const date = row.getByTestId('cap-nhat-ho-so');
   await date.waitFor();
   assert.equal(await text(date), 'Cập nhật ' + updated);
-  assert.ok((await text(row)).includes('Hồ sơ tạo ' + created));
+  assert.ok(!(await text(row)).includes('Hồ sơ tạo'));
+  assert.match(await text(row.getByTestId('tieu-de-ho-so')), /^((Nam|Nữ), \d+ tuổi|Chưa ghi giới, tuổi)$/);
   const label = await row.getAttribute('aria-label');
-  assert.ok(label.includes('Hồ sơ tạo ' + created));
   assert.ok(label.includes('Cập nhật gần nhất '));
 }
 
@@ -68,8 +68,8 @@ async function doctor(browser, base) {
     await p.waitForTimeout(300);
     assert.match(await text(id(p, 'nhom-thoi-gian')), /^Hôm nay/);
     const rows = p.getByTestId(/^the-bn-/).filter({visible:true});
-    await cardDates(rows.first(), '22/12/2026', 'hôm nay');
-    await cardDates(id(p, 'the-bn-p-1'), '21/11/2026', '06/12/2026');
+    await cardDates(rows.first(), 'hôm nay');
+    await cardDates(id(p, 'the-bn-p-1'), '06/12/2026');
     assert.equal(await font(title), 21);
     assert.equal(await font(id(p,'khung-tieu-de').getByText('Bệnh nhân',{exact:true})), 27);
     assert.equal(await font(id(p,'dieu-huong').getByText('Bệnh nhân',{exact:true})), 16);
@@ -104,17 +104,17 @@ async function doctor(browser, base) {
   }, KEY);
   const current = id(p, 'the-bn-p-1');
   await go('/doctor/patients');
-  await cardDates(current, '21/11/2026', '01:09');
+  await cardDates(current, '01:09');
   await id(p, 'nut-loc').click();
   await id(p, 'loc-sort').click();
   await p.getByText('Mới khám nhất', {exact:true}).click();
   await button(p, 'Áp dụng').click();
   await current.getByText(/Khám \d|Chưa có lần khám/).waitFor();
-  await cardDates(current, '21/11/2026', '01:09');
+  await cardDates(current, '01:09');
   assert.doesNotMatch(await text(current), /Khám 22\/12\/2026/);
   await id(p, 'menu-ho-so-bn').click();
   await id(p, 'loi-vao-luu-tru').click();
-  await cardDates(id(p, 'the-bn-arch'), '20/12/2026 00:05', '20/12');
+  await cardDates(id(p, 'the-bn-arch'), '20/12');
   await p.setViewportSize(narrow);
   await go('/wound-cause/w-1');
   await p.getByText(/Phiếu đánh giá cũ vẫn ghi nguyên nhân/).first().waitFor();
@@ -234,7 +234,7 @@ async function collector(browser, base) {
     localStorage.setItem(k,JSON.stringify(d));
   }, KEY);
   await p.goto(base + '/doctor/patients');
-  await cardDates(id(p,'the-bn-p-t'), '20/12/2026', '20/12');
+  await cardDates(id(p,'the-bn-p-t'), '20/12');
   await p.getByText('Còn việc',{exact:true}).click();
   await p.getByText(/Không có hồ sơ phù hợp/).waitFor();
   assert.equal(await p.getByText(/quét mã vạch bệnh viện/).count(),0);

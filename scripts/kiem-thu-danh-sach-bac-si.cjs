@@ -122,7 +122,8 @@ async function checkServerList(p, shot) {
   await add.waitFor();
   const row = p.getByTestId('the-bn-server-0').last();
   await row.waitFor();
-  assert.match(await row.innerText(), /18\/12\/2026/);
+  assert.match(await row.innerText(), /tuổi/);
+  assert.doesNotMatch(await row.innerText(), /18\/12\/2026/);
   assert.match(await row.innerText(), /Cập nhật.*22\/12/);
   assert.doesNotMatch(await row.innerText(), /Chưa có lần khám|VT01|TEST0/);
   assert.deepEqual((await p.getByTestId('bo-loc-nhanh').last().getByRole('tab').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), ['Tất cả', 'Tái khám', 'Có báo cáo']);
@@ -299,7 +300,7 @@ async function check(browser, width) {
         await p.getByTestId('nut-loc').last().scrollIntoViewIfNeeded();
       }
       if (route === 'doctor/evaluations') {
-        assert.match((await rows.first().innerText()).replace(/\s+/g, ' '), /Hồ sơ tạo/);
+        assert.match((await rows.first().innerText()).replace(/\s+/g, ' '), /(Nam|Nữ), \d+ tuổi|Chưa ghi giới, tuổi/);
         assert.doesNotMatch(await p.locator('body').innerText(), /BN-2026-1234567890/);
       }
       for (const scale of [1,1.15,1.3]) {

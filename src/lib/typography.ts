@@ -12,19 +12,18 @@ const endings = new Set([
 ]);
 
 // Chỉ dùng khi hiển thị. Giữ nguyên dấu thập phân, đơn vị và nội dung đã lưu.
-/** `narrow`: máy hẹp kèm chữ phóng to. Cụm "Hồ sơ tạo" cùng ngày dài hơn cả dòng nên chỉ giữ "tạo" với ngày, không để ngắt giữa số. */
-export function displayText(text: string, narrow = false): string {
-  const measured = text.replace(/(\d) (?=(?:mm²|cm²|mm|cm|mL|ml|kg|Hz|kHz|MHz|°C|%|phút|giây|giờ|ngày|ảnh|lần|buổi|tuần)(?![\p{L}\p{M}\d_]))/gu, '$1\u00a0');
+export function displayText(text: string): string {
+  const measured = text.replace(/(\d) (?=(?:mm²|cm²|mm|cm|mL|ml|kg|Hz|kHz|MHz|°C|%|phút|giây|giờ|ngày|tuổi|ảnh|lần|buổi|tuần)(?![\p{L}\p{M}\d_]))/gu, '$1\u00a0');
   // Chỉ kết dính tham chiếu ngắn. Bỏ qua mã, số dài và chuỗi phiên bản kỹ thuật.
   const references = measured.replace(
     /(^|[\s(“])([Pp]hiên bản|[Đđ]iều|[Bb]ước|[Mm]ục|[Pp]hần|[Cc]âu|[Tt]rang) (\d{1,3}(?:\/\d{1,3})?)(?=$|[\s,;:!?)”]|\.(?!\d))/gu,
     (_, prefix: string, label: string, n: string) => prefix + label.replace(' ', '\u00a0') + '\u00a0' + n,
   );
-  // 27/12/2026 (DESIGN_SYSTEM.md 3.1): bên của cơ thể, mặt của chi, ngày kèm thứ và nhận diện hồ sơ đọc như một từ.
+  // 27/12/2026 (DESIGN_SYSTEM.md 3.1): bên của cơ thể, mặt của chi, ngày kèm thứ đọc như một từ.
   const bound = references
     .replace(/(?<![\p{L}\p{M}])(chân|tay|đùi|gối|mông|hông|vai|gót|khuỷu|bên|mặt|phía|gan|mu) (trái|phải|trước|sau|trong|ngoài|trên|dưới)(?![\p{L}\p{M}])/giu, '$1\u00a0$2')
-    .replace(/(?<![\p{L}\p{M}])(hồ sơ tạo|hôm nay,|(?:thứ (?:hai|ba|tư|năm|sáu|bảy)|chủ nhật),?) (?=\d{1,2}\/\d{1,2})/giu,
-      (_, words: string) => (narrow && words.length > 8 && /tạo$/i.test(words) ? words.slice(0, -4) + ' tạo' : words.replaceAll(' ', '\u00a0')) + '\u00a0');
+    .replace(/(?<![\p{L}\p{M}])(hôm nay,|(?:thứ (?:hai|ba|tư|năm|sáu|bảy)|chủ nhật),?) (?=\d{1,2}\/\d{1,2})/giu,
+      (_, words: string) => words.replaceAll(' ', '\u00a0') + '\u00a0');
   // Giữ cụm cuối ngắn trên cùng dòng, không nối cả câu hoặc mã định danh.
   return bound.replace(/ (\p{L}+) (\p{L}+)([.!?…]?)$/u,
     (match, left: string, right: string, end: string) =>

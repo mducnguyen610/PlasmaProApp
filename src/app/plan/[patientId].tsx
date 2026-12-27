@@ -10,6 +10,7 @@ import { Text } from '@/components/Text';
 
 import { QuestionList } from '@/components/assessment/QuestionList';
 import { DoseRows, PhaseList } from '@/components/CourseCard';
+import { PatientCheck } from '@/components/PatientCheck';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { PlanAckCard } from '@/components/PlanAckCard';
 import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/PlanWeek';
@@ -301,6 +302,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   useDiscardGuard(dirty);
   // CR-01: lưu chờ ghi bộ nhớ xong; chặn bấm lặp trong lúc chờ để không tạo hai phiên bản.
   const saving = useRef(false);
+  const [checking, setChecking] = useState(false);
 
   if (!p) return <NoAccess notFound />;
   if (!canView) return <NoAccess />;
@@ -449,7 +451,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const editPart = (part: string) => { setGoalRow(part); setOpenParts([part]); setStep(INFO); };
   /** Chọn một mức hoặc chế độ là xong dòng đó: thu lại, giá trị hiện trên dòng. */
   const pick = (part: string, set: (v: string) => void) => (v: string) => { edit(set)(v); setOpenParts((open) => open.filter((x) => x !== part)); };
-  const save = async () => {
+  const save = async (checked = false) => {
     if (saving.current) return;
     // P1-03d: cùng các câu kiểm tra như trước, nhưng gom hết lỗi; đưa về bước có lỗi đầu tiên và nêu mọi lỗi của bước đó,
     // kèm số lỗi còn ở bước khác. Mỗi giai đoạn vẫn chỉ báo lỗi đầu tiên của giai đoạn đó (thứ tự kiểm tra giữ nguyên).
@@ -507,6 +509,8 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       return fail(st, [...here, ...other.map((x) => `Bước ${STEP_NAME[x.k]} còn ${x.n} lỗi.`)].join('\n'), errs.flatMap((e) => (e.st === st && e.part ? [e.part] : [])));
     }
     setErr(null);
+    // Biểu mẫu đã hợp lệ: đối chiếu bệnh nhân với ảnh vết trước khi ghi. Chỉ ghi sau khi bác sĩ bấm "Đúng".
+    if (!checked) return setChecking(true);
     saving.current = true;
     try {
     await savePlan({
@@ -689,7 +693,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
             ? step === INFO && stay
               ? <Button label={missingParts.length ? `Còn thiếu ${missingParts.length} mục` : 'Chưa có thay đổi'} disabled onPress={next} />
               : <Button label={step === CHECK && stay ? 'Về phần thông số' : step === INFO && checksLeft ? `Tiếp tục: ${checksLeft} câu trước khi kê` : 'Tiếp tục'} icon="arrow-forward" onPress={next} />
-            : <Button label={isNewProtocol ? 'Lưu phác đồ' : `Lưu phiên bản ${nextVersion}`} icon="save-outline" disabled={blockedNew} reason="Chưa đủ điều kiện tạo phác đồ mới." onPress={save} />}
+            : <Button label={isNewProtocol ? 'Lưu phác đồ' : `Lưu phiên bản ${nextVersion}`} icon="save-outline" disabled={blockedNew} reason="Chưa đủ điều kiện tạo phác đồ mới." onPress={() => void save()} />}
         </BottomActionBar>}
         </View>
       )}>
@@ -782,6 +786,9 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         {!factors ? <Card flat><Muted>Chưa ghi bệnh nền, thuốc và máy điện cấy của bệnh nhân.</Muted>
           <TextLink label="Ghi bệnh nền và thuốc" onPress={() => router.push({ pathname: '/clinical-form', params: { kind: 'patient', id: p.id } })} /></Card> : null}
       </>}
+      {w && <PatientCheck visible={checking} patient={p} wounds={[w]} confirmLabel={isNewProtocol ? 'Đúng, lưu phác đồ' : `Đúng, lưu phiên bản ${nextVersion}`}
+        onConfirm={() => { setChecking(false); void save(true); }} onClose={() => setChecking(false)}
+        onUnsure={() => { setChecking(false); fail(REVIEW, 'Chưa lưu phác đồ vì chưa chắc đúng bệnh nhân. So vết thương trước mặt với ảnh trong hồ sơ rồi lưu lại.', []); }} />}
     </Screen>
   );
 }

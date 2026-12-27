@@ -4,10 +4,12 @@ import { useState, type ReactNode } from 'react';
 import type { AppIconName } from '@/components/AppIcon';
 import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
 import { useActivityDay } from '@/components/ActivityHeading';
+import { WoundThumb } from '@/components/PatientCheck';
 import { TextLink } from '@/components/ui';
 import { activityLabel, activityStamp } from '@/lib/activityGroups';
 import type { AlertRow, DoctorTodo, TodoKind, TodoRow } from '@/lib/doctorTodo';
 import type { InProgressKind } from '@/lib/inProgress';
+import { C } from '@/theme';
 
 const ICON: Record<Exclude<TodoKind, 'unfinished'>, AppIconName> = {
   retakes: 'camera-reverse-outline', forms: 'assessment-list', unlabeled: 'pricetag-outline', revisit: 'calendar-outline',
@@ -43,11 +45,12 @@ const ALERT: Record<AlertRow['kind'], { icon: AppIconName; tone: 'red' | 'amber'
   held: { icon: 'time-outline', tone: 'amber' },
 };
 
-/** Từng việc trong "Làm trước": vị trí vết hoặc mã máy, thời điểm bên phải, việc và hồ sơ ở dòng phụ. */
+/** Từng việc trong "Làm trước": vị trí vết hoặc mã máy, ảnh vết ở đầu dòng, thời điểm bên phải, việc rồi giới và tuổi ở dòng phụ. */
 export function DoctorAlertRows({ rows }: { rows: AlertRow[] }) {
   const today = useActivityDay();
   return <TodoGroup items={rows} keep={rows.filter((r) => r.always).length}>{(shown) => <FlatRows testID="lam-truoc">
-    {shown.map((r) => <FlatRow key={r.key} testID={r.key} icon={ALERT[r.kind].icon} iconTone={ALERT[r.kind].tone} title={r.title} sub={r.sub} value={when(r.at, today)}
+    {shown.map((r) => <FlatRow key={r.key} testID={r.key} title={r.title}
+      media={<WoundThumb woundId={r.woundId} icon={ALERT[r.kind].icon} color={C[ALERT[r.kind].tone]} />} sub={r.sub} value={when(r.at, today)}
       onPress={() => router.push(r.href as never)} />)}
   </FlatRows>}</TodoGroup>;
 }
@@ -58,7 +61,7 @@ export function DoctorTodoRows({ rows, onGroup }: { rows: TodoRow[]; onGroup?: (
   return <FlatRows testID="viec-can-lam">{rows.map(({ key, kind, title, count, href, item }) => {
     // Đang ở "Việc cần làm" thì mở bảng của nhóm ngay tại chỗ, không mở thêm chính màn này.
     const open = () => onGroup && href.pathname === '/notifications' ? onGroup(key as 'chup-lai' | 'chua-nhan') : router.navigate(href as never);
-    if (kind === 'unfinished' && item) return <FlatRow key={key} testID={`dang-lam-${key}`} icon={UNFINISHED[item.kind]} title={item.detail} value={when(item.at, today)}
+    if (kind === 'unfinished' && item) return <FlatRow key={key} testID={`dang-lam-${key}`} media={<WoundThumb woundId={item.href.params.woundId} icon={UNFINISHED[item.kind]} />} title={item.detail} value={when(item.at, today)}
       sub={`${[title, item.step].filter(Boolean).join(' · ')}\n${item.identity}`}
       accessibilityLabel={[title, item.context, item.step, 'Chạm để làm tiếp'].filter(Boolean).join('. ')} onPress={() => router.push(href as never)} />;
     return <FlatRow key={key} testID={`nhom-${key}`} icon={ICON[kind as keyof typeof ICON]} title={title} value={String(count)}

@@ -31,6 +31,8 @@ async function dienThongSo(p, { muc = '2', cheDo = 'Cold', giay = '120', ketThuc
   await vis(p.getByRole('radio', { name: cheDo, exact: true })).last().click(); await wait(p, 200);
   await vis(p.getByRole('radio', { name: muc, exact: true })).last().click(); await wait(p, 200);
 }
+/** Hộp "Đúng bệnh nhân này?" trước khi lưu phác đồ, giao máy. Nút khóa ngắn sau khi hiện. */
+const dungBenhNhan = async (p) => { await id(p, 'doi-chieu-dung').waitFor(); await wait(p, 900); await id(p, 'doi-chieu-dung').click(); };
 /** Đăng xuất qua giao diện rồi vào vai trò khác, giữ nguyên dữ liệu trên máy. */
 async function doiVaiTro(p, go, from, to) {
   await go({ bacsi: '/doctor/account', benhnhan: '/patient/account' }[from]);
@@ -62,4 +64,4 @@ async function chay({ web, only, out, groups }) {
   console.log(`Kết quả: ${rows.filter(Boolean).length}/${rows.length} đạt.`);
   process.exit(rows.length && rows.every(Boolean) ? 0 : 1);
 }
-module.exports = { KEY, vis, wait, id, btn, field, store, body, locked, seed, truocKhiKe, dienThongSo, doiVaiTro, chay };
+module.exports = { KEY, vis, wait, id, btn, field, store, body, locked, seed, truocKhiKe, dienThongSo, dungBenhNhan, doiVaiTro, chay };

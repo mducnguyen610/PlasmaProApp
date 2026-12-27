@@ -7,6 +7,7 @@ import { DoctorAlertRows, DoctorTodoRows, TodoGroup } from '@/components/DoctorT
 import { NoAccess } from '@/components/Guard';
 import { FlatRow, FlatRows } from '@/components/Lead';
 import { AdminNotices, PatientNotices } from '@/components/RoleNotices';
+import { WoundThumb } from '@/components/PatientCheck';
 import { Sheet } from '@/components/Sheet';
 import { Button, Empty, Header, LinkRow, ListCard, Screen, Section } from '@/components/ui';
 import { doctorTasks } from '@/lib/doctorTasks';
@@ -74,15 +75,15 @@ function DoctorNotifications() {
       title={selected === 'cho-xac-nhan' ? 'Phác đồ chờ bệnh nhân xác nhận' : groups[selected].title}>
       <ListCard>
         {selected === 'chup-lai' && t.retakes.map(im => (
-          <LinkRow key={im.id} icon="camera-reverse-outline" tone="amber" title={who(im.patientId, im.woundId)}
+          <LinkRow key={im.id} icon="camera-reverse-outline" media={<WoundThumb woundId={im.woundId} icon="camera-reverse-outline" />} tone="amber" title={who(im.patientId, im.woundId)}
             sub={[photoName(im), im.retakeRequested || 'Đã yêu cầu chụp lại'].join(' · ')} onPress={() => openImage(im.id)} />
         ))}
         {selected === 'chua-nhan' && t.unlabeled.slice(0, limit).map(im => (
-          <LinkRow key={im.id} icon="pricetag-outline" tone="amber" title={who(im.patientId, im.woundId)}
+          <LinkRow key={im.id} icon="pricetag-outline" media={<WoundThumb woundId={im.woundId} icon="pricetag-outline" />} tone="amber" title={who(im.patientId, im.woundId)}
             sub={photoName(im)} onPress={() => openImage(im.id)} />
         ))}
         {selected === 'cho-xac-nhan' && t.awaitingAck.map(pl => (
-          <LinkRow key={pl.id} icon="document-text-outline" tone="amber" title={who(pl.patientId, pl.woundId)}
+          <LinkRow key={pl.id} icon="document-text-outline" media={<WoundThumb woundId={pl.woundId} icon="document-text-outline" />} tone="amber" title={who(pl.patientId, pl.woundId)}
             sub={`Phiên bản ${pl.version} · lưu ${fmtDateTime(pl.editedAt)}`} onPress={() => {
               close();
               if (pl.woundId) router.push({ pathname: '/wound-plan/[woundId]', params: { woundId: pl.woundId } });
