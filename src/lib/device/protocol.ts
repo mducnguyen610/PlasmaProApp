@@ -6,7 +6,13 @@ import type { DecodedFrame } from './codec';
 import type { FieldSpec, MessageKey, ProtocolSpec, SessionState, WireValues } from './spec';
 import { charsetRegex, maxUint, UNKNOWN_REF } from './wire';
 
-export interface TreatmentConfig { patientId: string; minTreatmentTimeSec: number; energyLevel: number; treatmentMode: string; at: Date }
+export interface TreatmentConfig {
+  patientId: string;
+  minTreatmentTimeSec: number;
+  energyLevel: number;
+  treatmentMode: string;
+  at: Date;
+}
 
 export type ConfigError =
   | 'patient_id_empty'
@@ -22,11 +28,23 @@ export type ConfigError =
   | 'capabilities_unknown';
 
 /** Các mã lỗi phụ thuộc năng lực máy; encodeConfig không kiểm các mã này. */
-export const CAPS_ERRORS: readonly ConfigError[] = ['capabilities_unknown', 'energy_not_allowed', 'mode_not_allowed', 'time_out_of_range'];
+export const CAPS_ERRORS: readonly ConfigError[] = [
+  'capabilities_unknown',
+  'energy_not_allowed',
+  'mode_not_allowed',
+  'time_out_of_range',
+];
 
 export function deviceClock(at: Date, offsetMin: number) {
   const d = new Date(at.getTime() + offsetMin * 60000);
-  return { day: d.getUTCDate(), month: d.getUTCMonth() + 1, year: d.getUTCFullYear(), hour: d.getUTCHours(), minute: d.getUTCMinutes(), second: d.getUTCSeconds() };
+  return {
+    day: d.getUTCDate(),
+    month: d.getUTCMonth() + 1,
+    year: d.getUTCFullYear(),
+    hour: d.getUTCHours(),
+    minute: d.getUTCMinutes(),
+    second: d.getUTCSeconds(),
+  };
 }
 
 function field(spec: ProtocolSpec, name: string): FieldSpec | undefined {
@@ -56,7 +74,7 @@ export function configToWire(cfg: TreatmentConfig, spec: ProtocolSpec): WireValu
         values[f.name] = scale(cfg.energyLevel, f);
         break;
       case 'treatment_mode':
-        values[f.name] = f.field.type === 'enum' ? f.field.map[cfg.treatmentMode] ?? -1 : cfg.treatmentMode;
+        values[f.name] = f.field.type === 'enum' ? (f.field.map[cfg.treatmentMode] ?? -1) : cfg.treatmentMode;
         break;
       case 'day':
       case 'month':
@@ -73,7 +91,11 @@ export function configToWire(cfg: TreatmentConfig, spec: ProtocolSpec): WireValu
   return values;
 }
 
-export function validateConfig(cfg: TreatmentConfig, caps: DeviceCapabilities | null, spec: ProtocolSpec): ConfigError[] {
+export function validateConfig(
+  cfg: TreatmentConfig,
+  caps: DeviceCapabilities | null,
+  spec: ProtocolSpec,
+): ConfigError[] {
   const errors: ConfigError[] = [];
   const add = (e: ConfigError) => {
     if (!errors.includes(e)) errors.push(e);
@@ -87,7 +109,11 @@ export function validateConfig(cfg: TreatmentConfig, caps: DeviceCapabilities | 
   }
   const timeOk = Number.isInteger(cfg.minTreatmentTimeSec) && cfg.minTreatmentTimeSec > 0;
   if (!timeOk) add('time_invalid');
-  else if (caps?.minTreatmentTimeSec && (cfg.minTreatmentTimeSec < caps.minTreatmentTimeSec.min || cfg.minTreatmentTimeSec > caps.minTreatmentTimeSec.max)) add('time_out_of_range');
+  else if (
+    caps?.minTreatmentTimeSec &&
+    (cfg.minTreatmentTimeSec < caps.minTreatmentTimeSec.min || cfg.minTreatmentTimeSec > caps.minTreatmentTimeSec.max)
+  )
+    add('time_out_of_range');
   // Mức năng lượng là số nguyên; không để configToWire âm thầm làm tròn 2.5 thành 3.
   if (!Number.isInteger(cfg.energyLevel)) add('energy_invalid');
   if (caps === null) add('capabilities_unknown');
@@ -96,7 +122,8 @@ export function validateConfig(cfg: TreatmentConfig, caps: DeviceCapabilities | 
     if (!caps.treatmentModes.some((m) => m.value === cfg.treatmentMode)) add('mode_not_allowed');
   }
   const mf = field(spec, 'treatment_mode');
-  const modeInSpec = !mf || mf.field.type !== 'enum' || Object.prototype.hasOwnProperty.call(mf.field.map, cfg.treatmentMode);
+  const modeInSpec =
+    !mf || mf.field.type !== 'enum' || Object.prototype.hasOwnProperty.call(mf.field.map, cfg.treatmentMode);
   if (!modeInSpec) add('mode_not_in_spec');
   if (timeOk && Number.isFinite(cfg.energyLevel)) {
     const wire = configToWire(cfg, spec);
@@ -105,7 +132,14 @@ export function validateConfig(cfg: TreatmentConfig, caps: DeviceCapabilities | 
       if (t.type !== 'uint' && t.type !== 'enum') continue;
       if (f.name === 'treatment_mode' && !modeInSpec) continue;
       const v = wire[f.name] as number;
-      if (!Number.isInteger(v) || v < 0 || v > maxUint(t.bytes) || (f.min !== undefined && v < f.min) || (f.max !== undefined && v > f.max)) add('value_out_of_wire_range');
+      if (
+        !Number.isInteger(v) ||
+        v < 0 ||
+        v > maxUint(t.bytes) ||
+        (f.min !== undefined && v < f.min) ||
+        (f.max !== undefined && v > f.max)
+      )
+        add('value_out_of_wire_range');
     }
   }
   return errors;
@@ -155,7 +189,12 @@ export function toDeviceMessage(frame: Extract<DecodedFrame, { kind: 'frame' }>,
       return { kind: 'status', state, remainingSec: typeof v.remaining_s === 'number' ? v.remaining_s : null };
     }
     case 'info':
-      return { kind: 'info', protocolVersion: Number(v.protocol_version), firmwareVersion: String(v.firmware_version ?? ''), model: String(v.model ?? '') };
+      return {
+        kind: 'info',
+        protocolVersion: Number(v.protocol_version),
+        firmwareVersion: String(v.firmware_version ?? ''),
+        model: String(v.model ?? ''),
+      };
     case 'caps':
       return { kind: 'caps', values: v };
     default:

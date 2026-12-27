@@ -5,7 +5,9 @@
 // Giờ Việt Nam = UTC+7.
 const base = require('./du-lieu-ho-so-luot-kham.cjs');
 module.exports = function seedSource() {
-  return base().replace(/return d;\s*$/, `
+  return base().replace(
+    /return d;\s*$/,
+    `
    {
     const keep = d.images.filter((i) => i.patientId !== 'p-3' || !['IMG9302', 'IMG9304', 'IMG9308'].includes(i.id));
     const tplV = keep.find((i) => i.id === 'IMG9301');
@@ -31,5 +33,6 @@ module.exports = function seedSource() {
     d.evaluationDrafts = [];
    }
     return d;
-  `);
+  `,
+  );
 };

@@ -7,7 +7,8 @@ assert.equal(normalizeServerUrl('https://a.example//'), 'https://a.example');
 assert.equal(normalizeServerUrl('  '), '');
 
 const calls: string[] = [];
-let valid = 'a1', refreshOk = true;
+let valid = 'a1',
+  refreshOk = true;
 const reply = (status: number, body: unknown) => new Response(body === null ? '' : JSON.stringify(body), { status });
 const fake = (async (url: string, init: RequestInit) => {
   const full = new URL(url).pathname;
@@ -16,7 +17,10 @@ const fake = (async (url: string, init: RequestInit) => {
   calls.push(path);
   const auth = (init.headers as Record<string, string>).authorization;
   if (path === '/auth/login') return reply(200, { accessToken: valid, refreshToken: 'r1' });
-  if (path === '/auth/refresh') return refreshOk ? reply(200, { accessToken: (valid = 'a2'), refreshToken: 'r2' }) : reply(401, { message: 'Phiên đăng nhập đã hết hạn.' });
+  if (path === '/auth/refresh')
+    return refreshOk
+      ? reply(200, { accessToken: (valid = 'a2'), refreshToken: 'r2' })
+      : reply(401, { message: 'Phiên đăng nhập đã hết hạn.' });
   if (auth !== `Bearer ${valid}`) return reply(401, { message: 'Cần đăng nhập.' });
   if (path === '/auth/me') return reply(200, { name: 'BS', username: 'bacsi1', role: 'doctor' });
   return reply(200, [{ id: 'p', code: 'BN001' }]);
@@ -40,7 +44,9 @@ refreshOk = false;
 await assert.rejects(client.patients(), /hết hạn/);
 assert.equal(client.current(), null);
 
-const offline = createServerClient((async () => { throw new TypeError('offline'); }) as typeof fetch);
+const offline = createServerClient((async () => {
+  throw new TypeError('offline');
+}) as typeof fetch);
 await assert.rejects(offline.login('x', 'u', 'p'), /Không kết nối được/);
 const html = createServerClient((async () => new Response('<html>', { status: 200 })) as typeof fetch);
 await assert.rejects(html.login('x', 'u', 'p'), /không phải máy chủ/);

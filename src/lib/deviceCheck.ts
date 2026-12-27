@@ -20,7 +20,8 @@ export type DeviceWarning = 'battery_low' | 'storage_low';
 export function deviceWarnings(r: DeviceReading, t = DEVICE_THRESHOLDS): DeviceWarning[] {
   const out: DeviceWarning[] = [];
   const lvl = r.batteryLevel;
-  if (lvl !== null && Number.isFinite(lvl) && lvl >= 0 && lvl <= t.batteryLowFraction && r.charging !== true) out.push('battery_low');
+  if (lvl !== null && Number.isFinite(lvl) && lvl >= 0 && lvl <= t.batteryLowFraction && r.charging !== true)
+    out.push('battery_low');
   const free = r.freeBytes;
   if (free !== null && Number.isFinite(free) && free > 0 && free < t.storageLowBytes) out.push('storage_low');
   return out;

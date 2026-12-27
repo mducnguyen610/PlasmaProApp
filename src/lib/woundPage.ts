@@ -10,7 +10,11 @@ export type PairSide<I> = { visit: Visit; primary: I };
 /** Ảnh lần đầu và ảnh gần nhất. Mới có một lần chụp thì chỉ có `latest`. Không bỏ qua lần chưa đo để tìm số đẹp hơn. */
 export function firstAndLatest<I extends Parameters<typeof photoVisits>[1][number]>(visits: Visit[], images: I[]) {
   const choices = photoVisits(visits, images);
-  return { choices, latest: choices[0] as PairSide<I> | undefined, first: (choices.length > 1 ? choices[choices.length - 1] : undefined) as PairSide<I> | undefined };
+  return {
+    choices,
+    latest: choices[0] as PairSide<I> | undefined,
+    first: (choices.length > 1 ? choices[choices.length - 1] : undefined) as PairSide<I> | undefined,
+  };
 }
 
 /** Ngày trên nhãn ảnh: bỏ năm khi cùng năm với hôm nay, để nhãn không che vết. */
@@ -37,18 +41,27 @@ const gapText = (from: string, to: string) => {
  */
 export function changeLine(current: Visit, base: Visit | undefined): ChangeLine {
   const text = (main: string, sub: string): ChangeLine => ({ main, sub, arrow: null, number: false });
-  if (current.areaCm2 == null) return text('Chưa đo lần này', base ? 'Đo diện tích để so với lần trước' : 'Đo diện tích để theo dõi thay đổi');
+  if (current.areaCm2 == null)
+    return text('Chưa đo lần này', base ? 'Đo diện tích để so với lần trước' : 'Đo diện tích để theo dõi thay đổi');
   if (!base) return text('Lần đầu', 'Chưa có lần khác để so');
   if (base.areaCm2 == null) return text('Chưa so được', 'Lần đầu chưa có số đo');
   const c = compareVisits(current, base);
   const gap = gapText(base.date, current.date);
   if (c.kind === 'down' || c.kind === 'up') return { main: pctText(c), arrow: c.kind, number: true, sub: gap };
   if (c.kind === 'same') return { main: 'Không đổi', arrow: null, number: true, sub: gap };
-  return text('Chưa so được', c.kind === 'insufficient' && c.methodMismatch ? 'Hai lần đo bằng cách khác nhau hoặc chưa rõ cách đo' : 'Không so được với số đo lần đầu');
+  return text(
+    'Chưa so được',
+    c.kind === 'insufficient' && c.methodMismatch
+      ? 'Hai lần đo bằng cách khác nhau hoặc chưa rõ cách đo'
+      : 'Không so được với số đo lần đầu',
+  );
 }
 
 /** Thay đổi ngắn cạnh số đo trong danh sách: chỉ khi so được với lần khám liền trước. */
-export function shortChange(current: Visit, previous: Visit | undefined): { text: string; arrow: 'down' | 'up' } | null {
+export function shortChange(
+  current: Visit,
+  previous: Visit | undefined,
+): { text: string; arrow: 'down' | 'up' } | null {
   if (!previous) return null;
   const c = compareVisits(current, previous);
   return c.kind === 'down' || c.kind === 'up' ? { text: pctText(c), arrow: c.kind } : null;

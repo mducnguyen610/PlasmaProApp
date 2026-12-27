@@ -7,7 +7,13 @@ import { packageFiles } from './packageFiles.ts';
 import type { AppData, WoundImage } from './types';
 
 export interface DatasetItem {
-  imageId: string; seq: number; subject: string; bytes: Uint8Array; ext: string; width: number; height: number;
+  imageId: string;
+  seq: number;
+  subject: string;
+  bytes: Uint8Array;
+  ext: string;
+  width: number;
+  height: number;
   /** Đúng phiên bản nhãn đã đóng băng, không phải nhãn đang hiện. */
   label: ImageLabel;
 }
@@ -17,12 +23,18 @@ export const itemCode = (seq: number) => String(seq).padStart(5, '0');
 function replaceIds<T>(value: T, codes: ReadonlyMap<string, string>): T {
   if (typeof value === 'string') return (codes.get(value) ?? value) as T;
   if (Array.isArray(value)) return value.map((v) => replaceIds(v, codes)) as T;
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, replaceIds(v, codes)])) as T;
+  if (value && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, replaceIds(v, codes)])) as T;
   return value;
 }
 
 /** Ghi mọi tệp của gói vào zip. data chỉ gồm hồ sơ của những người được phép xuất. */
-export async function writeServerPackage(zip: JSZip, data: AppData, items: DatasetItem[], { sha256, created }: { sha256: Sha256; created: string }) {
+export async function writeServerPackage(
+  zip: JSZip,
+  data: AppData,
+  items: DatasetItem[],
+  { sha256, created }: { sha256: Sha256; created: string },
+) {
   const codes = new Map(items.map((i) => [i.imageId, itemCode(i.seq)]));
   const byId = new Map(data.images.map((im) => [im.id, im]));
   for (const { imageId } of items) {
@@ -46,9 +58,15 @@ export async function writeServerPackage(zip: JSZip, data: AppData, items: Datas
   for (const i of items) zip.file(`images/${file(i)}`, i.bytes);
   const files = packageFiles(safe, images, {
     names: per((i) => ({ filename: file(i), split: splits.get(byId.get(i.imageId)!.patientId)! })),
-    sizes: per(({ width, height }) => ({ width, height })), extra: per(({ seq }) => ({ seq })),
-    raters: await raterCodes(safe, images, sha256), created,
+    sizes: per(({ width, height }) => ({ width, height })),
+    extra: per(({ seq }) => ({ seq })),
+    raters: await raterCodes(safe, images, sha256),
+    created,
   });
   for (const [name, content] of Object.entries(files)) zip.file(name, content);
-  await sealPackage(zip, { kind: 'server', image_count: items.length, app: { version: null, variant: 'server' }, excluded: null }, sha256);
+  await sealPackage(
+    zip,
+    { kind: 'server', image_count: items.length, app: { version: null, variant: 'server' }, excluded: null },
+    sha256,
+  );
 }

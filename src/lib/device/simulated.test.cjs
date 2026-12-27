@@ -9,8 +9,14 @@ function load(file) {
   const full = path.resolve(__dirname, file + '.ts');
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
-  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)(name => load(path.relative(__dirname, path.resolve(path.dirname(full), name))), mod, mod.exports);
+  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('require', 'module', 'exports', code)(
+    (name) => load(path.relative(__dirname, path.resolve(path.dirname(full), name))),
+    mod,
+    mod.exports,
+  );
   cache[full] = mod.exports;
   return mod.exports;
 }
@@ -19,8 +25,15 @@ function fakeTimer() {
   let seq = 0;
   const q = [];
   return {
-    set(fn, ms) { const id = ++seq; q.push({ id, fn, at: now + ms }); return id; },
-    clear(id) { const i = q.findIndex((x) => x.id === id); if (i >= 0) q.splice(i, 1); },
+    set(fn, ms) {
+      const id = ++seq;
+      q.push({ id, fn, at: now + ms });
+      return id;
+    },
+    clear(id) {
+      const i = q.findIndex((x) => x.id === id);
+      if (i >= 0) q.splice(i, 1);
+    },
     advance(ms) {
       const end = now + ms;
       for (;;) {
@@ -46,7 +59,9 @@ const { encodeConfig, encodeQuery, toDeviceMessage } = load('protocol');
     const listen = (t) => {
       const reader = createCodec(spec).createReader('device_to_app');
       const got = [];
-      t.onData((b) => { for (const f of reader.push(b)) if (f.kind === 'frame') got.push(toDeviceMessage(f, spec)); });
+      t.onData((b) => {
+        for (const f of reader.push(b)) if (f.kind === 'frame') got.push(toDeviceMessage(f, spec));
+      });
       return got;
     };
 
@@ -63,21 +78,44 @@ const { encodeConfig, encodeQuery, toDeviceMessage } = load('protocol');
     await sim.open();
     sim.startSession();
     assert.equal(got.length, 0, label + ': chưa có cấu hình thì không phát');
-    await sim.write(encodeConfig({ patientId: 'BN001', minTreatmentTimeSec: 3, energyLevel: 3, treatmentMode: 'cold', at: new Date() }, spec));
+    await sim.write(
+      encodeConfig(
+        { patientId: 'BN001', minTreatmentTimeSec: 3, energyLevel: 3, treatmentMode: 'cold', at: new Date() },
+        spec,
+      ),
+    );
     assert.deepEqual(got.pop(), { kind: 'ack', command: 'config' });
     sim.startSession();
     for (let i = 0; i < 3; i++) timer.advance(1000);
-    assert.deepEqual(got.map((m) => [m.state, m.remainingSec]), [['running', 3], ['running', 2], ['running', 1], ['done', 0]], label);
+    assert.deepEqual(
+      got.map((m) => [m.state, m.remainingSec]),
+      [
+        ['running', 3],
+        ['running', 2],
+        ['running', 1],
+        ['done', 0],
+      ],
+      label,
+    );
     got.length = 0;
     sim.startSession();
     timer.advance(1000);
     sim.stopSession();
-    assert.deepEqual(got.map((m) => m.state), ['running', 'running', 'stopped'], label);
+    assert.deepEqual(
+      got.map((m) => m.state),
+      ['running', 'running', 'stopped'],
+      label,
+    );
     assert.equal(timer.pending(), 0);
 
     got.length = 0;
     await sim.write(encodeQuery('query_info', spec));
-    assert.deepEqual(got.pop(), { kind: 'info', protocolVersion: spec.protocolVersion, firmwareVersion: 'sim', model: 'SIM-PLASMA' });
+    assert.deepEqual(got.pop(), {
+      kind: 'info',
+      protocolVersion: spec.protocolVersion,
+      firmwareVersion: 'sim',
+      model: 'SIM-PLASMA',
+    });
     const quiet = createSimulatedTransport(spec, { answersQueries: false });
     const g2 = listen(quiet);
     await quiet.open();
@@ -85,4 +123,7 @@ const { encodeConfig, encodeQuery, toDeviceMessage } = load('protocol');
     assert.equal(g2.length, 0);
   }
   console.log('simulated.test: ok');
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

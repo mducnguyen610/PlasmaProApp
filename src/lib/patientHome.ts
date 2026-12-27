@@ -12,7 +12,10 @@ export interface HomeCourse<W, P> {
 const byCode = <W extends { code?: string; id?: string }>(a: { w: W }, b: { w: W }) =>
   (a.w.code ?? '').localeCompare(b.w.code ?? '') || (a.w.id ?? '').localeCompare(b.w.id ?? '');
 
-export function patientHomeCourses<W extends { status: string; code?: string; id?: string }, P extends { status: string }>(courses: HomeCourse<W, P>[]) {
+export function patientHomeCourses<
+  W extends { status: string; code?: string; id?: string },
+  P extends { status: string },
+>(courses: HomeCourse<W, P>[]) {
   const sorted = [...courses].sort(byCode);
   const treatingAll = sorted.filter((c) => c.plan?.status === 'active');
   return {

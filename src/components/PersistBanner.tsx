@@ -26,7 +26,10 @@ export function PersistBanner() {
     }
   };
   return (
-    <View testID="persist-banner" style={{ paddingTop: insets.top + 8, paddingHorizontal: space.l, paddingBottom: space.s, gap: space.s }}>
+    <View
+      testID="persist-banner"
+      style={{ paddingTop: insets.top + 8, paddingHorizontal: space.l, paddingBottom: space.s, gap: space.s }}
+    >
       {persistIssue.kind === 'write_failed' && (
         <>
           <Notice tone="red" icon="cloud-offline-outline">
@@ -49,7 +52,8 @@ export function PersistBanner() {
       )}
       {persistIssue.kind === 'read_failed' && (
         <Notice tone="red" icon="cloud-offline-outline">
-          Không đọc được bộ nhớ điện thoại. Ứng dụng tạm ngừng lưu để tránh mất dữ liệu cũ. Hãy đóng rồi mở lại ứng dụng.
+          Không đọc được bộ nhớ điện thoại. Ứng dụng tạm ngừng lưu để tránh mất dữ liệu cũ. Hãy đóng rồi mở lại ứng
+          dụng.
         </Notice>
       )}
     </View>

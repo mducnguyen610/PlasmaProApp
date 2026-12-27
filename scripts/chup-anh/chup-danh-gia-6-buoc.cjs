@@ -1,7 +1,12 @@
 // Chụp ảnh TRƯỚC (master) và SAU (nhánh sửa) cho phiếu đánh giá 6 bước và quản trị "Tiêu chí đánh giá".
 // Cùng dữ liệu (du-lieu-danh-gia-6-buoc.cjs), cùng vết BN003 · VT02 (w-4), khung 390 x 844. Ảnh chụp từ bản web đang chạy.
 // node scripts/chup-anh/chup-danh-gia-6-buoc.cjs <baseURL> <thư mục ảnh> <truoc|sau>
-let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+let pw;
+try {
+  pw = require('playwright');
+} catch {
+  pw = require('/opt/node22/lib/node_modules/playwright');
+}
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
@@ -20,23 +25,62 @@ const NOW = new Date('2026-12-10T09:30:00.000Z');
   await p.clock.setFixedTime(NOW);
   p.on('dialog', (d) => d.accept());
   const vis = (l) => l.locator('visible=true');
-  const go = async (u, t = 1800) => { await p.goto(BASE + u); await p.waitForTimeout(t); };
-  const patch = (src) => p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', s)(d))); }, [KEY, src]);
+  const go = async (u, t = 1800) => {
+    await p.goto(BASE + u);
+    await p.waitForTimeout(t);
+  };
+  const patch = (src) =>
+    p.evaluate(
+      ([k, s]) => {
+        const d = JSON.parse(localStorage.getItem(k));
+        localStorage.setItem(k, JSON.stringify(new Function('d', s)(d)));
+      },
+      [KEY, src],
+    );
   const login = async (u) => {
-    await go('/', 800); await p.evaluate((k) => { const d = localStorage.getItem(k); localStorage.clear(); if (d) localStorage.setItem(k, d); }, KEY); await go('/', 1000);
+    await go('/', 800);
+    await p.evaluate((k) => {
+      const d = localStorage.getItem(k);
+      localStorage.clear();
+      if (d) localStorage.setItem(k, d);
+    }, KEY);
+    await go('/', 1000);
     await require('../chung/chon-vai-tro.cjs')(p, u);
-    const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
+    const skip = p.getByText('Bỏ qua');
+    if (await skip.count()) {
+      await skip.first().click();
+      await p.waitForTimeout(500);
+    }
   };
   const tid = (id) => vis(p.locator(`[data-testid="${id}"]`)).last();
   const has = async (id) => (await vis(p.locator(`[data-testid="${id}"]`)).count()) > 0;
   const btn = (name) => vis(p.getByRole('button', { name, exact: true })).last();
   const hasBtn = async (name) => (await vis(p.getByRole('button', { name, exact: true })).count()) > 0;
-  const click = async (l, t = 600) => { const ok = await l.click({ timeout: 2500 }).then(() => true, () => false); await p.waitForTimeout(t); return ok; };
-  const clickBtn = async (name, t = 700) => ((await hasBtn(name)) ? click(btn(name), t) : (console.log('  không thấy nút', name), false));
-  const top = async () => { await p.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); }); await p.waitForTimeout(250); };
+  const click = async (l, t = 600) => {
+    const ok = await l.click({ timeout: 2500 }).then(
+      () => true,
+      () => false,
+    );
+    await p.waitForTimeout(t);
+    return ok;
+  };
+  const clickBtn = async (name, t = 700) =>
+    (await hasBtn(name)) ? click(btn(name), t) : (console.log('  không thấy nút', name), false);
+  const top = async () => {
+    await p.evaluate(() => {
+      window.scrollTo(0, 0);
+      document.querySelectorAll('*').forEach((e) => {
+        if (e.scrollTop) e.scrollTop = 0;
+      });
+    });
+    await p.waitForTimeout(250);
+  };
   const shot = async (name, scrollTo) => {
     await top();
-    if (scrollTo && (await has(scrollTo))) { await tid(scrollTo).scrollIntoViewIfNeeded(); await p.waitForTimeout(300); }
+    if (scrollTo && (await has(scrollTo))) {
+      await tid(scrollTo).scrollIntoViewIfNeeded();
+      await p.waitForTimeout(300);
+    }
     await p.screenshot({ path: path.join(OUT, `${name}.png`) });
     fs.writeFileSync(path.join(OUT, `${name}.txt`), await p.evaluate(() => document.body.innerText));
     console.log('ảnh', name);
@@ -44,11 +88,20 @@ const NOW = new Date('2026-12-10T09:30:00.000Z');
   // Toàn trang: nới chiều cao khung nhìn bằng phần cuộn bên trong (màn dùng ScrollView riêng), chụp, rồi trả lại 844.
   const full = async (name) => {
     await top();
-    const extra = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('*')].map((e) => e.scrollHeight - e.clientHeight).filter((x) => x > 0 && x < 20000)));
-    await p.setViewportSize({ width: 390, height: Math.min(844 + extra, 6000) }); await p.waitForTimeout(500);
+    const extra = await p.evaluate(() =>
+      Math.max(
+        0,
+        ...[...document.querySelectorAll('*')]
+          .map((e) => e.scrollHeight - e.clientHeight)
+          .filter((x) => x > 0 && x < 20000),
+      ),
+    );
+    await p.setViewportSize({ width: 390, height: Math.min(844 + extra, 6000) });
+    await p.waitForTimeout(500);
     await p.screenshot({ path: path.join(OUT, `${name}.png`) });
     fs.writeFileSync(path.join(OUT, `${name}.txt`), await p.evaluate(() => document.body.innerText));
-    await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForTimeout(300);
     console.log('ảnh', name);
   };
 
@@ -79,7 +132,10 @@ const NOW = new Date('2026-12-10T09:30:00.000Z');
     await shot('09-quan-tri-trang-chu');
   }
   if (MODE === 'sau') {
-    const next = async () => { for (const n of ['Tiếp tục', 'Xem lại', 'Về Xem lại']) if (await hasBtn(n)) return clickBtn(n, 900); return false; };
+    const next = async () => {
+      for (const n of ['Tiếp tục', 'Xem lại', 'Về Xem lại']) if (await hasBtn(n)) return clickBtn(n, 900);
+      return false;
+    };
     await go('/doctor/evaluations');
     await shot('01-danh-sach-can-danh-gia');
     await go('/new-evaluation/w-4?imageId=IMG9303', 2500);
@@ -127,4 +183,7 @@ const NOW = new Date('2026-12-10T09:30:00.000Z');
     await shot('18-them-tieu-chi');
   }
   await b.close();
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -25,9 +25,20 @@ export default function WoundDetail() {
   }
   // Trang vết thương của bác sĩ là một trang (DoctorWound). Đường dẫn cũ vẫn mở đúng chỗ: ?the=phac-do sang màn Phác đồ,
   // ?anh= hoặc ?moi= sang lần khám có ảnh đó; giá trị khác thì mở trang vết thương.
-  if (the === 'phac-do' && features.plan) return <Redirect href={{ pathname: '/wound-plan/[woundId]', params: { woundId: w.id } }} />;
+  if (the === 'phac-do' && features.plan)
+    return <Redirect href={{ pathname: '/wound-plan/[woundId]', params: { woundId: w.id } }} />;
   const photo = anh ?? moi;
-  const visit = photo ? woundVisits(w.id, imagesOf(w.id), data.evaluations, data.visits ?? []).find((v) => v.imageIds.includes(photo)) : undefined;
-  if (visit) return <Redirect href={{ pathname: '/visits/[visitKey]', params: { visitKey: visit.key, patientId: p.id, woundId: w.id, anh: photo! } }} />;
+  const visit = photo
+    ? woundVisits(w.id, imagesOf(w.id), data.evaluations, data.visits ?? []).find((v) => v.imageIds.includes(photo))
+    : undefined;
+  if (visit)
+    return (
+      <Redirect
+        href={{
+          pathname: '/visits/[visitKey]',
+          params: { visitKey: visit.key, patientId: p.id, woundId: w.id, anh: photo! },
+        }}
+      />
+    );
   return <DoctorWound patient={p} wound={w} />;
 }

@@ -1,10 +1,36 @@
 // Kiểu của đặc tả giao thức USB/UART khai báo. Giá trị cụ thể nằm ở protocol.config.ts.
 
-export interface UartSettings { baudRate: number; dataBits: 7 | 8; parity: 'none' | 'even' | 'odd'; stopBits: 1 | 2 }
+export interface UartSettings {
+  baudRate: number;
+  dataBits: 7 | 8;
+  parity: 'none' | 'even' | 'odd';
+  stopBits: 1 | 2;
+}
 
-export type ConfigFieldName = 'patient_id' | 'min_treatment_time' | 'energy_level' | 'treatment_mode' | 'day' | 'month' | 'year' | 'hour' | 'minute' | 'second';
+export type ConfigFieldName =
+  | 'patient_id'
+  | 'min_treatment_time'
+  | 'energy_level'
+  | 'treatment_mode'
+  | 'day'
+  | 'month'
+  | 'year'
+  | 'hour'
+  | 'minute'
+  | 'second';
 
-export const CONFIG_FIELD_NAMES: readonly ConfigFieldName[] = ['patient_id', 'min_treatment_time', 'energy_level', 'treatment_mode', 'day', 'month', 'year', 'hour', 'minute', 'second'];
+export const CONFIG_FIELD_NAMES: readonly ConfigFieldName[] = [
+  'patient_id',
+  'min_treatment_time',
+  'energy_level',
+  'treatment_mode',
+  'day',
+  'month',
+  'year',
+  'hour',
+  'minute',
+  'second',
+];
 
 export type FieldType =
   /** Khung văn bản: số thập phân. Khung nhị phân: số nguyên không dấu `bytes` byte theo `framing.endian`. */
@@ -17,14 +43,40 @@ export type FieldType =
   | { type: 'msg_ref' };
 
 /** Giá trị trên dây = round(giá trị ứng dụng / (divisor ?? 1)) + (offset ?? 0). `min`, `max` tính trên giá trị trên dây. */
-export interface FieldSpec { name: string; field: FieldType; divisor?: number; round?: 'ceil' | 'floor' | 'round'; offset?: number; min?: number; max?: number; unit?: string; note?: string }
+export interface FieldSpec {
+  name: string;
+  field: FieldType;
+  divisor?: number;
+  round?: 'ceil' | 'floor' | 'round';
+  offset?: number;
+  min?: number;
+  max?: number;
+  unit?: string;
+  note?: string;
+}
 
 export type Direction = 'app_to_device' | 'device_to_app';
-export interface MessageSpec { token: string; code: number; direction: Direction; fields: FieldSpec[] }
+export interface MessageSpec {
+  token: string;
+  code: number;
+  direction: Direction;
+  fields: FieldSpec[];
+}
 export type MessageKey = 'config' | 'ack' | 'nak' | 'status' | 'query_info' | 'info' | 'query_caps' | 'caps';
 
-export interface TextFraming { kind: 'text'; start: string; end: string; separator: string; checksumMark: string }
-export interface BinaryFraming { kind: 'binary'; header: number[]; length: 'u8' | 'u16'; endian: 'le' | 'be' }
+export interface TextFraming {
+  kind: 'text';
+  start: string;
+  end: string;
+  separator: string;
+  checksumMark: string;
+}
+export interface BinaryFraming {
+  kind: 'binary';
+  header: number[];
+  length: 'u8' | 'u16';
+  endian: 'le' | 'be';
+}
 export type ChecksumKind = 'xor8' | 'sum8' | 'crc16_ccitt_false' | 'crc16_modbus' | 'none';
 
 export type SessionState = 'idle' | 'running' | 'done' | 'stopped' | 'error';
@@ -39,7 +91,8 @@ export interface ProtocolSpec {
   framing: TextFraming | BinaryFraming;
   /** Văn bản: tính trên các ký tự giữa start và checksumMark, ghi hex hoa. Nhị phân: tính trên code, độ dài, phần tải. */
   checksum: ChecksumKind;
-  messages: Record<'config' | 'ack' | 'nak' | 'status', MessageSpec> & Partial<Record<'query_info' | 'info' | 'query_caps' | 'caps', MessageSpec>>;
+  messages: Record<'config' | 'ack' | 'nak' | 'status', MessageSpec> &
+    Partial<Record<'query_info' | 'info' | 'query_caps' | 'caps', MessageSpec>>;
   statusStates: Record<SessionState, number>;
   /** Múi giờ của đồng hồ thiết bị, 420 = UTC+7. */
   timeZoneOffsetMin: number;
@@ -60,7 +113,16 @@ export interface UsbSpec {
 export type WireValue = number | string;
 export type WireValues = Record<string, WireValue>;
 
-export const MESSAGE_KEYS: readonly MessageKey[] = ['config', 'ack', 'nak', 'status', 'query_info', 'info', 'query_caps', 'caps'];
+export const MESSAGE_KEYS: readonly MessageKey[] = [
+  'config',
+  'ack',
+  'nak',
+  'status',
+  'query_info',
+  'info',
+  'query_caps',
+  'caps',
+];
 
 export function messagesOf(spec: ProtocolSpec): [MessageKey, MessageSpec][] {
   const out: [MessageKey, MessageSpec][] = [];

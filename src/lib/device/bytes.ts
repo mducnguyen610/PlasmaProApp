@@ -4,7 +4,8 @@ export function asciiToBytes(s: string): Uint8Array {
   const out = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
-    if (!((c >= 0x20 && c <= 0x7e) || c === 0x0d || c === 0x0a)) throw new Error(`Ký tự ngoài ASCII in được tại vị trí ${i}`);
+    if (!((c >= 0x20 && c <= 0x7e) || c === 0x0d || c === 0x0a))
+      throw new Error(`Ký tự ngoài ASCII in được tại vị trí ${i}`);
     out[i] = c;
   }
   return out;

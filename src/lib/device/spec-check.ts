@@ -12,7 +12,9 @@ export function checkSpec(spec: ProtocolSpec): string[] {
     const c = names.filter((x) => x === n).length;
     if (c !== 1) errs.push(`Bản tin config: trường ${n} xuất hiện ${c} lần, cần đúng 1`);
   }
-  for (const n of names) if (!(CONFIG_FIELD_NAMES as readonly string[]).includes(n)) errs.push(`Bản tin config: ứng dụng không có giá trị cho trường lạ ${n}`);
+  for (const n of names)
+    if (!(CONFIG_FIELD_NAMES as readonly string[]).includes(n))
+      errs.push(`Bản tin config: ứng dụng không có giá trị cho trường lạ ${n}`);
 
   const all = messagesOf(spec);
   for (let i = 0; i < all.length; i++) {
@@ -25,27 +27,43 @@ export function checkSpec(spec: ProtocolSpec): string[] {
     }
   }
   if (spec.messages.config.direction !== 'app_to_device') errs.push('Bản tin config phải theo hướng app_to_device');
-  for (const k of ['ack', 'nak', 'status'] as const) if (spec.messages[k].direction !== 'device_to_app') errs.push(`Bản tin ${k} phải theo hướng device_to_app`);
-  for (const [q, r] of [['query_info', 'info'], ['query_caps', 'caps']] as const) {
+  for (const k of ['ack', 'nak', 'status'] as const)
+    if (spec.messages[k].direction !== 'device_to_app') errs.push(`Bản tin ${k} phải theo hướng device_to_app`);
+  for (const [q, r] of [
+    ['query_info', 'info'],
+    ['query_caps', 'caps'],
+  ] as const) {
     if (!!spec.messages[q] !== !!spec.messages[r]) errs.push(`Bản tin ${q} và ${r} phải đi theo cặp`);
   }
 
   const text = spec.framing.kind === 'text' ? spec.framing : null;
   for (const [key, m] of all) {
-    if (!Number.isInteger(m.code) || m.code < 0 || m.code > 255) errs.push(`Bản tin ${key}: code ${m.code} không vừa 1 byte`);
-    if (text && (m.token.includes(text.separator) || m.token.includes(text.start) || m.token.includes(text.checksumMark))) errs.push(`Bản tin ${key}: token chứa ký tự khung`);
+    if (!Number.isInteger(m.code) || m.code < 0 || m.code > 255)
+      errs.push(`Bản tin ${key}: code ${m.code} không vừa 1 byte`);
+    if (
+      text &&
+      (m.token.includes(text.separator) || m.token.includes(text.start) || m.token.includes(text.checksumMark))
+    )
+      errs.push(`Bản tin ${key}: token chứa ký tự khung`);
     for (const f of m.fields) {
       const t = f.field;
       if (t.type === 'enum') {
         const vals = Object.values(t.map);
-        if (new Set(vals).size !== vals.length) errs.push(`Bản tin ${key}, trường ${f.name}: bảng mã có hai giá trị trùng số`);
-        for (const v of vals) if (!Number.isInteger(v) || v < 0 || v > maxUint(t.bytes)) errs.push(`Bản tin ${key}, trường ${f.name}: mã ${v} không vừa ${t.bytes} byte`);
+        if (new Set(vals).size !== vals.length)
+          errs.push(`Bản tin ${key}, trường ${f.name}: bảng mã có hai giá trị trùng số`);
+        for (const v of vals)
+          if (!Number.isInteger(v) || v < 0 || v > maxUint(t.bytes))
+            errs.push(`Bản tin ${key}, trường ${f.name}: mã ${v} không vừa ${t.bytes} byte`);
       }
       if (t.type === 'uint') {
         const lim = maxUint(t.bytes);
-        for (const [label, raw] of [['min', f.min], ['max', f.max]] as const) {
+        for (const [label, raw] of [
+          ['min', f.min],
+          ['max', f.max],
+        ] as const) {
           if (raw === undefined) continue;
-          if (raw < 0 || raw > lim) errs.push(`Bản tin ${key}, trường ${f.name}: ${label} ${raw} không vừa ${t.bytes} byte`);
+          if (raw < 0 || raw > lim)
+            errs.push(`Bản tin ${key}, trường ${f.name}: ${label} ${raw} không vừa ${t.bytes} byte`);
         }
       }
       if (t.type === 'ascii') {
@@ -57,7 +75,10 @@ export function checkSpec(spec: ProtocolSpec): string[] {
           } catch {
             errs.push(`Bản tin ${key}, trường ${f.name}: charset không hợp lệ`);
           }
-          if (re) for (const ch of [text.start, text.separator, text.checksumMark, ...text.end.split('')]) if (re.test(ch)) errs.push(`Bản tin ${key}, trường ${f.name}: charset chứa ký tự khung ${JSON.stringify(ch)}`);
+          if (re)
+            for (const ch of [text.start, text.separator, text.checksumMark, ...text.end.split('')])
+              if (re.test(ch))
+                errs.push(`Bản tin ${key}, trường ${f.name}: charset chứa ký tự khung ${JSON.stringify(ch)}`);
         }
       }
     }
@@ -71,7 +92,10 @@ export function checkSpec(spec: ProtocolSpec): string[] {
   if (spec.usb) {
     if (spec.usb.devices.length === 0) errs.push('usb.devices trống');
     for (const d of spec.usb.devices) {
-      for (const [k, v] of [['vendorId', d.vendorId], ['productId', d.productId]] as const) {
+      for (const [k, v] of [
+        ['vendorId', d.vendorId],
+        ['productId', d.productId],
+      ] as const) {
         if (!Number.isInteger(v) || v < 0 || v > 0xffff) errs.push(`usb: ${k} ${v} không vừa 16 bit`);
       }
     }

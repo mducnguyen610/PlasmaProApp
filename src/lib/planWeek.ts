@@ -2,7 +2,10 @@ import type { ScheduleItem, SlotStatus } from './sessionSchedule.ts';
 
 /** Dải tuần của bệnh nhân: mỗi ngày một ký hiệu. "other" là buổi đã qua mà không hoàn thành hoặc chưa đủ dữ liệu. */
 export type DayState = 'done' | 'planned' | 'other' | 'none';
-export interface WeekDay { date: string; state: DayState }
+export interface WeekDay {
+  date: string;
+  state: DayState;
+}
 
 const DAY = 86400000;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
@@ -37,9 +40,13 @@ const OFF: SlotStatus[] = ['postponed', 'cancelled'];
 /** Trạng thái của một ngày từ các buổi trong ngày đó. */
 export function dayState(onDay: Pick<ScheduleItem, 'status'>[]): DayState {
   const on = onDay.filter((x) => !OFF.includes(x.status));
-  return !on.length ? 'none'
-    : on.every((x) => x.status === 'completed') ? 'done'
-    : on.some((x) => PLANNED.includes(x.status)) ? 'planned' : 'other';
+  return !on.length
+    ? 'none'
+    : on.every((x) => x.status === 'completed')
+      ? 'done'
+      : on.some((x) => PLANNED.includes(x.status))
+        ? 'planned'
+        : 'other';
 }
 
 /** Trạng thái lấy nguyên từ lịch (scheduleItems), không tự suy ra "bỏ lỡ". Nhiều vết: còn buổi chưa làm thì chưa đánh dấu xong. */

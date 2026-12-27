@@ -14,13 +14,20 @@ let dbp: Promise<IDBDatabase> | null = null;
 function db(): Promise<IDBDatabase> {
   if (dbp) return dbp;
   dbp = new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') { reject(new Error('Trình duyệt không hỗ trợ IndexedDB.')); return; }
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('Trình duyệt không hỗ trợ IndexedDB.'));
+      return;
+    }
     const req = indexedDB.open(DB, 1);
-    req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE); };
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
+    };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error('Không mở được IndexedDB.'));
   });
-  dbp.catch(() => { dbp = null; });
+  dbp.catch(() => {
+    dbp = null;
+  });
   return dbp;
 }
 async function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -59,7 +66,10 @@ const web: DraftImageBackend = {
     if (!stored.startsWith('idb:')) return;
     await tx('readwrite', (s) => s.delete(stored));
     const u = shown.get(stored);
-    if (u) { URL.revokeObjectURL(u); shown.delete(stored); }
+    if (u) {
+      URL.revokeObjectURL(u);
+      shown.delete(stored);
+    }
   },
 };
 
@@ -83,7 +93,12 @@ const native: DraftImageBackend = {
   },
   async get(stored) {
     if (stored.startsWith('data:')) return stored;
-    try { const file = await here(stored); return file.exists ? file.uri : null; } catch { return null; }
+    try {
+      const file = await here(stored);
+      return file.exists ? file.uri : null;
+    } catch {
+      return null;
+    }
   },
   async remove(stored) {
     if (!/\/wound-images\/nhap-[^/]+$/.test(stored)) return;
@@ -97,13 +112,13 @@ export const draftImageBackend: DraftImageBackend = Platform.OS === 'web' ? web 
 // Ảnh chính thức dùng khóa idb:bo-anh- riêng, độc lập với vòng đời ảnh nháp idb:nhap-.
 export const webSetImages = {
   async getItem(key: string) {
-    const uri = await tx<string | undefined>('readonly', s => s.get(key));
+    const uri = await tx<string | undefined>('readonly', (s) => s.get(key));
     return uri ?? null;
   },
   async setItem(key: string, uri: string) {
-    await tx('readwrite', s => s.add(uri, key));
+    await tx('readwrite', (s) => s.add(uri, key));
   },
   async removeItem(key: string) {
-    await tx('readwrite', s => s.delete(key));
+    await tx('readwrite', (s) => s.delete(key));
   },
 };

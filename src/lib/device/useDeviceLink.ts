@@ -99,7 +99,8 @@ export function useDeviceLink(opts: DeviceLinkOptions = {}) {
     if (identity?.kind === 'known' && identity.caps) return identity.caps;
     return capabilitiesFor(transport.model);
   }, [identity, transport.model]);
-  const capsSource: 'device' | 'table' | 'none' = identity?.kind === 'known' && identity.caps ? 'device' : capabilitiesFor(transport.model) ? 'table' : 'none';
+  const capsSource: 'device' | 'table' | 'none' =
+    identity?.kind === 'known' && identity.caps ? 'device' : capabilitiesFor(transport.model) ? 'table' : 'none';
 
   const connect = useCallback(async () => {
     try {
@@ -125,12 +126,15 @@ export function useDeviceLink(opts: DeviceLinkOptions = {}) {
 
   const send = useCallback(
     (cfg: TreatmentConfig): Promise<SendResult> => {
-      return sendFlight.run(() => sendConfig(transport, cfg, caps, PROTOCOL, {
-        // Máy đã trả INF: kiểm phiên bản. Đặc tả không có lệnh hỏi: bỏ qua. Còn lại (chưa hỏi, không trả lời): chặn gửi.
-        deviceVersion: identity?.kind === 'known' ? (identity.info ? identity.info.protocolVersion : undefined) : null,
-        // Ngày giờ lấy lại ở mỗi lần gửi, không dùng lúc vẽ màn.
-        now: () => new Date(),
-      }));
+      return sendFlight.run(() =>
+        sendConfig(transport, cfg, caps, PROTOCOL, {
+          // Máy đã trả INF: kiểm phiên bản. Đặc tả không có lệnh hỏi: bỏ qua. Còn lại (chưa hỏi, không trả lời): chặn gửi.
+          deviceVersion:
+            identity?.kind === 'known' ? (identity.info ? identity.info.protocolVersion : undefined) : null,
+          // Ngày giờ lấy lại ở mỗi lần gửi, không dùng lúc vẽ màn.
+          now: () => new Date(),
+        }),
+      );
     },
     [transport, caps, identity],
   );

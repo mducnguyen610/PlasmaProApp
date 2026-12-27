@@ -12,8 +12,14 @@ function load(file) {
   const full = path.resolve(__dirname, file.replace(/\.ts$/, '') + '.ts');
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
-  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)((name) => load(path.relative(__dirname, path.resolve(path.dirname(full), name))), mod, mod.exports);
+  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('require', 'module', 'exports', code)(
+    (name) => load(path.relative(__dirname, path.resolve(path.dirname(full), name))),
+    mod,
+    mod.exports,
+  );
   cache[full] = mod.exports;
   return mod.exports;
 }
@@ -27,17 +33,31 @@ function setup(opts = {}) {
   const mem = new Map();
   let writes = 0;
   const kv = {
-    async getItem(k) { return mem.get(k) ?? null; },
-    async setItem(k, v) { const i = writes++; await new Promise((r) => setTimeout(r, opts.delay?.(i) ?? 0)); if (opts.fail?.(i)) throw new Error('quota'); mem.set(k, v); },
-    async removeItem(k) { mem.delete(k); },
+    async getItem(k) {
+      return mem.get(k) ?? null;
+    },
+    async setItem(k, v) {
+      const i = writes++;
+      await new Promise((r) => setTimeout(r, opts.delay?.(i) ?? 0));
+      if (opts.fail?.(i)) throw new Error('quota');
+      mem.set(k, v);
+    },
+    async removeItem(k) {
+      mem.delete(k);
+    },
   };
   const persistence = createPersistence(kv);
   const state = { data: createSeed(), blocked: null };
   const commit = createWritePath({
     read: () => state.data,
     save: (next) => persistence.saveData(next),
-    apply: (next) => { state.data = next; },
-    check: (base, next) => { const added = newIntegrityIssues(base, next); return added.length ? new Error('integrity:' + added.map((x) => x.code).join(',')) : null; },
+    apply: (next) => {
+      state.data = next;
+    },
+    check: (base, next) => {
+      const added = newIntegrityIssues(base, next);
+      return added.length ? new Error('integrity:' + added.map((x) => x.code).join(',')) : null;
+    },
     blocked: () => state.blocked,
     wrapWriteError: (e) => new PersistError(String(e)),
   });
@@ -85,7 +105,10 @@ const rename = (id, name) => (d) => ({ ...d, patients: d.patients.map((p) => (p.
     const { state, commit, saved } = setup();
     const im = state.data.images[0];
     const other = state.data.wounds.find((w) => w.patientId !== im.patientId);
-    await assert.rejects(commit((d) => ({ ...d, images: d.images.map((x) => (x.id === im.id ? { ...x, woundId: other.id } : x)) })), /integrity:cross_patient/);
+    await assert.rejects(
+      commit((d) => ({ ...d, images: d.images.map((x) => (x.id === im.id ? { ...x, woundId: other.id } : x)) })),
+      /integrity:cross_patient/,
+    );
     assert.equal(saved(), null);
     assert.equal(state.data.images[0].woundId, im.woundId);
   }
@@ -93,13 +116,22 @@ const rename = (id, name) => (d) => ({ ...d, patients: d.patients.map((p) => (p.
   {
     const { state, commit } = setup();
     const w = state.data.wounds[0];
-    await assert.rejects(commit((d) => ({ ...d, wounds: [...d.wounds, { ...w, id: 'w-moi', patientId: 'p-khong-co' }] })), /integrity:orphan/);
-    await assert.rejects(commit((d) => ({ ...d, wounds: [...d.wounds, { ...w }] })), /integrity:duplicate_id/);
+    await assert.rejects(
+      commit((d) => ({ ...d, wounds: [...d.wounds, { ...w, id: 'w-moi', patientId: 'p-khong-co' }] })),
+      /integrity:orphan/,
+    );
+    await assert.rejects(
+      commit((d) => ({ ...d, wounds: [...d.wounds, { ...w }] })),
+      /integrity:duplicate_id/,
+    );
   }
   // 6. Lỗi quan hệ có từ trước không chặn lần ghi không liên quan.
   {
     const { state, commit, saved } = setup();
-    state.data = { ...state.data, wounds: [...state.data.wounds, { ...state.data.wounds[0], id: 'w-cu', patientId: 'p-khong-co' }] };
+    state.data = {
+      ...state.data,
+      wounds: [...state.data.wounds, { ...state.data.wounds[0], id: 'w-cu', patientId: 'p-khong-co' }],
+    };
     const [a] = state.data.patients;
     await commit(rename(a.id, 'Vẫn lưu được'));
     assert.equal(saved().patients.find((x) => x.id === a.id).name, 'Vẫn lưu được');
@@ -126,8 +158,14 @@ const rename = (id, name) => (d) => ({ ...d, patients: d.patients.map((p) => (p.
   {
     const { state, commit } = setup();
     const p = state.data.patients[0];
-    await commit((d) => ({ ...d, patients: [...d.patients, { ...p, id: 'p-tu-dang-ky', code: 'BN999', doctorId: '', deviceId: undefined }] }));
+    await commit((d) => ({
+      ...d,
+      patients: [...d.patients, { ...p, id: 'p-tu-dang-ky', code: 'BN999', doctorId: '', deviceId: undefined }],
+    }));
     assert.ok(state.data.patients.some((x) => x.id === 'p-tu-dang-ky'));
   }
   console.log('writePath.test: đạt');
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

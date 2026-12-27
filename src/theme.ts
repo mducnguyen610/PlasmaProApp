@@ -148,11 +148,31 @@ export const stage = {
  */
 export const STAGE_C = {
   ...C,
-  bg: stage.bg, card: stage.surface, surfaceMuted: stage.surfaceHi, neutralSoft: stage.surfaceHi, sectionHeaderBg: stage.surfaceHi,
-  text: stage.text, textBody: stage.textBody, textSoft: stage.textSoft, textFaint: stage.textSoft, grey: stage.textSoft,
-  border: stage.border, cardBorder: stage.border, hairline: stage.hairline, divider: stage.hairline, sectionBorder: stage.border,
-  primary: stage.accent, primarySoft: stage.accentSoft, teal: stage.accent, tealSoft: stage.accentSoft,
-  green: stage.green, greenSoft: stage.greenSoft, amber: stage.amber, amberSoft: stage.amberSoft, red: stage.red, redSoft: stage.redSoft,
+  bg: stage.bg,
+  card: stage.surface,
+  surfaceMuted: stage.surfaceHi,
+  neutralSoft: stage.surfaceHi,
+  sectionHeaderBg: stage.surfaceHi,
+  text: stage.text,
+  textBody: stage.textBody,
+  textSoft: stage.textSoft,
+  textFaint: stage.textSoft,
+  grey: stage.textSoft,
+  border: stage.border,
+  cardBorder: stage.border,
+  hairline: stage.hairline,
+  divider: stage.hairline,
+  sectionBorder: stage.border,
+  primary: stage.accent,
+  primarySoft: stage.accentSoft,
+  teal: stage.accent,
+  tealSoft: stage.accentSoft,
+  green: stage.green,
+  greenSoft: stage.greenSoft,
+  amber: stage.amber,
+  amberSoft: stage.amberSoft,
+  red: stage.red,
+  redSoft: stage.redSoft,
   photoPlaceholder: stage.bg,
 } as const;
 export type Ink = { [K in keyof typeof C]: string };
@@ -363,7 +383,8 @@ export const elevation = {
 
 /** Trạng thái tương tác dùng chung. disabled không dùng opacity: nền neutral + chữ textSoft (6,58:1) và luôn kèm lý do. */
 export const interaction = {
-  actionDelayMs: 350, dragTolerance: 10,
+  actionDelayMs: 350,
+  dragTolerance: 10,
   pressedOpacity: 0.8,
   focusRing: { color: C.primary, width: 2, offset: 2 },
   disabled: { bg: C.neutralSoft, fg: C.textSoft, border: C.border },
@@ -389,19 +410,24 @@ export const layout = {
  */
 export const footerEdge = {
   bottom: (inset: number, height: number) => Math.max(inset + space.m, height < 640 ? space.l : space.xl),
-  sideExtra: (width: number) => width < 360 || width >= layout.breakpoint.tablet ? 0 : space.xl - layout.gutter.phone,
+  sideExtra: (width: number) => (width < 360 || width >= layout.breakpoint.tablet ? 0 : space.xl - layout.gutter.phone),
 } as const;
 
 /** Chữ số đều bề rộng cho số liệu lâm sàng, giờ, mã (cột số thẳng hàng). */
-export const numeric = { fontVariant: ['tabular-nums'] as ('tabular-nums')[] };
+export const numeric = { fontVariant: ['tabular-nums'] as 'tabular-nums'[] };
 
 export const navigation = {
-  height: 56, touch: 48, circle: 40,
+  height: 56,
+  touch: 48,
+  circle: 40,
 } as const;
 
 // Buồng chụp dùng cùng kích thước cho nút ở chân màn, menu và hướng dẫn.
 export const captureUI = {
-  touch: navigation.touch, shutter: 76, disc: 60, icon: 22,
+  touch: navigation.touch,
+  shutter: 76,
+  disc: 60,
+  icon: 22,
   card: { borderRadius: radius.card, padding: space.m, gap: space.s, backgroundColor: stage.surfaceHi },
   action: { minHeight: navigation.touch, minWidth: navigation.touch, alignItems: 'center', justifyContent: 'center' },
   label: { color: stage.accent, fontSize: T.small, fontWeight: '600', textAlign: 'center' },

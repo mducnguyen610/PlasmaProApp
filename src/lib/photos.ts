@@ -26,17 +26,30 @@ export async function pickPhoto(source: 'camera' | 'library'): Promise<PickedPho
 }
 
 export async function pickPhotos(source: 'camera' | 'library', limit: number): Promise<PickedPhoto[]> {
-  const perm = source === 'camera'
-    ? await ImagePicker.requestCameraPermissionsAsync()
-    : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  const perm =
+    source === 'camera'
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) {
-    notify('Chưa được cấp quyền', source === 'camera' ? 'Hãy cho phép ứng dụng dùng camera trong Cài đặt.' : 'Hãy cho phép ứng dụng truy cập ảnh trong Cài đặt.');
+    notify(
+      'Chưa được cấp quyền',
+      source === 'camera'
+        ? 'Hãy cho phép ứng dụng dùng camera trong Cài đặt.'
+        : 'Hãy cho phép ứng dụng truy cập ảnh trong Cài đặt.',
+    );
     return [];
   }
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, exif: true, allowsEditing: false };
-  const res = source === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync({ ...opts, allowsMultipleSelection: limit > 1, selectionLimit: limit });
+  const res =
+    source === 'camera'
+      ? await ImagePicker.launchCameraAsync(opts)
+      : await ImagePicker.launchImageLibraryAsync({
+          ...opts,
+          allowsMultipleSelection: limit > 1,
+          selectionLimit: limit,
+        });
   if (res.canceled) return [];
-  return res.assets.map(a => ({
+  return res.assets.map((a) => ({
     uri: a.uri,
     ext: extFromUri(a.fileName ?? a.uri, a.mimeType),
     captureDate: exifDate(a.exif) ?? localDay(),

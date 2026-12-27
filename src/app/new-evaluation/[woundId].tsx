@@ -16,5 +16,12 @@ export default function NewEvaluation() {
   const canManage = useCanManage(p);
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
-  return <Redirect href={{ pathname: '/evaluate/[woundId]', params: { woundId: w.id, ...(visitId ? { visitId } : {}), ...(imageId ? { imageId } : {}) } }} />;
+  return (
+    <Redirect
+      href={{
+        pathname: '/evaluate/[woundId]',
+        params: { woundId: w.id, ...(visitId ? { visitId } : {}), ...(imageId ? { imageId } : {}) },
+      }}
+    />
+  );
 }

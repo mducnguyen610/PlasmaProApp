@@ -24,15 +24,31 @@ export interface DoctorTasks {
   total: number;
 }
 
-export function doctorTasks(data: Pick<AppData, 'patients' | 'images' | 'plans' | 'devices'> & { reports?: SymptomReport[]; heldChanges?: HeldChange[] }, doctorId: string | undefined): DoctorTasks {
+export function doctorTasks(
+  data: Pick<AppData, 'patients' | 'images' | 'plans' | 'devices'> & {
+    reports?: SymptomReport[];
+    heldChanges?: HeldChange[];
+  },
+  doctorId: string | undefined,
+): DoctorTasks {
   const ids = new Set(data.patients.filter((p) => p.doctorId === doctorId && !p.archivedAt).map((p) => p.id));
   const mine = data.images.filter((i) => ids.has(i.patientId));
   const unlabeled = mine.filter((i) => needsLabel(i));
   const retakes = mine.filter((i) => !!i.retakeRequested && !i.replacedBy);
   // Bệnh nhân đã báo sai vết thì việc đang chờ là bác sĩ trả lời, nằm ở reports.
-  const awaitingAck = data.plans.filter((p) => ids.has(p.patientId) && needsPatientAck(p) && !awaitsWrongWoundAnswer(data.reports, p));
+  const awaitingAck = data.plans.filter(
+    (p) => ids.has(p.patientId) && needsPatientAck(p) && !awaitsWrongWoundAnswer(data.reports, p),
+  );
   const faults = data.devices.filter((d) => d.fault && (!d.patientId || ids.has(d.patientId)));
   const reports = openReportsFor(data, doctorId);
   const held = heldFor(data, doctorId);
-  return { unlabeled, retakes, awaitingAck, faults, reports, held, total: unlabeled.length + retakes.length + awaitingAck.length + faults.length + reports.length + held.length };
+  return {
+    unlabeled,
+    retakes,
+    awaitingAck,
+    faults,
+    reports,
+    held,
+    total: unlabeled.length + retakes.length + awaitingAck.length + faults.length + reports.length + held.length,
+  };
 }

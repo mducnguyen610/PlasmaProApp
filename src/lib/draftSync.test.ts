@@ -1,17 +1,55 @@
 // Chạy: node src/lib/draftSync.test.ts
 // Gửi nháp lên máy chủ: chỉ gửi bản mới nhất, chỉ báo đã giữ khi đủ tệp, lỗi và máy khác sửa thì không mất nháp.
 import assert from 'node:assert/strict';
-import { createDraftSync, draftProblem, draftSummary, draftSyncInfo, memoryFiles, NO_IMAGE, type DraftsState } from './draftSync.ts';
+import {
+  createDraftSync,
+  draftProblem,
+  draftSummary,
+  draftSyncInfo,
+  memoryFiles,
+  NO_IMAGE,
+  type DraftsState,
+} from './draftSync.ts';
 import { ServerError } from './serverApi.ts';
 
-interface Call { path: string; method: string; body: any; resolve: (value?: unknown) => void; reject: (e: Error) => void }
-const tick = () => new Promise<void>((resolve) => { setTimeout(resolve, 2); });
-const plan = (form: string, extra = {}) => ({ id: 'pd-1', patientId: 'p1', woundId: 'w1', doctorId: 'u1', createdAt: 'x', updatedAt: 'x', form: { title: form }, ...extra });
+interface Call {
+  path: string;
+  method: string;
+  body: any;
+  resolve: (value?: unknown) => void;
+  reject: (e: Error) => void;
+}
+const tick = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 2);
+  });
+const plan = (form: string, extra = {}) => ({
+  id: 'pd-1',
+  patientId: 'p1',
+  woundId: 'w1',
+  doctorId: 'u1',
+  createdAt: 'x',
+  updatedAt: 'x',
+  form: { title: form },
+  ...extra,
+});
 const shot = (key: string) => ({ key, uri: `blob:${key}`, ext: 'jpg' });
-const capture = (keys: string[], extra = {}) => ({
-  id: 'nd-1', by: 'u1', params: {}, scope: 'u1|w1', patientId: 'p1', woundId: 'w1', visitId: null, shots: keys.map(shot), representativeKey: keys[0], createdAt: 'x', updatedAt: 'x',
-  history: [{ at: 'x', action: 'add', key: keys[0], oldUri: 'blob:cu' }], ...extra,
-}) as never;
+const capture = (keys: string[], extra = {}) =>
+  ({
+    id: 'nd-1',
+    by: 'u1',
+    params: {},
+    scope: 'u1|w1',
+    patientId: 'p1',
+    woundId: 'w1',
+    visitId: null,
+    shots: keys.map(shot),
+    representativeKey: keys[0],
+    createdAt: 'x',
+    updatedAt: 'x',
+    history: [{ at: 'x', action: 'add', key: keys[0], oldUri: 'blob:cu' }],
+    ...extra,
+  }) as never;
 
 function setup(retryMs = 100_000, readFails = false) {
   const calls: Call[] = [];
@@ -19,20 +57,58 @@ function setup(retryMs = 100_000, readFails = false) {
   let state: DraftsState | null = { drafts: {}, draftSync: {} };
   let n = 0;
   const sync = createDraftSync({
-    request: (path, method = 'GET', body) => new Promise((resolve, reject) => { calls.push({ path, method, body, resolve, reject }); }),
+    request: (path, method = 'GET', body) =>
+      new Promise((resolve, reject) => {
+        calls.push({ path, method, body, resolve, reject });
+      }),
     file: async (path) => (path.endsWith('/mat') ? null : `data:${path}`),
-    files: { ...memoryFiles, read: async () => { if (readFails) throw new Error('hỏng'); return new Blob(['x']); }, remove: (uris) => { removed.push(...uris); } },
-    newId: () => `r${++n}`, get: () => state, set: (change) => { state = { ...state!, ...change }; }, retryMs,
+    files: {
+      ...memoryFiles,
+      read: async () => {
+        if (readFails) throw new Error('hỏng');
+        return new Blob(['x']);
+      },
+      remove: (uris) => {
+        removed.push(...uris);
+      },
+    },
+    newId: () => `r${++n}`,
+    get: () => state,
+    set: (change) => {
+      state = { ...state!, ...change };
+    },
+    retryMs,
   });
   const take = async (method: string, path: string) => {
     await tick();
     const i = calls.findIndex((c) => c.method === method && c.path === path);
-    assert.notEqual(i, -1, `không có ${method} ${path}, đang chờ: ${calls.map((c) => `${c.method} ${c.path}`).join(', ') || 'không có gì'}`);
+    assert.notEqual(
+      i,
+      -1,
+      `không có ${method} ${path}, đang chờ: ${calls.map((c) => `${c.method} ${c.path}`).join(', ') || 'không có gì'}`,
+    );
     return calls.splice(i, 1)[0];
   };
-  const info = (kind: 'capture' | 'plan' | 'evaluation' = 'plan', id = kind === 'plan' ? 'pd-1' : 'nd-1') => draftSyncInfo(state!, kind, id);
-  const list = async (rows: unknown[]) => { const loading = sync.load(); (await take('GET', '/drafts')).resolve(rows); (await loading)(); };
-  return { sync, calls, take, info, list, removed, state: () => state!, close: () => { state = null; sync.stop(); } };
+  const info = (kind: 'capture' | 'plan' | 'evaluation' = 'plan', id = kind === 'plan' ? 'pd-1' : 'nd-1') =>
+    draftSyncInfo(state!, kind, id);
+  const list = async (rows: unknown[]) => {
+    const loading = sync.load();
+    (await take('GET', '/drafts')).resolve(rows);
+    (await loading)();
+  };
+  return {
+    sync,
+    calls,
+    take,
+    info,
+    list,
+    removed,
+    state: () => state!,
+    close: () => {
+      state = null;
+      sync.stop();
+    },
+  };
 }
 const PLAN = '/drafts/plan/pd-1';
 const SET = '/drafts/capture/nd-1';
@@ -90,11 +166,16 @@ const conflict = (code = 'draft_conflict') => new ServerError('Máy khác đã s
   const lost = await take('PUT', PLAN);
   lost.reject(new ServerError('Không kết nối được máy chủ.'));
   await tick();
-  assert.deepEqual([info()!.state, info()!.error, draftSummary(state()).atRiskCount], ['failed', 'Không kết nối được máy chủ.', 1]);
+  assert.deepEqual(
+    [info()!.state, info()!.error, draftSummary(state()).atRiskCount],
+    ['failed', 'Không kết nối được máy chủ.', 1],
+  );
   assert.match(draftProblem(info()!)!, /Chưa gửi được nháp/);
   assert.equal(draftProblem({ state: 'synced' }), null);
   assert.equal(draftProblem({ state: 'saving' }), null);
-  await new Promise((resolve) => { setTimeout(resolve, 25); });
+  await new Promise((resolve) => {
+    setTimeout(resolve, 25);
+  });
   const again = await take('PUT', PLAN);
   assert.equal(again.body.revision, lost.body.revision);
   again.reject(new ServerError('Hồ sơ đã lưu trữ.', 403));
@@ -128,16 +209,28 @@ const conflict = (code = 'draft_conflict') => new ServerError('Máy khác đã s
   (await take('PUT', PLAN)).reject(conflict());
   await tick();
   const theirs = sync.resolve('plan', 'pd-1', 'server');
-  (await take('GET', '/drafts')).resolve([{ kind: 'plan', id: 'pd-9', revision: 'x', savedAt: 's', files: [], content: plan('máy khác', { id: 'pd-9' }) }]);
+  (await take('GET', '/drafts')).resolve([
+    { kind: 'plan', id: 'pd-9', revision: 'x', savedAt: 's', files: [], content: plan('máy khác', { id: 'pd-9' }) },
+  ]);
   await theirs;
-  assert.deepEqual(state().drafts.planDrafts!.map((d) => [d.id, d.form.title]), [['pd-9', 'máy khác']]);
+  assert.deepEqual(
+    state().drafts.planDrafts!.map((d) => [d.id, d.form.title]),
+    [['pd-9', 'máy khác']],
+  );
   assert.equal(draftSummary(state()).atRiskCount, 0);
 }
 
 // Tải lại danh sách: máy khác đã sửa thì báo, đã đóng thì bỏ. Nháp vừa sửa trong lúc tải không bị thay hay bỏ.
 {
   const { sync, take, info, list, state } = setup();
-  const row = (revision: string) => ({ kind: 'plan', id: 'pd-1', revision, savedAt: 's', files: [], content: plan('gốc') });
+  const row = (revision: string) => ({
+    kind: 'plan',
+    id: 'pd-1',
+    revision,
+    savedAt: 's',
+    files: [],
+    content: plan('gốc'),
+  });
   await list([row('x1')]);
   assert.equal(info()!.state, 'synced');
   await list([row('x2')]);
@@ -190,16 +283,39 @@ const conflict = (code = 'draft_conflict') => new ServerError('Máy khác đã s
 // Mở lại bộ ảnh: tải ảnh, ảnh máy chủ không có thì báo thứ tự. Mất mạng thì ném, không bỏ ảnh.
 {
   const { sync, list, state, info } = setup();
-  const content = { ...(capture(['a', 'mat']) as object), shots: [{ key: 'a', ext: 'jpg' }, { key: 'mat', ext: 'jpg' }] };
+  const content = {
+    ...(capture(['a', 'mat']) as object),
+    shots: [
+      { key: 'a', ext: 'jpg' },
+      { key: 'mat', ext: 'jpg' },
+    ],
+  };
   await list([{ kind: 'capture', id: 'nd-1', revision: 'x', savedAt: 's', files: ['a'], content }]);
   assert.equal(info('capture')!.state, 'failed', 'máy chủ thiếu tệp thì không phải đã giữ');
   assert.equal(state().drafts.captureDrafts![0].shots[0].uri, NO_IMAGE);
   const { draft, missing } = await sync.restore('nd-1', 'giờ');
-  assert.deepEqual([missing, draft.shots.map((s) => s.uri), draft.shots[0].storedUri], [[2], [`data:${SET}/files/a`], undefined]);
+  assert.deepEqual(
+    [missing, draft.shots.map((s) => s.uri), draft.shots[0].storedUri],
+    [[2], [`data:${SET}/files/a`], undefined],
+  );
 }
 {
-  let state: DraftsState = { drafts: { captureDrafts: [{ ...(capture(['a']) as object), shots: [{ ...shot('a'), uri: NO_IMAGE }] } as never] }, draftSync: {} };
-  const sync = createDraftSync({ request: async () => [], file: async () => { throw new ServerError('mất mạng'); }, files: memoryFiles, newId: () => 'r', get: () => state, set: (c) => { state = { ...state, ...c }; } });
+  let state: DraftsState = {
+    drafts: { captureDrafts: [{ ...(capture(['a']) as object), shots: [{ ...shot('a'), uri: NO_IMAGE }] } as never] },
+    draftSync: {},
+  };
+  const sync = createDraftSync({
+    request: async () => [],
+    file: async () => {
+      throw new ServerError('mất mạng');
+    },
+    files: memoryFiles,
+    newId: () => 'r',
+    get: () => state,
+    set: (c) => {
+      state = { ...state, ...c };
+    },
+  });
   await assert.rejects(sync.restore('nd-1', 'giờ'), /mất mạng/);
   assert.equal(state.drafts.captureDrafts![0].shots.length, 1);
 }
@@ -212,7 +328,10 @@ const conflict = (code = 'draft_conflict') => new ServerError('Máy khác đã s
   (await loading)();
   sync.apply({ planDrafts: [plan('a')] });
   await tick();
-  assert.deepEqual([calls.length, info()!.state, draftSummary(state()).atRiskCount, sync.ref('plan', 'pd-1')], [0, 'sessionOnly', 1, {}]);
+  assert.deepEqual(
+    [calls.length, info()!.state, draftSummary(state()).atRiskCount, sync.ref('plan', 'pd-1')],
+    [0, 'sessionOnly', 1, {}],
+  );
   await sync.drop('plan', 'pd-1');
   assert.equal(draftSummary(state()).atRiskCount, 0);
   close();
@@ -228,7 +347,9 @@ const conflict = (code = 'draft_conflict') => new ServerError('Máy khác đã s
 
 // Hai nháp của cùng một công việc chỉ đếm một lần.
 {
-  const two = { evaluationDrafts: [{ id: 'dr-1', captureSetId: 'cs' }, { id: 'dr-2', captureSetId: 'cs' }, { id: 'dr-3' }] } as never;
+  const two = {
+    evaluationDrafts: [{ id: 'dr-1', captureSetId: 'cs' }, { id: 'dr-2', captureSetId: 'cs' }, { id: 'dr-3' }],
+  } as never;
   assert.deepEqual(draftSummary({ drafts: two, draftSync: {} }), { atRiskCount: 2, savingCount: 0, syncedCount: 0 });
 }
 console.log('draftSync.test: đạt');

@@ -244,14 +244,26 @@ export interface WoundImage {
    */
   stampEstimate?: StampEstimate;
   stampReview?: {
-    areaCm2: number; accepted: boolean; by: string; at: string; version: string;
-    secondaryCm2: (number | null)[]; segment?: import('./photoMarks').Segment; distanceCm?: number;
+    areaCm2: number;
+    accepted: boolean;
+    by: string;
+    at: string;
+    version: string;
+    secondaryCm2: (number | null)[];
+    segment?: import('./photoMarks').Segment;
+    distanceCm?: number;
   };
   /**
    * Trạng thái gửi ảnh bệnh nhân chụp tại nhà. Ảnh luôn lưu trên máy trước. 'sent' chỉ khi máy chủ xác nhận đã nhận
    * (sentAt); dự án chưa có máy chủ nên ảnh dừng ở "Đã lưu trên máy" hoặc "Gửi thất bại" (photoSend.ts).
    */
-  send?: { state: 'saved_local' | 'sending' | 'failed' | 'sent'; attempts: number; lastError?: string; lastTryAt?: string; sentAt?: string };
+  send?: {
+    state: 'saved_local' | 'sending' | 'failed' | 'sent';
+    attempts: number;
+    lastError?: string;
+    lastTryAt?: string;
+    sentAt?: string;
+  };
   /**
    * Vùng mô bác sĩ gán trên ảnh (tissueRegions.ts): mỗi vùng có mã vùng, mã mô, đa giác chuẩn hóa theo ảnh gốc;
    * kèm phiên bản, người sửa, thời điểm, phiên bản đã xác nhận. Ảnh cũ để trống ("Chưa gán vùng mô"); không tự tạo vùng.
@@ -289,7 +301,14 @@ export interface CaptureSet {
   imageIds: string[];
   representativeImageId: string;
   /** Bác sĩ đã đối chiếu vùng chồng lấn và độ phủ toàn vết của bộ ảnh từng phần. */
-  coverageReview?: { by: string; at: string; checkedPairs?: string[]; status?: 'full' | 'partial'; reason?: string; captureIds?: string[] };
+  coverageReview?: {
+    by: string;
+    at: string;
+    checkedPairs?: string[];
+    status?: 'full' | 'partial';
+    reason?: string;
+    captureIds?: string[];
+  };
   /** Phiếu đánh giá chính thức đang có hiệu lực của bộ ảnh (nếu đã đánh giá). */
   assessmentId?: string;
   /** complete: đang dùng; replaced: đã được thay bằng bộ chụp lại trong cùng lần khám. */
@@ -311,7 +330,7 @@ export interface CaptureSet {
  */
 export interface CaptureSetDraft {
   scanEdge?: 0 | 1 | 2 | 3;
-  coverage?: {status:'full'|'partial';reason:string;captureIds:string[]};
+  coverage?: { status: 'full' | 'partial'; reason: string; captureIds: string[] };
   /** Phần nhập tay cùng vết, chờ đo lại trên ảnh thay thế. */
   retainedCriteria?: CriteriaDraft;
   annotation?: { captureId: string; state: string; criteria?: CriteriaDraft; inForm?: boolean };
@@ -335,11 +354,24 @@ export interface CaptureSetDraft {
   updatedAt: string;
 }
 /** Một thao tác trên bộ ảnh đang chụp. replace giữ uri ảnh cũ để truy vết; ảnh cũ không còn trong bộ. */
-export interface ShotEvent { at: string; action: 'add' | 'replace' | 'remove' | 'representative' | 'missing'; key: string; oldKey?: string; oldUri?: string }
+export interface ShotEvent {
+  at: string;
+  action: 'add' | 'replace' | 'remove' | 'representative' | 'missing';
+  key: string;
+  oldKey?: string;
+  oldUri?: string;
+}
 /** Một ảnh hợp lệ trong bộ ảnh đang chụp (đã qua kiểm tra chất lượng). */
 export interface CaptureShot {
   previewGrid?: number[];
-  key: string; uri: string; ext: WoundImage['ext']; takenAt: string; width: number; height: number; capture: CaptureMetadata; captureDate?: string;
+  key: string;
+  uri: string;
+  ext: WoundImage['ext'];
+  takenAt: string;
+  width: number;
+  height: number;
+  capture: CaptureMetadata;
+  captureDate?: string;
   /**
    * Nơi lưu bền của ảnh nháp: "idb:nhap-<key>" (IndexedDB trên web) hoặc tệp trong bộ nhớ ứng dụng
    * (wound-images/nhap-<key>.<ext>). Không có là ảnh vừa chụp, chưa lưu nháp (uri tạm của camera).
@@ -379,7 +411,13 @@ export interface EvaluationDraftRecord {
  * Bác sĩ bắt đầu lượt mới hoặc thêm ảnh vào lượt đang mở; ứng dụng không tự nhập lượt chiều vào lượt sáng.
  */
 /** Bản ghi đo thủ công độc lập (nguồn: bác sĩ đo trực tiếp, không từ ảnh). */
-export interface IndependentArea { areaCm2: number; method: string; source: 'independent'; confirmedBy: string; confirmedAt: string }
+export interface IndependentArea {
+  areaCm2: number;
+  method: string;
+  source: 'independent';
+  confirmedBy: string;
+  confirmedAt: string;
+}
 
 export interface VisitRecord {
   id: string;
@@ -521,7 +559,12 @@ export type PlanStatus = 'draft' | 'scheduled' | 'active' | 'paused' | 'expired'
  * - n_per_week: n buổi mỗi tuần vào các thứ cố định (xem WEEK_DAYS trong course.ts).
  */
 export type PhasePattern = 'daily' | 'every_n_days' | 'n_per_week';
-export interface CoursePhase { from: string; to: string; pattern: PhasePattern; n: number }
+export interface CoursePhase {
+  from: string;
+  to: string;
+  pattern: PhasePattern;
+  n: number;
+}
 export type CourseEndReason = 'healed' | 'stopped' | 'no_progress' | 'other';
 
 export interface TreatmentPlan {
@@ -589,10 +632,22 @@ export interface TreatmentPlan {
 
 /** M31, M22, M32: nhật ký trạng thái phiên bản: tạm dừng, tiếp tục, kết thúc sớm (lý do bắt buộc). */
 /** by = 'system' khi ứng dụng tự chuyển trạng thái (Hết hạn). */
-export interface PlanStatusEvent { at: string; by: string; action: 'pause' | 'resume' | 'end' | 'expire'; reason: string }
+export interface PlanStatusEvent {
+  at: string;
+  by: string;
+  action: 'pause' | 'resume' | 'end' | 'expire';
+  reason: string;
+}
 
 /** M32: một lần gia hạn. ackAt: thời điểm bệnh nhân xác nhận đã đọc ngày kết thúc mới. */
-export interface PlanExtension { at: string; by: string; fromEnd: string; toEnd: string; reason: string; ackAt?: string }
+export interface PlanExtension {
+  at: string;
+  by: string;
+  fromEnd: string;
+  toEnd: string;
+  reason: string;
+  ackAt?: string;
+}
 
 /**
  * M29: bác sĩ hoãn hoặc hủy một phiên dự kiến của phác đồ (theo ngày có lịch). Chỉ thêm, không sửa; bệnh nhân chỉ thấy kết quả.
@@ -615,7 +670,12 @@ export interface SessionChange {
  * M27 "Đang thực hiện": điện thoại bệnh nhân thấy STA running thì ghi mốc này; phiên kết thúc (done, stopped, error) thì xóa.
  * Máy bác sĩ chỉ thấy khi demo trên cùng một máy (đồng bộ hai máy cần backend).
  */
-export interface LiveSession { deviceId: string; patientId: string; woundId?: string; startedAt: string }
+export interface LiveSession {
+  deviceId: string;
+  patientId: string;
+  woundId?: string;
+  startedAt: string;
+}
 
 export type DeviceLifecycle = 'in_use' | 'returned' | 'disinfected' | 'ready';
 export interface Device {
@@ -644,10 +704,16 @@ export interface Device {
   fault?: DeviceFault;
 }
 
-export interface DeviceFault { message: string; at: string; patientId?: string; sessionId?: string }
+export interface DeviceFault {
+  message: string;
+  at: string;
+  patientId?: string;
+  sessionId?: string;
+}
 
 /** Giai đoạn B (CN4 D4, AU-27): nhật ký máy, chỉ thêm. Phiên điều trị và lần nạp liệu trình lấy từ sessions, deviceLinks, không ghi lặp ở đây. */
-export type DeviceEventKind = 'register' | 'edit' | 'assign' | 'return' | 'disinfect' | 'care' | 'connect' | 'disconnect' | 'error' | 'fault_clear';
+export type DeviceEventKind =
+  'register' | 'edit' | 'assign' | 'return' | 'disinfect' | 'care' | 'connect' | 'disconnect' | 'error' | 'fault_clear';
 export interface DeviceEvent {
   id: string;
   deviceId: string;
@@ -813,10 +879,16 @@ export interface AppData {
   captureDrafts?: CaptureSetDraft[];
   /** Đợt khảo sát và phản hồi khảo sát bộ tiêu chí (criteriaSurvey.ts). Tùy chọn để dữ liệu cũ đọc được. */
   surveyCampaigns?: SurveyCampaign[];
-  experienceResponses?: import("./experienceSurvey").Experience[];
+  experienceResponses?: import('./experienceSurvey').Experience[];
   surveyResponses?: SurveyResponse[];
   counters: { image: number; patient: number };
 }
 
 /** Bản nháp luồng gán nhãn ảnh đã có. state là trạng thái các bước (JSON), chỉ màn gán nhãn đọc. */
-export interface LabelEditDraft { imageId: string; by: string; at: string; step: string; state: string }
+export interface LabelEditDraft {
+  imageId: string;
+  by: string;
+  at: string;
+  step: string;
+  state: string;
+}

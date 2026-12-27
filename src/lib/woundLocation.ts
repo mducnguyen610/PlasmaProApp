@@ -23,18 +23,34 @@ const norm = (s: string) => (s ?? '').trim().toLocaleLowerCase('vi').replace(/\s
  * Vết của cùng hồ sơ trùng vùng, vị trí và bên (theo mã vị trí; vết cũ chỉ có chữ thì so câu vị trí theo danh mục).
  * Vị trí "Khác" (nhập tay) chỉ trùng khi cùng tên vị trí; mã vị trí không phải khóa định danh: trùng chỉ để cảnh báo.
  */
-export function sameLocationWounds<T extends W>(wounds: T[], patientId: string, loc: LocationCode, excludeId?: string, detail?: string): T[] {
+export function sameLocationWounds<T extends W>(
+  wounds: T[],
+  patientId: string,
+  loc: LocationCode,
+  excludeId?: string,
+  detail?: string,
+): T[] {
   const text = norm(locationText(loc));
   const full = norm(woundLocationText(loc, detail));
-  return wounds.filter((w) => w.patientId === patientId && w.id !== excludeId && (isOtherSite(loc.site)
-    ? norm(w.location) === full
-    : w.locationCode
-    ? w.locationCode.region === loc.region && w.locationCode.site === loc.site && w.locationCode.side === loc.side
-    : norm(w.location).startsWith(text)));
+  return wounds.filter(
+    (w) =>
+      w.patientId === patientId &&
+      w.id !== excludeId &&
+      (isOtherSite(loc.site)
+        ? norm(w.location) === full
+        : w.locationCode
+          ? w.locationCode.region === loc.region && w.locationCode.site === loc.site && w.locationCode.side === loc.side
+          : norm(w.location).startsWith(text)),
+  );
 }
 
 /** Vết ĐANG THEO DÕI trùng vị trí (cảnh báo khi xác nhận vị trí vết mới); vết đã kết thúc theo dõi không tính. */
-export function trackedSameLocation<T extends W>(wounds: T[], patientId: string, loc: LocationCode, detail?: string): T[] {
+export function trackedSameLocation<T extends W>(
+  wounds: T[],
+  patientId: string,
+  loc: LocationCode,
+  detail?: string,
+): T[] {
   return sameLocationWounds(wounds, patientId, loc, undefined, detail).filter((w) => w.status !== 'closed');
 }
 
@@ -43,7 +59,11 @@ export function trackedSameLocation<T extends W>(wounds: T[], patientId: string,
  * Trùng vị trí với vết có sẵn KHÔNG chặn tạo vết mới (mỗi vết có mã riêng VT01, VT02...); bác sĩ quyết định ở bảng cảnh báo.
  * dupes giữ trong chữ ký để tương thích nơi gọi cũ.
  */
-export function woundLocationProblem<T extends W>(loc: Partial<LocationCode>, detail: string, _dupes?: T[]): string | null {
+export function woundLocationProblem<T extends W>(
+  loc: Partial<LocationCode>,
+  detail: string,
+  _dupes?: T[],
+): string | null {
   const p = locationProblem(loc);
   if (p) return p;
   if (isOtherSite(loc.site) && !detail.trim()) return 'Nhập tên vị trí.';
@@ -63,7 +83,12 @@ export function woundShortName(w: { location: string; locationCode?: LocationCod
   const s = r?.sites.find((x) => x.code === loc.site);
   if (!r || !s) return location;
   const full = locationText(loc);
-  const detail = location.startsWith(full) ? location.slice(full.length).replace(/^\s*·\s*/, '').trim() : '';
+  const detail = location.startsWith(full)
+    ? location
+        .slice(full.length)
+        .replace(/^\s*·\s*/, '')
+        .trim()
+    : '';
   // Tên tự nhiên dùng chung với màn chọn vị trí (woundSites.naturalLocation); vị trí "Khác" lấy tên đã nhập.
   if (isOtherSite(loc.site)) return naturalLocation(loc, detail || s.label);
   const base = naturalLocation(loc);
@@ -74,7 +99,9 @@ export function woundShortName(w: { location: string; locationCode?: LocationCod
  * Tên hiển thị của vết trong danh sách và đầu hồ sơ vết: "Gót chân trái"; khi cùng bệnh nhân có vết khác cùng vị trí và bên
  * thì thêm mã vết: "Gót chân trái · VT02".
  */
-export function woundDisplayName<T extends { id: string; patientId: string; code: string; location: string; locationCode?: LocationCode }>(w: T, wounds: T[]): string {
+export function woundDisplayName<
+  T extends { id: string; patientId: string; code: string; location: string; locationCode?: LocationCode },
+>(w: T, wounds: T[]): string {
   const name = woundShortName(w);
   const dup = wounds.some((x) => x.id !== w.id && x.patientId === w.patientId && woundShortName(x) === name);
   return dup ? `${name} · ${w.code}` : name;

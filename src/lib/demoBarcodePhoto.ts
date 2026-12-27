@@ -26,10 +26,18 @@ export async function captureDemoCode(camera: CameraView, event: BarcodeScanning
               throw new BarcodeError('Ảnh chưa khớp mã vừa quét. Giữ yên máy và quét lại.');
           }
           return result.base64;
-        } finally { new File(result.uri).delete(); }
-      } finally { image.release(); }
-    } finally { context.release(); }
-  } finally { picture.release(); }
+        } finally {
+          new File(result.uri).delete();
+        }
+      } finally {
+        image.release();
+      }
+    } finally {
+      context.release();
+    }
+  } finally {
+    picture.release();
+  }
 }
 
 // Tách khỏi thư mục ảnh vết thương. Chỉ lưu tên ngẫu nhiên trong chỉ mục.
@@ -56,7 +64,9 @@ export function removeDemoPhoto(id: string) {
   try {
     const file = photoFile(id);
     file.delete();
-  } catch { /* Không làm mất liên kết mới nếu dọn ảnh cũ thất bại. */ }
+  } catch {
+    /* Không làm mất liên kết mới nếu dọn ảnh cũ thất bại. */
+  }
 }
 
 export function readDemoPhoto(id: string) {
@@ -69,10 +79,12 @@ export function pruneDemoPhotos(links: { fileId?: string }[]) {
   try {
     const dir = new Directory(Paths.document, 'demo-barcode');
     if (!dir.exists) return;
-    const keep = new Set(links.map(link => link.fileId));
+    const keep = new Set(links.map((link) => link.fileId));
     for (const entry of dir.list()) {
       const id = entry.name.match(/^([a-f0-9-]{36})\.jpg$/)?.[1];
       if (id && entry instanceof File && !keep.has(id)) removeDemoPhoto(id);
     }
-  } catch { /* Thử lại ở lần mở tiếp theo. */ }
+  } catch {
+    /* Thử lại ở lần mở tiếp theo. */
+  }
 }

@@ -5,7 +5,11 @@
  */
 import { stampArea, STAMP_METHOD, withStampAreas } from './stampArea.ts';
 
-export interface MeasurementSource { by: string; at: string | null; method: string | null }
+export interface MeasurementSource {
+  by: string;
+  at: string | null;
+  method: string | null;
+}
 type Img = {
   areaCm2: number | null;
   status?: string;
@@ -31,16 +35,38 @@ export function measurementSource(im: Img): MeasurementSource | null {
 
 /** Số ngày giữa hai ngày ISO (yyyy-mm-dd), chỉ là phép trừ lịch; giá trị tuyệt đối. */
 export function daysBetween(a: string, b: string): number {
-  return Math.abs(Math.round((Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`)) / 86400000));
+  return Math.abs(
+    Math.round((Date.parse(`${b.slice(0, 10)}T00:00:00Z`) - Date.parse(`${a.slice(0, 10)}T00:00:00Z`)) / 86400000),
+  );
 }
 
 /**
  * P1-06a: ảnh có số đo gần nhất trước ảnh đang mở, cùng vết. Cùng bộ lọc và thứ tự với previousArea (plausibility.ts, không sửa),
  * nên số hiển thị trùng số mà cảnh báo bất thường dùng để so. Unit test so với previousArea.
  */
-type Prev = { id: string; woundId: string; areaCm2: number | null; captureDate: string; status: string; setRole?: 'representative' | 'supporting' };
-export function previousMeasuredImage<T extends Prev>(images: T[], current: { id: string; woundId: string; captureDate: string }): T | null {
-  return withStampAreas(images)
-    .filter((i) => i.woundId === current.woundId && i.id !== current.id && i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting' && i.captureDate <= current.captureDate)
-    .sort((a, b) => b.captureDate.localeCompare(a.captureDate))[0] ?? null;
+type Prev = {
+  id: string;
+  woundId: string;
+  areaCm2: number | null;
+  captureDate: string;
+  status: string;
+  setRole?: 'representative' | 'supporting';
+};
+export function previousMeasuredImage<T extends Prev>(
+  images: T[],
+  current: { id: string; woundId: string; captureDate: string },
+): T | null {
+  return (
+    withStampAreas(images)
+      .filter(
+        (i) =>
+          i.woundId === current.woundId &&
+          i.id !== current.id &&
+          i.areaCm2 !== null &&
+          i.status === 'labeled' &&
+          i.setRole !== 'supporting' &&
+          i.captureDate <= current.captureDate,
+      )
+      .sort((a, b) => b.captureDate.localeCompare(a.captureDate))[0] ?? null
+  );
 }

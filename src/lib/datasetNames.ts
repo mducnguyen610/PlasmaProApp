@@ -24,15 +24,42 @@ export const DATASET_CODES: Rule[] = [
   { id: 'exu-amount', code: 'LD', values: ['none', 'low', 'medium', 'high'] },
   { id: 'exu-type', code: 'TD', values: ['', 'serous', 'serosanguineous', 'sanguineous', 'seropurulent', 'purulent'] },
   { id: 'exu-odor', code: 'MUI', values: 'boolean' },
-  { id: 'peri-skin', code: 'DQ', values: ['intact', 'dry', 'callus', 'pigment', 'dermatitis', 'induration', 'maceration'], multiple: true },
+  {
+    id: 'peri-skin',
+    code: 'DQ',
+    values: ['intact', 'dry', 'callus', 'pigment', 'dermatitis', 'induration', 'maceration'],
+    multiple: true,
+  },
   { id: 'peri-erythema', code: 'DD', values: 'boolean' },
   { id: 'peri-edema', code: 'SN', values: 'boolean' },
   { id: 'peri-warmth', code: 'TN', values: 'boolean' },
   { id: 'peri-maceration', code: 'MN', values: 'boolean' },
   { id: 'sym-pain', code: 'DAU', values: 'NRS' },
   { id: 'sym-pain-up', code: 'DTG', values: ['no', 'yes', 'insufficient'] },
-  { id: 'sym-infection', code: 'NT', values: ['none_observed', 'purulent', 'spreading', 'fever', 'friable', 'breakdown', 'erythema', 'warmth', 'edema', 'pain_up', 'odor', 'erythema_2cm'], multiple: true },
-  { id: 'course-progress', code: 'TT', values: ['', 'improving', 'little_change', 'deteriorating', 'insufficient', 'healed'] },
+  {
+    id: 'sym-infection',
+    code: 'NT',
+    values: [
+      'none_observed',
+      'purulent',
+      'spreading',
+      'fever',
+      'friable',
+      'breakdown',
+      'erythema',
+      'warmth',
+      'edema',
+      'pain_up',
+      'odor',
+      'erythema_2cm',
+    ],
+    multiple: true,
+  },
+  {
+    id: 'course-progress',
+    code: 'TT',
+    values: ['', 'improving', 'little_change', 'deteriorating', 'insufficient', 'healed'],
+  },
   { id: 'course-healing', code: 'LT', values: ['', 'progressing', 'delayed', 'stalled', 'healed'] },
   // Mục mới của V1.0. Mục và lựa chọn mới luôn thêm cuối, mã cũ không đổi nghĩa.
   { id: 'bed-tissue', code: 'LM', values: ['', 'granulation', 'slough', 'necrotic', 'epithelial'], multiple: true },
@@ -46,7 +73,9 @@ function encode({ values, multiple }: Rule, { value, status }: CriterionResult):
   if (values === 'boolean') return typeof value === 'boolean' ? String(Number(value)) : null;
   if (Array.isArray(values)) {
     const list = multiple ? (Array.isArray(value) ? value : []) : [value];
-    const codes = [...new Set(list.map(v => typeof v === 'string' && v ? values.indexOf(v) : -1))].sort((a,b) => a-b);
+    const codes = [...new Set(list.map((v) => (typeof v === 'string' && v ? values.indexOf(v) : -1)))].sort(
+      (a, b) => a - b,
+    );
     if (!codes.length || codes[0] < 0 || (codes[0] === 0 && codes.length > 1)) return null;
     return codes.join('-');
   }
@@ -57,14 +86,39 @@ function encode({ values, multiple }: Rule, { value, status }: CriterionResult):
 }
 
 export function activeCriteria(data: AppData, im: WoundImage) {
-  const set = im.captureSetId ? data.captureSets?.find(s => s.id === im.captureSetId) : undefined;
-  if (im.setRole === 'supporting' || (im.captureSetId && (!set || set.status !== 'complete' ||
-    set.needsReconfirm || set.representativeImageId !== im.id || set.woundId !== im.woundId || set.patientId !== im.patientId || set.visitId !== im.visitId))) return;
-  const ev = data.evaluations.filter(e => e.criteria && e.imageId === im.id && e.woundId === im.woundId && (!e.patientId || e.patientId === im.patientId) &&
-    (!e.visitId || e.visitId === im.visitId) && (!set || e.id === set.assessmentId)).sort((a,b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0];
+  const set = im.captureSetId ? data.captureSets?.find((s) => s.id === im.captureSetId) : undefined;
+  if (
+    im.setRole === 'supporting' ||
+    (im.captureSetId &&
+      (!set ||
+        set.status !== 'complete' ||
+        set.needsReconfirm ||
+        set.representativeImageId !== im.id ||
+        set.woundId !== im.woundId ||
+        set.patientId !== im.patientId ||
+        set.visitId !== im.visitId))
+  )
+    return;
+  const ev = data.evaluations
+    .filter(
+      (e) =>
+        e.criteria &&
+        e.imageId === im.id &&
+        e.woundId === im.woundId &&
+        (!e.patientId || e.patientId === im.patientId) &&
+        (!e.visitId || e.visitId === im.visitId) &&
+        (!set || e.id === set.assessmentId),
+    )
+    .sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date))[0];
   const a = ev?.criteria;
-  if (!a?.confirmedAt || a.imageId !== im.id || (a.captureSetId ?? null) !== (im.captureSetId ?? null) ||
-    !sameMeasure(a.measureVersion, im) || a.tissueVersion !== tissueVersionOf(im)) return;
+  if (
+    !a?.confirmedAt ||
+    a.imageId !== im.id ||
+    (a.captureSetId ?? null) !== (im.captureSetId ?? null) ||
+    !sameMeasure(a.measureVersion, im) ||
+    a.tissueVersion !== tissueVersionOf(im)
+  )
+    return;
   return a;
 }
 
@@ -77,22 +131,22 @@ export function referenceArea(im: WoundImage) {
 
 // Dựng khi xuất, không lưu thêm byte ảnh hoặc tên cũ trong hồ sơ.
 export function datasetNames(data: AppData, im: WoundImage) {
-  const p = data.patients.find(p => p.id === im.patientId);
-  const w = data.wounds.find(w => w.id === im.woundId);
+  const p = data.patients.find((p) => p.id === im.patientId);
+  const w = data.wounds.find((w) => w.id === im.woundId);
   if (!p?.researchCode || !w || w.patientId !== p.id) throw new Error('Ảnh chưa đủ thông tin nghiên cứu.');
   const original = buildFilename(p.researchCode, w.code, im.id, null, 'png');
   if (!/^[A-Za-z0-9_-]+\.png$/.test(original)) throw new Error('Mã ảnh nghiên cứu không hợp lệ.');
   const area = referenceArea(im);
   const a = activeCriteria(data, im);
   const parts: string[] = [];
-  const results = DATASET_CODES.flatMap(rule => {
-    const r = a?.results.find(item => item.criterionId === rule.id);
+  const results = DATASET_CODES.flatMap((rule) => {
+    const r = a?.results.find((item) => item.criterionId === rule.id);
     if (!r) return [];
     const value = encode(rule, r);
     if (value !== null) parts.push(rule.code, value);
     return [{ code: rule.code, status: r.status, value, source: r.source }];
   });
-  const name = [original.slice(0,-4), ...parts].join('_') + '.png';
+  const name = [original.slice(0, -4), ...parts].join('_') + '.png';
   const filenames = {
     original,
     area: area === null ? null : buildFilename(p.researchCode, w.code, im.id, area, 'png'),

@@ -12,7 +12,8 @@ import { createUsbAndroid } from './usb-android';
 
 export { PROTOCOL } from './protocol.config';
 
-export type AppTransport = TracedTransport & Partial<Pick<SimulatedTransport, 'startSession' | 'stopSession' | 'lastConfig'>>;
+export type AppTransport = TracedTransport &
+  Partial<Pick<SimulatedTransport, 'startSession' | 'stopSession' | 'lastConfig'>>;
 
 let shared: AppTransport | null = null;
 
@@ -56,12 +57,22 @@ export function onTransportChange(cb: () => void): () => void {
 
 export type ConfigMissing = 'duration' | 'energy' | 'mode';
 
-export function planToConfig(plan: TreatmentPlan, patient: Patient, at: Date): TreatmentConfig | { missing: ConfigMissing[] } {
+export function planToConfig(
+  plan: TreatmentPlan,
+  patient: Patient,
+  at: Date,
+): TreatmentConfig | { missing: ConfigMissing[] } {
   const missing: ConfigMissing[] = [];
   const empty = (v: unknown) => v === null || v === undefined || v === '';
   if (empty(plan.durationSec)) missing.push('duration');
   if (empty(plan.doseLevel)) missing.push('energy');
   if (empty(plan.treatmentMode)) missing.push('mode');
   if (missing.length) return { missing };
-  return { patientId: patient.code, minTreatmentTimeSec: plan.durationSec as number, energyLevel: plan.doseLevel as number, treatmentMode: plan.treatmentMode as string, at };
+  return {
+    patientId: patient.code,
+    minTreatmentTimeSec: plan.durationSec as number,
+    energyLevel: plan.doseLevel as number,
+    treatmentMode: plan.treatmentMode as string,
+    at,
+  };
 }

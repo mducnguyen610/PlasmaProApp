@@ -7,7 +7,9 @@ const ts = require('typescript');
 function load(file) {
   const full = path.resolve(__dirname, file + '.ts');
   const mod = { exports: {} };
-  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
   new Function('require', 'module', 'exports', code)(() => ({}), mod, mod.exports);
   return mod.exports;
 }
@@ -56,7 +58,8 @@ for (const resume of ['cable', 'screen']) {
   let tr = createSessionTracker(memory);
   tr.push({ state: 'running', remainingSec: 180 }, at(0));
   tr.push({ state: 'running', remainingSec: 120 }, at(60));
-  if (resume === 'cable') tr.reset(); else tr = createSessionTracker(memory);
+  if (resume === 'cable') tr.reset();
+  else tr = createSessionTracker(memory);
   tr.push({ state: 'running', remainingSec: 100 }, at(80));
   assert.equal(runningStartAt(at(80).toISOString(), memory), at(0).toISOString());
   const f = tr.push({ state: 'done', remainingSec: 0 }, at(180));
@@ -67,12 +70,24 @@ for (const resume of ['cable', 'screen']) {
   assert.equal(runningStartAt(at(181).toISOString(), memory), null);
 }
 // Lệch đúng 5 giây còn nhận, quá 5 giây (phiên khác) hoặc thiếu thời gian còn lại thì là phiên mới.
-for (const [before, after, same] of [[120, 105, true], [120, 95, true], [120, 106, false], [120, 94, false], [120, 180, false], [null, 100, false], [120, null, false]]) {
+for (const [before, after, same] of [
+  [120, 105, true],
+  [120, 95, true],
+  [120, 106, false],
+  [120, 94, false],
+  [120, 180, false],
+  [null, 100, false],
+  [120, null, false],
+]) {
   const tr = createSessionTracker({ running: null });
   tr.push({ state: 'running', remainingSec: before }, at(0));
   tr.reset();
   tr.push({ state: 'running', remainingSec: after }, at(20));
-  assert.equal(tr.push({ state: 'done', remainingSec: 0 }, at(200)).startedAt.getTime(), at(same ? 0 : 20).getTime(), `${before} rồi ${after}`);
+  assert.equal(
+    tr.push({ state: 'done', remainingSec: 0 }, at(200)).startedAt.getTime(),
+    at(same ? 0 : 20).getTime(),
+    `${before} rồi ${after}`,
+  );
 }
 // Cắm lại thấy máy đã nghỉ: phiên chạy sau đó là phiên mới.
 {

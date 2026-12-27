@@ -4,7 +4,9 @@ import { Platform, type NativeSyntheticEvent, type StyleProp, type ViewStyle } f
 
 import type { ARCaptureResult, ARSessionError, ARTrackingEvent } from '@/lib/capture/ar';
 
-interface NativeHandle { capture(): Promise<ARCaptureResult> }
+interface NativeHandle {
+  capture(): Promise<ARCaptureResult>;
+}
 interface NativeProps {
   ref?: Ref<NativeHandle>;
   style?: StyleProp<ViewStyle>;
@@ -19,19 +21,28 @@ const NativeARView: ComponentType<NativeProps> | null =
 
 export const arViewInBuild = NativeARView !== null;
 
-export interface ARCameraHandle { capture(): Promise<ARCaptureResult> }
+export interface ARCameraHandle {
+  capture(): Promise<ARCaptureResult>;
+}
 
-export const ARCameraView = forwardRef<ARCameraHandle, {
-  style?: StyleProp<ViewStyle>;
-  /** Điểm cần đo khoảng cách (chuẩn hóa theo khung xem), thường là tâm vết thương đang khoanh. */
-  focusPoint?: number[];
-  onTracking: (event: ARTrackingEvent) => void;
-  onError: (error: ARSessionError) => void;
-}>(function ARCameraView({ style, focusPoint, onTracking, onError }, ref) {
+export const ARCameraView = forwardRef<
+  ARCameraHandle,
+  {
+    style?: StyleProp<ViewStyle>;
+    /** Điểm cần đo khoảng cách (chuẩn hóa theo khung xem), thường là tâm vết thương đang khoanh. */
+    focusPoint?: number[];
+    onTracking: (event: ARTrackingEvent) => void;
+    onError: (error: ARSessionError) => void;
+  }
+>(function ARCameraView({ style, focusPoint, onTracking, onError }, ref) {
   const native = useRef<NativeHandle>(null);
-  useImperativeHandle(ref, () => ({
-    capture: () => native.current ? native.current.capture() : Promise.reject(new Error('Phiên AR chưa sẵn sàng.')),
-  }), []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      capture: () => (native.current ? native.current.capture() : Promise.reject(new Error('Phiên AR chưa sẵn sàng.'))),
+    }),
+    [],
+  );
   if (!NativeARView) return null;
   return (
     <NativeARView

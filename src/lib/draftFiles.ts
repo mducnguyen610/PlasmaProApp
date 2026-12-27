@@ -7,7 +7,11 @@ import { Platform } from 'react-native';
 import type { DraftFiles } from './draftSync';
 
 const urls = new Set<string>();
-const hold = (blob: Blob) => { const url = URL.createObjectURL(blob); urls.add(url); return url; };
+const hold = (blob: Blob) => {
+  const url = URL.createObjectURL(blob);
+  urls.add(url);
+  return url;
+};
 const web: DraftFiles = {
   async keep(_name, uri) {
     const response = await fetch(uri);
@@ -16,8 +20,12 @@ const web: DraftFiles = {
   },
   put: async (_name, dataUrl) => hold(await (await fetch(dataUrl)).blob()),
   read: async (uri) => (await fetch(uri)).blob(),
-  remove(uris) { for (const uri of uris) if (urls.delete(uri)) URL.revokeObjectURL(uri); },
-  clear() { this.remove([...urls]); },
+  remove(uris) {
+    for (const uri of uris) if (urls.delete(uri)) URL.revokeObjectURL(uri);
+  },
+  clear() {
+    this.remove([...urls]);
+  },
 };
 
 const FOLDER = 'nhap-may-chu';
@@ -54,12 +62,22 @@ const native: DraftFiles = {
     return file as unknown as Blob;
   },
   remove(uris) {
-    void fs().then(({ File }) => {
-      for (const uri of uris.filter((u) => u.includes(`/${FOLDER}/`))) { const file = new File(uri); if (file.exists) file.delete(); }
-    }).catch(() => undefined);
+    void fs()
+      .then(({ File }) => {
+        for (const uri of uris.filter((u) => u.includes(`/${FOLDER}/`))) {
+          const file = new File(uri);
+          if (file.exists) file.delete();
+        }
+      })
+      .catch(() => undefined);
   },
   clear() {
-    return fs().then(({ Directory, Paths }) => { const dir = new Directory(Paths.cache, FOLDER); if (dir.exists) dir.delete(); }).catch(() => undefined);
+    return fs()
+      .then(({ Directory, Paths }) => {
+        const dir = new Directory(Paths.cache, FOLDER);
+        if (dir.exists) dir.delete();
+      })
+      .catch(() => undefined);
   },
 };
 

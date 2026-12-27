@@ -119,7 +119,11 @@ export function withSetImages(kv: KeyValueStore, files: KeyValueStore, uuid: () 
       const raw = await kv.getItem(key);
       if (key !== STORAGE_KEY || !raw?.includes(prefix)) return raw;
       let data: { images?: Photo[] };
-      try { data = JSON.parse(raw); } catch { return raw; } // Để createPersistence sao lưu JSON hỏng.
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        return raw;
+      } // Để createPersistence sao lưu JSON hỏng.
       const loaded = new Map<string, Entry>();
       for (const im of data.images ?? []) {
         const ref = im.uri;
@@ -160,6 +164,6 @@ export function withSetImages(kv: KeyValueStore, files: KeyValueStore, uuid: () 
       saved = next;
       await clean(stale);
     },
-    removeItem: key => kv.removeItem(key),
+    removeItem: (key) => kv.removeItem(key),
   };
 }

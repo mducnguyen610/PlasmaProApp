@@ -10,13 +10,20 @@ const { detectWound, smoothDetection, coverMap } = require('./woundDetect.ts');
 function synthetic(w, h, ellipse) {
   const px = new Uint8Array(w * h * 4);
   let seed = 7;
-  const noise = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed % 9) - 4; };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = (y * w + x) * 4;
-    const inside = ellipse && ((x - ellipse.cx) / ellipse.rx) ** 2 + ((y - ellipse.cy) / ellipse.ry) ** 2 <= 1;
-    const [r, g, b] = inside ? [185, 75, 80] : [232, 192, 168];
-    px[i] = r + noise(); px[i + 1] = g + noise(); px[i + 2] = b + noise(); px[i + 3] = 255;
-  }
+  const noise = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return (seed % 9) - 4;
+  };
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const inside = ellipse && ((x - ellipse.cx) / ellipse.rx) ** 2 + ((y - ellipse.cy) / ellipse.ry) ** 2 <= 1;
+      const [r, g, b] = inside ? [185, 75, 80] : [232, 192, 168];
+      px[i] = r + noise();
+      px[i + 1] = g + noise();
+      px[i + 2] = b + noise();
+      px[i + 3] = 255;
+    }
   return px;
 }
 
@@ -25,18 +32,28 @@ const found = detectWound(synthetic(120, 160, e), 120, 160);
 assert.equal(found.found, true);
 assert.ok(Math.abs(found.center.x - 70 / 120) < 0.03, 'center x');
 assert.ok(Math.abs(found.center.y - 50 / 160) < 0.03, 'center y');
-const expected = Math.PI * e.rx * e.ry / (120 * 160);
+const expected = (Math.PI * e.rx * e.ry) / (120 * 160);
 assert.ok(Math.abs(found.areaFraction - expected) / expected < 0.1, `area ${found.areaFraction} vs ${expected}`);
 assert.ok(found.hull.length >= 8, 'hull outlines the region');
 assert.ok(found.contrast > 20);
 
 assert.equal(detectWound(synthetic(120, 160, null), 120, 160).found, false, 'Plain skin has no wound');
 assert.equal(detectWound(new Uint8Array(0), 120, 160).found, false);
-assert.equal(detectWound(synthetic(120, 160, { cx: 60, cy: 80, rx: 2, ry: 2 }), 120, 160).found, false, 'Specks are ignored');
+assert.equal(
+  detectWound(synthetic(120, 160, { cx: 60, cy: 80, rx: 2, ry: 2 }), 120, 160).found,
+  false,
+  'Specks are ignored',
+);
 
 // Lấp lỗ: lõi tối giữa vết thương vẫn tính vào diện tích.
 const holed = synthetic(120, 160, e);
-for (let y = 45; y < 55; y++) for (let x = 64; x < 76; x++) { const i = (y * 120 + x) * 4; holed[i] = 90; holed[i + 1] = 70; holed[i + 2] = 70; }
+for (let y = 45; y < 55; y++)
+  for (let x = 64; x < 76; x++) {
+    const i = (y * 120 + x) * 4;
+    holed[i] = 90;
+    holed[i + 1] = 70;
+    holed[i + 2] = 70;
+  }
 assert.ok(Math.abs(detectWound(holed, 120, 160).areaFraction - expected) / expected < 0.1, 'holes filled');
 
 const a = { ...found, box: { x: 0.2, y: 0.2, width: 0.2, height: 0.2 }, center: { x: 0.3, y: 0.3 } };
@@ -51,21 +68,40 @@ assert.equal(map.toView(0, 0).y, -50);
 // Ảnh demo trong app (PNG 8-bit, không xen kẽ).
 function decodePng(file) {
   const buf = fs.readFileSync(file);
-  let pos = 8, width = 0, height = 0, colorType = 0;
+  let pos = 8,
+    width = 0,
+    height = 0,
+    colorType = 0;
   const idat = [];
   while (pos < buf.length) {
-    const len = buf.readUInt32BE(pos), type = buf.toString('ascii', pos + 4, pos + 8), data = buf.subarray(pos + 8, pos + 8 + len);
-    if (type === 'IHDR') { width = data.readUInt32BE(0); height = data.readUInt32BE(4); colorType = data[9]; }
+    const len = buf.readUInt32BE(pos),
+      type = buf.toString('ascii', pos + 4, pos + 8),
+      data = buf.subarray(pos + 8, pos + 8 + len);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      colorType = data[9];
+    }
     if (type === 'IDAT') idat.push(data);
     pos += 12 + len;
   }
-  const ch = colorType === 6 ? 4 : 3, stride = width * ch, raw = zlib.inflateSync(Buffer.concat(idat));
-  const out = new Uint8Array(width * height * 4), prev = new Uint8Array(stride), line = new Uint8Array(stride);
+  const ch = colorType === 6 ? 4 : 3,
+    stride = width * ch,
+    raw = zlib.inflateSync(Buffer.concat(idat));
+  const out = new Uint8Array(width * height * 4),
+    prev = new Uint8Array(stride),
+    line = new Uint8Array(stride);
   for (let y = 0; y < height; y++) {
     const f = raw[y * (stride + 1)];
     for (let x = 0; x < stride; x++) {
-      const v = raw[y * (stride + 1) + 1 + x], left = x >= ch ? line[x - ch] : 0, up = prev[x], ul = x >= ch ? prev[x - ch] : 0;
-      const p = left + up - ul, pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - ul);
+      const v = raw[y * (stride + 1) + 1 + x],
+        left = x >= ch ? line[x - ch] : 0,
+        up = prev[x],
+        ul = x >= ch ? prev[x - ch] : 0;
+      const p = left + up - ul,
+        pa = Math.abs(p - left),
+        pb = Math.abs(p - up),
+        pc = Math.abs(p - ul);
       line[x] = (v + [0, left, up, (left + up) >> 1, pa <= pb && pa <= pc ? left : pb <= pc ? up : ul][f]) & 255;
     }
     for (let x = 0; x < width; x++) for (let c = 0; c < 3; c++) out[(y * width + x) * 4 + c] = line[x * ch + c];
@@ -83,21 +119,37 @@ for (let k = 1; k <= 6; k++) {
 // Ảnh vết thương công khai chụp gần. Tâm vết đọc bằng mắt trên ảnh, không phải nhãn lâm sàng.
 // Bộ dò cũ khoanh cả cẳng chân ở 4 ảnh và bỏ sót 2 ảnh.
 const jpeg = require('jpeg-js');
-const photo = (n) => jpeg.decode(fs.readFileSync(path.join(__dirname, '../../../assets/public-wounds', `wound_main-${n}.jpg`)), { useTArray: true });
-for (const [n, x, y] of [[1219, 0.47, 0.5], [1597, 0.49, 0.7], [1639, 0.49, 0.6], [1723, 0.39, 0.49], [1765, 0.44, 0.5]]) {
-  const { data, width, height } = photo(n), r = detectWound(data, width, height);
+const photo = (n) =>
+  jpeg.decode(fs.readFileSync(path.join(__dirname, '../../../assets/public-wounds', `wound_main-${n}.jpg`)), {
+    useTArray: true,
+  });
+for (const [n, x, y] of [
+  [1219, 0.47, 0.5],
+  [1597, 0.49, 0.7],
+  [1639, 0.49, 0.6],
+  [1723, 0.39, 0.49],
+  [1765, 0.44, 0.5],
+]) {
+  const { data, width, height } = photo(n),
+    r = detectWound(data, width, height);
   assert.equal(r.found, true, `Ảnh ${n} phải thấy vết`);
   assert.ok(Math.hypot(r.center.x - x, r.center.y - y) < 0.12, `Ảnh ${n} lệch tâm ${JSON.stringify(r.center)}`);
   assert.ok(r.areaFraction < 0.2, `Ảnh ${n} khoanh cả da ${r.areaFraction}`);
 }
 // Không chắc thì không vẽ viền.
-const unsure = photo(1177), hidden = detectWound(unsure.data, unsure.width, unsure.height);
+const unsure = photo(1177),
+  hidden = detectWound(unsure.data, unsure.width, unsure.height);
 assert.ok(!hidden.found || hidden.areaFraction < 0.3);
 
 // Ô đỏ của tem không được tính là vết.
 const tagged = synthetic(120, 120, null);
 for (let y = 20; y < 38; y++) for (let x = 20; x < 38; x++) tagged.set([190, 65, 68], (y * 120 + x) * 4);
-const square = [[20, 20], [38, 20], [38, 38], [20, 38]].map(([x, y]) => [x / 120, y / 120]);
+const square = [
+  [20, 20],
+  [38, 20],
+  [38, 38],
+  [20, 38],
+].map(([x, y]) => [x / 120, y / 120]);
 assert.equal(detectWound(tagged, 120, 120, 4, [square]).found, false);
 
 console.log('woundDetect: tất cả kiểm thử đạt');

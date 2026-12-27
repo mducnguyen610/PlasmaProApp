@@ -8,14 +8,18 @@ async function run() {
     const page = await browser.newPage({ hasTouch: true });
     page.setDefaultTimeout(8000);
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(base);
     await require('../chung/chon-vai-tro.cjs')(page, 'bacsi');
     await page.getByTestId('menu-trang-chu').waitFor();
-    await page.evaluate(src => {
-      const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
+    await page.evaluate((src) => {
+      const key = 'plasmapro.demo.v2',
+        d = JSON.parse(localStorage.getItem(key));
       new Function('d', src)(d);
-      for (const [id, width, height] of [['IMG9105', 300, 600], ['IMG9104', 600, 300]]) {
+      for (const [id, width, height] of [
+        ['IMG9105', 300, 600],
+        ['IMG9104', 600, 300],
+      ]) {
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
@@ -28,31 +32,42 @@ async function run() {
         ctx.beginPath();
         ctx.arc(width / 2, height / 2, 100, 0, Math.PI * 2);
         ctx.stroke();
-        const im = d.images.find(i => i.id === id);
+        const im = d.images.find((i) => i.id === id);
         im.uri = canvas.toDataURL();
-        im.label.outline = [[0.1, 0.1], [0.9, 0.1], [0.5, 0.9]];
+        im.label.outline = [
+          [0.1, 0.1],
+          [0.9, 0.1],
+          [0.5, 0.9],
+        ];
       }
       localStorage.setItem(key, JSON.stringify(d));
     }, require('../chung/du-lieu-ho-so-vet.cjs')('2026-12-10'));
     const touch = await page.context().newCDPSession(page);
     async function swipe(element, dir) {
       const box = await element.boundingBox();
-      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2;
       for (let i = -5; i <= 5; i++) {
-        await touch.send('Input.dispatchTouchEvent', { type: i === -5 ? 'touchStart' : 'touchMove', touchPoints: [{ x: x + dir*i*14, y }] });
+        await touch.send('Input.dispatchTouchEvent', {
+          type: i === -5 ? 'touchStart' : 'touchMove',
+          touchPoints: [{ x: x + dir * i * 14, y }],
+        });
         await page.waitForTimeout(22);
       }
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       await page.waitForTimeout(450);
     }
-    for (const [width, height] of [[320,568], [390,844]]) {
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+    ]) {
       await page.setViewportSize({ width, height });
       const gallery = page.getByTestId('anh-xem-truoc');
       const modal = page.getByTestId('xem-anh-lon');
       const controls = page.getByTestId('thanh-xem-anh');
       const canvas = page.getByTestId('anh-toan-man-hinh');
-      const at = id => page.waitForURL('**/images/' + id);
-      const button = name => page.getByRole('button', { name, exact: true });
+      const at = (id) => page.waitForURL('**/images/' + id);
+      const button = (name) => page.getByRole('button', { name, exact: true });
       await page.goto(base + '/images/IMG9105');
       await gallery.waitFor();
       await page.waitForTimeout(450);
@@ -85,9 +100,12 @@ async function run() {
       await at('IMG9104');
       console.log('PASS album, vuốt và ẩn điều khiển', width);
     }
-    for (const [width, height] of [[320,568], [390,844]]) {
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+    ]) {
       await page.setViewportSize({ width, height });
-      for (const id of ['IMG9105','IMG9104','IMG9103']) {
+      for (const id of ['IMG9105', 'IMG9104', 'IMG9103']) {
         await page.goto(base + '/images/' + id);
         const photo = page.getByTestId('anh-xem-truoc');
         await photo.waitFor();
@@ -100,9 +118,15 @@ async function run() {
         const canvas = full.getByTestId('anh-toan-man-hinh').locator('img').first();
         const original = await canvas.boundingBox();
         assert(original.width >= width - 2 || original.height > height * 0.65);
-        for (const factor of [2,4,1]) {
+        for (const factor of [2, 4, 1]) {
           await full.getByRole('button', { name: 'Phóng ' + factor + ' lần' }).click();
-          await page.waitForFunction(([w, f]) => Math.abs(document.querySelector('[data-testid="anh-toan-man-hinh"] img').getBoundingClientRect().width - w*f) < 1, [original.width, factor]);
+          await page.waitForFunction(
+            ([w, f]) =>
+              Math.abs(
+                document.querySelector('[data-testid="anh-toan-man-hinh"] img').getBoundingClientRect().width - w * f,
+              ) < 1,
+            [original.width, factor],
+          );
         }
         if (out) await page.screenshot({ path: out + '/lon-' + id + '-' + width + '.png' });
         await full.getByRole('button', { name: 'Đóng ảnh' }).click();
@@ -116,14 +140,20 @@ async function run() {
       const full = page.getByTestId('anh-toan-man-hinh');
       const layer = full.locator('svg').first();
       await layer.waitFor();
-      await page.waitForFunction(portrait => {
+      await page.waitForFunction((portrait) => {
         const box = document.querySelector('[data-testid="anh-toan-man-hinh"] svg')?.getBoundingClientRect();
         return box && Math.abs(box.width / box.height - (portrait ? 0.5 : 2)) < 0.02;
       }, id === 'IMG9105');
       const size = await layer.boundingBox();
       if (out) await page.screenshot({ path: out + '/nhan-' + id + '.png' });
       await page.getByRole('button', { name: 'Phóng 2 lần' }).click();
-      await page.waitForFunction(w => Math.abs(document.querySelector('[data-testid="anh-toan-man-hinh"] svg').getBoundingClientRect().width - 2*w) < 1, size.width);
+      await page.waitForFunction(
+        (w) =>
+          Math.abs(
+            document.querySelector('[data-testid="anh-toan-man-hinh"] svg').getBoundingClientRect().width - 2 * w,
+          ) < 1,
+        size.width,
+      );
       console.log('PASS lớp nhãn', id);
     }
     await page.goto(base + '/compare/w-3?truoc=IMG9105&sau=IMG9104');
@@ -138,13 +168,31 @@ async function run() {
     console.log('PASS cặp ảnh so sánh');
 
     await page.evaluate(() => {
-      const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
+      const key = 'plasmapro.demo.v2',
+        d = JSON.parse(localStorage.getItem(key));
       const ids = ['IMG9105', 'IMG9104'];
-      ids.forEach((id, i) => Object.assign(d.images.find(x => x.id === id), {
-        captureSetId: 'SET-TEST', visitId: 'V-S', setRole: i ? 'supporting' : 'representative', setSeq: i+1,
-      }));
-      d.captureSets = [{ id: 'SET-TEST', patientId: 'p-3', woundId: 'w-3', visitId: 'V-S', imageIds: ids,
-        representativeImageId: ids[0], status: 'active' }];
+      ids.forEach((id, i) =>
+        Object.assign(
+          d.images.find((x) => x.id === id),
+          {
+            captureSetId: 'SET-TEST',
+            visitId: 'V-S',
+            setRole: i ? 'supporting' : 'representative',
+            setSeq: i + 1,
+          },
+        ),
+      );
+      d.captureSets = [
+        {
+          id: 'SET-TEST',
+          patientId: 'p-3',
+          woundId: 'w-3',
+          visitId: 'V-S',
+          imageIds: ids,
+          representativeImageId: ids[0],
+          status: 'active',
+        },
+      ];
       localStorage.setItem(key, JSON.stringify(d));
     });
     await page.goto(base + '/images/IMG9105');
@@ -160,15 +208,21 @@ async function run() {
 
     const patient = await browser.newPage({ viewport: { width: 320, height: 568 } });
     patient.setDefaultTimeout(8000);
-    patient.on('pageerror', e => errors.push(e.message));
+    patient.on('pageerror', (e) => errors.push(e.message));
     await patient.goto(base);
     await require('../chung/chon-vai-tro.cjs')(patient, 'benhnhan');
     await patient.evaluate(() => {
-      const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
+      const key = 'plasmapro.demo.v2',
+        d = JSON.parse(localStorage.getItem(key));
       const baseImage = d.images[0];
-      d.images = [0,1,2,3,4].map(i => ({ ...baseImage, id: 'PAT' + i, woundId: 'w-1',
-        patientId: i === 4 ? 'p-2' : 'p-1', status: i === 3 ? 'excluded' : 'labeled',
-        sharedWithPatientAt: i === 2 ? undefined : new Date().toISOString() }));
+      d.images = [0, 1, 2, 3, 4].map((i) => ({
+        ...baseImage,
+        id: 'PAT' + i,
+        woundId: 'w-1',
+        patientId: i === 4 ? 'p-2' : 'p-1',
+        status: i === 3 ? 'excluded' : 'labeled',
+        sharedWithPatientAt: i === 2 ? undefined : new Date().toISOString(),
+      }));
       localStorage.setItem(key, JSON.stringify(d));
     });
     await patient.goto(base + '/images/PAT0');
@@ -183,13 +237,14 @@ async function run() {
     console.log('PASS quyền xem của bệnh nhân');
     const admin = await browser.newPage({ viewport: { width: 320, height: 568 } });
     admin.setDefaultTimeout(8000);
-    admin.on('pageerror', e => errors.push(e.message));
+    admin.on('pageerror', (e) => errors.push(e.message));
     await admin.goto(base);
     await require('../chung/chon-vai-tro.cjs')(admin, 'quantri');
     await admin.evaluate(() => {
-      const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
+      const key = 'plasmapro.demo.v2',
+        d = JSON.parse(localStorage.getItem(key));
       const im = d.images[0];
-      const patient = d.patients.find(p => p.id === im.patientId);
+      const patient = d.patients.find((p) => p.id === im.patientId);
       patient.researchConsent = true;
       patient.researchCode = 'RS-TEST';
       const canvas = document.createElement('canvas');
@@ -197,8 +252,14 @@ async function run() {
       canvas.height = 200;
       const researchUri = canvas.toDataURL();
       canvas.width = 400;
-      Object.assign(im, { demoAsset: undefined, source: 'doctor', uri: canvas.toDataURL(), researchUri,
-        status: 'labeled', label: { quality: 'pass', confirmedAt: new Date().toISOString(), confirmedBy: 'u-bs1', imageType: 'baseline' } });
+      Object.assign(im, {
+        demoAsset: undefined,
+        source: 'doctor',
+        uri: canvas.toDataURL(),
+        researchUri,
+        status: 'labeled',
+        label: { quality: 'pass', confirmedAt: new Date().toISOString(), confirmedBy: 'u-bs1', imageType: 'baseline' },
+      });
       localStorage.setItem(key, JSON.stringify(d));
     });
     await admin.goto(base + '/admin/dataset');
@@ -211,8 +272,9 @@ async function run() {
     assert(!(await modal.innerText()).includes('BN00'));
     await modal.getByRole('button', { name: 'Đóng ảnh' }).click();
     await admin.evaluate(() => {
-      const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
-      d.accounts.find(a => a.role === 'admin').researchAccess = false;
+      const key = 'plasmapro.demo.v2',
+        d = JSON.parse(localStorage.getItem(key));
+      d.accounts.find((a) => a.role === 'admin').researchAccess = false;
       localStorage.setItem(key, JSON.stringify(d));
     });
     await admin.reload();
@@ -220,6 +282,11 @@ async function run() {
     assert.equal(await admin.getByTestId('anh-nghien-cuu').count(), 0);
     console.log('PASS ảnh nghiên cứu và quyền truy cập');
     assert.deepEqual(errors, []);
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 }
-run().catch(error => { console.error(error); process.exitCode = 1; });
+run().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

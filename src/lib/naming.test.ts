@@ -26,7 +26,11 @@ assert.notEqual(
 );
 
 const exp = { patientCode: 'BN001', woundCode: 'VT01', imageId: 'IMG0001', ext: 'png' };
-assert.deepEqual(checkFullFilename('BN001_VT01_IMG0001_area_12.5_cm2.png', exp), { ok: true, area: 12.5, needsZeroConfirm: false });
+assert.deepEqual(checkFullFilename('BN001_VT01_IMG0001_area_12.5_cm2.png', exp), {
+  ok: true,
+  area: 12.5,
+  needsZeroConfirm: false,
+});
 // Không cho đổi PNG thành JPG
 assert.equal(checkFullFilename('BN001_VT01_IMG0001_area_12.5_cm2.jpg', exp).ok, false);
 // Thiếu đơn vị / thiếu diện tích / đổi mã ảnh

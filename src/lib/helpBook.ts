@@ -21,14 +21,21 @@ export type HelpBook = {
   related: Readonly<Record<string, readonly string[]>>;
 };
 
-const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replaceAll('đ', 'd');
+const fold = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replaceAll('đ', 'd');
 
 /** Tìm không phân biệt dấu trong tên nhóm, tên bài và nội dung bài. Bài "errors" tìm cả trong bảng sự cố. */
 export function searchBook(book: HelpBook, query: string): string[] {
   const q = fold(query.trim());
-  return book.groups.flatMap(([title, , ids]) => ids.filter(id => {
-    const { title: name, quick, purpose, steps, result, note } = book.lessons[id];
-    const issues = id === 'errors' ? book.issues.flatMap(x => [x.problem, x.meaning, x.fix]) : [];
-    return fold([title, name, ...quick, purpose, ...steps, result, note, ...issues].join(' ')).includes(q);
-  }));
+  return book.groups.flatMap(([title, , ids]) =>
+    ids.filter((id) => {
+      const { title: name, quick, purpose, steps, result, note } = book.lessons[id];
+      const issues = id === 'errors' ? book.issues.flatMap((x) => [x.problem, x.meaning, x.fix]) : [];
+      return fold([title, name, ...quick, purpose, ...steps, result, note, ...issues].join(' ')).includes(q);
+    }),
+  );
 }

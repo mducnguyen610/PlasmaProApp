@@ -51,7 +51,12 @@ const contour = seedContour(heel.data, heel.width, heel.height, [0.49, 0.51]);
 assert.ok(contour && pointInPolygon([0.49, 0.51], contour));
 assert.ok(!pointInPolygon([0.27, 0.71], contour) && !pointInPolygon([0.72, 0.52], contour));
 // Viền được nhiều lần thử cùng cho ra có độ trùng cao hơn viền lạc.
-const box = (a: number, b: number): Point[] => [[a, a], [b, a], [b, b], [a, b]];
+const box = (a: number, b: number): Point[] => [
+  [a, a],
+  [b, a],
+  [b, b],
+  [a, b],
+];
 const share = sharedShare([box(0.2, 0.8), box(0.22, 0.8), box(0.2, 0.4)], 120, 160);
 assert.ok(share[0] > share[2] && share[1] > share[2]);
 assert.deepEqual(sharedShare([box(0.2, 0.8)], 160, 160), [0]);

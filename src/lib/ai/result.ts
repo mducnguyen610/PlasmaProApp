@@ -26,8 +26,39 @@ export interface RecognitionResult {
   modelVersion: string;
 }
 
-export function fromColorDetection(d: WoundDetection | null, modelId: string, modelVersion: string, pixelAreaCm2?: number | null): RecognitionResult {
-  if (!d || !d.found) return { found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null, contrast: null, confidence: null, modelId, modelVersion };
-  const areaCm2 = pixelAreaCm2 && pixelAreaCm2 > 0 ? Math.round(d.areaFraction * d.width * d.height * pixelAreaCm2 * 100) / 100 : null;
-  return { found: true, box: d.box, hull: d.hull, center: d.center, areaFraction: d.areaFraction, areaCm2, contrast: d.contrast, confidence: null, modelId, modelVersion };
+export function fromColorDetection(
+  d: WoundDetection | null,
+  modelId: string,
+  modelVersion: string,
+  pixelAreaCm2?: number | null,
+): RecognitionResult {
+  if (!d || !d.found)
+    return {
+      found: false,
+      box: null,
+      hull: [],
+      center: null,
+      areaFraction: null,
+      areaCm2: null,
+      contrast: null,
+      confidence: null,
+      modelId,
+      modelVersion,
+    };
+  const areaCm2 =
+    pixelAreaCm2 && pixelAreaCm2 > 0
+      ? Math.round(d.areaFraction * d.width * d.height * pixelAreaCm2 * 100) / 100
+      : null;
+  return {
+    found: true,
+    box: d.box,
+    hull: d.hull,
+    center: d.center,
+    areaFraction: d.areaFraction,
+    areaCm2,
+    contrast: d.contrast,
+    confidence: null,
+    modelId,
+    modelVersion,
+  };
 }

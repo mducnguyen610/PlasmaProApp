@@ -22,7 +22,8 @@ export type CommitDeps<T> = {
 
 export function createCommitQueue<T>(deps: CommitDeps<T>) {
   let tail: Promise<unknown> = Promise.resolve();
-  const wrap = (e: unknown) => (deps.wrapWriteError ? deps.wrapWriteError(e) : e instanceof Error ? e : new Error(String(e)));
+  const wrap = (e: unknown) =>
+    deps.wrapWriteError ? deps.wrapWriteError(e) : e instanceof Error ? e : new Error(String(e));
 
   const run = async (fn: (d: T) => T): Promise<T> => {
     const base = deps.read();

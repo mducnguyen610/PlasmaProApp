@@ -9,7 +9,17 @@ import type { arcSpot, Direction } from '@/lib/capture/stageLayout';
 import { Text } from '@/components/Text';
 import { space, stage, T } from '@/theme';
 
-export function ReferenceBand({ uri, side, reference, overlap }: { overlap: CameraGuidance['overlap']; uri: string; side: number; reference: CameraReference }) {
+export function ReferenceBand({
+  uri,
+  side,
+  reference,
+  overlap,
+}: {
+  overlap: CameraGuidance['overlap'];
+  uri: string;
+  side: number;
+  reference: CameraReference;
+}) {
   const { edge, holding, path: lines, opacity, geometry } = reference;
   const matched = overlap?.status === 'matched';
   const tint = matched ? stage.green : overlap ? stage.amber : stage.marker;
@@ -47,17 +57,41 @@ export function ReferenceBand({ uri, side, reference, overlap }: { overlap: Came
       {!holding && (
         <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
           <Rect width={width} height={height} fill={tint} opacity={0.1} />
-          <Line x1={vertical ? boundary : 0} y1={vertical ? 0 : boundary}
-            x2={vertical ? boundary : width} y2={vertical ? height : boundary}
-            stroke={stage.underlay} strokeWidth={3} />
-          <Line x1={vertical ? boundary : 0} y1={vertical ? 0 : boundary}
-            x2={vertical ? boundary : width} y2={vertical ? height : boundary}
-            stroke={tint} strokeWidth={3} strokeDasharray={matched ? undefined : [7, 4]} />
+          <Line
+            x1={vertical ? boundary : 0}
+            y1={vertical ? 0 : boundary}
+            x2={vertical ? boundary : width}
+            y2={vertical ? height : boundary}
+            stroke={stage.underlay}
+            strokeWidth={3}
+          />
+          <Line
+            x1={vertical ? boundary : 0}
+            y1={vertical ? 0 : boundary}
+            x2={vertical ? boundary : width}
+            y2={vertical ? height : boundary}
+            stroke={tint}
+            strokeWidth={3}
+            strokeDasharray={matched ? undefined : [7, 4]}
+          />
         </Svg>
       )}
-      {!holding && <View style={{position:'absolute',bottom:space.xs,left:space.xxs,backgroundColor:stage.underlay,borderRadius:space.xs,paddingHorizontal:space.xxs}}>
-        <Text style={{fontSize:T.caption,color:stage.text,fontWeight:'700'}}>{matched?'Đã khớp':'Ảnh trước'}</Text>
-      </View>}
+      {!holding && (
+        <View
+          style={{
+            position: 'absolute',
+            bottom: space.xs,
+            left: space.xxs,
+            backgroundColor: stage.underlay,
+            borderRadius: space.xs,
+            paddingHorizontal: space.xxs,
+          }}
+        >
+          <Text style={{ fontSize: T.caption, color: stage.text, fontWeight: '700' }}>
+            {matched ? 'Đã khớp' : 'Ảnh trước'}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -67,7 +101,13 @@ export const arrows = { trái: 'arrow-back', phải: 'arrow-forward', lên: 'arr
 /** Cung chỉ hướng: cam kèm mũi tên khi cần dịch máy, xanh lá khi đã đúng góc. */
 export type Arc = ReturnType<typeof arcSpot> & { side: Direction; done: boolean };
 
-export function LiveGuide({ width, height, arc, stability, preview }: {
+export function LiveGuide({
+  width,
+  height,
+  arc,
+  stability,
+  preview,
+}: {
   width: number;
   height: number;
   arc: Arc | null;
@@ -82,8 +122,14 @@ export function LiveGuide({ width, height, arc, stability, preview }: {
       accessible
       accessibilityRole="image"
       accessibilityLabel={
-        [arc && (arc.done ? 'Đã đúng góc' : 'Gợi ý dịch máy sang hướng ' + arc.side), stability === 'steady' && 'Khung hình ổn định']
-          .concat(preview?.markers.map((m, i) => 'Tem ' + (i + 1) + (m.issues.length ? ' cần kiểm tra' : ' đã nhận diện')) ?? [])
+        [
+          arc && (arc.done ? 'Đã đúng góc' : 'Gợi ý dịch máy sang hướng ' + arc.side),
+          stability === 'steady' && 'Khung hình ổn định',
+        ]
+          .concat(
+            preview?.markers.map((m, i) => 'Tem ' + (i + 1) + (m.issues.length ? ' cần kiểm tra' : ' đã nhận diện')) ??
+              [],
+          )
           .filter(Boolean)
           .join('. ') || 'Khung ngắm'
       }
@@ -95,29 +141,60 @@ export function LiveGuide({ width, height, arc, stability, preview }: {
           const points = corners.map(([x, y]) => [x * width, y * height].join(',')).join(' ');
           // Place the badge outside the marker, including when it touches the top edge.
           const x = Math.max(10, Math.min(width - 10, corners[0][0] * width));
-          const top = Math.min(...corners.map(p => p[1] * height));
-          const bottom = Math.max(...corners.map(p => p[1] * height));
+          const top = Math.min(...corners.map((p) => p[1] * height));
+          const bottom = Math.max(...corners.map((p) => p[1] * height));
           const y = top >= 21 ? top - 11 : Math.min(height - 10, bottom + 11);
-          return <G key={i}>
-            <Polygon points={points} fill="none" stroke={stage.underlay} strokeWidth={4} />
-            <Polygon points={points} fill="none" stroke={color} strokeWidth={2}
-              strokeDasharray={review ? [5, 3] : undefined} />
-            <G transform={`translate(${x} ${y})`}>
-              <Circle r={9} fill={stage.bg} />
-              <Path d={review ? 'M0 -5 V1 M0 4 v0.5' : 'M-4 0 l3 3 5 -6'} fill="none"
-                stroke={color} strokeWidth={2.5} strokeLinecap="round" />
+          return (
+            <G key={i}>
+              <Polygon points={points} fill="none" stroke={stage.underlay} strokeWidth={4} />
+              <Polygon
+                points={points}
+                fill="none"
+                stroke={color}
+                strokeWidth={2}
+                strokeDasharray={review ? [5, 3] : undefined}
+              />
+              <G transform={`translate(${x} ${y})`}>
+                <Circle r={9} fill={stage.bg} />
+                <Path
+                  d={review ? 'M0 -5 V1 M0 4 v0.5' : 'M-4 0 l3 3 5 -6'}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth={2.5}
+                  strokeLinecap="round"
+                />
+              </G>
             </G>
-          </G>;
+          );
         })}
-        {arc && <>
-          <Path d={arc.path} fill="none" stroke={stage.underlay} strokeWidth={11} strokeLinecap="round" />
-          <Path testID={arc.done ? 'cung-dung-goc' : 'cung-chi-huong'} d={arc.path} fill="none" stroke={tint} strokeWidth={7} strokeLinecap="round" />
-        </>}
+        {arc && (
+          <>
+            <Path d={arc.path} fill="none" stroke={stage.underlay} strokeWidth={11} strokeLinecap="round" />
+            <Path
+              testID={arc.done ? 'cung-dung-goc' : 'cung-chi-huong'}
+              d={arc.path}
+              fill="none"
+              stroke={tint}
+              strokeWidth={7}
+              strokeLinecap="round"
+            />
+          </>
+        )}
       </Svg>
       {arc && !arc.done && (
-        <View style={{ position: 'absolute', left: arc.arrow.x - arc.arrow.diameter / 2, top: arc.arrow.y - arc.arrow.diameter / 2,
-          borderRadius: arc.arrow.diameter / 2, width: arc.arrow.diameter, height: arc.arrow.diameter,
-          alignItems: 'center', justifyContent: 'center', backgroundColor: stage.underlay }}>
+        <View
+          style={{
+            position: 'absolute',
+            left: arc.arrow.x - arc.arrow.diameter / 2,
+            top: arc.arrow.y - arc.arrow.diameter / 2,
+            borderRadius: arc.arrow.diameter / 2,
+            width: arc.arrow.diameter,
+            height: arc.arrow.diameter,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: stage.underlay,
+          }}
+        >
           <Ionicons testID="mui-ten-dich" name={arrows[arc.side]} size={arc.arrow.diameter * 0.7} color={tint} />
         </View>
       )}

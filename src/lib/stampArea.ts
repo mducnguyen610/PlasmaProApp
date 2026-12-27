@@ -15,7 +15,8 @@ type StampImg = {
 
 export function stampArea(im: StampImg): number | null {
   const r = im.stampReview;
-  if (!r?.accepted || im.status === 'excluded' || im.stamp?.invalidatedAt || (im.frameFit && im.frameFit !== 'within')) return null;
+  if (!r?.accepted || im.status === 'excluded' || im.stamp?.invalidatedAt || (im.frameFit && im.frameFit !== 'within'))
+    return null;
   return im.stampEstimate?.areaCm2 === r.areaCm2 && Number.isFinite(r.areaCm2) ? r.areaCm2 : null;
 }
 

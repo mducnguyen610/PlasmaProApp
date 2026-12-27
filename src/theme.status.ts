@@ -43,7 +43,12 @@ export const CLOUD_LINK: Record<CloudState, StatusStyle & { label: string }> = {
 export const CLOUD_STALE_HOURS = 48;
 
 /** Suy trạng thái kênh Wi-Fi từ cờ online và lần đồng bộ cuối của thiết bị. */
-export function cloudState(online: boolean, lastSync: string | null | undefined, nowMs: number, staleHours: number = CLOUD_STALE_HOURS): CloudState {
+export function cloudState(
+  online: boolean,
+  lastSync: string | null | undefined,
+  nowMs: number,
+  staleHours: number = CLOUD_STALE_HOURS,
+): CloudState {
   if (!lastSync) return 'never';
   if (!online) return 'offline';
   return nowMs - new Date(lastSync).getTime() > staleHours * 3600_000 ? 'stale' : 'online';
@@ -127,7 +132,10 @@ export const AI_CONFIDENCE: Record<ConfidenceLevel, StatusStyle & { label: strin
  */
 export const AI_CONFIDENCE_THRESHOLDS = { high: 0.8, medium: 0.5 } as const;
 
-export function aiConfidenceLevel(confidence: number | null, t: { high: number; medium: number } = AI_CONFIDENCE_THRESHOLDS): ConfidenceLevel {
+export function aiConfidenceLevel(
+  confidence: number | null,
+  t: { high: number; medium: number } = AI_CONFIDENCE_THRESHOLDS,
+): ConfidenceLevel {
   if (confidence == null || !Number.isFinite(confidence)) return 'unknown';
   if (confidence >= t.high) return 'high';
   if (confidence >= t.medium) return 'medium';
@@ -145,8 +153,18 @@ export const LABEL: Record<LabelStatus, StatusStyle> = {
  * Chỉ hai trạng thái cần để ý có viền; "Chưa đánh giá" chiếm phần lớn nên chỉ có ký hiệu. color dùng cho chữ, line dùng cho viền ảnh.
  */
 export type EvaluationTodo = 'none' | 'draft' | 'reconfirm';
-export const EVALUATION_TODO: Record<EvaluationTodo, StatusStyle & { label: string; color: string; line: string; border?: 'dashed' | 'solid' }> = {
+export const EVALUATION_TODO: Record<
+  EvaluationTodo,
+  StatusStyle & { label: string; color: string; line: string; border?: 'dashed' | 'solid' }
+> = {
   none: { role: 'neutral', icon: 'ellipse-outline', label: 'Chưa đánh giá', color: '#526173', line: '#526173' },
   draft: { role: 'info', icon: 'pencil', label: 'Bản nháp', color: '#1F67A3', line: '#1F67A3', border: 'dashed' },
-  reconfirm: { role: 'warning', icon: 'alert', label: 'Xác nhận lại', color: '#9A5A12', line: '#C77B27', border: 'solid' },
+  reconfirm: {
+    role: 'warning',
+    icon: 'alert',
+    label: 'Xác nhận lại',
+    color: '#9A5A12',
+    line: '#C77B27',
+    border: 'solid',
+  },
 };

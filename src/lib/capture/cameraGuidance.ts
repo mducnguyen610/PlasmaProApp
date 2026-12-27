@@ -1,4 +1,12 @@
-import { holdProgress, withoutSkew, MAX_GAP, movement, STAMP_TTL, type GuideSample, type StampPreview } from './liveGuidance.ts';
+import {
+  holdProgress,
+  withoutSkew,
+  MAX_GAP,
+  movement,
+  STAMP_TTL,
+  type GuideSample,
+  type StampPreview,
+} from './liveGuidance.ts';
 import { bandCorrelation, type Edge } from './ghostFrame.ts';
 import { AR_EVENT_MAX_AGE_MS, RECOMMENDED_MAX_M, tiltCos, type ARTrackingEvent } from './ar.ts';
 
@@ -67,27 +75,36 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
   const tiltDeg = cos !== null && Number.isFinite(cos) ? (Math.acos(Math.min(1, cos)) * 180) / Math.PI : null;
   const farther = allowed && distanceM !== null && distanceM > RECOMMENDED_MAX_M;
   // Khung xem chỉ có tem khoảng 29 điểm ảnh nên góc đọc được rất thô: chỉ nhắc khi lệch rõ, ảnh đã chụp được kiểm lại chặt hơn.
-  const tilts = isWhole(mode) && index === 0 ? (chart?.markers ?? []).flatMap(m => m.tilt ?? []) : [];
+  const tilts = isWhole(mode) && index === 0 ? (chart?.markers ?? []).flatMap((m) => m.tilt ?? []) : [];
   const correction = input.nearEdge
     ? 'Lùi máy để lấy trọn bờ'
     : farther
       ? 'Đưa máy lại gần nếu vẫn lấy đủ bờ'
       : tilts.length && Math.min(...tilts) > MAX_MEASURE_TILT
-      ? 'Đưa máy song song với mặt vết'
-      : input.manualOutline
-        ? 'Chụp rồi khoanh thủ công.'
-        : null;
+        ? 'Đưa máy song song với mặt vết'
+        : input.manualOutline
+          ? 'Chụp rồi khoanh thủ công.'
+          : null;
   const move =
     mode !== 'planes' && allowed && !correction && !holding && !busy && (!split || referenceVisible)
       ? movement(split, index ?? 0, edge)
       : null;
   const direction = move ? ({ trái: 'left', phải: 'right', lên: 'up', xuống: 'down' } as const)[move] : null;
   // Orient the scan relative to the screen, not the patient's anatomical side.
-  const border = !split ? null : !index ? ['trái','trên','phải','dưới'][edge]
-    : index===4 ? ['phải','dưới','trái','trên'][edge] : null;
-  const tip = correction ?? (!split ? input.instruction
-    : border ? 'Lấy trọn bờ '+border+(index===4?', giữ vùng chung':' và đủ tem')
-    : ['Dịch sang phải','Dịch xuống dưới','Dịch sang trái','Dịch lên trên'][edge] + ', giữ vùng chung');
+  const border = !split
+    ? null
+    : !index
+      ? ['trái', 'trên', 'phải', 'dưới'][edge]
+      : index === 4
+        ? ['phải', 'dưới', 'trái', 'trên'][edge]
+        : null;
+  const tip =
+    correction ??
+    (!split
+      ? input.instruction
+      : border
+        ? 'Lấy trọn bờ ' + border + (index === 4 ? ', giữ vùng chung' : ' và đủ tem')
+        : ['Dịch sang phải', 'Dịch xuống dưới', 'Dịch sang trái', 'Dịch lên trên'][edge] + ', giữ vùng chung');
   const warning = sample?.hint || chart?.hint;
   const blocked = !allowed || busy || holding || missing || !!warning;
   const progress = blocked ? 0 : holdProgress(sample, now);

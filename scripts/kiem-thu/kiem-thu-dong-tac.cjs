@@ -7,10 +7,10 @@ async function run() {
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', (e) => errors.push(e.message));
     page.setDefaultTimeout(6000);
-    const id = key => page.getByTestId(key).last();
-    const btn = name => page.getByRole('button', { name, exact: true }).last();
+    const id = (key) => page.getByTestId(key).last();
+    const btn = (name) => page.getByRole('button', { name, exact: true }).last();
     const open = () => page.locator('[data-testid="mo-huong-dan"]:visible').last().click();
     await page.goto(base);
     await require('../chung/chon-vai-tro.cjs')(page, 'bacsi');
@@ -18,13 +18,17 @@ async function run() {
     await btn('Chụp ảnh và gán nhãn').click();
     await btn('Kiểm tra đường viền').click();
     const panel = id('huong-dan-dong-tac');
-    const frame = () => panel.locator('svg').first().evaluate(el => el.outerHTML);
+    const frame = () =>
+      panel
+        .locator('svg')
+        .first()
+        .evaluate((el) => el.outerHTML);
     await id('minh-hoa-free').waitFor();
     await btn('Xem lại').click();
     const before = await frame();
     await page.waitForTimeout(600);
     assert.notEqual(await frame(), before);
-    for (const kind of ['pinch','zoom']) {
+    for (const kind of ['pinch', 'zoom']) {
       await btn('Tiếp').click();
       await id('minh-hoa-' + kind).waitFor();
     }
@@ -35,9 +39,9 @@ async function run() {
     const still = await frame();
     await page.waitForTimeout(400);
     assert.equal(await frame(), still);
-    for (const width of [320,360,390,414,430]) {
+    for (const width of [320, 360, 390, 414, 430]) {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
-      assert(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      assert(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
     }
     await btn('Đóng hướng dẫn').click();
     await page.goto(base + '/notifications');
@@ -46,7 +50,7 @@ async function run() {
     await btn('Đã hiểu').click();
     console.log('PASS hướng dẫn, xem lại, giảm chuyển động, thông báo');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.evaluate(src => {
+    await page.evaluate((src) => {
       const key = 'plasmapro.demo.v2';
       const d = JSON.parse(localStorage.getItem(key));
       localStorage.setItem(key, JSON.stringify(new Function('d', src)(d) ?? d));
@@ -55,7 +59,7 @@ async function run() {
     const close = () => id('dong-huong-dan-thao-tac').click();
     const menu = () => id('menu-gan-nhan').click();
     const ready = () => id('hop-minh-hoa').waitFor();
-    const shot = async name => {
+    const shot = async (name) => {
       if (process.argv[3]) await page.screenshot({ path: process.argv[3] + '/' + name + '.png' });
     };
     await ready();
@@ -133,7 +137,15 @@ async function run() {
     assert.equal(await id('lop-huong-dan').count(), 0);
     console.log('PASS lớp phủ chặn chạm, phát lại, chỉnh tem, lưu lựa chọn và bật lại');
     assert.deepEqual(errors, []);
-
-  } catch (err) { const p = browser.contexts()[0].pages()[0]; console.error(await p.locator('body').innerText()); throw err; } finally { await browser.close(); }
+  } catch (err) {
+    const p = browser.contexts()[0].pages()[0];
+    console.error(await p.locator('body').innerText());
+    throw err;
+  } finally {
+    await browser.close();
+  }
 }
-run().catch(e => { console.error(e); process.exitCode = 1; });
+run().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

@@ -9,7 +9,20 @@ import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS } from '@/components/history';
-import { Card, Chip, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
+import {
+  Card,
+  Chip,
+  Divider,
+  Empty,
+  Header,
+  LinkRow,
+  Muted,
+  Screen,
+  Segmented,
+  SectionTitle,
+  StatusChip,
+  TextLink,
+} from '@/components/ui';
 import { isOpenStatus } from '@/lib/planLifecycle';
 import { features } from '@/lib/variant';
 import { localDay, sessionsForWound } from '@/lib/course';
@@ -49,14 +62,25 @@ export default function WoundHistory() {
 
   const images = imagesOf(w.id);
   // Bệnh nhân: ảnh và nhận xét nằm trong hồ sơ vết thương, màn này chỉ còn lịch sử số đo.
-  if (!isDoctor && params.tab !== 'dien-tich') return <Redirect href={{ pathname: '/wounds/[id]', params: { id: w.id } }} />;
+  if (!isDoctor && params.tab !== 'dien-tich')
+    return <Redirect href={{ pathname: '/wounds/[id]', params: { id: w.id } }} />;
   const dev = data.devices.find((x) => x.id === p.deviceId);
   // Giai đoạn B (AU-05): phiên bản cũ đã được gán vết thương khi đọc dữ liệu, không suy theo vết đầu tiên trong mảng.
   // Buổi điều trị: cùng bộ lọc sessionsForWound với B05 và tiến độ đợt. Chỉ bác sĩ.
   // FR11: theo bệnh nhân, không theo máy đang giữ; đổi máy vẫn thấy buổi cũ.
   const woundSessions = isDoctor ? sessionsForWound(sessionsOfPatient(p.id), w.id) : [];
-  const timeline = buildTimeline({ wound: w, firstWoundId: undefined, images, evaluations: data.evaluations, plans: data.plans, sessions: woundSessions, isDoctor }).filter((t) => t.kind !== 'dot' || features.plan);
-  const shown = timeline.filter((t) => (filter === 'kham' ? t.kind !== 'buoi' : filter === 'danh-gia' ? t.kind === 'danh-gia' : t.kind === 'buoi'));
+  const timeline = buildTimeline({
+    wound: w,
+    firstWoundId: undefined,
+    images,
+    evaluations: data.evaluations,
+    plans: data.plans,
+    sessions: woundSessions,
+    isDoctor,
+  }).filter((t) => t.kind !== 'dot' || features.plan);
+  const shown = timeline.filter((t) =>
+    filter === 'kham' ? t.kind !== 'buoi' : filter === 'danh-gia' ? t.kind === 'danh-gia' : t.kind === 'buoi',
+  );
   const sessionCount = timeline.filter((t) => t.kind === 'buoi').length;
   const openRecord = (t: TimelineEntry) => {
     if (t.kind === 'danh-gia') return router.push({ pathname: '/evaluations/[id]', params: { id: t.id } });
@@ -65,29 +89,49 @@ export default function WoundHistory() {
     const plan = data.plans.find((x) => x.id === t.id);
     if (!plan) return;
     // Phác đồ đang mở có một màn gốc duy nhất; chỉ phác đồ cũ mở thẳng màn chi tiết.
-    if (data.plans.some((x) => (x.protocolId ?? x.id) === (plan.protocolId ?? plan.id) && isOpenStatus(x.status))) return router.push({ pathname: '/wound-plan/[woundId]', params: { woundId: w.id } });
+    if (data.plans.some((x) => (x.protocolId ?? x.id) === (plan.protocolId ?? plan.id) && isOpenStatus(x.status)))
+      return router.push({ pathname: '/wound-plan/[woundId]', params: { woundId: w.id } });
     router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: plan.protocolId ?? plan.id } });
   };
 
-  const filterTabs = <Segmented
-    value={filter}
-    onChange={(v) => router.setParams({ loc: v })}
-    options={[
-      { value: 'kham' as const, label: 'Tất cả' },
-      { value: 'danh-gia' as const, label: 'Đánh giá' },
-      ...(features.plan ? [{ value: 'buoi' as const, label: 'Điều trị' }] : []),
-    ]}
-  />;
+  const filterTabs = (
+    <Segmented
+      value={filter}
+      onChange={(v) => router.setParams({ loc: v })}
+      options={[
+        { value: 'kham' as const, label: 'Tất cả' },
+        { value: 'danh-gia' as const, label: 'Đánh giá' },
+        ...(features.plan ? [{ value: 'buoi' as const, label: 'Điều trị' }] : []),
+      ]}
+    />
+  );
 
   return (
-    <Screen header={<Header help={isDoctor ? 'history' : 'wound'} back title={isDoctor ? 'Lịch sử vết' : 'Lịch sử số đo'} identity={{ patient: p, location: isDoctor ? doctorWoundName(w, data) : woundShortName(w) }} />}>
-
+    <Screen
+      header={
+        <Header
+          help={isDoctor ? 'history' : 'wound'}
+          back
+          title={isDoctor ? 'Lịch sử vết' : 'Lịch sử số đo'}
+          identity={{ patient: p, location: isDoctor ? doctorWoundName(w, data) : woundShortName(w) }}
+        />
+      }
+    >
       {isDoctor ? filterTabs : null}
       {isDoctor && (
         <Card flat>
           {filter === 'buoi' && !dev && sessionCount === 0 && <Muted>Bệnh nhân chưa được giao máy.</Muted>}
           {shown.length === 0 && !(filter === 'buoi' && !dev) && (
-            <Empty icon="time-outline" text={filter === 'danh-gia' ? 'Chưa có đánh giá.' : filter === 'buoi' ? 'Chưa có phiên nào được ghi.' : 'Vết thương này chưa có lịch sử khám, ảnh hoặc phác đồ.'} />
+            <Empty
+              icon="time-outline"
+              text={
+                filter === 'danh-gia'
+                  ? 'Chưa có đánh giá.'
+                  : filter === 'buoi'
+                    ? 'Chưa có phiên nào được ghi.'
+                    : 'Vết thương này chưa có lịch sử khám, ảnh hoặc phác đồ.'
+              }
+            />
           )}
           {/* Buổi điều trị nhiều (mỗi ngày một buổi): hiện 30 buổi gần nhất như trước. */}
           {(filter === 'buoi' ? shown.slice(0, 30) : shown).map((t, i, arr) => {
@@ -96,33 +140,82 @@ export default function WoundHistory() {
             return (
               <View key={`${t.kind}-${t.id}-${i}`}>
                 {newMonth ? (
-                  <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', paddingTop: i === 0 ? 4 : 14, paddingBottom: space.xs }}>{month}</Text>
-                ) : <Divider />}
+                  <Text
+                    accessibilityRole="header"
+                    style={{ color: C.text, fontWeight: '700', paddingTop: i === 0 ? 4 : 14, paddingBottom: space.xs }}
+                  >
+                    {month}
+                  </Text>
+                ) : (
+                  <Divider />
+                )}
                 {timelineRow(t)}
               </View>
             );
           })}
-          {filter === 'buoi' && shown.length > 30 && <Muted>{`Hiện 30 phiên gần nhất trên ${shown.length}. Xem đủ ở Chi tiết máy.`}</Muted>}
-          {filter === 'buoi' && dev && <TextLink label={`Mở máy ${dev.code}`} onPress={() => router.push({ pathname: '/devices/[id]', params: { id: dev.id } })} />}
+          {filter === 'buoi' && shown.length > 30 && (
+            <Muted>{`Hiện 30 phiên gần nhất trên ${shown.length}. Xem đủ ở Chi tiết máy.`}</Muted>
+          )}
+          {filter === 'buoi' && dev && (
+            <TextLink
+              label={`Mở máy ${dev.code}`}
+              onPress={() => router.push({ pathname: '/devices/[id]', params: { id: dev.id } })}
+            />
+          )}
         </Card>
       )}
 
       {!isDoctor && (
         <>
-          <Segmented value={measureView} options={[{ value: 'bieu-do' as const, label: 'Biểu đồ' }, { value: 'danh-sach' as const, label: 'Kết quả đã lưu' }]} onChange={(v) => router.setParams({ xem: v })} />
+          <Segmented
+            value={measureView}
+            options={[
+              { value: 'bieu-do' as const, label: 'Biểu đồ' },
+              { value: 'danh-sach' as const, label: 'Kết quả đã lưu' },
+            ]}
+            onChange={(v) => router.setParams({ xem: v })}
+          />
           {measureView === 'bieu-do' ? (
             <Card>
-              <SectionTitle icon="stats-chart-outline" right={images.length >= 2 ? <TextLink label="So sánh" onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id } })} /> : null}>
+              <SectionTitle
+                icon="stats-chart-outline"
+                right={
+                  images.length >= 2 ? (
+                    <TextLink
+                      label="So sánh"
+                      onPress={() => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id } })}
+                    />
+                  ) : null
+                }
+              >
                 Diện tích qua các lần đo
               </SectionTitle>
-              <AreaProgress code={woundShortName(w)} woundId={w.id} images={images} evaluations={data.evaluations} today={localDay()} isDoctor={false} markers={[]} accountName={(id) => account(id)?.name}  />
+              <AreaProgress
+                code={woundShortName(w)}
+                woundId={w.id}
+                images={images}
+                evaluations={data.evaluations}
+                today={localDay()}
+                isDoctor={false}
+                markers={[]}
+                accountName={(id) => account(id)?.name}
+              />
             </Card>
           ) : (
-            <MeasurementList today={today}
+            <MeasurementList
+              today={today}
               entries={measurementHistory({ woundId: w.id, images, evaluations: data.evaluations, isDoctor: false })}
               images={images}
               accountName={(id) => account(id)?.name}
-              onOpen={(m) => router.push({ pathname: '/wounds/[id]', params: m.recordKind === 'anh' ? { id: w.id, the: 'anh', anh: m.recordId } : { id: w.id, the: 'nhan-xet', nx: m.recordId } })}
+              onOpen={(m) =>
+                router.push({
+                  pathname: '/wounds/[id]',
+                  params:
+                    m.recordKind === 'anh'
+                      ? { id: w.id, the: 'anh', anh: m.recordId }
+                      : { id: w.id, the: 'nhan-xet', nx: m.recordId },
+                })
+              }
             />
           )}
         </>
@@ -176,7 +269,13 @@ export default function WoundHistory() {
         tone={meta.tone}
         title={title}
         sub={sub}
-        testID={entry.kind === 'danh-gia' ? 'danh-gia-lich-su' : entry.kind === 'buoi' ? 'buoi-dieu-tri' : `lich-su-${entry.kind}`}
+        testID={
+          entry.kind === 'danh-gia'
+            ? 'danh-gia-lich-su'
+            : entry.kind === 'buoi'
+              ? 'buoi-dieu-tri'
+              : `lich-su-${entry.kind}`
+        }
         accessibilityLabel={`${title}, ${sub}. Mở chi tiết`}
         onPress={() => openRecord(entry)}
         // Một dòng tiêu đề, một dòng nội dung. Trạng thái lưu thường (đã lưu, đã đo, đã xác nhận)
@@ -188,10 +287,26 @@ export default function WoundHistory() {
 }
 
 /** Danh sách kết quả đo đã lưu. Mỗi nguồn ghi rõ, số tham khảo tách riêng và không bao giờ trình bày như số đo (QĐ-1). */
-function MeasurementList({ entries, images, accountName, onOpen, today }: {
+function MeasurementList({
+  entries,
+  images,
+  accountName,
+  onOpen,
+  today,
+}: {
   today: string;
   entries: MeasurementEntry[];
-  images: { id: string; areaCm2: number | null; status?: string; stamp?: { invalidatedAt?: string | null }; stampEstimate?: { areaCm2?: number | null }; stampReview?: { accepted: boolean; areaCm2: number; by: string; at: string }; measureMethod?: string; history: { at: string; by: string; toArea: number | null }[]; capture?: { manualReference?: { areaCm2: number | null; confirmedBy: string | null; confirmedAt: string | null } } }[];
+  images: {
+    id: string;
+    areaCm2: number | null;
+    status?: string;
+    stamp?: { invalidatedAt?: string | null };
+    stampEstimate?: { areaCm2?: number | null };
+    stampReview?: { accepted: boolean; areaCm2: number; by: string; at: string };
+    measureMethod?: string;
+    history: { at: string; by: string; toArea: number | null }[];
+    capture?: { manualReference?: { areaCm2: number | null; confirmedBy: string | null; confirmedAt: string | null } };
+  }[];
   accountName: (id: string) => string | undefined;
   onOpen: (m: MeasurementEntry) => void;
 }) {
@@ -199,7 +314,9 @@ function MeasurementList({ entries, images, accountName, onOpen, today }: {
     <Card flat>
       <SectionTitle icon="list-outline">{`Kết quả đo đã lưu (${entries.length})`}</SectionTitle>
       <Muted>Diện tích theo dõi là số bác sĩ đo.</Muted>
-      {entries.length === 0 && <Empty icon="resize-outline" text="Chưa có kết quả đo nào được lưu cho vết thương này." />}
+      {entries.length === 0 && (
+        <Empty icon="resize-outline" text="Chưa có kết quả đo nào được lưu cho vết thương này." />
+      )}
       {entries.map((m, i) => {
         const day = m.dateKnown ? recordDay(m.at, today) : 'Ngày chụp chưa rõ';
         const stamped = m.kind === 'bac-si' && isStampMethod(m.method);
@@ -207,21 +324,40 @@ function MeasurementList({ entries, images, accountName, onOpen, today }: {
           <View key={`${m.kind}-${m.recordId}`} testID={`ket-qua-do-${m.kind}`}>
             {i > 0 && <Divider />}
             <LinkRow
-              icon={m.kind === 'tham-khao' ? 'sparkles-outline' : m.kind === 'danh-gia' ? 'clipboard-outline' : 'resize-outline'}
+              icon={
+                m.kind === 'tham-khao'
+                  ? 'sparkles-outline'
+                  : m.kind === 'danh-gia'
+                    ? 'clipboard-outline'
+                    : 'resize-outline'
+              }
               tone={m.kind === 'tham-khao' ? 'gray' : 'teal'}
-              title={m.kind === 'tham-khao' ? `${formatAreaDisplay(m.areaCm2)} (chưa kiểm chứng)` : shortAreaStatus(formatAreaDisplay(m.areaCm2), m.method)}
+              title={
+                m.kind === 'tham-khao'
+                  ? `${formatAreaDisplay(m.areaCm2)} (chưa kiểm chứng)`
+                  : shortAreaStatus(formatAreaDisplay(m.areaCm2), m.method)
+              }
               sub={`${day} · ${m.recordKind === 'anh' ? 'đo trên ảnh' : 'lần đánh giá'}`}
               accessibilityLabel={`${m.kind === 'tham-khao' ? `Ước lượng ${m.refSource === 'ai' ? 'AI' : 'AR'} tham khảo` : m.kind === 'danh-gia' ? 'Diện tích ghi trong đánh giá' : 'Số đo bác sĩ'} ${formatAreaDisplay(m.areaCm2)}, ${day}. Mở chi tiết`}
               onPress={() => onOpen(m)}
               below={
                 <View style={{ flex: 1, gap: space.xs }}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-                    {m.kind === 'bac-si' && !stamped && <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />}
+                    {m.kind === 'bac-si' && !stamped && (
+                      <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />
+                    )}
                     {m.kind === 'danh-gia' && <Chip label="Ghi trong đánh giá" tone="teal" icon="clipboard-outline" />}
-                    {m.kind === 'tham-khao' && <StatusChip status={SOURCE.ai} label={m.refSource === 'ai' ? 'Ước lượng AI (tham khảo)' : 'Ước lượng AR (tham khảo)'} />}
+                    {m.kind === 'tham-khao' && (
+                      <StatusChip
+                        status={SOURCE.ai}
+                        label={m.refSource === 'ai' ? 'Ước lượng AI (tham khảo)' : 'Ước lượng AR (tham khảo)'}
+                      />
+                    )}
                   </View>
                   {m.replaced && m.replaced.length > 0 && (
-                    <Text style={{ fontSize: T.caption, color: C.textSoft }}>{`Đã sửa ${m.replaced.length} lần. Các số đo cũ vẫn được lưu: ${m.replaced.map((h) => formatAreaDisplay(h.fromArea)).join(', ')}`}</Text>
+                    <Text
+                      style={{ fontSize: T.caption, color: C.textSoft }}
+                    >{`Đã sửa ${m.replaced.length} lần. Các số đo cũ vẫn được lưu: ${m.replaced.map((h) => formatAreaDisplay(h.fromArea)).join(', ')}`}</Text>
                   )}
                 </View>
               }

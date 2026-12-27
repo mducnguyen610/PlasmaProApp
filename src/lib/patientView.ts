@@ -15,12 +15,19 @@ export function patientCanSeeImage(im: Pick<WoundImage, 'sharedWithPatientAt' | 
 }
 
 /** Ảnh bệnh nhân được xem của một vết, theo ngày chụp. */
-export function patientImagesOf<T extends Pick<WoundImage, 'woundId' | 'captureDate' | 'sharedWithPatientAt' | 'status'>>(images: T[], woundId: string): T[] {
-  return images.filter((i) => i.woundId === woundId && patientCanSeeImage(i)).sort((a, b) => a.captureDate.localeCompare(b.captureDate));
+export function patientImagesOf<
+  T extends Pick<WoundImage, 'woundId' | 'captureDate' | 'sharedWithPatientAt' | 'status'>,
+>(images: T[], woundId: string): T[] {
+  return images
+    .filter((i) => i.woundId === woundId && patientCanSeeImage(i))
+    .sort((a, b) => a.captureDate.localeCompare(b.captureDate));
 }
 
 /** Đánh giá bác sĩ đã công bố của một vết, mới trước (cùng thứ tự với access.latestEvaluation). */
-export function publishedEvaluations<T extends Pick<Evaluation, 'woundId' | 'visibleToPatient' | 'date'>>(evaluations: T[], woundId: string): T[] {
+export function publishedEvaluations<T extends Pick<Evaluation, 'woundId' | 'visibleToPatient' | 'date'>>(
+  evaluations: T[],
+  woundId: string,
+): T[] {
   return evaluations
     .map((e, i) => ({ e, i }))
     .filter((x) => x.e.woundId === woundId && x.e.visibleToPatient)
