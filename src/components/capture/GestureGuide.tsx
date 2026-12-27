@@ -4,13 +4,13 @@ import Svg, { Circle, Ellipse, G, Path, Polyline, Rect, Text as Label } from 're
 
 import { Text } from '@/components/Text';
 import type { Topic } from '@/lib/doctorHelp';
-import { inkFor, radius, T } from '@/theme';
+import { inkFor, radius, T, space } from '@/theme';
 
 export const captions = {
   fit: 'Kiểm tra bờ vết thương và vị trí tem trước khi tiếp tục.',
   pick: 'Chọn loại mô rồi di ngón tay theo bờ vùng mô. Mỗi vùng chỉ gán một loại mô.',
   review: 'Kiểm tra đúng bệnh nhân, vị trí vết thương, ảnh và nhãn trước khi lưu. Chọn “Sửa” nếu cần.',
-  outline: 'Kiểm tra đường viền gợi ý nếu có. Chỉnh đường viền hoặc khoanh thủ công khi cần.',
+  outline: 'Kiểm tra đường viền gợi ý nếu có. Khi cần, kéo điểm trên viền đến sát bờ hoặc khoanh thủ công bằng một nét liên tục.',
   stamp: 'Chạm lần lượt bốn góc theo một chiều quanh tem.',
   corner: 'Kéo từng điểm về đúng góc tem.',
   target: 'Chạm bên trong vết thương, cách xa bờ.',
@@ -27,7 +27,7 @@ export const captions = {
   pinch: 'Trong trình xem ảnh, tách hai ngón để phóng to. Chụm lại để thu nhỏ.',
   swipe: 'Ở mức 1×, vuốt ngang để chuyển ảnh trong bộ.',
   set: 'Chạm ảnh thu nhỏ để xem. Khi đo toàn vết, chọn ảnh chính diện rõ bờ và tem.',
-  capture: 'Chụp chính diện trước rồi đổi góc. Khi chụp từng phần, giữ vùng chung và lấy rõ ít nhất 2 tem mỗi ảnh.',
+  capture: 'Chụp từ trái, từ phải rồi chính diện. Ảnh chính diện dùng để đo. Khi chụp từng phần, giữ vùng chung và lấy rõ ít nhất 2 tem mỗi ảnh.',
   scan: 'Đưa toàn bộ mã vạch vào khung rồi giữ máy ổn định.',
   verify: 'Đối chiếu diện tích. Chọn “Đo lại” khi cần chỉnh tem hoặc đường viền.',
   menu: 'Chạm nút ba chấm để xem thêm thao tác.',
@@ -207,10 +207,10 @@ export function GestureGuide({ topic, dark }: { topic: Topic; dark?: boolean }) 
   const kind = items[index] ?? items[0];
   const K = inkFor(dark ? 'stage' : 'light');
   const action = (label: string, go: () => void) => <Pressable accessibilityRole="button" onPress={go}
-    style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 10 }}>
+    style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: space.s }}>
     <Text style={{ fontSize: T.body, color: K.primary, fontWeight: '600' }}>{label}</Text>
   </Pressable>;
-  return <View testID="huong-dan-dong-tac" style={{ backgroundColor: K.primarySoft, borderRadius: radius.m, padding: 12 }}>
+  return <View testID="huong-dan-dong-tac" style={{ backgroundColor: K.primarySoft, borderRadius: radius.m, padding: space.m }}>
     <Text style={{ fontSize: T.body, color: K.textSoft }}>Minh họa{items.length > 1 ? ` · ${index+1}/${items.length}` : ''}</Text>
     <Player key={kind + run} kind={kind} dark={!!dark} />
     <Text accessibilityLiveRegion="polite" style={{ fontSize: T.titleM, lineHeight: 26, color: K.text }}>{captions[kind]}</Text>

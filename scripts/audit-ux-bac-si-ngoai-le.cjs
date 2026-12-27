@@ -40,7 +40,7 @@ async function run(){
   await load(d);await go('/reports/r-93');await record('long-description',{length:r.content.length,hasFull:(await p.locator('body').innerText()).includes(r.content)});
   const im=d.images.find(x=>x.id==='IMG9103');im.source='camera';im.uri=server.base+'/audit-image-absent.jpg';delete im.demoAsset;
   await p.route('**/audit-image-absent.jpg',route=>route.fulfill({status:404,body:''}));await load(d);await go('/images/IMG9103');await record('image-error',{text:await p.locator('body').innerText()});
-  const other=await ctx.newPage();await other.goto(server.base+'/patients/p-3');await other.getByTestId('tom-tat-benh-nhan').waitFor();await go('/patients/p-1');await record('two-tabs',{first:p.url().split(server.base)[1],second:other.url().split(server.base)[1]});await other.close();
+  const other=await ctx.newPage();await other.goto(server.base+'/patients/p-3');await other.getByTestId('thong-tin-ca-nhan').waitFor();await go('/patients/p-1');await record('two-tabs',{first:p.url().split(server.base)[1],second:other.url().split(server.base)[1]});await other.close();
   const large=structuredClone(original), source=large.patients.find(p=>p.id==='p-3');
   for(let i=0;i<100;i++)large.patients.push({...source,id:'page-'+i,code:'DEMO-'+String(i).padStart(3,'0')});
   await load(large);await go('/doctor/patients');

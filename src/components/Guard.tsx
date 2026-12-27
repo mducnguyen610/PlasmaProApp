@@ -26,7 +26,7 @@ export function useCanView(patient?: Patient) {
  */
 export function NoAccess({ notFound = false, reason }: { notFound?: boolean; reason?: string }): ReactNode {
   const { me } = useStore();
-  if (!me) return <Screen header={<Header title="Mở lại phiên làm việc" />}>
+  if (!me) return <Screen header={<Header title="Đăng nhập lại" />}>
     <Empty icon="lock-closed-outline" text="Đăng nhập lại để tiếp tục." />
     <Button label="Đăng nhập" onPress={() => router.replace('/')} />
   </Screen>;

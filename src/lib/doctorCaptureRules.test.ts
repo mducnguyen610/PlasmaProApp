@@ -1,6 +1,6 @@
 // Quy tắc của buồng chụp bác sĩ, mã ca BC01 đến BC08 (thao tác và giao diện: scripts/kiem-thu-14-muc-buong-chup.cjs).
 import assert from 'node:assert/strict';
-import { areaMethodText, isStampMethod, STAMP_AREA_LABEL, withAreaStatus } from './areaLabel.ts';
+import { areaMethodText, isStampMethod, STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL, withAreaStatus } from './areaLabel.ts';
 import { ALL_LESSONS, lessonsFor, missingLessons, readLessons } from './capture/lessons.ts';
 import { shotWarnings, warningNotice, warningText } from './capture/shotWarnings.ts';
 import { doctorWoundName, hasWoundLocation, woundIdentity } from './woundIdentity.ts';
@@ -62,22 +62,22 @@ assert.equal(hasWoundLocation({ location: 'Gót phải (ghi tay)' }), true, 'BC0
   const grid = (seed: number) => Array.from({ length: 256 }, (_, i) => (i * seed * 73 + i * i * 37 * seed) % 251);
   const shot = (seed: number, quality = {}) => ({ previewGrid: grid(seed), capture: { quality: { warnings: [], metrics: {}, ...quality } } }) as unknown as Shot;
   const clean = [1, 2, 3, 5, 7].map((n) => shot(n));
-  assert.deepEqual(shotWarnings(clean, false).map((x) => x.length), [0, 0, 0, 0, 0], 'BC07-C bộ sạch không có cảnh báo');
+  assert.deepEqual(shotWarnings(clean, 'standard').map((x) => x.length), [0, 0, 0, 0, 0], 'BC07-C bộ sạch không có cảnh báo');
   const twoSame = [clean[0], clean[0], clean[2]];
-  const list = shotWarnings(twoSame, false);
+  const list = shotWarnings(twoSame, 'standard');
   assert.deepEqual(list.map((x) => x.length), [0, 1, 0], 'BC04-A chỉ ảnh 2 có cảnh báo');
-  assert.equal(warningNotice(list[1], 1, false), 'Ảnh 2 gần trùng ảnh 1', 'BC04-A');
+  assert.equal(warningNotice(list[1], 1, 'standard'), 'Ảnh 2 gần trùng ảnh 1', 'BC04-A');
   assert.equal(list[1][0].against, 0, 'BC04-A ảnh đối chiếu');
-  assert.doesNotMatch(warningNotice(list[1], 1, false), /[Dd]ịch|[Nn]ghiêng/, 'BC04-B cảnh báo ảnh cũ không ra lệnh di chuyển');
-  const last = shotWarnings([...clean.slice(0, 4), clean[3]], false);
-  assert.equal(warningNotice(last[4], 4, false), 'Ảnh 5 gần trùng ảnh 4', 'BC07-A');
-  const middle = shotWarnings([clean[0], clean[1], shot(3, { lighting: 'warn', reflection: 'warn' }), clean[3], clean[4]], false);
+  assert.doesNotMatch(warningNotice(list[1], 1, 'standard'), /[Dd]ịch|[Nn]ghiêng/, 'BC04-B cảnh báo ảnh cũ không ra lệnh di chuyển');
+  const last = shotWarnings([...clean.slice(0, 4), clean[3]], 'standard');
+  assert.equal(warningNotice(last[4], 4, 'standard'), 'Ảnh 5 gần trùng ảnh 4', 'BC07-A');
+  const middle = shotWarnings([clean[0], clean[1], shot(3, { lighting: 'warn', reflection: 'warn' }), clean[3], clean[4]], 'standard');
   assert.deepEqual(middle.map((x) => x.length), [0, 0, 2, 0, 0], 'BC07-C cảnh báo thuộc ảnh 3, không theo độ dài bộ');
   assert.equal(warningText(middle[2]), 'Kiểm tra ánh sáng · Kiểm tra vùng lóa', 'BC07-A ánh sáng và lóa');
   const pattern = Array.from({ length: 256 }, (_, i) => (i * 73 + i * i * 37) % 251);
   const noOverlap = Array.from({ length: 256 }, (_, i) => Math.round(120 + 90 * Math.cos(i * i)));
-  const gap = shotWarnings([...clean.slice(1, 4), { ...clean[4], previewGrid: pattern }, { ...clean[4], previewGrid: noOverlap }], true);
-  assert.match(warningNotice(gap[4], 4, true), /^Phần 5 .*phần 4/, 'BC07-A phần 5 thiếu vùng chung');
+  const gap = shotWarnings([...clean.slice(1, 4), { ...clean[4], previewGrid: pattern }, { ...clean[4], previewGrid: noOverlap }], 'sections');
+  assert.match(warningNotice(gap[4], 4, 'sections'), /^Phần 5 .*phần 4/, 'BC07-A phần 5 thiếu vùng chung');
 }
 // BC06: học theo chế độ, giữ tiến độ khóa cũ.
 assert.deepEqual(lessonsFor('standard'), [0, 1, 2, 4], 'BC06-A');
@@ -87,12 +87,14 @@ assert.deepEqual(readLessons(null, '[0,1]'), [0, 1], 'BC06-B');
 assert.deepEqual(readLessons(null, '{hỏng'), [], 'BC06-B dữ liệu hỏng');
 assert.deepEqual(readLessons(null, '[9,"x",2]'), [2], 'BC06-B bỏ giá trị lạ');
 
-// BC08: số đo theo tem luôn kèm trạng thái chưa kiểm chứng.
+// BC08: số đo theo tem luôn ghi là ước tính. Chỉ phương pháp có bác sĩ duyệt mới ghi đã duyệt viền.
 for (const method of ['Đo theo tem', 'Đã xác nhận theo tem', 'đo theo tem ']) {
   assert.ok(isStampMethod(method), 'BC08-A ' + method);
-  assert.equal(areaMethodText(method), STAMP_AREA_LABEL, 'BC08-A ' + method);
+  assert.equal(areaMethodText(method), STAMP_REVIEWED_LABEL, 'BC08-A ' + method);
 }
-assert.equal(withAreaStatus('0,7 cm²', 'Đo theo tem'), '0,7 cm² · ' + STAMP_AREA_LABEL, 'BC08-A');
+assert.equal(withAreaStatus('0,7 cm²', 'Đo theo tem'), '0,7 cm² · ' + STAMP_REVIEWED_LABEL, 'BC08-A');
+assert.equal(areaMethodText('Ước tính từ tem, chưa kiểm chứng'), STAMP_AREA_LABEL, 'BC08-A chưa duyệt thì không ghi đã duyệt');
+assert.ok([STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL].every(x => x.startsWith('Ước tính theo tem')), 'BC08-A luôn ghi là ước tính');
 assert.equal(areaMethodText('Thước giấy'), 'Thước giấy', 'BC08-C số đo độc lập giữ phương pháp');
 assert.equal(withAreaStatus('0,7 cm²', 'Thước giấy'), '0,7 cm²', 'BC08-C');
 assert.equal(areaMethodText(undefined), undefined, 'BC08-C thiếu phương pháp không suy ra đã kiểm chứng');

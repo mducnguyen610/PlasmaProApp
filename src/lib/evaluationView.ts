@@ -64,16 +64,6 @@ export function latestEvaluation(d: Pick<AppData, 'evaluations'>, woundId: strin
 }
 
 /**
- * Chuỗi điểm cho biểu đồ diễn biến: chỉ phiếu cùng thang với phiếu gần nhất có tính điểm (hiện chỉ revPWAT), cũ trước.
- * Phiếu chưa đủ tiêu chí giữ mốc nhưng không có điểm (ngắt đường). Phiếu mẫu khác không vào chuỗi.
- */
-export function scoreSeries(list: Evaluation[]): { scale: 'pwat' | null; points: { e: Evaluation; total: number | null }[] } {
-  const scored = list.filter((e) => scaleOf(e) === 'pwat');
-  if (!scored.length) return { scale: null, points: [] };
-  return { scale: 'pwat', points: [...scored].reverse().map((e) => ({ e, total: totalOf(e) })) };
-}
-
-/**
  * 09/12/2026 (tab Đánh giá của hồ sơ vết): nhãn lâm sàng ngắn của một phiếu, theo thứ tự diễn tiến, dịch tiết, dấu hiệu nghi nhiễm trùng.
  * Bỏ giá trị "Không có", "Không ghi nhận", "Chưa đánh giá" (không phải dấu hiệu). Phiếu mẫu của khoa và danh mục cũ: không có nhãn.
  */
@@ -83,11 +73,12 @@ export function clinicalTags(e: Pick<Evaluation, 'labels'> & { criteria?: Evalua
     const r = (id: string) => e.criteria!.results.find((x) => x.criterionId === id && x.status === 'assessed');
     const out: string[] = [];
     const pr = r('course-progress');
-    if (typeof pr?.value === 'string' && pr.value !== 'insufficient') out.push(({ improving: 'Cải thiện', little_change: 'Ổn định', deteriorating: 'Xấu đi' } as Record<string, string>)[pr.value] ?? pr.value);
+    if (typeof pr?.value === 'string' && pr.value !== 'insufficient') out.push(({ improving: 'Cải thiện', little_change: 'Ổn định', deteriorating: 'Xấu đi', healed: 'Đã liền' } as Record<string, string>)[pr.value] ?? pr.value);
     const ex = r('exu-amount');
     if (typeof ex?.value === 'string') out.push(`Dịch tiết ${(({ low: 'ít', medium: 'vừa', high: 'nhiều' } as Record<string, string>)[ex.value] ?? ex.value)}`);
     const inf = r('sym-infection');
-    if (Array.isArray(inf?.value)) out.push(...inf.value.map((c) => ({ purulent: 'Chảy mủ', spreading: 'Đỏ lan rộng', fever: 'Sốt', friable: 'Mô hạt dễ chảy máu', breakdown: 'Bục vết' } as Record<string, string>)[c] ?? c));
+    if (Array.isArray(inf?.value)) out.push(...inf.value.map((c) => ({ purulent: 'Chảy mủ', spreading: 'Đỏ lan rộng', fever: 'Sốt', friable: 'Mô hạt dễ chảy máu', breakdown: 'Vết rộng ra',
+      erythema: 'Đỏ da', warmth: 'Nóng', edema: 'Sưng', pain_up: 'Đau tăng', odor: 'Mùi hôi', erythema_2cm: 'Đỏ lan trên 2 cm' } as Record<string, string>)[c] ?? c));
     return out;
   }
   const l = e.labels;

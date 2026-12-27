@@ -2,8 +2,8 @@ import { canScanPatient } from '@/lib/barcodeVault';
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
 import { byPeriod, patientActivity, periods } from '@/lib/activityGroups';
 import { PatientScanRow } from '@/components/SearchRow';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, View, type ScrollViewInstance } from 'react-native';
 
 import { DoctorPatientCard } from '@/components/items';
@@ -17,7 +17,7 @@ import { Button, Empty, Header, Muted, Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { paginate } from '@/lib/patientIdentity';
 import { features } from '@/lib/variant';
-import { woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
+import { lastExams, woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
 import { TabActions } from '@/components/TabActions';
 import type { Patient } from '@/lib/types';
@@ -56,12 +56,17 @@ export default function PatientList() {
   const archivedList = all.filter((p) => !!p.archivedAt).sort((a, b) => (b.archivedAt ?? '').localeCompare(a.archivedAt ?? ''));
   const archivedReports = data.reports.filter((r) => !r.handled && archivedList.some((p) => p.id === r.patientId)).length;
   const woundsOf = (id: string) => data.wounds.filter((w) => w.patientId === id);
-  const careOf = (id: string) => patientCareStatus(woundsOf(id), data.plans);
+  const careOf = (id: string) => patientCareStatus(woundsOf(id), data.plans, lastExams(data));
   const hasActive = (id: string) => data.plans.some((p) => p.patientId === id && (p.status === 'active' || p.status === 'paused'));
   const today = useActivityDay();
   const activity = useMemo(() => patientActivity(data, me?.id ?? ''), [data, me?.id]);
   const at = (p: { id: string }) => activity.get(p.id)?.time ?? 0;
+  const { loc } = useLocalSearchParams<{ loc?: string }>();
   const [quick, setQuick] = useState('all');
+  const [asked, setAsked] = useState<string>();
+  if (loc !== asked) { setAsked(loc); if (loc === 'revisit') setQuick('revisit'); }
+  // Mở từ dòng "Vết thương cần tái khám" ở Hôm nay: chọn sẵn bộ lọc, rồi bỏ tham số để lần sau mở tab không lọc lại.
+  useEffect(() => { if (loc) router.setParams({ loc: undefined }); }, [loc]);
   const tasks = doctorTasks(data, me?.id);
   // Giữ từng lý do theo vết để thẻ không gán việc của vết khác cho ảnh chính.
   const pending = new Map<string, Map<string, Set<string>>>();
@@ -81,7 +86,7 @@ export default function PatientList() {
   }
   const filtered = mine
     .filter(p => quick === 'all' || (quick === 'report' ? tasks.reports.some(x => x.patientId === p.id)
-      : quick === 'unfinished' ? pending.has(p.id) : woundsOf(p.id).some(w => woundCareStatus(w,data.plans) === 'revisit')))
+      : quick === 'unfinished' ? pending.has(p.id) : woundsOf(p.id).some(w => woundCareStatus(w, data.plans, lastExams(data)) === 'revisit')))
     .filter((p) => care === 'all' || careOf(p.id) === care)
     .filter((p) => planF === 'all' || (planF === 'has') === hasActive(p.id))
     // Hồ sơ mới cập nhật trước.
@@ -98,9 +103,9 @@ export default function PatientList() {
     { key: 'sort', label: 'Sắp xếp', defaultValue: 'default', options: (Object.keys(PATIENT_SORT_LABEL) as PatientSort[]).filter(value => value !== 'code').map(value =>
       ({ value, label: value === 'default' ? 'Cập nhật gần nhất' : PATIENT_SORT_LABEL[value] })) },
     ...(features.plan ? [{ key: 'care', label: 'Trạng thái', options: [{ value: 'all', label: 'Tất cả' },
-      ...(['not_treated', 'treating', 'revisit', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
+      ...(['not_treated', 'treating', 'revisit', 'examined', 'ended'] as const).map((v) => ({ value: v, label: `${CARE_STATUS[v].label} (${count((id) => careOf(id) === v)})`, short: CARE_STATUS[v].label }))] },
     { key: 'plan', label: 'Phác đồ', options: [{ value: 'all', label: 'Tất cả' },
-      { value: 'has', label: `Có phác đồ hoạt động (${count(hasActive)})`, short: 'Có phác đồ hoạt động' }, { value: 'none', label: `Chưa có phác đồ hoạt động (${count((id) => !hasActive(id))})`, short: 'Chưa có phác đồ hoạt động' }] }] : []),
+      { value: 'has', label: `Đang có phác đồ (${count(hasActive)})`, short: 'Đang có phác đồ' }, { value: 'none', label: `Không có phác đồ (${count((id) => !hasActive(id))})`, short: 'Không có phác đồ' }] }] : []),
   ];
 
   const applyFilters = (values: FilterValues) => {
@@ -122,7 +127,7 @@ export default function PatientList() {
     <DoctorQuickTabs value={quick} options={[{value:'all',label:'Tất cả'},
       ...(features.plan ? [{value:'revisit',label:'Tái khám'}] : []),
       ...(!server ? [{value:'unfinished',label:'Còn việc'}] : []),
-      ...(features.roles && !server ? [{value:'report',label:'Có báo cáo'}] : [])]}
+      ...(features.roles ? [{value:'report',label:'Có báo cáo'}] : [])]}
       onChange={v => { if (v !== quick) { setQuick(v); changePage(1); } }} />,
     filterLabel, quick !== 'all' || countActive > 0, () => setSheet(true),
   );
@@ -130,7 +135,7 @@ export default function PatientList() {
     return (
       <Screen rememberScroll="archive" header={<Header help="archive" back onBack={() => setShowArchived(false)} title="Hồ sơ đã lưu trữ" subtitle={archivedList.length + ' hồ sơ'} />}>
         {canScanPatient && !server && <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push({ pathname: '/patients/new', params: { from: 'archive' } })} />}
-        <Muted>Hồ sơ chỉ cho phép xem. Mở hồ sơ để khôi phục.</Muted>
+        <Muted>Hồ sơ lưu trữ chỉ xem được. Mở hồ sơ để khôi phục.</Muted>
         {archivedList.length === 0 && <Empty icon="archive-outline" text={'Chưa có hồ sơ nào được lưu trữ.'} />}
         <View>
           {archivedList.map(patientCard)}
@@ -141,7 +146,10 @@ export default function PatientList() {
 
   return (
     <Screen scrollTools={firstRecord ? undefined : bar.tools} rememberScroll="active" scrollRef={scroll} header={<Header title="Bệnh nhân" rightInline right={
-      <TabActions filter={firstRecord ? undefined : bar.compact} topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[{
+      <TabActions filter={firstRecord ? undefined : bar.compact} topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[
+        { label: 'Hình ảnh', icon: 'images-outline', testID: 'loi-vao-hinh-anh', onPress: () => router.navigate('/doctor/images') },
+        { label: 'Đánh giá', icon: 'assessment-list', testID: 'loi-vao-danh-gia', onPress: () => router.navigate('/doctor/evaluations') },
+        {
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),
       }]} />
@@ -149,7 +157,7 @@ export default function PatientList() {
       <View style={{ gap: space.s }}>
         {firstRecord && <Empty icon="barcode-outline" text={canScanPatient
           ? 'Chưa có hồ sơ bệnh nhân. Chọn “Quét mã bệnh nhân” để quét mã vạch bệnh viện và tạo hồ sơ đầu tiên.'
-          : 'Chưa có hồ sơ bệnh nhân. Để tạo hồ sơ đầu tiên, hãy quét mã vạch bệnh viện trong ứng dụng trên điện thoại hỗ trợ.'} />}
+          : 'Chưa có hồ sơ bệnh nhân. Để tạo hồ sơ đầu tiên, hãy mở ứng dụng trên điện thoại và quét mã vạch bệnh viện.'} />}
         {firstRecord ? (canScanPatient && <Button label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push('/patients/new')} />) :
           <PatientScanRow
             onAdd={server ? () => router.push('/patient-info') : undefined}
@@ -182,7 +190,7 @@ export default function PatientList() {
         </View>) : list.map(patientCard)}
       </View>
       {paged.pages > 1 && (
-        <View testID="phan-trang" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View testID="phan-trang" style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <View style={{ flex: 1 }}><Button label="Trang trước" variant="secondary" icon="chevron-back" disabled={paged.page <= 1} onPress={() => changePage(paged.page - 1)} /></View>
           <Text style={{ color: C.textSoft }}>{`Trang ${paged.page}/${paged.pages}`}</Text>
           <View style={{ flex: 1 }}><Button label="Trang sau" variant="secondary" icon="chevron-forward" disabled={paged.page >= paged.pages} onPress={() => changePage(paged.page + 1)} /></View>

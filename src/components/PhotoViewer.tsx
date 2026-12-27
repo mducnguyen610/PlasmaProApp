@@ -9,8 +9,9 @@ import { NavCircle } from '@/components/NavCircle';
 import { SurfaceContext } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { DEMO_ASSETS } from '@/lib/seed';
+import { usePhotoSource } from '@/lib/photoFiles';
 import type { WoundImage } from '@/lib/types';
-import { stage, T } from '@/theme';
+import { stage, T, radius, space } from '@/theme';
 
 export const photoSource = (image: WoundImage) => image.uri ? { uri: image.uri } : DEMO_ASSETS[image.demoAsset ?? 1];
 
@@ -86,6 +87,9 @@ export function ExpandBadge({ compact, testID }: { compact?: boolean; testID?: s
   </View>;
 }
 
+/** Ảnh đã lưu trong hồ sơ, tải ảnh gốc khi cần. */
+export const WoundPhotoPreview = ({ image, ...props }: Omit<PreviewProps, 'source'> & { image: WoundImage }) => <PhotoPreview source={usePhotoSource(image)} {...props} />;
+
 type PreviewProps = Photo & { label: string; testID?: string; compact?: boolean | 'grid'; onOpen?: () => void };
 
 export function PhotoPreview(props: PreviewProps) {
@@ -111,12 +115,12 @@ function Preview({ label, testID, compact, ...photo }: PreviewProps) {
 }
 
 const styles = StyleSheet.create({
-  frame: { borderRadius: 16, overflow: 'hidden', backgroundColor: stage.surface },
-  grid: { width: '100%', aspectRatio: 1, borderRadius: 12 },
-  compact: { width: 72, height: 72, alignSelf: 'center', marginVertical: 6, borderRadius: 10 },
-  badge: { position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(12,20,28,0.7)', borderRadius: 20, padding: 9 },
-  small: { top: 3, right: 3, borderRadius: 8, padding: 4 },
+  frame: { borderRadius: radius.card, overflow: 'hidden', backgroundColor: stage.surface },
+  grid: { width: '100%', aspectRatio: 1, borderRadius: radius.m },
+  compact: { width: 72, height: 72, alignSelf: 'center', marginVertical: space.s, borderRadius: radius.m },
+  badge: { position: 'absolute', top: 8, right: 8, backgroundColor: 'rgba(12,20,28,0.7)', borderRadius: radius.card, padding: space.s },
+  small: { top: 3, right: 3, borderRadius: radius.s, padding: space.xs },
   canvas: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', backgroundColor: stage.bg },
-  bar: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, minHeight: 46, alignItems: 'center', backgroundColor: stage.surface },
-  label: { color: stage.text, fontWeight: '600', fontSize: T.small, paddingVertical: 8 },
+  bar: { flexDirection: 'row', gap: space.s, paddingHorizontal: space.m, minHeight: 46, alignItems: 'center', backgroundColor: stage.surface },
+  label: { color: stage.text, fontWeight: '600', fontSize: T.small, paddingVertical: space.s },
 });

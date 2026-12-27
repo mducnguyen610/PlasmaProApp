@@ -35,11 +35,11 @@ const [base,media,out] = process.argv.slice(2);
       localStorage.setItem('plasmapro.capture.guidance.v1','off');
     });
     await go('/guided-capture?woundId=w-1');
-    await btn('Chụp toàn vết').waitFor();
-    await click(btn('Chụp toàn vết'));
+    await btn('Vừa khung').waitFor();
+    await click(btn('Vừa khung'));
     await require('./hoc-chup.cjs')(page);
     await page.reload();
-    await click(btn('Chụp toàn vết'));
+    await click(btn('Vừa khung'));
     if(denied) {
       await id('cap-quyen-camera').waitFor();
       await snap('permission');
@@ -78,7 +78,7 @@ const [base,media,out] = process.argv.slice(2);
     for(const hand of ['left','right','center']){
       await page.evaluate(hand=>localStorage.setItem('plasmapro.capture.layout.v1',JSON.stringify({expert:true,hand})),hand);
       await page.reload();
-      await click(btn('Chụp toàn vết'));
+      await click(btn('Vừa khung'));
       await click(btn('Tạm dừng tự chụp'));
       await signal('Xanh','rgb(122, 214, 166)',false);
       for(const width of [320,360,390,430]){
@@ -98,9 +98,10 @@ const [base,media,out] = process.argv.slice(2);
           assert.ok(Math.max(b.y+b.height,t.y+t.height)<=height+1 && b.x+b.width<=t.x);
           assert.ok(Math.abs((b.x+b.width/2)/width-.5)<.005);
           assert.ok(cam.y>=head.y+head.height-1 && cam.y+cam.height<=foot.y+1 && hint.y+hint.height<=foot.y+1,JSON.stringify({width,scale,cam,head,foot,hint}));
-          const detail=await id('tem-xem-truoc').boundingBox();
-          // Số tem nằm cùng dòng trạng thái sát trên nút chụp: dưới khung camera, không chạm nút.
-          assert.ok(detail && detail.y>=cam.y+cam.height-1 && detail.y+detail.height<=b.y+1,JSON.stringify({width,scale,detail,cam,b}));
+          // Khung camera 3:4, thông báo nằm trong ảnh, dải 5 ảnh nằm giữa khung camera và nút chụp.
+          const strip=await id('dai-anh').boundingBox();
+          assert.ok(Math.abs(cam.width/cam.height-.75)<.01 && hint.y>=cam.y && hint.y+hint.height<=cam.y+cam.height,JSON.stringify({width,scale,cam,hint}));
+          assert.ok(strip && strip.y>=cam.y+cam.height-1 && strip.y+strip.height<=b.y+1,JSON.stringify({width,scale,strip,cam,b}));
           if(hand==='left') await snap('screen'+width+'-'+scale);
         }
       }

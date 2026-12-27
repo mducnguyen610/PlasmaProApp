@@ -430,7 +430,7 @@ export function labelRows(l: AssessmentLabels, fmtDay: (iso: string) => string):
 }
 
 /** Ánh xạ tin cậy một chiều sang trường cũ để các màn cũ (biểu đồ, bệnh nhân) đọc được. Không ánh xạ ngược từ chữ tự do cũ. */
-export const PROGRESS_TO_TREND = { improving: 'improving', little_change: 'stable', deteriorating: 'worsening', insufficient: 'insufficient' } as const;
+export const PROGRESS_TO_TREND = { improving: 'improving', little_change: 'stable', deteriorating: 'worsening', healed: 'improving', insufficient: 'insufficient' } as const;
 /** Chỉ bản ghi cũ có mức độ; bản ghi revPWAT không suy mức độ từ điểm. */
 export function severityToLegacy(s: SeverityCode | undefined): 'mild' | 'moderate' | 'severe' | undefined {
   return s === undefined || s === 'unclassified' ? undefined : s;

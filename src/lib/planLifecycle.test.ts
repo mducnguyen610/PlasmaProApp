@@ -48,7 +48,7 @@ assert.match(runBlocker(ext, [], '2026-12-01')!, /ngày kết thúc mới/);
 assert.equal(runBlocker(P({ status: 'paused', patientAckAt: 'x' }), [], '2026-11-05'), 'Phác đồ đang tạm dừng.');
 assert.match(runBlocker(P({}), [], '2026-11-05')!, /chưa xác nhận đã đọc/);
 const ch = (x: object) => ({ id: 'c', protocolId: 'pr-1', patientId: 'p-1', woundId: 'w-1', date: '2026-11-05', kind: 'cancel', reason: 'r', at: '2026-11-04T00:00:00Z', by: 'u-bs', ...x }) as never;
-assert.equal(runBlocker(P({ patientAckAt: 'x' }), [ch({})], '2026-11-05'), 'Bác sĩ đã hủy phiên hôm nay.');
+assert.equal(runBlocker(P({ patientAckAt: 'x' }), [ch({})], '2026-11-05'), 'Bác sĩ đã hủy buổi hôm nay.');
 assert.match(runBlocker(P({ patientAckAt: 'x' }), [ch({ kind: 'postpone', newDate: '2026-11-07' })], '2026-11-05')!, /hoãn/);
 assert.equal(runBlocker(P({ patientAckAt: 'x' }), [ch({ protocolId: 'pr-khac' })], '2026-11-05'), null, 'thay đổi của phác đồ khác không chặn');
 
@@ -77,7 +77,7 @@ assert.deepEqual(exp.statusLog, [{ at: expiryAt('2026-11-30'), by: 'system', act
 assert.equal(expirePlans([exp], '2026-12-05')[0], exp, 'không ghi lại nhật ký lần hai');
 assert.equal(settlePlans([P({ status: 'paused' })], '2026-12-05')[0].status, 'paused', 'Tạm dừng giữ Tạm dừng');
 assert.equal(settlePlans([P({ status: 'ended' })], '2026-12-05')[0].status, 'ended');
-assert.equal(runBlocker(exp, [], '2026-12-01'), 'Phác đồ đã hết hạn. Liên hệ bác sĩ để gia hạn.', 'P5: bệnh nhân không chạy được phiên');
+assert.equal(runBlocker(exp, [], '2026-12-01'), 'Phác đồ đã hết hạn. Hãy gọi bác sĩ để được gia hạn.', 'P5: bệnh nhân không chạy được phiên');
 assert.equal(isOpenStatus('expired'), true);
 const ev = protocolsOfWound([exp], 'p-1', 'w-1')[0];
 assert.equal(ev.open, true, 'phác đồ hết hạn vẫn là phác đồ hiện tại của vết');

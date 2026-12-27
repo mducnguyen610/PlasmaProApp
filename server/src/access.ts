@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { User } from './auth/user.js';
 import type { Queryable } from './db.js';
 
@@ -8,10 +8,15 @@ export class OutOfScope extends NotFoundException {}
 export const outOfScope = () => new OutOfScope('Không tìm thấy.');
 export const stale = () => new ConflictException('Dữ liệu đã được người khác sửa. Tải lại rồi thử lại.');
 
-/** Đọc: bác sĩ xem mọi hồ sơ, bệnh nhân chỉ hồ sơ của mình (hồ sơ khác coi như không có). */
+/** Lý do từ chối cho máy đọc, đi kèm câu cho người đọc. */
+export const badTime = (message: string) => new BadRequestException({ statusCode: 400, code: 'bad_time', message });
+export const notHolder = (message: string) => new ForbiddenException({ statusCode: 403, code: 'not_holder', message });
+
+/** Đọc: bác sĩ xem mọi hồ sơ, bệnh nhân chỉ hồ sơ của mình (hồ sơ khác coi như không có). Mọi đường đọc phải gọi để có nhật ký xem. */
 export function assertCanRead(user: User, patientId: string) {
   if (user.role === 'patient' && user.patientId !== patientId) throw outOfScope();
   if (user.role === 'admin') throw new ForbiddenException('Quản trị viên không mở được hồ sơ lâm sàng.');
+  user.viewed = patientId;
 }
 
 /**

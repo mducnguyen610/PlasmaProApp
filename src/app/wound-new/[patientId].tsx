@@ -3,6 +3,7 @@ import { Onset } from '@/components/Onset';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
+import { space } from '@/theme';
 
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
@@ -47,7 +48,7 @@ export default function WoundLocationScreen() {
   if (isNew) return <Redirect href="/patients/new?from=capture" />;
   if (!p) return <NoAccess notFound />;
   if (!canManage) return <NoAccess />;
-  if (p?.archivedAt) return <Screen header={<Header back title="Vị trí vết thương" />}><Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được.</Notice></Screen>;
+  if (p?.archivedAt) return <Screen header={<Header back title="Vị trí vết thương" />}><Notice tone="gray" icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được.</Notice></Screen>;
 
   const problem = siteDraftProblem(draft);
   const on = readOnset(onset, todayIso(),unknown);
@@ -104,7 +105,7 @@ export default function WoundLocationScreen() {
         <SiteChooser draft={draft} onChange={next=>{setDraft(next);setNote('');}} />
         {site && !isOtherSite(site.loc.site) && <Field label="Mô tả phân biệt" optional
           value={note} onChangeText={setNote} placeholder="Ví dụ cách mắt cá 3 cm" maxLength={DETAIL_MAX} />}
-      </> : <View style={{ gap: 14 }}>
+      </> : <View style={{ gap: space.m }}>
         <CausePicker value={cause} onChange={setCause} />
         <Onset onset={onset} unknown={unknown} setOnset={(v,u)=>{setOnset(v);setUnknown(u);}} />
       </View>}

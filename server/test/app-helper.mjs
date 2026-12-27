@@ -3,11 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { createServerClient } from '../../src/lib/serverApi.ts';
 import { createServerWorkspace, toAppData } from '../../src/lib/serverWorkspace.ts';
 import { serverClinical } from '../../src/lib/serverClinical.ts';
+import { patientQueue, serverPatient } from '../../src/lib/serverPatient.ts';
 import { currentCatalog, newCriteriaDraft } from '../../src/lib/criteriaAssessment.ts';
-import { ensureTrialCatalog } from '../../src/lib/criteriaCatalog.ts';
 import { addShot, applySaveCaptureDraft, chooseRepresentative, draftScope, newDraft } from '../../src/lib/captureSet.ts';
-import { captureGate, gateRecord } from '../../src/lib/capture/gate.ts';
 import { localDay } from '../../src/lib/course.ts';
+import { capture, emptyData, HEIGHT, jpegUrl, now, MARKED, WIDTH } from './fixtures.mjs';
+export { jpeg, jpegUrl, now } from './fixtures.mjs';
 
 // Ứng dụng đọc ảnh tải về bằng FileReader, node không có sẵn.
 globalThis.FileReader ??= class {
@@ -16,48 +17,39 @@ globalThis.FileReader ??= class {
   }
 };
 
-const segment = (marker, data) => Buffer.concat([Buffer.from([0xff, marker, (data.length + 2) >> 8, (data.length + 2) & 0xff]), data]);
-export const jpeg = (n) => Buffer.concat([Buffer.from([0xff, 0xd8]), segment(0xe0, Buffer.from('JFIF\0')), segment(0xda, Buffer.from([1, 2])), Buffer.from([n, 0xff, 0, 3, 0xff, 0xd9])]);
-export const jpegUrl = (n) => `data:image/jpeg;base64,${jpeg(n).toString('base64')}`;
-export const now = () => new Date().toISOString();
-const empty = ensureTrialCatalog({
-  accounts: [], patients: [], wounds: [], images: [], evaluations: [], plans: [], devices: [], sessions: [], sessionNotes: [], reports: [], syncErrors: [],
-  captureSets: [], captureDrafts: [], counters: { image: 0, patient: 0 },
-}, now());
+const empty = emptyData();
 
-const gate = gateRecord(captureGate({ ar: false, cameraReady: true, readiness: { checks: [
-  { key: 'wound', label: 'wound', ok: true, detail: '', required: true }, { key: 'light', label: 'light', ok: true, detail: '', required: true },
-], ready: true, headline: '', tone: 'green' } }), now());
-const capture = () => ({
-  schemaVersion: '1.0', captureId: `CAP-${randomUUID()}`, sessionId: 's', selectedFrameId: 'f', imageSource: 'live_camera', mode: 'guided_photo', width: 100, height: 80,
-  capturedAt: now(), recordedAt: now(), sourceDateKnown: true, roi: { x: 0, y: 0, width: 1, height: 1 }, roiCoordinates: 'saved_image_normalized', previewGuideMapped: false,
-  quality: { profileId: 'q', profileValidated: false, lighting: 'unknown', sharpness: 'unknown', reflection: 'unknown', movement: 'unknown', metrics: null, warnings: [] },
-  capabilities: { platform: 'web' }, visualReview: { framing: true, lighting: true, sharpness: true, reviewedAt: 'x' },
-  distance: { valueM: null, source: 'none', status: 'unavailable' }, automaticMeasurement: { areaCm2: null, status: 'unavailable', method: null, reasonCodes: [] },
-  manualReference: { areaCm2: null, method: null, confirmedBy: null, confirmedAt: null }, geometry: null, gate,
-});
+/** Bộ nhớ của điện thoại: hàng đợi chờ gửi nằm ở đây. */
+export function memory() {
+  const items = new Map();
+  return { getItem: async (k) => items.get(k) ?? null, setItem: async (k, v) => { items.set(k, v); } };
+}
 
 /** Một máy đã đăng nhập. intercept(url, init): trả Response hoặc ném lỗi để giả sự cố mạng; không trả gì thì gọi server thật. */
-export async function openApp(server, username, { intercept } = {}) {
+export async function openApp(server, username, { intercept, storage = memory() } = {}) {
   const app = { intercept };
   const base = new URL((await server.raw('/auth/me', 'x')).url).origin;
   const client = createServerClient(async (url, init) => (await app.intercept?.(String(url), init)) ?? fetch(url, init));
   await client.login(base, username, process.env.DEMO_PASSWORD);
-  const workspace = createServerWorkspace(client, randomUUID);
+  const queue = patientQueue(storage, (...args) => client.request(...args));
+  const workspace = createServerWorkspace(client, randomUUID, { flush: queue.flush });
   await workspace.open();
+  // Danh sách chỉ có bản gọn. Kiểm thử thao tác như bác sĩ đã mở từng hồ sơ.
+  if (workspace.state().user.role === 'doctor') for (const r of workspace.state().records) await workspace.openRecord(r.id);
   const data = () => toAppData(workspace.state(), empty);
   const actor = () => data().accounts.find((a) => a.id === workspace.state().user.id);
   const clinical = serverClinical({
     workspace, data, actorId: () => workspace.state().user.id, newId: randomUUID, now, today: localDay,
     readFile: async (uri) => (await fetch(uri)).blob(),
   });
-  return Object.assign(app, { base, client, workspace, clinical, data, actor });
+  const patient = serverPatient({ workspace, data, request: (...args) => client.request(...args), queue, newId: randomUUID, now });
+  return Object.assign(app, { base, client, workspace, clinical, patient, queue, storage, data, actor });
 }
 
 /** Nháp bộ ảnh đủ 5 ảnh, có phiếu, như lúc bấm lưu ở buồng chụp. */
 export function captureDraft(app, wound) {
   const by = app.actor().id;
-  const shots = [1, 2, 3, 4, 5].map((n) => ({ key: `S-${randomUUID()}`, uri: jpegUrl(n), ext: 'jpg', takenAt: now(), width: 100, height: 80, capture: capture() }));
+  const shots = [1, 2, 3, 4, 5].map((n) => ({ key: `S-${randomUUID()}`, uri: jpegUrl(n), ext: 'jpg', takenAt: now(), width: WIDTH, height: HEIGHT, capture: capture() }));
   let draft = newDraft({ id: `nd-${randomUUID()}`, by, scope: draftScope(by, { bn: wound.patientId, vet: wound.id }), params: {}, patientId: wound.patientId, woundId: wound.id, visitId: null, now: now() });
   for (const shot of shots) draft = addShot(draft, shot, now());
   draft = chooseRepresentative(draft, shots[0].key, now());
@@ -74,6 +66,7 @@ export function captureInput({ shots, patientId, woundId }, extra = {}) {
     flow: 'existing_wound', photo: photo(shots[0]), patient: { kind: 'existing', id: patientId }, wound: { kind: 'existing', id: woundId },
     verification: { status: 'no_result', referenceAreaCm2: 5.2, referenceMethod: 'Thước đo trên vết thương' }, labels: null,
     outline: { points: [[0.2, 0.2], [0.6, 0.2], [0.6, 0.6]], source: 'manual', start: null },
+    ...MARKED,
     set: { id: 'cs-x', repSeq: 1, supporting: shots.slice(1).map((s, i) => ({ id: `IMG${i}`, seq: i + 2, photo: photo(s) })) }, ...extra,
   };
 }

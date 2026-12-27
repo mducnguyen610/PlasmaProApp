@@ -2,7 +2,7 @@
 // Gửi nháp lên máy chủ: chỉ gửi bản mới nhất, chỉ báo đã giữ khi đủ tệp, lỗi và máy khác sửa thì không mất nháp.
 import assert from 'node:assert/strict';
 // @ts-ignore TS5097: chạy trực tiếp bằng Node
-import { createDraftSync, draftSummary, draftSyncInfo, memoryFiles, NO_IMAGE, type DraftsState } from './draftSync.ts';
+import { createDraftSync, draftProblem, draftSummary, draftSyncInfo, memoryFiles, NO_IMAGE, type DraftsState } from './draftSync.ts';
 // @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { ServerError } from './serverApi.ts';
 
@@ -93,6 +93,9 @@ const conflict = (code = 'draft_conflict') => new ServerError('Máy khác đã s
   lost.reject(new ServerError('Không kết nối được máy chủ.'));
   await tick();
   assert.deepEqual([info()!.state, info()!.error, draftSummary(state()).atRiskCount], ['failed', 'Không kết nối được máy chủ.', 1]);
+  assert.match(draftProblem(info()!)!, /Chưa gửi được nháp/);
+  assert.equal(draftProblem({ state: 'synced' }), null);
+  assert.equal(draftProblem({ state: 'saving' }), null);
   await new Promise((resolve) => { setTimeout(resolve, 25); });
   const again = await take('PUT', PLAN);
   assert.equal(again.body.revision, lost.body.revision);

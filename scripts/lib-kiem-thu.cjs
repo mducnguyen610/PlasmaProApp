@@ -17,6 +17,22 @@ const body = (p) => p.evaluate(() => {
 const locked = async (l) => (await l.getAttribute('aria-disabled')) === 'true';
 /** Sửa dữ liệu mô phỏng trước khi mở màn. Trang phải được mở lại để đọc dữ liệu mới. */
 const seed = (p, src) => p.evaluate(([k, f]) => { const d = JSON.parse(localStorage.getItem(k)); new Function('d', f)(d); localStorage.setItem(k, JSON.stringify(d)); }, [KEY, src]);
+/** Trả lời bước "Trước khi kê" của phác đồ khi bước đó đang mở. */
+async function truocKhiKe(p) {
+  for (const t of ['goal-both', 'bed_prep-cleaned', 'moisture-moist', 'limb_pulse-present', 'sensation-intact', 'caution-none']) {
+    const o = id(p, 'ch-' + t);
+    if (await o.count()) { await o.click(); await wait(p, 120); }
+  }
+}
+/** Điền các mục còn thiếu của phác đồ mới: mức, chế độ, thời gian, ngày kết thúc. Các mục này mở sẵn. */
+async function dienThongSo(p, { muc = '2', cheDo = 'Cold', giay = '120', ketThuc = '10012027' } = {}) {
+  await field(p, 'Ngày kết thúc').fill(ketThuc);
+  await field(p, 'Thời gian mỗi lần điều trị (giây)').fill(giay);
+  await vis(p.getByRole('radio', { name: cheDo, exact: true })).last().click(); await wait(p, 200);
+  await vis(p.getByRole('radio', { name: muc, exact: true })).last().click(); await wait(p, 200);
+}
+/** Hộp "Đúng bệnh nhân này?" trước khi lưu phác đồ, giao máy. Nút khóa ngắn sau khi hiện. */
+const dungBenhNhan = async (p) => { await id(p, 'doi-chieu-dung').waitFor(); await wait(p, 900); await id(p, 'doi-chieu-dung').click(); };
 /** Đăng xuất qua giao diện rồi vào vai trò khác, giữ nguyên dữ liệu trên máy. */
 async function doiVaiTro(p, go, from, to) {
   await go({ bacsi: '/doctor/account', benhnhan: '/patient/account' }[from]);
@@ -48,4 +64,4 @@ async function chay({ web, only, out, groups }) {
   console.log(`Kết quả: ${rows.filter(Boolean).length}/${rows.length} đạt.`);
   process.exit(rows.length && rows.every(Boolean) ? 0 : 1);
 }
-module.exports = { KEY, vis, wait, id, btn, field, store, body, locked, seed, doiVaiTro, chay };
+module.exports = { KEY, vis, wait, id, btn, field, store, body, locked, seed, truocKhiKe, dienThongSo, dungBenhNhan, doiVaiTro, chay };

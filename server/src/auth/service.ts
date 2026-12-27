@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { config } from '../config.js';
 import { audit, Db, type Queryable } from '../db.js';
@@ -16,13 +16,27 @@ interface AccountRow { id: string; role: string; token_version: number; password
 export class AuthService {
   constructor(private readonly db: Db, private readonly jwt: JwtService) {}
 
-  async login(username: string, password: string, deviceName?: string) {
+  async login(username: string, password: string, deviceName?: string, address?: string) {
+    const guard = await this.countAttempt(username);
     const [account] = await this.db.query<AccountRow>('SELECT * FROM account WHERE username = $1', [username.trim().toLowerCase()]);
-    if (!(await checkPassword(account?.password_hash, password))) throw new UnauthorizedException('Sai tên đăng nhập hoặc mật khẩu.');
+    // Tên không có thật thì không ghi chữ đã gõ: có thể là mật khẩu gõ nhầm ô.
+    const log = (action: string, actorId?: string) => audit(this.db.pool, { actorId, action, targetType: 'account', targetId: account?.id, detail: address });
+    if (guard.locked) {
+      await log('login_blocked');
+      throw new HttpException({ statusCode: 429, code: 'login_locked', message: `Đăng nhập sai nhiều lần nên tạm khóa. Thử lại sau ${guard.minutes} phút.` }, 429);
+    }
+    if (!(await checkPassword(account?.password_hash, password))) {
+      await log('login_failed');
+      throw new UnauthorizedException('Sai tên đăng nhập hoặc mật khẩu.');
+    }
     // Chỉ người biết đúng mật khẩu mới được biết tài khoản đang khóa hay chờ duyệt.
     if (account.locked) throw new ForbiddenException('Tài khoản đã bị khóa.');
     if (account.pending_approval) throw new ForbiddenException('Tài khoản đang chờ duyệt.');
-    return this.db.transaction((tx) => this.openSession(tx, account, deviceName));
+    return this.db.transaction(async (tx) => {
+      await clearAttempts(tx, username);
+      await audit(tx, { actorId: account.id, action: 'login', targetType: 'account', targetId: account.id, detail: address });
+      return this.openSession(tx, account, deviceName);
+    });
   }
 
   /**
@@ -85,14 +99,14 @@ export class AuthService {
       if (!used.rowCount) throw new BadRequestException(BAD_ACTIVATION);
       await tx.query('UPDATE account SET password_hash = $2, token_version = token_version + 1 WHERE id = $1', [activation.account_id, hashed]);
       await revokeSessions(tx, activation.account_id, 'activation');
+      await clearAttempts(tx, username);
       await audit(tx, { actorId: activation.account_id, action: 'account_activate', targetType: 'account', targetId: activation.account_id });
     });
   }
 
   /** Tạo mã mới cho tài khoản bệnh nhân của hồ sơ; tạo tài khoản nếu chưa có. Mã cũ hết hiệu lực. */
   async issueActivation(doctor: User, patientId: string) {
-    const code = String(randomInt(1_000_000)).padStart(6, '0');
-    const codeHash = await hashPassword(code);
+    const { code, codeHash } = await newCode();
     return this.db.transaction(async (tx) => {
       // Khóa hồ sơ để hai lần cấp mã đồng thời không tạo hai tài khoản.
       const { rows: [patient] } = await tx.query('SELECT code, name FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
@@ -106,15 +120,62 @@ export class AuthService {
           [patient.name ?? patient.code, username, patientId],
         ));
       }
-      await tx.query('UPDATE account_activation SET expires_at = now() WHERE account_id = $1 AND used_at IS NULL AND expires_at > now()', [account.id]);
-      const { rows: [row] } = await tx.query(
-        `INSERT INTO account_activation (account_id, code_hash, issued_by, expires_at)
-         VALUES ($1, $2, $3, now() + make_interval(days => $4)) RETURNING expires_at`,
-        [account.id, codeHash, doctor.id, config.activationDays],
-      );
+      const expiresAt = await saveCode(tx, account.id, doctor.id, codeHash);
       await audit(tx, { actorId: doctor.id, action: 'activation_issue', patientId, targetType: 'account', targetId: account.id });
-      return { username: account.username as string, code, expiresAt: row.expires_at as Date };
+      return { username: account.username as string, code, expiresAt };
     });
+  }
+
+  /** Quản trị tạo tài khoản bác sĩ chưa có mật khẩu; bác sĩ tự đặt bằng mã, quản trị không biết mật khẩu. */
+  async createDoctor(admin: User, name: string, username: string) {
+    const { code, codeHash } = await newCode();
+    return this.db.transaction(async (tx) => {
+      const { rows: [account] } = await tx.query(
+        "INSERT INTO account (role, name, username) VALUES ('doctor', $1, $2) ON CONFLICT (username) DO NOTHING RETURNING id, username",
+        [name, username],
+      );
+      if (!account) throw new ConflictException('Tên đăng nhập đã có.');
+      const expiresAt = await saveCode(tx, account.id, admin.id, codeHash);
+      await audit(tx, { actorId: admin.id, action: 'account_create', targetType: 'account', targetId: account.id, after: { role: 'doctor', username } });
+      return { id: account.id as string, username: account.username as string, code, expiresAt };
+    });
+  }
+
+  /**
+   * Quản trị cấp mã cho bác sĩ: chưa kích hoạt thì để đặt mật khẩu lần đầu, đã kích hoạt thì để đặt lại khi quên (hạn ngắn hơn).
+   * Mật khẩu cũ vẫn dùng được tới khi mã được dùng. Lúc đó mọi phiên cũ bị đăng xuất, nên chủ tài khoản biết nếu người khác dùng mã.
+   */
+  async issueDoctorCode(admin: User, accountId: string) {
+    const { code, codeHash } = await newCode();
+    return this.db.transaction(async (tx) => {
+      const { rows: [account] } = await tx.query('SELECT id, username, role, locked, password_hash FROM account WHERE id = $1 FOR UPDATE', [accountId]);
+      if (!account) throw new NotFoundException('Không tìm thấy tài khoản.');
+      if (account.role !== 'doctor') throw new BadRequestException('Chỉ cấp mã cho tài khoản bác sĩ. Mã của bệnh nhân do bác sĩ phụ trách cấp.');
+      if (account.locked) throw new ConflictException('Tài khoản đang bị khóa. Mở khóa trước khi cấp mã.');
+      const reset = !!account.password_hash;
+      const expiresAt = await saveCode(tx, account.id, admin.id, codeHash, reset ? config.resetDays : config.activationDays);
+      await audit(tx, { actorId: admin.id, action: reset ? 'password_reset_issue' : 'activation_issue', targetType: 'account', targetId: account.id });
+      return { username: account.username as string, code, expiresAt };
+    });
+  }
+
+  /**
+   * Trừ lượt trước khi so mật khẩu, để nhiều yêu cầu song song không vượt giới hạn. Đang khóa thì không so mật khẩu và không đếm thêm.
+   * Hết khóa vẫn giữ số lần sai: sai tiếp thì khóa lâu hơn. Đăng nhập đúng hoặc đặt lại mật khẩu thì về 0.
+   */
+  private async countAttempt(username: string): Promise<{ locked: boolean; minutes?: number }> {
+    const key = guardKey(username);
+    const [counted] = await this.db.query(
+      `INSERT INTO login_guard AS g (username_hash, failures) VALUES ($1, 1)
+       ON CONFLICT (username_hash) DO UPDATE SET failures = g.failures + 1,
+         locked_until = CASE WHEN (g.failures + 1) % $2 = 0 THEN now() + least($3 * power(2, least((g.failures + 1) / $2 - 1, 10)), 1440) * interval '1 minute' END
+       WHERE g.locked_until IS NULL OR g.locked_until <= now()
+       RETURNING failures`,
+      [key, config.loginAttempts, config.loginLockMinutes],
+    );
+    if (counted) return { locked: false };
+    const [guard] = await this.db.query('SELECT ceil(extract(epoch FROM locked_until - now()) / 60)::int AS minutes FROM login_guard WHERE username_hash = $1', [key]);
+    return { locked: true, minutes: Math.max(1, guard?.minutes ?? 1) };
   }
 
   private async openSession(db: Queryable, account: { id: string; role: string; token_version: number }, deviceName?: string) {
@@ -134,6 +195,30 @@ export class AuthService {
       role: account.role,
     };
   }
+}
+
+const guardKey = (username: string) => sha256(username.trim().toLowerCase());
+
+/** Bỏ khóa tạm và đếm lại từ đầu. */
+export async function clearAttempts(db: Queryable, username: string) {
+  await db.query('UPDATE login_guard SET failures = 0, locked_until = NULL WHERE username_hash = $1 AND (failures > 0 OR locked_until IS NOT NULL)', [guardKey(username)]);
+}
+
+/** Mã 6 chữ số. Băm trước giao dịch để không giữ khóa trong lúc băm. */
+async function newCode() {
+  const code = String(randomInt(1_000_000)).padStart(6, '0');
+  return { code, codeHash: await hashPassword(code) };
+}
+
+/** Lưu mã mới, mã cũ chưa dùng hết hiệu lực. Trả hạn dùng. */
+async function saveCode(tx: Queryable, accountId: string, issuerId: string, codeHash: string, days = config.activationDays): Promise<Date> {
+  await tx.query('UPDATE account_activation SET expires_at = now() WHERE account_id = $1 AND used_at IS NULL AND expires_at > now()', [accountId]);
+  const { rows: [row] } = await tx.query(
+    `INSERT INTO account_activation (account_id, code_hash, issued_by, expires_at)
+     VALUES ($1, $2, $3, now() + make_interval(days => $4)) RETURNING expires_at`,
+    [accountId, codeHash, issuerId, days],
+  );
+  return row.expires_at;
 }
 
 export async function revokeSessions(db: Queryable, accountId: string, reason: string) {

@@ -1,12 +1,13 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { assertCanRead, notFound, outOfScope, today, woundOf } from '../access.js';
 import { CurrentUser, Roles } from '../auth/guard.js';
+import { logView } from '../views.js';
 import type { User } from '../auth/user.js';
 import { Db } from '../db.js';
-import { AckPlan, CreateLink, CreatePlan, CreateReport, CreateSession, HandleReport, PlanAction, SessionNote } from './dto.js';
+import { AckPlan, CreateDeviceEvent, CreateLink, CreatePlan, CreateReport, CreateSession, HandleReport, PlanAction, SessionNote } from './dto.js';
 import { isScheduled } from './schedule.js';
-import { CareService, NOTE, PLAN, REPORT, SESSION, settlePlans } from './service.js';
+import { CareService, clockSkew, EVENT, NOTE, PLAN, REPORT, SESSION, settlePlans } from './service.js';
 
 const day = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 10);
 
@@ -23,7 +24,7 @@ export class CareController {
       assertCanRead(user, wound.patient_id);
       await settlePlans(tx, wound.patient_id);
       // Bệnh nhân chỉ đọc bản đang áp dụng (kể cả đang tạm dừng).
-      const only = user.role === 'patient' ? `AND p.status IN ('active', 'paused')` : '';
+      const only = user.role === 'patient' ? `AND p.status IN ('active', 'paused')` : `AND p.status <> 'deleted'`;
       return (await tx.query(`SELECT ${PLAN} FROM treatment_plan p WHERE p.wound_id = $1 ${only} ORDER BY p.created_at DESC, p.version DESC`, [woundId])).rows;
     });
   }
@@ -94,26 +95,41 @@ export class CareController {
   }
 
   @Roles('patient') @Post('reports')
-  createReport(@CurrentUser() user: User, @Body() body: CreateReport) {
-    return this.db.transaction((tx) => this.care.createReport(tx, user, body));
+  createReport(@CurrentUser() user: User, @Body() body: CreateReport, @Headers('x-client-time') clock?: string) {
+    return this.db.transaction((tx) => this.care.createReport(tx, user, body, { skewSec: clockSkew(clock) }));
   }
 
   /** Bác sĩ nhận báo cáo của bệnh nhân mình phụ trách; quản trị chỉ nhận báo cáo thiết bị, kèm mã hồ sơ, không kèm dữ liệu lâm sàng. */
   @Get('reports')
-  reports(@CurrentUser() user: User) {
+  async reports(@CurrentUser() user: User) {
     if (user.role === 'admin') {
       return this.db.query(
-        `SELECT p.id, p.kind, p.content, p.device_id AS "deviceId", pt.code AS "patientCode", p.created_at AS "createdAt", p.handled_at AS "handledAt"
+        `SELECT p.id, p.kind, p.content, p.device_id AS "deviceId", pt.code AS "patientCode", p.occurred_at AS "occurredAt", p.created_at AS "createdAt", p.handled_at AS "handledAt"
          FROM symptom_report p JOIN patient pt ON pt.id = p.patient_id WHERE p.kind = 'device' ORDER BY p.created_at DESC`);
     }
     const where = user.role === 'patient' ? 'pt.id = $1' : 'pt.doctor_id = $1';
+    await logView(this.db, user, 'record_list');
     return this.db.query(`SELECT ${REPORT} FROM symptom_report p JOIN patient pt ON pt.id = p.patient_id WHERE ${where} ORDER BY p.created_at DESC`,
       [user.role === 'patient' ? user.patientId : user.id]);
   }
 
   @Roles('doctor') @Patch('reports/:id')
-  handle(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() _body: HandleReport) {
-    return this.db.transaction((tx) => this.care.handleReport(tx, user, id));
+  handle(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: HandleReport) {
+    return this.db.transaction((tx) => this.care.handleReport(tx, user, id, body));
+  }
+
+  @Roles('patient') @Post('device-events')
+  createEvent(@CurrentUser() user: User, @Body() body: CreateDeviceEvent) {
+    return this.db.transaction((tx) => this.care.createEvent(tx, user, body));
+  }
+
+  /** 500 sự kiện máy gần nhất của một hồ sơ, mới trước. */
+  @Roles('doctor', 'patient') @Get('patients/:patientId/device-events')
+  async events(@CurrentUser() user: User, @Param('patientId', ParseUUIDPipe) patientId: string) {
+    assertCanRead(user, patientId);
+    const [patient] = await this.db.query('SELECT 1 FROM patient WHERE id = $1', [patientId]);
+    if (!patient) throw notFound();
+    return this.db.query(`SELECT ${EVENT} FROM device_event p WHERE p.patient_id = $1 ORDER BY p.at DESC, p.id LIMIT 500`, [patientId]);
   }
 
   @Roles('doctor', 'patient') @Post('device-links')

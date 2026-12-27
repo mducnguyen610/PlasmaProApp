@@ -24,19 +24,21 @@ async function run() {
       const boxes = await footer.getByRole('button').evaluateAll(xs => xs.map(x => x.getBoundingClientRect().toJSON()));
       assert.equal(boxes.length, 2);
       const [left, right] = boxes;
-      assert.ok(Math.abs(right.x - left.right - 12) < 1 && Math.abs(left.width * 1.5 - right.width) < 2);
+      // 27/12/2026: nhãn không vừa một dòng thì xếp dọc, nút chính ở dưới.
+      const stacked = Math.abs(right.x - left.x) < 1 && Math.abs(right.y - left.bottom - 12) < 1 && Math.abs(right.width - left.width) < 1;
+      assert.ok(stacked || Math.abs(right.x - left.right - 12) < 1 && Math.abs(left.width * 1.5 - right.width) < 2);
       assert.ok(boxes.every(b => b.height >= 52));
     };
     const primary = async name => {
       await btn(name).waitFor();
       const labels = await page.getByRole('button').evaluateAll(nodes => nodes
-        .filter(n => [...n.querySelectorAll('div')].some(x => x.innerText.trim() && getComputedStyle(x).backgroundColor === 'rgb(31, 103, 163)'))
+        .filter(n => [...n.querySelectorAll('div')].some(x => x.innerText.trim() && getComputedStyle(x).backgroundColor === 'rgb(23, 50, 77)'))
         .map(n => n.getAttribute('aria-label').replace(/\s+/g, ' ')));
       assert.deepEqual(labels, [name]);
     };
     const identity = async (patient = 'BN003') => {
       const header = tid('thanh-tieu-de').last().locator('..');
-      await header.getByLabel(/^Hồ sơ tạo /).waitFor();
+      await header.getByText(/Hồ\ssơ\stạo\s/).first().waitFor();
       assert.doesNotMatch(await header.innerText(), /BN-?\d+/);
       const site = patient === 'BN003' ? 'Bàn tay trái · mu bàn tay' : 'Cẳng chân trái, mặt trước';
       await header.getByText(site, { exact: false }).first().waitFor();
@@ -61,37 +63,17 @@ async function run() {
 
     for (const [width, height] of [[320,568],[360,780],[390,844],[430,932]]) {
       await page.setViewportSize({ width, height });
-      await go('/wound-history/w-3?tab=anh&chonAnh=1&chon=IMG9101,IMG9103');
-      const first = page.getByRole('checkbox', { name: /IMG9101/ });
-      const second = page.getByRole('checkbox', { name: /IMG9103/ });
+      await go('/compare/w-3?truoc=IMG9101&sau=IMG9103&chon=truoc');
+      const first = page.getByRole('radio', { name: /IMG9101/ });
+      const second = page.getByRole('radio', { name: /IMG9103/ });
       await first.waitFor();
       await page.evaluate(() => document.fonts.ready);
       assert.match(await first.innerText(), /09:12/);
       assert.doesNotMatch(await first.innerText(), /10\/12/);
       assert.match(await first.getAttribute('aria-label'), /10\/12\/2026/);
-      assert.doesNotMatch(await second.innerText(), /10\/12|\d\d:\d\d/);
-      await bar();
+      assert.doesNotMatch(await second.innerText(), /\d\d:\d\d/);
       await shot('chon-' + width);
-      for (const [tile, mark] of [[first,'Trước'], [second,'Sau']]) {
-        const area = tile.getByText(/cm²/);
-        const badge = tile.getByText(mark, { exact: true });
-        for (const scale of [1, 1.15, 1.3]) {
-          await tile.evaluate((el, scale) => {
-            for (const x of el.querySelectorAll('div')) {
-              const c = getComputedStyle(x);
-              if (x.children.length || !c.fontFamily.includes('GoogleSans')) continue;
-              x.dataset.baseSize ??= c.fontSize;
-              x.dataset.baseLine ??= c.lineHeight;
-              x.style.fontSize = parseFloat(x.dataset.baseSize) * scale + 'px';
-              if (parseFloat(x.dataset.baseLine)) x.style.lineHeight = parseFloat(x.dataset.baseLine) * scale + 'px';
-            }
-          }, scale);
-          const a = await area.boundingBox(), b = await badge.boundingBox();
-          assert.ok(a.y >= b.y + b.height, mark + ' che số đo');
-        }
-      }
-      await shot('chu-lon-' + width);
-      await btn('So sánh 2 ảnh').click();
+      await btn('Hủy chọn').click();
       await btn(/Đổi ảnh trước/).waitFor();
       await bar();
       await go('/doctor/devices');
@@ -104,26 +86,28 @@ async function run() {
         return !!e.placeholder && ctx.measureText(e.placeholder).width <= e.clientWidth;
       });
       // Ghi lại rồi chạy tiếp, để một lỗi bố cục không che các phần kiểm tra sau.
-      if (!fits) problems.push('Chữ gợi ý ô tìm thiết bị bị cắt ở ' + width + ' px khi tăng chữ 1,3 lần');
-      console.log('Đạt chọn ảnh, ngày giờ, thanh nút và tìm thiết bị', width);
+      if (!fits) problems.push('Chữ gợi ý ô tìm máy bị cắt ở ' + width + ' px khi tăng chữ 1,3 lần');
+      console.log('Đạt chọn ảnh, ngày giờ, thanh nút và tìm máy', width);
     }
 
     for (const [width, height] of [[320,568],[390,844]]) {
       await page.setViewportSize({ width, height });
-      await go('/wound-history/w-3/ban-ghi/IMG9103?loai=anh');
+      await go('/wound-history/w-3');
       await identity();
-      await shot('ban-ghi-' + width);
-      await page.getByText('Xem ảnh toàn màn', { exact: true }).click();
+      await shot('lich-su-' + width);
+      await tid('lich-su-anh').first().click();
+      await page.waitForURL(/\/images\//);
+      await identity();
+      await tid('anh-xem-truoc').click();
       await tid('anh-toan-man-hinh').waitFor();
-      assert.equal(await tid('thong-tin-xem-truoc').count(), 0);
       await btn('Đóng ảnh').click();
-      await page.waitForURL(/ban-ghi\/IMG9103/);
+      await tid('anh-toan-man-hinh').waitFor({ state: 'hidden' });
       await identity();
 
       await go('/evaluate/w-3');
       await primary('Tiếp tục');
       for (const id of ['doan-1', 'doan-2', 'doan-3']) assert.ok((await tid(id).boundingBox()).height >= 44);
-      assert.ok((await btn(/Tình trạng bờ: Không thể/).boundingBox()).height >= 44);
+      assert.ok((await tid('tc-size-edge-unable').boundingBox()).height >= 44);
       await shot('phieu-' + width);
       await go('/evaluate/w-3?imageId=IMG9103');
       // Phiếu chưa gắn ảnh vừa mở ở trên có thể đã tự lưu nháp. Khi đó ứng dụng hỏi trước khi tạo phiếu cho ảnh.
@@ -133,16 +117,16 @@ async function run() {
       await btn('Gán nhãn vùng mô').waitFor();
       await primary('Tiếp tục');
       await go('/images/IMG9103');
-      await btn('Sửa số đo').waitFor();
+      await tid('so-do-anh').waitFor();
       await primary('Tiếp tục gán nhãn');
-      await go('/measurements/IMG9104');
-      await identity();
+      await go('/images/IMG9104');
+      await tid('so-do-doc-lap').waitFor();
+      assert.match(await tid('so-do-doc-lap').innerText(), /15,5/);
       await go('/session-detail/' + session);
       await identity('BN001');
       for (const [path, name] of [
         ['/reports/r-93', 'Đánh dấu đã xử lý'],
-        ['/wound-assessments/w-3', 'Thêm đánh giá mới'],
-        ['/visits/V-S?patientId=p-3&woundId=w-3', 'Chụp bộ ảnh mới'],
+        ['/visits/V-S?patientId=p-3&woundId=w-3', 'Điền phiếu'],
       ]) {
         await go(path);
         await identity();

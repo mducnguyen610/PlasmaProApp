@@ -86,12 +86,16 @@ const chuCua = async (p, t) => (await mot(p, t)) ? (await id(p, t).innerText()).
 const khung = (p, t) => id(p, t).boundingBox();
 /** Hỏi lại tới khi đúng hoặc hết giờ. Đồng hồ của trang là đồng hồ giả nên không dùng waitForFunction. */
 const hoi = async (p, xem, t = 6000) => { for (const het = Date.now() + t; Date.now() < het; await wait(p, 100)) if (await xem()) return true; return false; };
+/** Tiến độ của dải ảnh trên màn chụp. Không in số ra màn nên đọc từ nhãn trợ năng. */
+const tienDo = async (p) => (await mot(p, 'dai-anh')) ? await id(p, 'dai-anh').getAttribute('aria-label') : '';
 const soAnh = (p) => vis(p.getByTestId(/^o-anh-\d$/)).count();
 const nhap = async (p, vet) => (await store(p)).captureDrafts?.find((x) => x.woundId === vet || x.scope?.includes(vet));
 /** Chữ và nhãn trợ năng đang có trên màn. */
 const moiChu = (p) => p.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label],input,textarea')].filter((e) => e.checkVisibility()).map((e) => [e.getAttribute('aria-label'), e.value, e.placeholder].join(' '))].join('\n').replace(/\s+/g, ' '));
 
 async function vao(s, vet, { mode, quet } = {}) {
+  // Toàn vết bắt đầu bằng ảnh từ trái, nên cảnh mặc định là cảnh nghiêng.
+  if (!mode || mode === 'Vừa khung' || mode === 'Vết lớn') await s.canh({ nghieng: 25 });
   await s.go('/guided-capture?woundId=' + vet);
   await moBuongChup(s.p, { mode, quet });
   await id(s.p, 'huong-dan-chup').waitFor();
@@ -105,7 +109,7 @@ async function chup(p, cho) {
   await wait(p, 700);
 }
 /** Năm cảnh toàn vết khác góc, không sinh cảnh báo gần trùng. */
-const GOC = [{ dx: 0, dy: 0, nghieng: 0 }, { dx: -90, dy: 40, nghieng: 25 }, { dx: 90, dy: 50, nghieng: 32 }, { dx: 30, dy: -70, nghieng: 38 }, { dx: -40, dy: 100, nghieng: 28 }];
+const GOC = [{ dx: -90, dy: 40, nghieng: 25 }, { dx: 90, dy: 50, nghieng: 32 }, { dx: 0, dy: 0, nghieng: 0 }, { dx: 30, dy: -70, nghieng: 38 }, { dx: -40, dy: 100, nghieng: 28 }];
 /** Năm cảnh từng phần theo hướng quét sang phải, vùng chung khoảng 80%. */
 const PHAN = [0, 1, 2, 3, 4].map((i) => ({ dx: 360 - 180 * i, dy: 0, nghieng: 0 }));
 const CAM_PHAN = { temYen: true, tem2: [110, 700], hoaTiet: true, vet: false };
@@ -123,37 +127,43 @@ const chon = async (p, t, v) => { if (await mot(p, t + '-mo-bang')) await tap(p,
 async function coVien(p) {
   await id(p, 'anh-duong-vien').waitFor();
   await wait(p, 900);
-  if (!await btn(p, 'Đã kiểm tra bờ và tem').count()) { await cham(p, 'anh-duong-vien'); await btn(p, 'Đã kiểm tra bờ và tem').waitFor(); await wait(p, 500); }
+  if (!await btn(p, 'Đúng').count()) { await cham(p, 'anh-duong-vien'); await btn(p, 'Đúng').waitFor(); await wait(p, 500); }
 }
-/** Từ màn viền: xác nhận bờ và tem rồi sang phiếu. */
+/** Trả lời câu hỏi về ảnh đo nếu đang hiện. Hỏi sau khi duyệt viền, bộ từng phần thì hỏi lúc lưu. */
+async function traLoiAnhDo(p) {
+  if (await mot(p, 'hoi-anh-dat')) { await btn(p, 'Đạt').click(); await wait(p, 700); }
+}
+/** Từ màn viền: xác nhận bờ và tem, trả lời ảnh đo Đạt rồi sang phiếu. */
 async function xacNhanVien(p) {
   await coVien(p);
-  await btn(p, 'Đã kiểm tra bờ và tem').click();
+  await btn(p, 'Đúng').click();
   await wait(p, 900);
+  await traLoiAnhDo(p);
 }
 /** Điền phiếu tới bước Xem lại, chưa lưu. */
 async function dienPhieu(p, { sections } = {}) {
   await wait(p, 600);
   if (sections) { await vis(p.getByRole('radio', { name: 'Chưa có số đo', exact: true })).last().click(); await vis(p.getByRole('checkbox', { name: /Mô hạt/ })).last().click(); }
   else {
-    await vis(p.getByRole('checkbox', { name: 'Không thể khoanh vùng mô' })).last().click();
-    await p.getByPlaceholder('Nhập lý do').last().fill('Ranh giới mô không rõ');
+    await btn(p, 'Ghi lý do không khoanh được').click();
+    await p.getByLabel('Lý do không khoanh được vùng mô').last().fill('Ranh giới mô không rõ');
   }
-  await chon(p, 'tc-size-edge', 'rolled');
+  await tap(p, 'tc-size-edge-rolled'); await tap(p, 'tc-size-undermining-none'); await tap(p, 'tc-size-depth-class-superficial');
   await btn(p, 'Tiếp tục').click(); await wait(p);
   await tap(p, 'tc-exu-amount-none'); await tap(p, 'tc-peri-skin-intact');
   await btn(p, 'Tiếp tục').click(); await wait(p);
-  await chon(p, 'nguon', 'doctor_exam'); await tap(p, 'tc-sym-pain-3'); await tap(p, 'tc-sym-infection-none_observed');
+  await tap(p, 'nguon-doctor_exam'); await tap(p, 'tc-sym-pain-3'); await tap(p, 'tc-sym-infection-none_observed');
   if (await mot(p, 'tc-course-progress-insufficient')) await tap(p, 'tc-course-progress-insufficient');
   await btn(p, 'Xem lại').click(); await wait(p, 900);
 }
-/** Lưu phiếu, xác nhận đã xem các cảnh báo nếu có. Trả về dữ liệu đã lưu. */
+/** Lưu phiếu, xác nhận đã xem các cảnh báo nếu có, trả lời ảnh đo Đạt. Trả về dữ liệu đã lưu. */
 async function luuPhieu(p, { sections } = {}) {
   if (sections) await vis(p.getByRole('radio', { name: 'Đã phủ đủ' })).last().click();
   await wait(p);
   await btn(p, 'Lưu ảnh và phiếu').click(); await wait(p, 600);
   if (await btn(p, 'Đã xem, lưu phiếu').count()) await btn(p, 'Đã xem, lưu phiếu').click();
+  await wait(p, 400); await traLoiAnhDo(p);
   await p.waitForURL(/\/evaluations\//); await wait(p, 900);
   return store(p);
 }
-module.exports = { KEY, NOW, DAI, vis, wait, id, btn, field, store, body, seed, canh, chuanBi, moTrang, mot, chuCua, khung, hoi, soAnh, nhap, moiChu, vao, dungTuChup, chup, chupBo, GOC, PHAN, CAM_PHAN, cham, tap, chon, coVien, xacNhanVien, dienPhieu, luuPhieu, moBuongChup };
+module.exports = { traLoiAnhDo, KEY, NOW, DAI, tienDo, vis, wait, id, btn, field, store, body, seed, canh, chuanBi, moTrang, mot, chuCua, khung, hoi, soAnh, nhap, moiChu, vao, dungTuChup, chup, chupBo, GOC, PHAN, CAM_PHAN, cham, tap, chon, coVien, xacNhanVien, dienPhieu, luuPhieu, moBuongChup };

@@ -14,9 +14,8 @@ import { Text } from '@/components/Text';
 import { TabActions } from '@/components/TabActions';
 import { Sheet } from '@/components/Sheet';
 import { useDoctorListFilters } from '@/components/useDoctorListFilters';
-import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
 import { ActiveFilters, activeFilterCount, FilterSheet, filterDefaults, NoFilterResults, type FilterDef, type FilterValues } from '@/components/Filters';
-import { Card, Empty, Header, Muted, Screen, useLayoutTier } from '@/components/ui';
+import { Card, Empty, Header, Muted, Screen, TextLink, useLayoutTier } from '@/components/ui';
 import { DATA_STATUS_LABEL, dataStatus, datasetCounts, VERIFICATION_LABEL, type DataStatus } from '@/lib/captureRecord';
 import { CAUSE_GROUPS } from '@/lib/clinicalCatalog';
 import { imageRow, inRange, type RangeKey } from '@/lib/imageRows';
@@ -25,10 +24,13 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { photoVisits, visitTime, woundVisits } from '@/lib/visits';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
+import { evaluationList } from '@/lib/evaluationList';
+import { EvaluationLegend } from '@/components/EvaluationMark';
+import { EVALUATION_TODO } from '@/theme.status';
 import { features } from '@/lib/variant';
-import { C, layout, numeric, size, space, T } from '@/theme';
+import { C, layout, navigation, numeric, size, space, T, radius } from '@/theme';
 
-const STATUS_KEYS = Object.keys(DATA_STATUS_LABEL) as DataStatus[];
+const STATUS_KEYS = (Object.keys(DATA_STATUS_LABEL) as DataStatus[]).filter(k => features.consent || k !== 'no_consent');
 
 export default function DoctorImages() {
   const params = useLocalSearchParams<{ trangThai?: string; scanned?: string; scanAt?: string }>();
@@ -82,6 +84,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
       label: [fmtDate(v.date), v.at && !v.inferred ? visitTime(v.at) : null].filter(Boolean).join(' · '),
     }))] : [];
   };
+  const todo = new Map(evaluationList(data, me?.id).filter(r => r.key.startsWith('bo-')).map(r => [r.key.slice(3), r.state === 'done' ? undefined : r.state]));
   const counts = datasetCounts(data, all);
   const statusOf = new Map<string, DataStatus>(all.map((im) => [im.id, dataStatus(data, im)]));
   const byStatus = Object.fromEntries(STATUS_KEYS.map((k) => [k, all.filter((im) => statusOf.get(im.id) === k).length])) as Record<DataStatus, number>;
@@ -119,25 +122,28 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     const cover = eligible.find(x => x?.id === set.representativeImageId) ?? eligible[0] ?? im;
     return [{ ...r, im: cover, count: members.length }];
   });
+  const todoOf = (im: (typeof all)[number], count: number) => count && im.captureSetId ? todo.get(im.captureSetId) : undefined;
+  const todoCounts = { none: 0, draft: 0, reconfirm: 0 };
+  for (const t of tiles) { const state = todoOf(t.im, t.count); if (state) todoCounts[state]++; }
   const tileAt = (im: (typeof all)[number], count: number) =>
     (count && im.captureSetId ? sets.get(im.captureSetId)?.capturedAt : undefined) ?? im.capture?.capturedAt ?? im.capturedAt;
   const tileTime = (im: (typeof all)[number], count: number) => activityTime(tileAt(im,count)) || photoTime(im);
   const grouped = !exact;
   const gutter = layout.gutter[tier];
   const content = Math.min(width - 2 * gutter, tier === 'desktop' ? layout.maxContentWide : size.maxContent);
-  const available = content - (grouped ? 2 * space.m : 0);
+  const available = content;
   const gap = space.s;
-  // Tên vị trí kèm mô tả cần nhiều chỗ hơn mã ảnh. Luôn giữ đủ chỗ để xuống dòng.
-  const maxColumns = tier === 'phone' ? 2 : 6;
+  // Điện thoại tối đa ba cột, máy hẹp hai cột; chữ lớn thì giảm cột để chú thích đủ chỗ xuống dòng.
+  const maxColumns = tier === 'phone' ? (width / fontScale < 360 ? 2 : 3) : 6;
   const cols = Math.max(2, Math.min(maxColumns, Math.floor((available + gap) / (size.albumMin * fontScale + gap))));
   const tileW = Math.floor((available - gap * (cols - 1)) / cols);
   // Một phần tử FlatList là một hàng ảnh, không chia cùng hàng cho hai nhóm.
   type Tile = typeof tiles[number];
-  type AlbumRow = { key: string; cells: Tile[]; label?: Period; end: boolean; count: number };
+  type AlbumRow = { key: string; cells: Tile[]; label?: Period; count: number };
   const album: AlbumRow[] = [];
   const append = (items: Tile[], label?: Period) => {
     for (let i = 0; i < items.length; i += cols) {
-      album.push({ key: items[i].im.id, cells: items.slice(i, i + cols), label: i === 0 ? label : undefined, end: i + cols >= items.length, count: items.length });
+      album.push({ key: items[i].im.id, cells: items.slice(i, i + cols), label: i === 0 ? label : undefined, count: items.length });
     }
   };
   if (!grouped) append(tiles);
@@ -152,11 +158,12 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     { key: 'wound', resetOnChange: ['visit'], label: 'Vết thương', options: single ? [{ value: 'all', label: 'Tất cả' }, ...woundOpts.map((w) => ({ value: w.id, label: doctorWoundName(w, data) }))] : [], emptyHint: 'Chọn bệnh nhân trước' },
     { key: 'visit', label: 'Thời điểm chụp', options: visitOptions({ wound: wf }), optionsFor: visitOptions, emptyHint: 'Chọn vết thương đã có ảnh' },
     { key: 'cause', label: 'Nguyên nhân', options: [{ value: 'all', label: 'Tất cả' }, ...CAUSE_GROUPS.map((g) => ({ value: g.code, label: g.label })), { value: 'none', label: 'Chưa ghi nguyên nhân' }] },
-    { key: 'verify', label: 'Kiểm chứng', options: [{ value: 'all', label: 'Tất cả' }, { value: 'unverified', label: 'Chưa kiểm chứng' }, ...(Object.keys(VERIFICATION_LABEL) as VerificationStatus[]).map((k) => ({ value: k, label: VERIFICATION_LABEL[k] }))] },
-    { key: 'status', label: 'Điều kiện xuất', options: [{ value: 'all', label: 'Tất cả' }, ...STATUS_KEYS.map((k) => ({ value: k, label: DATA_STATUS_LABEL[k] }))] },
+    ...(individual ? [{ key: 'verify', label: 'Kiểm chứng', options: [{ value: 'all', label: 'Tất cả' }, { value: 'unverified', label: 'Chưa kiểm chứng' }, ...(Object.keys(VERIFICATION_LABEL) as VerificationStatus[]).map((k) => ({ value: k, label: VERIFICATION_LABEL[k] }))] },
+    { key: 'status', label: 'Điều kiện xuất', options: [{ value: 'all', label: 'Tất cả' }, ...STATUS_KEYS.map((k) => ({ value: k, label: DATA_STATUS_LABEL[k] }))] }] : []),
   ];
   const shown: FilterValues = { ...f, wound: wf, visit: current?.visit.key ?? 'all' };
-  const applyFilters = (values: FilterValues) => {
+  const applyFilters = (next: FilterValues) => {
+    const values = { ...f, ...next };
     setF(values);
     if (exact) router.setParams({
       vet: values.wound === 'all' ? undefined : values.wound,
@@ -164,7 +171,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     });
   };
   const clearPatient = (keepCriteria: boolean) => {
-    const values = keepCriteria ? { ...f, wound: 'all', visit: 'all' } : filterDefaults(defs);
+    const values = keepCriteria ? { ...f, wound: 'all', visit: 'all' } : { ...filterDefaults(defs), verify: 'all', status: 'all' };
     onRetain(keepCriteria ? values : undefined);
     setF(values);
     router.setParams({ scanned: undefined, scanAt: undefined, vet: undefined, lan: undefined, trangThai: undefined });
@@ -177,9 +184,9 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     return <Pressable key={testID} testID={testID} disabled={!st} onPress={() => { if (!st) return; setStatus(on ? 'all' : st); close?.(); }}
       accessibilityRole={st ? 'button' : undefined} accessibilityState={st ? { selected: on } : undefined}
       accessibilityLabel={`${label}: ${n}${st ? (on ? ', đang lọc, chạm để bỏ lọc' : ', chạm để lọc') : ''}`}
-      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', minWidth: 96, paddingVertical: 8, paddingHorizontal: 6, borderRadius: 10, gap: 2,
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: '30%', minWidth: 96, paddingVertical: space.s, paddingHorizontal: space.s, borderRadius: radius.m, gap: space.xxs,
         backgroundColor: on ? C.primarySoft : pressed ? C.bg : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: C.primary })}>
-      <Text style={[{ color, fontSize: 22, lineHeight: 28, fontWeight: '700' }, numeric]}>{String(n)}</Text>
+      <Text style={[{ color, fontSize: T.screenTitle, lineHeight: 28, fontWeight: '700' }, numeric]}>{String(n)}</Text>
       <Text style={{ color: C.textSoft, fontSize: T.small, lineHeight: 19 }}>{label}</Text>
     </Pressable>;
   };
@@ -206,16 +213,15 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
     // Ghi vị trí ngay lúc mở ảnh; sự kiện cuộn phát sinh khi màn bị ẩn không ghi đè giá trị này.
     saved.current = offset.current;
     setTimeout(() => { navAt.current = false; }, 1000);
-    router.push({ pathname: '/wound-history/[woundId]/anh/[imageId]', params: { woundId, imageId, album: '1' } });
+    router.push({ pathname: '/images/[id]', params: { id: imageId } });
   };
 
   const countActive = activeFilterCount(defs, shown);
   const close = () => setOverview(false);
   const filterLabel = countActive ? `Lọc ảnh, ${countActive} tiêu chí` : 'Lọc ảnh';
-  const bar = useDoctorListFilters(
-    <DoctorQuickTabs value={individual?'images':'sets'} options={[{value:'sets',label:'Theo bộ ảnh'},{value:'images',label:'Từng ảnh'}]} onChange={v=>setIndividual(v==='images')}/>,
-    filterLabel, !!exact || countActive > 0, () => setSheet(true),
-  );
+  const bar = useDoctorListFilters(null, filterLabel, !!exact || countActive > 0, () => setSheet(true));
+  // Kiểm chứng, điều kiện xuất là tiêu chí của từng ảnh: về album theo bộ thì bỏ chọn.
+  const showSets = () => { setIndividual(false); setF(x => ({ ...x, verify: 'all', status: 'all' })); };
   // Khi số cột đổi, FlatList được tạo lại ở đầu trang mà có thể không phát onScroll.
   // Đồng bộ cả thanh lọc và vị trí lưu, kể cả khi đổi nhóm ảnh hay tiêu chí từ giữa danh sách.
   const resetBar = bar.reset;
@@ -231,37 +237,42 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
       onClear={() => clearPatient(true)}
       scanLabel="Quét mã bệnh nhân để tìm ảnh" onScan={() => router.push({ pathname: '/patients/new', params: { from: 'album' } })}
       filterLabel={filterLabel} filtered={countActive > 0} onFilter={() => setSheet(true)} />
-    {single && f.wound !== 'all' && wf === 'all' ? <Muted>Vết đã lọc không còn trong hồ sơ. Đang hiển thị mọi vết của bệnh nhân này.</Muted>
-      : single && f.visit !== 'all' && !current ? <Muted>Lần khám đã lọc không còn khả dụng. Đang hiển thị mọi lần khám của vết này.</Muted> : null}
-    {bar.quick}
+    {single && f.wound !== 'all' && wf === 'all' ? <Muted>Vết thương đang lọc không còn trong hồ sơ. Đang hiện mọi vết của bệnh nhân này.</Muted>
+      : single && f.visit !== 'all' && !current ? <Muted>Lần khám đang lọc không còn. Đang hiện mọi lần khám của vết này.</Muted> : null}
+    {individual && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.m }}>
+      <Text accessibilityRole="header" style={{ color: C.navy, fontWeight: '700', fontSize: T.titleM }}>Từng ảnh</Text>
+      <TextLink label="Theo bộ ảnh" onPress={showSets} />
+    </View>}
     <ActiveFilters defs={defs} values={shown} onClear={k => applyFilters({ ...shown, ...(k === 'wound' ? { visit: 'all' } : {}), [k]: filterDefaults(defs)[k] })} />
     <Sheet visible={overview} title="Tổng quan dữ liệu" onClose={close} testID="tong-quan-du-lieu-chi-tiet">
         <Muted>Số liệu bao gồm tất cả ảnh của các bệnh nhân do bác sĩ phụ trách, kể cả ảnh ngoài bộ lọc đang chọn.</Muted>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-lieu">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} testID="so-lieu">
           {stat('Tổng số ảnh', counts.total, 'so-tong')}
           {stat('Có diện tích tham chiếu', counts.withReference, 'so-tham-chieu')}
           {stat('Có đánh giá lâm sàng', counts.withEvaluation, 'so-danh-gia')}
         </View>
-        <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>Điều kiện xuất ảnh (chạm để lọc)</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }} testID="so-trang-thai">
+        <Text style={{ color: C.textSoft, fontSize: T.caption, fontWeight: '600' }}>Điều kiện xuất ảnh. Chạm để lọc</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} testID="so-trang-thai">
           {STATUS_KEYS.map((k) => stat(DATA_STATUS_LABEL[k], byStatus[k], `so-${k}`, k, k === 'eligible' ? 'green' : k === 'excluded' ? undefined : 'amber', close))}
         </View>
-        <Muted>Ảnh đủ điều kiện xuất khi đạt yêu cầu chất lượng, có nhãn đã xác nhận, được phép sử dụng và có sự đồng ý của bệnh nhân.</Muted>
+        <Muted>{features.consent ? 'Ảnh đủ điều kiện xuất khi đạt yêu cầu chất lượng, có nhãn đã xác nhận, được phép sử dụng và có sự đồng ý của bệnh nhân.' : 'Ảnh đủ điều kiện xuất khi đạt yêu cầu chất lượng, có nhãn đã xác nhận và được phép sử dụng.'}</Muted>
         <Muted>Nếu ảnh chưa đủ điều kiện, ứng dụng hiển thị lý do đầu tiên.</Muted>
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-          <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: 3 }} />
+        <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
+          <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: space.xs }} />
           <Muted style={{ flex: 1 }}>{features.doctorExport ? 'Xuất dữ liệu ở mục Dữ liệu.' : 'Chỉ quản trị viên được cấp quyền mới có thể xuất dữ liệu.'}</Muted>
         </View>
     </Sheet>
     {tiles.length > 0 && (filtered || individual) && <Text style={{ color: C.textSoft, fontWeight: '700', fontSize: T.small }} testID="dem-anh">
       {individual ? (filtered ? rows.length + ' ảnh phù hợp' : 'Tất cả ảnh') : tiles.length + ' kết quả'}
     </Text>}
+    <EvaluationLegend counts={todoCounts} />
     <FilterSheet visible={sheet} defs={defs} values={shown} onApply={applyFilters} onClose={() => setSheet(false)} />
   </View>;
 
   return (
-    <Screen scrollTools={bar.tools} header={<Header title="Hình ảnh" rightInline right={
+    <Screen scrollTools={bar.tools} header={<Header title="Hình ảnh" back rightInline rightWidth={3 * navigation.touch} right={
       <TabActions filter={bar.compact} topic="album" testID="menu-album" label="Thao tác khác trong mục Hình ảnh" title="Hình ảnh" items={[
+        { label: individual ? 'Theo bộ ảnh' : 'Từng ảnh', icon: individual ? 'layers-outline' : 'images-outline', testID: 'che-do-album', onPress: individual ? showSets : () => setIndividual(true) },
         { label: 'Tổng quan dữ liệu', icon: 'stats-chart-outline', testID: 'tong-quan-du-lieu', onPress: () => setOverview(true) },
       ]} />
     } />}
@@ -283,7 +294,7 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
           ListHeaderComponent={head}
           ListEmptyComponent={filtered
             ? <NoFilterResults text="Không có ảnh phù hợp với bộ lọc." onClear={() => clearPatient(false)} />
-            : <Card><Empty icon="images-outline" text="Chưa có ảnh để hiển thị." /></Card>}
+            : <Card flat><Empty icon="images-outline" text="Chưa có ảnh nào." /></Card>}
           keyboardShouldPersistTaps="handled"
           initialNumToRender={8}
           windowSize={7}
@@ -293,22 +304,23 @@ function Album({ scanned, trangThai, individual, setIndividual, retained, onReta
                 const record = recordTitles.get(im.patientId);
                 const compact = tileW < size.albumCaption * fontScale;
                 const name = woundNames.get(im.woundId) || 'Chưa rõ vị trí';
-                const title = exact ? name : [record, name].join('\n');
                 const at = tileTime(im,count);
                 const day = grouped && at && im.capture?.sourceDateKnown !== false ? localDay(at) : undefined;
                 const date = day ? (day === today ? '' : fmtDate(day).slice(0, 5)) : photoDay(im);
                 const caption = recordTime(tileAt(im,count));
-                const sub = [date, caption].filter(Boolean).join(compact || date.length > 5 ? '\n' : ' · ');
-                const detail = [record, name, day ? fmtDate(day) : photoDay(im), caption, count ? count + ' ảnh' : im.id].filter(Boolean).join(', ');
+                // Bộ đủ 5 ảnh là mặc định, chỉ ghi số ảnh khi thiếu.
+                const sub = [date, caption, count > 0 && count < 5 ? `${count} ảnh` : ''].filter(Boolean).join(compact || date.length > 5 ? '\n' : ' · ');
+                const status = todoOf(im, count);
+                const detail = [record, name, day ? fmtDate(day) : photoDay(im), caption, count ? count + ' ảnh' : im.id, status && EVALUATION_TODO[status].label].filter(Boolean).join(', ');
                 return <HistoryPhotoTile key={im.id} testID={`anh-${im.id}`} image={im} width={tileW} albumCount={count}
-                  title={title} sub={sub} label={detail}
+                  title={name} sub={sub} status={status} label={detail}
                   onPress={() => open(im.woundId, im.id)} />;
               })}
             </View>;
             if (!grouped) return <View style={{ marginTop: index ? space.m : 0 }}>{rowView}</View>;
             return <View>
               {item.label && <ActivityHeading label={item.label} first={index === 0} count={item.count} />}
-              <AlbumBand start={!!item.label} end={item.end}>{rowView}</AlbumBand>
+              <AlbumBand>{rowView}</AlbumBand>
             </View>;
           }}
         />

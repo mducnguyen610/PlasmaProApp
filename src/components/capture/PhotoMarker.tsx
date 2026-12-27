@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { Button, Segmented } from '@/components/ui';
 import { angleFromPoint, clamp01, defaultLines, normDeg, segmentProblem, type Point, type Segment } from '@/lib/photoMarks';
-import { C, T } from '@/theme';
+import { C, T, radius, space } from '@/theme';
 
 export type HeadDraft = { deg: number; source: 'doctor' | 'previous_confirmed' } | null;
 export type LinesDraft = { length: Segment | null; width: Segment | null } | null;
@@ -57,7 +57,7 @@ export function PhotoMarker({ uri, width, height, head, onHead, suggestion, line
       const p: Point = [clamp01(e.nativeEvent.locationX / size.w), clamp01(e.nativeEvent.locationY / size.h)];
       onHead({ deg: angleFromPoint(p, ratio), source: 'doctor' });
     }}
-    style={{ width: zoom === '2' ? '200%' : '100%', aspectRatio: ratio, borderRadius: 12, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
+    style={{ width: zoom === '2' ? '200%' : '100%', aspectRatio: ratio, borderRadius: radius.m, overflow: 'hidden', backgroundColor: C.photoPlaceholder }}>
     <Image source={{ uri }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} contentFit="fill" accessibilityLabel="Ảnh vừa chụp" />
     <Svg pointerEvents="none" width="100%" height="100%" style={{ position: 'absolute', left: 0, top: 0 }} viewBox="0 0 1 1" preserveAspectRatio="none">
       {head ? (() => {
@@ -82,30 +82,30 @@ export function PhotoMarker({ uri, width, height, head, onHead, suggestion, line
     ))) : null}
   </View>;
 
-  return <View style={{ gap: 10 }} testID="danh-dau-anh">
+  return <View style={{ gap: space.s }} testID="danh-dau-anh">
     <Segmented value={mode} onChange={setMode} options={[{ value: 'head', label: 'Hướng đầu' }, { value: 'lines', label: 'Đường đo' }]} />
     {zoom === '2' ? <ScrollView horizontal testID="khung-phong-to" contentContainerStyle={{ width: size.w || undefined }}>{frame}</ScrollView> : frame}
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <Text style={{ flex: 1, color: C.textSoft, fontSize: T.small }}>Phóng to</Text>
       <View style={{ width: 160 }}><Segmented value={zoom} onChange={setZoom} options={[{ value: '1', label: '1×' }, { value: '2', label: '2×' }]} /></View>
     </View>
-    {mode === 'head' ? <View style={{ gap: 8 }} testID="cong-cu-huong-dau">
+    {mode === 'head' ? <View style={{ gap: space.s }} testID="cong-cu-huong-dau">
       <Text style={{ color: C.text, fontSize: T.small }} testID="goc-huong-dau">
         {head ? `Hướng đầu: ${head.deg}° so với ảnh gốc${head.source === 'previous_confirmed' ? ' (theo gợi ý ảnh trước, đã xác nhận)' : ''}` : 'Chưa đặt hướng đầu. Chạm vào ảnh về phía đầu bệnh nhân.'}
       </Text>
-      {!head && suggestion ? <View testID="goi-y-huong-dau" style={{ gap: 6, padding: 10, borderRadius: 10, backgroundColor: C.sectionHeaderBg }}>
+      {!head && suggestion ? <View testID="goi-y-huong-dau" style={{ gap: space.s, padding: space.s, borderRadius: radius.m, backgroundColor: C.sectionHeaderBg }}>
         <Text style={{ color: C.text, fontSize: T.small }}>{`Ảnh trước (${suggestion.date}) có hướng đầu ${suggestion.deg}°. Chỉ dùng khi tư thế chụp giống lần trước.`}</Text>
         <Button label="Xác nhận dùng gợi ý" icon="checkmark" variant="secondary" onPress={() => onHead({ deg: suggestion.deg, source: 'previous_confirmed' })} />
       </View> : null}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: space.s }}>
         <Button label="−15°" variant="secondary" disabled={!head} onPress={() => head && onHead({ deg: normDeg(head.deg - 15), source: 'doctor' })} style={{ flex: 1 }} />
         <Button label="+15°" variant="secondary" disabled={!head} onPress={() => head && onHead({ deg: normDeg(head.deg + 15), source: 'doctor' })} style={{ flex: 1 }} />
         <Button label="Xóa" icon="trash-outline" variant="secondary" disabled={!head} onPress={() => onHead(null)} style={{ flex: 1 }} />
       </View>
-    </View> : <View style={{ gap: 8 }} testID="cong-cu-duong-do">
-      <Text style={{ color: C.textSoft, fontSize: T.small }}>Kéo các đầu mút: xanh dương là “Dài”, xanh lá là “Rộng”. Bấm Áp dụng để giữ hai đường.</Text>
+    </View> : <View style={{ gap: space.s }} testID="cong-cu-duong-do">
+      <Text style={{ color: C.textSoft, fontSize: T.small }}>Kéo các đầu mút: xanh dương là “Dài”, xanh lá là “Rộng”. Chạm “Áp dụng” để giữ hai đường.</Text>
       {err ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: T.small, fontWeight: '600' }}>{err}</Text> : null}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: space.s }}>
         <Button label={applied ? 'Đã áp dụng' : 'Áp dụng'} icon="checkmark" disabled={!!err || applied} onPress={() => onLines({ length: work.length, width: work.width })} style={{ flex: 1 }} />
         <Button label="Xóa đường đo" icon="trash-outline" variant="secondary" disabled={!lines} onPress={() => { onLines(null); setWork(defaultLines()); }} style={{ flex: 1 }} />
       </View>
@@ -114,7 +114,7 @@ export function PhotoMarker({ uri, width, height, head, onHead, suggestion, line
 }
 
 function Tag({ x, y, text, color }: { x: number; y: number; text: string; color: string }) {
-  return <View pointerEvents="none" style={{ position: 'absolute', left: x + 6, top: y - 22, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, backgroundColor: color }}>
+  return <View pointerEvents="none" style={{ position: 'absolute', left: x + 6, top: y - 22, paddingHorizontal: space.s, paddingVertical: 1, borderRadius: radius.s, backgroundColor: color }}>
     <Text style={{ color: C.onPrimary, fontSize: T.caption, fontWeight: '700' }}>{text}</Text>
   </View>;
 }

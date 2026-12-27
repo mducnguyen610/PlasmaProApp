@@ -64,7 +64,7 @@ Nếu mạng Wi-Fi chặn kết nối giữa các thiết bị, chạy `npx expo
 
 ### Quét mã thử nghiệm trên iPhone và Expo Go Android
 
-Chọn vai trò **Bác sĩ** và chuẩn bị một mã QR hoặc mã vạch Code 128 chứa chuỗi `DEMO-001`. Quét từ Trang chủ để chọn vết thương và chụp. Quét từ **Bệnh nhân** để mở hồ sơ. Mã BN nội bộ dùng để đối chiếu. Nếu không có camera, chọn hồ sơ trong danh sách. Bản web chỉ xem được danh sách, không quét mã.
+Chọn vai trò **Bác sĩ** và chuẩn bị một mã QR hoặc mã vạch Code 128 chứa chuỗi `DEMO-001`. Quét từ **Hôm nay** hoặc **Bệnh nhân** để mở hồ sơ, rồi chọn **Chụp lần khám mới**. Mã BN nội bộ dùng để đối chiếu. Nếu không có camera, chọn hồ sơ trong danh sách. Bản web chỉ xem được danh sách, không quét mã.
 
 1. Mở **Quét mã bệnh nhân** và cho phép ứng dụng sử dụng camera. Chỉ đưa một mã vào khung hình.
 2. Giữ yên máy trong khung để đọc cùng mã hai lần. Chọn **Bật đèn** khi thiếu sáng. Kiểm tra ảnh đã cắt, đối chiếu các ký tự cuối của mã rồi chọn **Tạo hồ sơ**.

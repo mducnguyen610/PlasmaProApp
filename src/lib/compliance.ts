@@ -1,3 +1,5 @@
+import { features } from './variant';
+
 // Căn cứ pháp lý áp dụng cho ứng dụng. Mỗi mục có nguồn để tự kiểm tra lại.
 // "verified": đã đối chiếu số hiệu, ngày ban hành/hiệu lực với nguồn ngày 12/10/2026.
 // Không phải tư vấn pháp lý; nhóm cần đối chiếu văn bản gốc trước khi triển khai thật.
@@ -26,8 +28,8 @@ export const LEGAL_GROUPS: { group: string; items: LegalRef[] }[] = [
         effective: '01/01/2022',
         issuer: 'Chính phủ',
         appliesTo:
-          'Điều 2 khoản 1 định nghĩa thiết bị y tế gồm cả phần mềm dùng cho chẩn đoán, theo dõi, điều trị. Máy Plasma Pro là thiết bị y tế; phần mềm điều khiển nguồn, nhận liệu trình có thể bị coi là phụ kiện/phần mềm thiết bị y tế và phải phân loại mức rủi ro.',
-        inApp: 'App không tự chẩn đoán hay tự đề xuất liệu trình; điều khiển nguồn cần xác nhận từ thiết bị; ghi rõ dữ liệu mô phỏng.',
+          'Điều 2 khoản 1 định nghĩa thiết bị y tế gồm cả phần mềm dùng cho chẩn đoán, theo dõi, điều trị. Máy Plasma Pro là thiết bị y tế; phần mềm điều khiển nguồn, nhận phác đồ có thể bị coi là phụ kiện/phần mềm thiết bị y tế và phải phân loại mức rủi ro.',
+        inApp: 'App không tự chẩn đoán hay tự đề xuất phác đồ; điều khiển nguồn cần xác nhận từ thiết bị; ghi rõ dữ liệu mô phỏng.',
         source: 'https://thuvienphapluat.vn/van-ban/The-thao-Y-te/Decree-98-2021-ND-CP-classification-of-medical-devices-495965.aspx',
         verified: true,
         note: 'Đã được sửa đổi bởi Nghị định 07/2023/NĐ-CP (03/03/2023), 96/2023/NĐ-CP, 85/2024/NĐ-CP, 04/2025/NĐ-CP (01/01/2025), 342/2025/NĐ-CP; bản hợp nhất 08/VBHN-BYT xác thực ngày 06/03/2026.',
@@ -64,7 +66,7 @@ export const LEGAL_GROUPS: { group: string; items: LegalRef[] }[] = [
         effective: '01/01/2024',
         issuer: 'Quốc hội',
         appliesTo: 'Khung pháp lý cho hoạt động khám chữa bệnh, kể cả khám chữa bệnh từ xa; hồ sơ bệnh án (Điều 2 khoản 17 được Thông tư 13/2025 dẫn chiếu).',
-        inApp: 'Mọi nhận định, liệu trình do bác sĩ có thẩm quyền nhập; app chỉ lưu và hiển thị.',
+        inApp: 'Mọi nhận định, phác đồ do bác sĩ có thẩm quyền nhập; app chỉ lưu và hiển thị.',
         source: 'https://thuvienphapluat.vn/van-ban/the-thao-y-te/Luat-15-2023-QH15-kham-benh-chua-benh-372143.aspx',
         verified: true,
       },
@@ -87,7 +89,7 @@ export const LEGAL_GROUPS: { group: string; items: LegalRef[] }[] = [
         effective: '21/07/2025',
         issuer: 'Bộ Y tế',
         appliesTo: 'Áp dụng khi dữ liệu trong app được dùng làm một phần hồ sơ bệnh án điện tử của cơ sở khám chữa bệnh (ký số, lưu trữ, truy vết).',
-        inApp: 'Lưu người sửa và thời điểm cho nhãn diện tích, đánh giá, liệu trình; giữ mã ảnh cố định.',
+        inApp: 'Lưu người sửa và thời điểm cho nhãn diện tích, đánh giá, phác đồ; giữ mã ảnh cố định.',
         source: 'https://caselaw.vn/van-ban-phap-luat/587211-thong-tu-so-13-2025-tt-byt-ngay-06-06-2025-cua-bo-truong-bo-y-te-huong-dan-trien-khai-ho-so-benh-an-dien-tu',
         verified: true,
       },
@@ -115,7 +117,7 @@ export const LEGAL_GROUPS: { group: string; items: LegalRef[] }[] = [
         effective: '01/01/2026',
         issuer: 'Quốc hội',
         appliesTo: 'Ảnh vết thương, triệu chứng, nhật ký điều trị là dữ liệu về tình trạng sức khỏe, thuộc dữ liệu cá nhân nhạy cảm; cần sự đồng ý của chủ thể dữ liệu.',
-        inApp: 'Ứng dụng thông báo về xử lý dữ liệu khi đăng nhập. Từng bệnh nhân có thể đồng ý hoặc rút lại sự đồng ý nghiên cứu. Dữ liệu xuất chỉ dùng mã nội bộ để liên kết với bệnh nhân.',
+        inApp: (features.consent ? 'Ứng dụng thông báo về xử lý dữ liệu khi đăng nhập. Từng bệnh nhân có thể đồng ý hoặc rút lại sự đồng ý nghiên cứu. ' : 'Bác sĩ hỏi ý kiến bệnh nhân trực tiếp. Ứng dụng không ghi nhận việc đồng ý. ') + 'Dữ liệu xuất chỉ dùng mã nội bộ để liên kết với bệnh nhân.',
         source: 'https://ketoananpha.vn/luat-bao-ve-du-lieu-ca-nhan-nam-2025',
         verified: true,
       },
@@ -153,7 +155,7 @@ export const LEGAL_GROUPS: { group: string; items: LegalRef[] }[] = [
         effective: '01/02/2025',
         issuer: 'Bộ Y tế',
         appliesTo: 'Thu thập ảnh bệnh nhân để huấn luyện mô hình là nghiên cứu trên người; đề cương thu thập dữ liệu nên được Hội đồng đạo đức xem xét.',
-        inApp: 'Chỉ xuất ảnh của bệnh nhân đã đồng ý; chỉ bác sĩ được cấp quyền nghiên cứu mới xuất được.',
+        inApp: features.consent ? 'Chỉ xuất ảnh của bệnh nhân đã đồng ý; chỉ bác sĩ được cấp quyền nghiên cứu mới xuất được.' : 'Việc xin đồng ý và phê duyệt thực hiện ngoài ứng dụng. Chỉ bác sĩ đã khai báo trên máy xuất được dữ liệu.',
         source: 'https://caselaw.vn/van-ban-phap-luat/413160-thong-tu-so-43-2024-tt-byt-ngay-12-12-2024-cua-bo-truong-bo-y-te-quy-dinh-viec-thanh-lap-to-chuc-va-hoat-dong-cua-hoi-dong-dao-duc-trong-nghien-cuu-y-sinh-hoc',
         verified: true,
       },

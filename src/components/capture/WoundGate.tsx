@@ -35,7 +35,7 @@ export function WoundGate({ kind, patient, identity, photo, others, drafted = 0,
   const key = `${typeof photo === 'string' ? photo : photo?.id} ${attempt}`;
   const [loaded, setLoaded] = useState<{ key: string; ok: boolean }>();
   const state = loaded?.key === key ? (loaded.ok ? 'ok' : 'error') : 'loading';
-  return <Screen header={<Header back title={missing ? 'Bổ sung vị trí' : 'Xác nhận đúng vết'} onBack={onBack} identity={{ patient, location: name }} />}
+  return <Screen header={<Header back title={missing ? 'Bổ sung vị trí' : 'Xác nhận vết'} onBack={onBack} identity={{ patient, location: name }} />}
     footer={compare ? <BottomActionBar>
       <Button label="Bổ sung mô tả" variant="secondary" onPress={onEdit} />
       <Button label="Đúng vết này" icon="camera" onPress={onConfirm} disabled={state !== 'ok'} />
@@ -46,7 +46,7 @@ export function WoundGate({ kind, patient, identity, photo, others, drafted = 0,
       <Text style={{ color: C.textBody }}>{missing ? 'Bổ sung vị trí trước khi chụp để ảnh được gắn đúng vết.'
         : compare ? 'Đối chiếu ảnh gần nhất của vết đang chọn trước khi chụp.'
         : 'Vết đang chọn chưa có ảnh để đối chiếu. Bổ sung mô tả để phân biệt, ví dụ cách mắt cá 3 cm.'}</Text>
-      {drafted > 0 && <Muted>{`Bộ ảnh nháp ${drafted}/5 ảnh vẫn được giữ.`}</Muted>}
+      {drafted > 0 && <Muted>{`Đã có ${drafted}/5 ảnh, ảnh vẫn được giữ.`}</Muted>}
     </Card>
     {compare && <Card testID="anh-doi-chieu" style={{ gap: space.s }}>
       <Text style={{ color: C.text, fontWeight: '700' }}>Vết đang chọn</Text>

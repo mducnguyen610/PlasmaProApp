@@ -1,5 +1,5 @@
 // @ts-ignore TS5097: Node test imports.
-import { holdProgress, MAX_GAP, movement, STAMP_TTL, type GuideSample, type StampPreview } from './liveGuidance.ts';
+import { holdProgress, withoutSkew, MAX_GAP, movement, STAMP_TTL, type GuideSample, type StampPreview } from './liveGuidance.ts';
 // @ts-ignore TS5097: Node test imports.
 import { bandCorrelation, type Edge } from './ghostFrame.ts';
 // @ts-ignore TS5097: Node test imports.
@@ -11,11 +11,11 @@ import { estimateOverlap, imageMotion } from './registration.ts';
 import { relativePose, type PoseAnchor } from './relativePose.ts';
 
 // @ts-ignore TS5097: Node test imports.
-import { requiredStamps } from './protocol.ts';
+import { isWhole, MAX_MEASURE_TILT, requiredStamps, type Mode } from './protocol.ts';
 
 export interface GuidanceInput {
   now: number;
-  mode: 'standard' | 'sections';
+  mode: Mode;
   index?: number;
   allowed: boolean;
   busy: boolean;
@@ -47,9 +47,11 @@ export function registerFrame(
 export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typeof registerFrame>) {
   const { now, mode, index, edge, allowed, holding, busy, referenceVisible, preview, tracking } = input;
   const sample = input.guide && now >= input.guide.at && now - input.guide.at <= MAX_GAP ? input.guide : null;
-  const chart = preview && now >= preview.at && now - preview.at < STAMP_TTL ? preview : null;
+  const seen = preview && now >= preview.at && now - preview.at < STAMP_TTL ? preview : null;
+  // Trên hai mặt, ít nhất một tem luôn bị nhìn nghiêng nên không coi tem dẹt là lỗi. Độ nghiêng kiểm lại trên ảnh đã chụp.
+  const chart = seen && mode === 'planes' ? withoutSkew(seen) : seen;
   const split = mode === 'sections';
-  const required = requiredStamps(mode);
+  const required = requiredStamps(mode, index);
   const missing = !!chart && chart.count < required;
   const count = chart?.count ?? null;
   const stampStatus = !chart ? 'unknown' : missing ? 'missing' : chart.hint ? 'review' : 'detected';
@@ -70,15 +72,19 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
   const cos = tiltCos(ar?.cameraForward, ar?.planeNormal);
   const tiltDeg = cos !== null && Number.isFinite(cos) ? (Math.acos(Math.min(1, cos)) * 180) / Math.PI : null;
   const farther = allowed && distanceM !== null && distanceM > RECOMMENDED_MAX_M;
+  // Khung xem chỉ có tem khoảng 29 điểm ảnh nên góc đọc được rất thô: chỉ nhắc khi lệch rõ, ảnh đã chụp được kiểm lại chặt hơn.
+  const tilts = isWhole(mode) && index === 0 ? (chart?.markers ?? []).flatMap(m => m.tilt ?? []) : [];
   const correction = input.nearEdge
     ? 'Lùi máy để lấy trọn bờ'
     : farther
       ? 'Đưa máy lại gần nếu vẫn lấy đủ bờ'
+      : tilts.length && Math.min(...tilts) > MAX_MEASURE_TILT
+      ? 'Đưa máy song song với mặt vết'
       : input.manualOutline
         ? 'Chụp rồi khoanh thủ công.'
         : null;
   const move =
-    allowed && !correction && !holding && !busy && (!split || referenceVisible)
+    mode !== 'planes' && allowed && !correction && !holding && !busy && (!split || referenceVisible)
       ? movement(split, index ?? 0, edge)
       : null;
   const direction = move ? ({ trái: 'left', phải: 'right', lên: 'up', xuống: 'down' } as const)[move] : null;
@@ -111,7 +117,7 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
             ? 'Khung hình ổn định'
             : 'Giữ yên khi đã căn khung');
   const comparing = split && referenceVisible && !holding && !busy && !!sample?.band && !!input.referenceGrid;
-  const comparingPrimary = !split && !!index && !busy && !!sample?.band && !!input.primaryGrid;
+  const comparingPrimary = !split && mode !== 'planes' && !!index && !busy && !!sample?.band && !!input.primaryGrid;
   const result =
     registered ??
     registerFrame(
@@ -121,7 +127,7 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
       edge,
     );
   const pose =
-    !split && !busy && index
+    !split && mode !== 'planes' && !busy && index
       ? (relativePose(input.anchor, ar, index) ?? (comparingPrimary ? result.motion : null))
       : null;
   const correlation =

@@ -45,7 +45,7 @@ async function run() {
     }, require('./du-lieu-ho-so-vet.cjs')('2026-12-10'));
     const btn = (name, parent = page) => parent.getByRole('button', { name, exact: true }).last();
     const tap = async name => {
-      await btn(name, card).click();
+      await (name === 'Sửa nhãn' ? btn(name) : btn(name, card)).click();
       await page.waitForTimeout(400);
     };
     const polygons = parent => parent.locator('svg polygon, svg path[fill-rule="evenodd"]');
@@ -54,14 +54,14 @@ async function run() {
     await go('/doctor');
     await tid('mo-huong-dan').last().click();
     const help = tid('noi-dung-huong-dan');
-    const device = help.getByText('Thiết bị', { exact: true }).locator('..');
+    const device = help.getByText('Máy plasma', { exact: true }).locator('..');
     await device.scrollIntoViewIfNeeded();
     const plasma = await icon(device);
     assert.ok(plasma);
     await shot('huong-dan');
     await device.click();
-    assert.equal(await icon(help.getByText('Tìm và kiểm tra thiết bị', { exact: true }).locator('..')), plasma);
-    console.log('PASS biểu tượng hướng dẫn thiết bị');
+    assert.equal(await icon(help.getByText('Tìm và kiểm tra máy', { exact: true }).locator('..')), plasma);
+    console.log('PASS biểu tượng hướng dẫn máy');
     for (const [width, height] of [[320, 568], [390, 844]]) {
       await page.setViewportSize({ width, height });
       await go('/doctor/devices');
@@ -72,12 +72,12 @@ async function run() {
       assert.equal(await icon(tid('quan-ly-may')), plasma);
       await go('/images/IMG9103');
       await card.waitFor();
-      const preview = tid('xem-anh-chi-tiet');
+      const preview = tid('anh-xem-truoc');
       await polygons(preview).first().waitFor();
       assert.equal(await polygons(preview).count(), 3);
-      await page.getByRole('tab', { name: 'Ảnh gốc' }).click();
+      await tid('bat-tat-lop-nhan').click();
       assert.equal(await polygons(preview).count(), 0);
-      await page.getByRole('tab', { name: 'Có nhãn' }).click();
+      await tid('bat-tat-lop-nhan').click();
       await preview.click();
       await polygons(tid('xem-anh-lon')).first().waitFor();
       assert.equal(await polygons(tid('xem-anh-lon')).count(), 3);
@@ -97,7 +97,7 @@ async function run() {
     await card.getByRole('radio', { name: 'Ảnh ban đầu' }).click();
     await tap('Đóng phần gán nhãn');
     await btn('Bỏ thay đổi').click();
-    await btn('Sửa nhãn', card).waitFor();
+    await btn('Sửa nhãn').waitFor();
     assert.deepEqual(await read(), before);
     await tap('Sửa nhãn');
     await tap('Tiếp');
@@ -115,7 +115,7 @@ async function run() {
     await card.getByText('Kiểm thử lưu nháp', { exact: true }).waitFor();
     await tap('Xác nhận nhãn');
     await btn('Xác nhận nhãn').click();
-    await btn('Sửa nhãn', card).waitFor();
+    await btn('Sửa nhãn').waitFor();
     const after = await read();
     assert.ok(after.label.confirmedAt);
     assert.equal(after.label.note, 'Kiểm thử lưu nháp');

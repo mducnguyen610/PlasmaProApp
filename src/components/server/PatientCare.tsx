@@ -4,7 +4,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { Button, Card, Empty, Field, InfoRow, Muted, Notice, SectionTitle, Segmented } from '@/components/ui';
 import { care, PLAN_STATUS, queueFor, simulatedSession, TODAY_STATUS, type CareDevice, type CarePlan, type TodayItem } from '@/lib/serverCare';
 import { queueStorage } from '@/lib/store';
-import type { ChangeType } from '@/lib/syncQueue';
+import { problemText, type ChangeType } from '@/lib/syncQueue';
+import { space } from '@/theme';
 
 interface Data { items: TodayItem[]; plans: CarePlan[]; device?: CareDevice }
 
@@ -28,7 +29,7 @@ export function PatientCare({ url, username, busy, run }: { url: string; usernam
   const sync = useCallback(async () => {
     try {
       const result = await queue.flush();
-      setNote(result.rejected.join(' '));
+      setNote(result.problems.map(problemText).join('\n'));
       await load();
       setWaiting([]);
     } finally {
@@ -45,32 +46,32 @@ export function PatientCare({ url, username, busy, run }: { url: string; usernam
 
   return (
     <>
-      {pending ? <Notice tone="amber" icon="cloud-upload-outline">{`Còn ${pending} mục chờ gửi.`}</Notice> : null}
+      {pending ? <Notice tone="amber" icon="cloud-upload-outline">{`Còn ${pending} mục chưa gửi cho bác sĩ.`}</Notice> : null}
       {note ? <Notice tone="red">{note}</Notice> : null}
-      <Button label="Đồng bộ" variant="secondary" icon="refresh" disabled={busy} onPress={() => run(sync)} />
+      <Button label="Gửi và tải lại" variant="secondary" icon="refresh" disabled={busy} onPress={() => run(sync)} />
       {data && !data.items.length ? <Empty text="Chưa có phác đồ đang áp dụng." /> : null}
       {data?.items.map((item) => {
         const plan = data.plans.find((p) => p.id === item.planId)!;
         return (
-          <Card key={item.planId} style={{ gap: 8 }} testID="phac-do-hom-nay">
+          <Card key={item.planId} style={{ gap: space.s }} testID="phac-do-hom-nay">
             <InfoRow label="Phác đồ" value={`Phiên bản ${plan.version}, ${PLAN_STATUS[plan.status]}`} />
             <InfoRow label="Lịch" value={`${plan.sessionsPerDay ?? '?'} lần mỗi ngày, tới ${plan.endDate}`} />
             <InfoRow label="Hôm nay" value={TODAY_STATUS[item.status] ?? item.status} />
             {!plan.patientAckAt
               ? <Button label="Tôi đã đọc phác đồ" disabled={busy} onPress={() => send('plan.ack', { planId: plan.id })} />
               : data.device
-                ? plan.status === 'active' && item.completed < (plan.sessionsPerDay ?? Infinity) && !waiting.includes(plan.id) && <Button label="Ghi phiên mô phỏng đã hoàn thành" icon="checkmark" disabled={busy}
+                ? plan.status === 'active' && item.completed < (plan.sessionsPerDay ?? Infinity) && !waiting.includes(plan.id) && <Button label="Ghi lần điều trị mô phỏng" icon="checkmark" disabled={busy}
                     onPress={() => { setWaiting((all) => [...all, plan.id]); send('session.create', simulatedSession(plan, data.device!)); }} />
-                : <Muted>Chưa được giao máy nên chưa ghi được phiên.</Muted>}
+                : <Muted>Bạn chưa được giao máy nên chưa ghi được lần điều trị.</Muted>}
           </Card>
         );
       })}
-      <Card style={{ gap: 12 }}>
+      <Card flat style={{ gap: space.m }}>
         <SectionTitle>Gửi báo cáo</SectionTitle>
         <Segmented value={kind} options={[{ value: 'symptom', label: 'Triệu chứng' }, { value: 'device', label: 'Sự cố máy' }]} onChange={setKind} />
         <Field label="Nội dung" value={content} onChangeText={setContent} multiline />
         <Button label="Gửi báo cáo" icon="send-outline" disabled={busy || !content.trim()}
-          onPress={() => { send('report.create', { id: Crypto.randomUUID(), kind, content: content.trim() }); setContent(''); }} />
+          onPress={() => { send('report.create', { id: Crypto.randomUUID(), kind, content: content.trim(), recordedAt: new Date().toISOString() }); setContent(''); }} />
       </Card>
     </>
   );

@@ -392,6 +392,15 @@ console.log('PASS tư thế AR, bốn hướng, quay tại chỗ, mất tín hi�
 
 // Auto capture is armed for one frame only. A repeated preview cannot advance the timer.
 const front = derive({ index: 0 });
+// Ảnh chính diện: tem dẹt rõ thì nhắc và không tự chụp; ảnh nghiêng thì không coi là lỗi.
+{
+  const flat = (deg: number) => ({ ...preview, markers: preview.markers.map(m => ({ ...m, tilt: deg })) });
+  const tilted = derive({ index: 0, preview: flat(30) });
+  assert.match(tilted.correction ?? '', /song song/);
+  assert.equal(aligned(tilted, false), false);
+  assert.equal(aligned(derive({ index: 0, preview: flat(15) }), false), true, 'khung xem đọc góc thô nên chỉ chặn khi lệch rõ');
+  assert.equal(derive({ index: 1, preview: flat(30) }).correction, null);
+}
 assert.equal(aligned(front, false), true);
 assert.equal(aligned(derive({}), true), false);
 assert.equal(aligned(derive({ anchor, tracking: { event, at: 1100 } }), true), true);
@@ -456,4 +465,14 @@ for (const channels of [3,4]) {
   const nextScan = inspectPreview(scan,first,400)!;
   assert.deepEqual(first.grid, nextScan.grid);
   assert.equal(inspectPreview(normal,nextScan,700)?.since,100);
+  // Khung 3:4: ảnh nhỏ và khung lớn thu về cùng lưới, không bóp méo thành khung vuông.
+  const tall = (width: number) => {
+    const height = width / 3 * 4, k = width / 120, data = new Uint8Array(width * height * channels);
+    for (let i = 0; i < width * height; i++)
+      data.fill(60 + ((Math.floor(Math.floor(i / width) / k) * 120 + Math.floor((i % width) / k)) * 17) % 140, i * channels, (i + 1) * channels);
+    return { width, height, channels, data };
+  };
+  const fitted = trackingFrame(tall(360));
+  assert.deepEqual([fitted.width, fitted.height], [120, 160]);
+  assert.deepEqual(inspectPreview(tall(120), null, 100)!.grid, inspectPreview(fitted, null, 100)!.grid);
 }

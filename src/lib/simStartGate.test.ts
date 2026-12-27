@@ -9,7 +9,7 @@ assert.deepEqual(simStartGate({ ...base, configLoaded: false }), { show: false, 
 assert.equal(simStartGate({ ...base, configLoaded: undefined }).show, false, 'không rõ thì không hiện');
 assert.deepEqual(simStartGate({ ...base, running: true }), { show: false, reason: null }, 'đang chạy: chỗ này không có nút bắt đầu');
 assert.deepEqual(simStartGate({ ...base, connected: false, configLoaded: false }), { show: false, reason: null }, 'chưa kết nối: thông báo kết nối lo việc này');
-assert.deepEqual(simStartGate({ ...base, simControls: false, configLoaded: undefined }), { show: false, reason: null }, 'thiết bị thật: không có nút, không có câu');
+assert.deepEqual(simStartGate({ ...base, simControls: false, configLoaded: undefined }), { show: false, reason: null }, 'máy thật: không có nút, không có câu');
 assert.ok(!/đã bắt đầu|thành công/i.test(SIM_NO_CONFIG_TEXT), 'không báo thành công giả');
 
 console.log('simStartGate.test: đạt');

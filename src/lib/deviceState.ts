@@ -36,7 +36,7 @@ export function assignBlocker(
   devices: Pick<Device, 'id' | 'code' | 'patientId'>[],
   plans: Pick<TreatmentPlan, 'patientId' | 'status'>[],
 ): string | null {
-  if (!dev) return 'Không tìm thấy thiết bị.';
+  if (!dev) return 'Không tìm thấy máy.';
   if (!patient) return 'Không tìm thấy hồ sơ bệnh nhân.';
   if (patient.archivedAt) return 'Hồ sơ đã lưu trữ, không giao máy mới.';
   if (dev.patientId === patient.id) return null;
@@ -63,7 +63,7 @@ export function catalogErrors(
   const others = devices.filter((d) => d.id !== selfId);
   const out: { code?: string; serial?: string } = {};
   if (!/^TB-\d{3,}$/.test(code)) out.code = 'Định dạng TB-xxx.';
-  else if (others.some((d) => d.code.toUpperCase() === code)) out.code = 'Mã thiết bị đã tồn tại.';
+  else if (others.some((d) => d.code.toUpperCase() === code)) out.code = 'Mã máy đã tồn tại.';
   if (!serial) out.serial = 'Nhập số sê-ri.';
   else if (others.some((d) => (d.serial ?? '').trim().toUpperCase() === serial.toUpperCase())) out.serial = 'Số sê-ri đã có ở máy khác.';
   return out;

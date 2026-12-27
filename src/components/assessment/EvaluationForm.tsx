@@ -1,12 +1,14 @@
 import { methodOfArea } from '@/lib/visits';
-import { areaMethodText, isStampMethod, STAMP_AREA_LABEL } from '@/lib/areaLabel';
+import { areaMethodText, isStampMethod, stampLabel } from '@/lib/areaLabel';
 import { patientTitle } from '@/lib/patientIdentity';
 import { Image } from 'expo-image';
+import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
-import { ExpandBadge, PhotoPreview, photoSource } from '@/components/PhotoViewer';
+import { ExpandBadge, WoundPhotoPreview } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
+import { LEAVE_VISIT } from '@/lib/inProgress';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ServerDraftNotice } from '@/components/server/ServerDrafts';
+import { ServerDraftNotice, useDraftState } from '@/components/server/ServerDrafts';
 import { OverlayPhoto } from '@/components/OverlayPhoto';
 import { FullWoundPhoto } from '@/components/PhotoGallery';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
@@ -14,28 +16,35 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Modal, Pressable, ScrollView, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 
 
+import { TissueDonut } from '@/components/TissueDonut';
+import { slicesOfComposition } from '@/lib/tissueChart';
 import { ReportPhoto, ReportResults } from '@/components/assessment/AssessmentReport';
 import { AssessPhoto, CriterionField, PercentInput, SelectField, StepBar, type StepMark } from '@/components/assessment/CriteriaParts';
+import { cardError, ChoiceGrid, CriterionCard, QuestionCard } from '@/components/assessment/QuestionCard';
+import { Guide } from '@/components/HelpGuide';
 import { NoAccess, useCanManage } from '@/components/Guard';
+import { LastPhotoCompare } from '@/components/PatientCheck';
+import { areaWarning } from '@/lib/plausibility';
 import { Sheet } from '@/components/Sheet';
 import { CheckRow } from '@/components/capture/CheckRow';
 import { readIndependent } from '@/lib/captureAssessment';
 import { MEASURE_METHODS } from '@/lib/measureMethod';
-import { missingMeasure } from '@/lib/assessmentMeasurement';
+import { missingMeasure, confirmedArea } from '@/lib/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
-import { BottomActionBar, boxText, Button, Card, Chip, Choices, Field, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink } from '@/components/ui';
+import { MenuRows } from '@/components/MoreMenu';
+import { BottomActionBar, boxText, Button, Card, Chip, Choices, Field, Disclosure, Header, Muted, Notice, Screen, SwitchRow, TextLink, IdentityLine } from '@/components/ui';
 import { CausePicker } from './AssessmentForm';
 import { Onset } from '@/components/Onset';
 import { readOnset, onsetText } from '@/lib/woundSites';
 import { causeProblem, causeText, SYMPTOM_SOURCES, type SymptomSourceCode } from '@/lib/clinicalCatalog';
 import {
-  aiArea, conditionMet, compareCriterion, reuseDescription, courseComparison, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, newCriteriaDraft, previousOf,
+  aiArea, conditionMet, compareCriterion, reuseDescription, courseComparison, compositionOf, criteriaDraftsOf, createDraftWriter, draftFromAssessment, draftProblems, effective, groupProgress, imageAt, linkedValue, measureVersionOf, sameMeasure, newCriteriaDraft, previousOf,
   resultText, reviewValues, SOURCE_LABEL, STATUS_LABEL, tissueVersionOf, type CriteriaDraft, type DraftEntry, type FormUsage, type Problem,
 } from '@/lib/criteriaAssessment';
 import { isHistoricalSource, assessmentSourceProblem, representativeOf, setDraft, setImages, setOf } from '@/lib/captureSet';
 import {
-  assessmentPages, catalogAt, catalogName, GROUP_TITLE, CRITERIA_GROUPS, currentCatalog, groupCriteria, isTiered, tierCriteria, type CatalogCriterion, type GroupCode,
+  assessmentPages, catalogAt, GROUP_TITLE, CRITERIA_GROUPS, currentCatalog, groupCriteria, isTiered, isV1, tierCriteria, type CatalogCriterion, type GroupCode
 } from '@/lib/criteriaCatalog';
 import { fmtDate, imageCode } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
@@ -43,7 +52,7 @@ import { formatAreaDisplay } from '@/lib/naming';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { REGION_TISSUES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
 import type { EvaluationDraftRecord, WoundImage } from '@/lib/types';
-import { imageSourceLine, imageWhen, woundImagesNewest } from '@/lib/woundImages';
+import { imageSourceLine, imageWhen, woundImagesNewest, coverImage } from '@/lib/woundImages';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, numeric, radius, size, space, T } from '@/theme';
 
@@ -58,6 +67,8 @@ import { C, numeric, radius, size, space, T } from '@/theme';
  * - Vùng mô chưa xác nhận: tỷ lệ chỉ "Tạm tính", không thành kết quả và không tính là đã nhập.
  * - Đổi ảnh: ảnh, lần khám đổi cùng lúc; bỏ mục của ảnh cũ (chưa đánh giá được, ước lượng tỷ lệ mô, xác nhận đã xem); đổi sang lần khám khác thì hỏi trước.
  * Tham số: imageId (ảnh vừa chụp, ảnh đã có, ảnh bệnh nhân gửi), visitId, nhap (tiếp tục đúng nháp).
+ * 26/12/2026 (V1.0 ghi đè, isV1): 3 màn, mỗi câu một thẻ (QuestionCard), tên màn và vị trí vết nằm trên thanh đầu, trạng thái nháp, Lưu nháp,
+ * Xem ảnh và hướng dẫn nằm trong menu ba chấm. Nháp dùng danh mục cũ vẫn hiện theo bố cục cũ.
  * 16/12/2026 (bộ tiêu chí V1.0): danh mục có phân tầng dùng 3 màn gộp nhóm; mỗi nhóm hiện tiêu chí cốt lõi, tiêu chí bổ sung nằm trong
  * "Đánh giá bổ sung" thu gọn mặc định, không bắt buộc. Danh mục cũ giữ 6 màn. Phiếu ghi tiêu chí đã hiện, số lần mở phần bổ sung và
  * thời gian thao tác (không tính lúc ứng dụng chạy nền) để thống kê khảo sát. Ảnh thuộc bộ ảnh: hiện cả bộ (chỉ ảnh đại diện có số đo).
@@ -72,6 +83,8 @@ function savedLabel(at: string, now = new Date().toISOString()): string {
 }
 
 export interface PendingAssessment {
+  /** Nháp bộ ảnh đang giữ phiếu này. */
+  draftId?: string;
   preview: import('@/lib/captureRecord').CaptureRecordResult;
   criteria?: CriteriaDraft;
   ready: boolean;
@@ -85,7 +98,11 @@ export interface PendingAssessment {
   completeWound?: boolean;
   unmeasured?: boolean;
   persist: (criteria: CriteriaDraft) => Promise<string>;
-  finish: () => Promise<{ evaluationId: string }>;
+  /** Câu trả lời về ảnh đo đã có từ màn viền. Thiếu thì hỏi lúc lưu. */
+  answer?: PhotoAnswer;
+  /** Ảnh đo để hỏi chất lượng. */
+  measured: { key: string; uri: string };
+  finish: (quality: PhotoAnswer) => Promise<{ evaluationId: string }>;
   back: (step: 'outline' | 'tissue') => void;
   pause: () => void;
 }
@@ -178,7 +195,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const previous = pending?.preview.data.images.find(i => i.id === pending.preview.imageId);
     if (previous?.tissue?.regions.length) delete clean.tissueReason;
     else clean.tissueReason ??= previous?.capture?.tissueUnavailableReason;
-    if (previous?.capture?.framing?.mode === 'sections') {
+    if (previous?.capture?.framing?.whole === false) {
       // Nháp cũ ghi số đo ở buồng chụp. Ưu tiên lựa chọn mới trên phiếu.
       if (!clean.independent && !clean.entries['size-area']) {
         const old = previous.independentArea;
@@ -202,7 +219,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const [showErrors, setShowErrors] = useState(false);
   const [pickImage, setPickImage] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [guide, setGuide] = useState(false);
   const [warningSheet,setWarningSheet]=useState(false);
+  const [askQuality, setAskQuality] = useState(false);
   const [missingSheet, setMissingSheet] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [changesOnly, setChangesOnly] = useState(false);
@@ -225,7 +244,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const dirty = JSON.stringify([cd, imgId, visit, reviewKey]) !== savedSnap;
   const nowIso = new Date().toISOString();
   const original = imgId ? data.images.find((i) => i.id === imgId) : undefined;
-  const sectioned = original?.capture?.framing?.mode === 'sections';
+  const sectioned = original?.capture?.framing?.whole === false;
   const collecting = !!pending && sectioned;
   const [showPercent, setShowPercent] = useState(false);
   const reading = readIndependent(collecting ? cd.independent : undefined, true);
@@ -237,6 +256,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   } : original;
   const comp = useTissueComposition(original);
   // 16/12/2026 (review PR 101): phiếu đang chỉnh sửa (bản chính thức của bộ ảnh), nguồn ảnh còn hợp lệ không.
+  // Trong lúc chụp, phiếu nằm trong nháp bộ ảnh.
+  const syncKind = pending ? 'capture' : 'evaluation', syncId = pending ? pending.draftId : draftId;
+  const sync = useDraftState(syncKind, syncId);
   const record = data.evaluationDrafts?.find(r => r.id === draftId);
   const boundSetId = record?.captureSetId ?? image?.captureSetId;
   const historical = isHistoricalSource(data, record ?? { imageId: imgId, captureSetId: boundSetId });
@@ -249,10 +271,15 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const pages = assessmentPages(cat);
   const REVIEW = pages.length;
   const tiered = isTiered(cat);
+  /** Bộ câu hỏi từ 26/12/2026: mỗi câu một thẻ. Nháp dùng danh mục cũ giữ bố cục cũ. */
+  const cards = isV1(cat);
   const crit = (g: GroupCode) => (tiered ? tierCriteria(cat, g, 'core') : groupCriteria(cat, g));
   const pageOf = (g: GroupCode) => Math.max(0, pages.findIndex((x) => x.groups.includes(g)));
   const prev = w ? previousOf(data, w.id, image, nowIso, visit) : { evaluation: undefined, image: undefined, area: null, at: null };
   const prevEval = prev.evaluation;
+  // Lần trước chưa có phiếu hay số đo thì vẫn lấy ảnh để đối chiếu.
+  const lastPhoto = pending && w ? prev.image ?? coverImage(data.images.filter((x) => x.woundId === w.id && x.id !== image?.id && (!image?.captureSetId || x.captureSetId !== image.captureSetId)), w.id, data.visits ?? []) : undefined;
+  const nowArea = confirmedArea(image).value;
   const hasPrevious = !!prevEval;
   const step = Math.min(Math.max(cd.step, 0), REVIEW);
   const stepBack = !conflict && step > 0;
@@ -304,7 +331,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       return id;
     } catch (e) {
       setSaveFailed(true);
-      setError(`Chưa lưu được phiếu nháp${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}.`);
+      setError(`Chưa lưu được phiếu${e instanceof Error && e.message ? `: ${e.message.replace(/[.\s]+$/, '')}` : ''}.`);
       throw e;
     }
   }
@@ -349,7 +376,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     if (e) entries[id] = e; else delete entries[id];
     // Nếu câu phụ bị ẩn, không cho kết quả kế thừa tự trở lại khi mở lại.
     for (const item of cat.criteria) {
-      if (item.applyIf?.criterionId === id && entries[item.id]?.reusedFrom && !conditionMet(item,entries))
+      if ((item.applyIf?.criterionId === id || item.applyAny?.some(rule => rule.criterionId === id)) && entries[item.id]?.reusedFrom && !conditionMet(item,entries))
         delete entries[item.id];
     }
     setCd({ ...cd, entries });
@@ -387,7 +414,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const targetSet = setOf(data, im?.captureSetId);
     const existing = targetSet ? setDraft(data, targetSet) : undefined;
     if (existing && existing.id !== draftId) {
-      notify('Bộ ảnh đã có phiếu nháp', 'Chọn ảnh khác hoặc mở phiếu nháp của bộ ảnh này trong mục “Đánh giá”.');
+      notify('Bộ ảnh đã có phiếu chưa hoàn tất', 'Chọn ảnh khác hoặc mở phiếu của bộ ảnh này trong mục “Đánh giá”.');
       return;
     }
     // Lần khám đi theo ảnh: ảnh không thuộc lần khám nào thì bỏ lần khám cũ. Không ảnh: giữ ngữ cảnh lần khám đang mở.
@@ -408,7 +435,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     setMenu(false);
     if (lock.current) return;
     if (!writer.hasDraft()) { lock.current = true; setLeaving(true); allowLeave(); router.back(); return; }
-    confirmDanger('Bỏ phiếu nháp?', `Phiếu đánh giá nháp của ${doctorWoundName(w!, data)} sẽ bị xóa. Ảnh, số đo và vùng mô được giữ nguyên.`, async () => {
+    confirmDanger('Bỏ phiếu chưa hoàn tất?', `Phần đã điền trong phiếu của ${doctorWoundName(w!, data)} sẽ bị xóa. Ảnh, số đo và vùng mô được giữ nguyên.`, async () => {
       if (lock.current) return;
       lock.current = true; setBusy(true);
       try {
@@ -416,8 +443,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         if (saved) await discardEvaluationDraft(saved);
         setDone(true); allowLeave(); router.back();
       }
-      catch (e) { lock.current = false; setBusy(false); notify('Chưa xóa được phiếu nháp', e instanceof Error ? e.message : undefined); }
-    }, 'Bỏ nháp', 'Giữ nháp');
+      catch (e) { lock.current = false; setBusy(false); notify('Chưa xóa được phiếu', e instanceof Error ? e.message : undefined); }
+    }, 'Bỏ phiếu', 'Giữ lại');
   };
   const retakePhoto = async (key: string) => {
     if (!pending || lock.current) return;
@@ -426,17 +453,20 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     catch { /* Lỗi lưu nháp được hiển thị tại chân phiếu. */ }
     finally { lock.current = false; }
   };
-  const finish = async () => {
+  const finish = async (asked?: PhotoAnswer) => {
+    const quality = asked ?? pending?.answer;
     if (pending && !pending.ready) return;
     if (lock.current) return;
     if (problems.length) { setShowErrors(true); setMissingSheet(true); return; }
+    // Nháp cũ và bộ ảnh từng phần chưa trả lời ở màn viền nên hỏi lúc lưu.
+    if (pending && !quality) { setAskQuality(true); return; }
     lock.current = true; setBusy(true); setError('');
     try {
       const id = await persist(cd);
-      const r = pending ? await pending.finish() : await finalizeCriteria(id);
+      const r = pending ? await pending.finish(quality!) : await finalizeCriteria(id);
       setDone(true); allowLeave();
       router.replace({ pathname: '/evaluations/[id]', params: { id: r.evaluationId, saved: '1' } });
-    } catch (e) { lock.current = false; notify('Chưa lưu được phiếu', e instanceof Error ? e.message : 'Nháp vẫn được giữ.', finish); }
+    } catch (e) { lock.current = false; notify('Chưa lưu được phiếu', e instanceof Error ? e.message : 'Phần đã điền vẫn được giữ.', () => void finish(quality)); }
     finally { setBusy(false); }
   };
 
@@ -448,7 +478,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       const repeat = () => { setLeaving(true); setTimeout(() => repeatRef.current?.(), 0); };
       if (stepBack) { void goTo(step === REVIEW ? returnStep ?? REVIEW - 1 : step - 1); return; }
       if (pending) { void openTool('outline'); return; }
-      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được phiếu nháp', 'Dữ liệu vừa nhập sẽ mất nếu rời màn này.', repeat, 'Rời màn', 'Ở lại'));
+      void persist(cd).then(repeat).catch(() => confirmDanger('Chưa lưu được phiếu', 'Dữ liệu vừa nhập sẽ mất nếu rời đi.', repeat, 'Rời đi', 'Ở lại'));
     }, 0);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -461,11 +491,12 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       const r = f ? rowY.current[f] : undefined;
       const group = f?.startsWith('@group:') ? f.slice(7) as GroupCode : cat.criteria.find(c => c.id === f)?.group;
       const origin = r?.card.startsWith('bo-sung-') || !group ? 0 : groupY.current[group] ?? 0;
-      const y = (tiered && group ? cardY.current.page ?? 0 : 0) + origin + (r ? (cardY.current[r.card] ?? 0) + r.y : 0);
+      const y = cards ? (r ? (cardY.current['cau-hoi'] ?? 0) + r.y : 0)
+        : (tiered && group ? cardY.current.page ?? 0 : 0) + origin + (r ? (cardY.current[r.card] ?? 0) + r.y : 0);
       scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: false });
     }, f0(scrollReq.focus));
     return () => clearTimeout(t);
-  }, [scrollReq, cat.criteria, tiered]);
+  }, [scrollReq, cat.criteria, tiered, cards]);
   // Tiêu chí đã hiện cho bác sĩ: cốt lõi của các màn đã mở (tiêu chí bổ sung chỉ khi mở "Đánh giá bổ sung").
   useEffect(() => {
     if (step < REVIEW) for (const g of pages[step].groups) for (const c of crit(g)) {
@@ -487,11 +518,11 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const identity = { patient: p, location: doctorWoundName(w, data) };
 
   if (historical) {
-    return <Screen header={<Header back title="Phiếu nháp cũ" identity={identity} />}>
+    return <Screen header={<Header back title="Phiếu chưa xong" identity={identity} />}>
       <View testID="nhap-chi-xem"><Notice tone="gray" icon="lock-closed-outline">Ảnh đã được thay hoặc bị loại. Phiếu này chỉ để xem lại.</Notice></View>
       {image && (image.uri || image.demoAsset != null) ? <ReportPhoto image={image} /> : null}
       {record && !record.criteria ? <Muted>Phiếu dùng mẫu revPWAT cũ.</Muted> :
-        <ReportResults data={data} a={{ catalogVersion: cat.version, results: reviewValues(cat, cd, ctx) }} />}
+        <ReportResults data={data} a={{ catalogVersion: cat.version, tissueCoverage: comp?.coverage, results: reviewValues(cat, cd, ctx) }} />}
     </Screen>;
   }
 
@@ -499,20 +530,20 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   if (conflict) {
     const cn = conflict.criteria ? assessmentPages(catalogAt(data, conflict.criteria.version) ?? currentCatalog(data)).length : 0;
     const st = conflict.criteria ? (conflict.criteria.step >= cn ? 'màn Xem lại' : `bước ${conflict.criteria.step + 1}/${cn}`) : 'phiếu revPWAT cũ';
-    return <Screen header={<Header back title="Đánh giá vết thương" identity={identity} />}>
-      <Card testID="nhap-khac" style={{ gap: 12 }}>
-        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đang có phiếu nháp khác</Text>
-        <Text style={[{ color: C.textBody }, numeric]}>{`${savedLabel(conflict.updatedAt, nowIso)} · ${conflict.imageId ?? 'chưa gắn ảnh'} · đang ở ${st}.`}</Text>
+    return <Screen header={<Header back title="Phiếu đánh giá" identity={identity} />}>
+      <Card testID="nhap-khac" style={{ gap: space.m }}>
+        <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Đang có phiếu khác chưa hoàn tất</Text>
+        <Text style={[{ color: C.textBody }, numeric]}>{`${savedLabel(conflict.updatedAt, nowIso)} · ${conflict.imageId ? 'có ảnh' : 'chưa gắn ảnh'} · đang ở ${st}.`}</Text>
         {image ? <AssessPhoto image={image} initiallyCollapsed caption={`Ảnh vừa chọn · ${compactCaption(image, records)}`} /> : null}
         <View testID="chon-tao-moi"><Button label="Tạo đánh giá cho ảnh vừa chọn" icon="add" onPress={() => setConflict(null)} /></View>
-        <View testID="chon-tiep-tuc-nhap"><Button label="Tiếp tục phiếu nháp" icon="create-outline" variant="secondary" onPress={() => {
+        <View testID="chon-tiep-tuc-nhap"><Button label="Điền tiếp phiếu cũ" icon="create-outline" variant="secondary" onPress={() => {
           const r = fromDraft(conflict);
           usageReset(usage.clock, r.usage);
           writer.select(r.draftId);
           setCd(r.cd); setImgId(r.img); setVisit(r.visit); setDraftId(r.draftId); setSavedAt(r.savedAt); setSavedSnap(JSON.stringify([r.cd, r.img, r.visit, reviewKey])); setConflict(null);
         }} /></View>
-        <View testID="chon-huy"><Button label="Hủy" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/wound-assessments/[woundId]', params: { woundId: w.id } }))} /></View>
-        <Muted>Phiếu nháp cũ được giữ nguyên.</Muted>
+        <View testID="chon-huy"><Button label="Hủy" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/wounds/[id]', params: { id: w.id } }))} /></View>
+        <Muted>Phiếu cũ được giữ nguyên.</Muted>
       </Card>
     </Screen>;
   }
@@ -531,6 +562,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const old = prior.get(c.id);
     const label = prevText(c);
     if (!label || !old || !prevEval) return null;
+    if (cards) return <Text testID={`tc-${c.id}-lan-truoc`} style={[{color:C.textBody,fontSize:T.small},numeric]}>Lần trước: {label}</Text>;
     const ef = effective(c, cd, ctx);
     const reuse = ef.status === 'empty' ? reuseDescription(c, old, cat.version, prevEval.id) : null;
     const state = difference(c);
@@ -562,13 +594,13 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   };
   /** Một thẻ cho các tiêu chí của nhóm (không thẻ lồng), có thể mở đầu bằng ảnh thu gọn. */
   const listCard = (key: string, items: CatalogCriterion[], top?: ReactNode, notes?: Record<string, string | null>) => !items.length && !top ? null : <View key={key} onLayout={(e) => { cardY.current[key] = e.nativeEvent.layout.y; }}>
-    <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,shadowOpacity:0,elevation:0,borderWidth:1,borderColor:C.divider}}>
-      {top ? <View style={{ paddingTop: 8, paddingBottom: 4 }}>{top}</View> : null}
+    <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0}}>
+      {top ? <View style={{ paddingTop: space.s, paddingBottom: space.xs }}>{top}</View> : null}
       {items.map((c, i) => <View key={c.id} {...track(key, c.id)} style={{ borderTopWidth: i || top ? 1 : 0, borderTopColor: C.divider }}>{field(c, notes?.[c.id])}</View>)}
     </Card>
   </View>;
 
-  const noImage = () => <Card testID="chua-co-anh" style={{ gap: 10 }}>
+  const noImage = () => <Card testID="chua-co-anh" style={{ gap: space.s }}>
     <Text style={{ color: C.text, fontWeight: '700' }}>Chưa gắn ảnh đánh giá</Text>
     <Button variant="secondary" label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so' } }); }} />
     {images.length ? <Button label="Chọn ảnh đã có" variant="secondary" icon="images-outline" onPress={() => setPickImage(true)} /> : null}
@@ -576,10 +608,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   </Card>;
 
   const ackBanner = (kind: 'measure' | 'tissue') => {
-    const changed = kind === 'measure' ? cd.ack?.measure != null && cd.ack.measure !== measureNow : cd.ack?.tissue != null && cd.ack.tissue !== tissueNow;
+    const changed = kind === 'measure' ? cd.ack?.measure != null && !sameMeasure(cd.ack.measure, image) : cd.ack?.tissue != null && cd.ack.tissue !== tissueNow;
     if (!changed || !image) return null;
-    return <View testID={`xac-nhan-lai-${kind}`} style={{ gap: 8, padding: 12, borderRadius: radius.m, borderWidth: 1, borderColor: C.amber, backgroundColor: C.amberSoft }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+    return <View testID={`xac-nhan-lai-${kind}`} style={{ gap: space.s, padding: space.m, borderRadius: radius.m, borderWidth: 1, borderColor: C.amber, backgroundColor: C.amberSoft }}>
+      <View style={{ flexDirection: 'row', gap: space.s }}>
         <Ionicons name="refresh-outline" size={20} color={C.amber} />
         <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{kind === 'measure' ? 'Vùng đo đã thay đổi. Kiểm tra lại diện tích.' : 'Vùng mô đã thay đổi. Kiểm tra lại tỷ lệ.'}</Text>
       </View>
@@ -605,16 +637,16 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       if (field?.areaText.trim()) confirmDanger('Bỏ số đo độc lập?', 'Diện tích sẽ được để trống.',apply,'Bỏ số đo','Giữ lại');
       else apply();
     };
-    return <View testID="so-do-doc-lap" style={{gap:8}}>
+    return <View testID="so-do-doc-lap" style={{gap:space.s}}>
       <Text style={{color:C.text,fontWeight:'700'}}>Số đo độc lập của toàn vết</Text>
       <Muted>Không cộng diện tích các phần.</Muted>
-      <View style={{flexDirection:'row',gap:6}} accessibilityRole="radiogroup" accessibilityLabel="Số đo độc lập">
+      <View style={{flexDirection:'row',gap:space.s}} accessibilityRole="radiogroup" accessibilityLabel="Số đo độc lập">
         {(['measured','not_measured','unable'] as const).map(status=>{
           const label=status==='measured'?'Có số đo':status==='unable'?'Không thể đo':'Chưa có số đo';
           const on=status==='measured'?!!field:!field && absent===status;
           return <Pressable key={status} accessibilityRole="radio" accessibilityState={{checked:on}} accessibilityLabel={label}
             onPress={()=>{if(!on){if(status==='measured') updateIndependent({areaText:'',method:''});else chooseAbsent(status);}}}
-            style={{flex:1,minHeight:52,paddingVertical:8,paddingHorizontal:4,alignItems:'center',justifyContent:'center',
+            style={{flex:1,minHeight:52,paddingVertical:space.s,paddingHorizontal:space.xs,alignItems:'center',justifyContent:'center',
               borderWidth:on?2:1,borderRadius:radius.s,borderColor:on?C.primary:C.border,backgroundColor:on?C.primarySoft:C.card}}>
             {on && <Ionicons name="checkmark-circle" size={16} color={C.primary}/>}
             <Text style={{color:on?C.primary:C.text,fontWeight:on?'700':'500',fontSize:T.small,textAlign:'center'}}>{label}</Text>
@@ -643,30 +675,30 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const lv = linkedValue('measure.area', image, comp);
     const unable = effective(c, cd, ctx).status === 'unable';
     const note = missingMeasure(image, 'measure.area');
-    if(pending && lv.value!==null) return <View testID="do-area" style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:6}}>
+    if(pending && lv.value!==null) return <View testID="do-area" style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:space.s}}>
       <Text style={{color:C.text,fontWeight:'700'}}>Diện tích {formatAreaDisplay(lv.value)}</Text>
-      <Text testID="nguon-do" style={{color:C.textSoft,fontSize:T.small}}>{image && isStampMethod(methodOfArea(image)) ? STAMP_AREA_LABEL : 'Đo độc lập'}</Text>
+      <Text testID="nguon-do" style={{color:C.textSoft,fontSize:T.small}}>{image && isStampMethod(methodOfArea(image)) ? stampLabel(methodOfArea(image)) : 'Đo độc lập'}</Text>
       {historyLine(c)}
     </View>;
     const detail = !['Chưa có ảnh đánh giá', 'Chưa có số đo', 'Chưa xác nhận diện tích', 'Ảnh không dùng để đo'].includes(lv.note);
     return <>
-      <View testID="do-area" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+      <View testID="do-area" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
         <Text accessibilityRole="header" style={{ color: errOf(c.id) ? C.red : C.text, fontSize: T.label, fontWeight: '700' }}>{c.name}</Text>
         {lv.value !== null
           ? <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM, flexShrink: 1 }, numeric]}>{formatAreaDisplay(lv.value)}</Text>
           : <Pressable testID={`tc-${c.id}-${unable ? 'bo' : 'unable'}`} accessibilityRole="button"
               accessibilityLabel={unable ? `${c.name}: Không thể đo. Chạm để bỏ` : `${c.name}: ${note}. Ghi không thể đo`}
               onPress={() => setEntry(c.id, unable ? null : { status: 'unable', value: null })}
-              style={{ minHeight: 48, alignItems: 'flex-start', gap: 4, justifyContent: 'center' }}>
+              style={{ minHeight: 48, alignItems: 'flex-start', gap: space.xs, justifyContent: 'center' }}>
               {(image || unable) && <Text style={{ color: errOf(c.id) ? C.red : C.textBody, fontSize: T.small }}>{unable ? 'Không thể đo' : note}</Text>}
               <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>{unable ? 'Bỏ chọn' : 'Ghi nhận không thể đo'}</Text>
             </Pressable>}
       </View>
       {historyLine(c)}
-      {lv.value !== null && lv.source ? <View testID="nguon-do" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {lv.value !== null && lv.source ? <View testID="nguon-do" style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <Ionicons name={isStampMethod(lv.note) ? 'information-circle-outline' : 'checkmark-circle'} size={18} color={isStampMethod(lv.note) ? C.amber : C.green} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ color: C.textBody, fontSize: T.small }}>{isStampMethod(lv.note) ? STAMP_AREA_LABEL : lv.source === 'measure_confirmed' ? 'Đã xác nhận' : SOURCE_LABEL[lv.source]}</Text>
+        <View style={{ flex: 1, gap: space.xs }}>
+          <Text style={{ color: C.textBody, fontSize: T.small }}>{isStampMethod(lv.note) ? stampLabel(lv.note) : lv.source === 'measure_confirmed' ? 'Đã xác nhận' : SOURCE_LABEL[lv.source]}</Text>
           {lv.note && lv.note !== 'Đã xác nhận' && !isStampMethod(lv.note) ? <Text style={{ color: C.textBody, fontSize: T.small }}>{lv.note}</Text> : null}
         </View>
       </View> : detail ? <Text testID="ghi-chu-do" style={{ color: C.textBody, fontSize: T.small }}>{lv.note}</Text> : null}
@@ -674,40 +706,71 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   };
 
   // ---- 2/6: danh sách loại mô (chấm màu, tên, tỷ lệ), độ phủ, một cảnh báo gộp ----
-  const sectionTissues = () => {
-    const items = cat.criteria.filter(c => c.active && c.link?.startsWith('tissue.'));
+  const tissueCriteria = cat.criteria.filter(c => c.active && c.link?.startsWith('tissue.'));
+  // Chưa có vùng mô trên ảnh thì hỏi một lần "Thấy loại mô nào?". Đã vẽ vùng thì mỗi loại hiện tỷ lệ lấy từ vùng đó.
+  const pickTissues = sectioned || tissueCriteria.every(c => {
+    const lv = linkedValue(c.link!, image, comp);
+    return lv.value === null && lv.provisional == null;
+  });
+  /** So tỷ lệ với lần trước, chỉ khi hai lần đều có số. */
+  const tissueBars = (c: CatalogCriterion) => {
+    const ef = effective(c, cd, ctx), old = prior.get(c.id);
+    const code = c.link!.slice('tissue.'.length) as (typeof REGION_TISSUES)[number]['code'];
+    if (!difference(c) || ef.unit !== '%' || typeof old?.value !== 'number' || typeof ef.value !== 'number' ||
+      Math.min(old.value, ef.value) < 0 || Math.max(old.value, ef.value) > 100) return null;
+    return <View testID={`ty-le-${c.id}`} style={{gap:space.xxs}}>
+      {[old.value, ef.value].map((v,index)=><View key={index} style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
+        <Text style={{flex:1,color:C.textBody,fontSize:T.small}}>{index ? 'Hiện tại' : 'Lần trước'}</Text>
+        <Text style={[{color:C.textBody,fontSize:T.small,fontWeight:'600'},numeric]}>{comma(v)}%</Text>
+        <View style={{flex:2,height:space.s,backgroundColor:C.surfaceMuted,borderRadius:radius.s,overflow:'hidden'}}>
+          <View style={{height:'100%',width:`${v}%`,backgroundColor:index ? TISSUE_COLOR[code] : C.textSoft}}/>
+        </View>
+      </View>)}
+    </View>;
+  };
+  const tissuePicker = (container = 'mo') => {
+    const items = tissueCriteria;
     const unable = items.every(c => cd.entries[c.id]?.status === 'unable');
+    const anyPicked = items.some(c => cd.entries[c.id]?.status === 'assessed');
+    // Từng phần cho phép chỉ ghi "có", toàn vết cần tỷ lệ ước lượng.
+    const picked: DraftEntry = sectioned ? {status:'assessed',value:true,source:'manual'} : {status:'assessed',value:null,source:'estimate'};
     const toggle = (id?: string) => {
       const entries = {...cd.entries};
       for (const c of items) {
         if (!id && !unable) entries[c.id] = {status:'unable',value:null};
-        else if (c.id === id && entries[id]?.status !== 'assessed') entries[id] = {status:'assessed',value:true,source:'manual'};
+        else if (c.id === id && entries[id]?.status !== 'assessed') entries[id] = picked;
         else if (!id || c.id === id || entries[c.id]?.status === 'unable') delete entries[c.id];
       }
       const apply = () => setCd({...cd, entries});
-      if (!id && !unable && items.some(c => cd.entries[c.id]?.status === 'assessed')) {
+      if (!id && !unable && anyPicked) {
         confirmDanger('Bỏ đánh giá mô đã nhập?', 'Các loại mô và tỷ lệ đã nhập sẽ được thay bằng “Không thể đánh giá”.', apply, 'Bỏ đánh giá', 'Giữ lại');
       } else apply();
     };
-    return <>
-      <Muted>Chọn các loại mô quan sát được trên toàn vết. Mục bỏ trống không được tính là 0%.</Muted>
+    const nameOf = (c: CatalogCriterion) => REGION_TISSUES.find(t => c.link === 'tissue.'+t.code)?.label ?? c.name;
+    return <View testID="chon-loai-mo" style={{gap:space.xs}}>
+      <Muted>Chọn mọi loại thấy được. Loại bỏ trống không tính là 0%.</Muted>
       {items.map(c => {
-        const label = REGION_TISSUES.find(t => c.link === 'tissue.'+t.code)?.label ?? c.name;
-        const entry = cd.entries[c.id];
+        const label = nameOf(c), entry = cd.entries[c.id];
         const on = entry?.status === 'assessed';
-        return <View key={c.id} {...track('mo',c.id)}>
+        // Tiêu chí bắt buộc không được chọn vẫn cần bác sĩ tự xác nhận là không ghi nhận.
+        const askNone = !sectioned && c.required && !on && (entry?.status === 'no_sign' ||
+          (effective(c,cd,ctx).status === 'empty' && (anyPicked || !!errOf(c.id))));
+        return <View key={c.id} testID={`tieu-chi-${c.id}`} {...track(container,c.id)} style={{gap:space.xs}}>
           <CheckRow on={on} label={label} onPress={()=>toggle(c.id)} />
-          {historyLine(c)}
-          {on && (showPercent || typeof entry.value === 'number') && <PercentInput label={label} testID={`tc-${c.id}-uoc-luong`}
+          {on && (!sectioned || showPercent || typeof entry.value === 'number') && <PercentInput label={`Ước lượng ${label.toLowerCase()}`} testID={`tc-${c.id}-uoc-luong`}
             value={typeof entry.value==='number'?entry.value:null} onChange={v=>setEntry(c.id,v==null
-              ? {status:'assessed',value:true,source:'manual'} : {status:'assessed',value:v,source:'estimate'})} />}
-          {errOf(c.id) && <Text style={{color:C.red}}>{errOf(c.id)}</Text>}
+              ? picked : {status:'assessed',value:v,source:'estimate'})} />}
+          {askNone && <View style={{paddingLeft:space.xl}}><CheckRow on={entry?.status === 'no_sign'} label={`Không ghi nhận ${label.toLowerCase()}`}
+            onPress={()=>setEntry(c.id, entry?.status === 'no_sign' ? null : {status:'no_sign',value:null,source:'manual'})} /></View>}
+          {historyLine(c)}
+          {tissueBars(c)}
+          {errOf(c.id) && <Text style={{color:C.red,fontWeight:'600',fontSize:T.small}}>{errOf(c.id)}</Text>}
         </View>;
       })}
       <CheckRow on={unable} label="Không thể đánh giá mô" onPress={()=>toggle()} />
-      {!showPercent && items.some(c=>cd.entries[c.id]?.status==='assessed') &&
+      {sectioned && !showPercent && anyPicked &&
         <Button variant="ghost" label="Ước lượng tỷ lệ (tùy chọn)" onPress={()=>setShowPercent(true)} />}
-    </>;
+    </View>;
   };
   const tissueRow = (c: CatalogCriterion, container = 'mo') => {
     const code = c.link!.slice('tissue.'.length) as (typeof REGION_TISSUES)[number]['code'];
@@ -720,12 +783,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       : lv.provisional != null ? `${comma(lv.provisional)}%` : image && comp ? 'Chưa gán' : '–';
     const sub = lv.value !== null ? null : ef.status === 'assessed' ? SOURCE_LABEL[ef.source ?? 'estimate'] : ef.status === 'empty' && lv.provisional != null ? 'Tạm tính · chưa xác nhận' : null;
     const manual = lv.value === null;
-    const old = prior.get(c.id);
-    const comparable = difference(c) && ef.unit === '%' && typeof old?.value === 'number' &&
-      typeof ef.value === 'number' && old.value >= 0 && old.value <= 100 && ef.value >= 0 && ef.value <= 100 ? [old.value, ef.value] : null;
     const implicit = !cd.entries[c.id] && ef.status === 'unable';
     return <View key={c.id} testID={`tieu-chi-${c.id}`} {...track(container, c.id)} style={{gap:space.xs,paddingVertical:space.xs,borderTopWidth: 1, borderTopColor: C.divider }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 36 }}>
         <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: TISSUE_COLOR[code] }} />
         <Text style={{ flex: 1, color: errOf(c.id) ? C.red : C.text, fontWeight: '600' }}>{label}{c.required ? '' : <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>}</Text>
         <View style={{ alignItems: 'flex-end', maxWidth: '46%' }}>
@@ -740,15 +800,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         onChange={(v) => setEntry(c.id, { status: 'assessed', value: v, source: 'estimate' })} /> : null}
       {manual && !implicit && ef.status !== 'empty' ? <View style={{ flexDirection: 'row' }}><TextLink label="Đổi" accessibilityLabel={`Đổi kết quả ${label.toLowerCase()}`} onPress={() => setEntry(c.id, null)} /></View> : null}
       {historyLine(c)}
-      {comparable && <View testID={`ty-le-${c.id}`} style={{gap:space.xxs}}>
-        {comparable.map((v,index)=><View key={index} style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
-          <Text style={{flex:1,color:C.textBody,fontSize:T.small}}>{index ? 'Hiện tại' : 'Lần trước'}</Text>
-          <Text style={[{color:C.textBody,fontSize:T.small,fontWeight:'600'},numeric]}>{comma(v)}%</Text>
-          <View style={{flex:2,height:space.s,backgroundColor:C.surfaceMuted,borderRadius:radius.s,overflow:'hidden'}}>
-            <View style={{height:'100%',width:`${v}%`,backgroundColor:index ? TISSUE_COLOR[code] : C.textSoft}}/>
-          </View>
-        </View>)}
-      </View>}
+      {tissueBars(c)}
       {errOf(c.id) ? <Text style={{ color: C.red, fontWeight: '600', fontSize: T.small }}>{errOf(c.id)}</Text> : null}
     </View>;
   };
@@ -761,16 +813,16 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           ? image.stampEstimate?.areaCm2 ?? null : null;
         return <>
           {ackBanner('measure')}
-          {image ? <Card testID="ket-qua-do" style={{ gap: 8, padding: 12 }}>
+          {image ? <Card testID="ket-qua-do" style={{ gap: space.s, padding: space.m }}>
             {tiered && setBlock(true)}
             {image?.capture?.tissueUnavailableReason && <Muted>Chưa gán vùng mô do {image.capture.tissueUnavailableReason}</Muted>}
             {!boundSetId && linkedValue('measure.area', image, comp).value !== null ? photo(true, true, measureBlock()) : <>{!boundSetId ? photo(true, true) : null}{measureBlock()}</>}
-            {stamp !== null || ai !== null ? <View testID="uoc-tinh-tham-khao" style={{ backgroundColor: C.surfaceMuted, padding: 12, borderRadius: radius.m, gap: 6 }}>
+            {stamp !== null || ai !== null ? <View testID="uoc-tinh-tham-khao" style={{ backgroundColor: C.surfaceMuted, padding: space.m, borderRadius: radius.m, gap: space.s }}>
               <Text style={{ color: C.textBody, fontSize: T.small, fontWeight: '600' }}>Tham khảo · Chưa kiểm chứng</Text>
               {stamp !== null ? <Text testID="tham-khao-tem" style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Theo tem và đường viền đã lưu: ${formatAreaDisplay(stamp)}`}</Text> : null}
               {ai !== null ? <Text testID="ai-de-xuat" style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`AR theo viền tự động: ${formatAreaDisplay(ai)}`}</Text> : null}
             </View> : null}
-            {sectioned ? (!pending && <Muted>5 ảnh chụp từng phần. Chỉ dùng số đo độc lập cho toàn vết.</Muted>) : <TextLink label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} onPress={() => void openTool('outline')} />}
+            {sectioned ? (!pending && <Muted>{original?.capture?.framing?.mode === 'planes' ? '5 ảnh của hai mặt. Diện tích từng mặt xem ở trang ảnh. Chỉ dùng số đo độc lập cho toàn vết.' : '5 ảnh chụp từng phần. Chỉ dùng số đo độc lập cho toàn vết.'}</Muted>) : <TextLink label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} onPress={() => void openTool('outline')} />}
           </Card> : noImage()}
           {listCard('size', crit('size').filter((c) => !c.link))}
         </>;
@@ -781,13 +833,13 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         const left = comp ? Math.round((100 - comp.coverage) * 10) / 10 : 0;
         return <>
           {ackBanner('tissue')}
-          {image ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card testID="thanh-phan-nen" style={{ gap: 8 }}>
-            <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Nền vết thương</Text>
-            {st === 'draft' ? <View testID="vung-mo-chua-xac-nhan" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {image ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card testID="thanh-phan-nen" style={{ gap: space.s }}>
+            <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>{pickTissues ? 'Thấy loại mô nào?' : 'Nền vết thương'}</Text>
+            {st === 'draft' ? <View testID="vung-mo-chua-xac-nhan" style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, flexWrap: 'wrap' }}>
               <Chip label="Vùng mô chưa xác nhận" tone="amber" icon="alert-circle-outline" />
               <Text style={{ flex: 1, minWidth: 140, color: C.textBody, fontSize: T.small }}>Tỷ lệ tạm tính từ các vùng đã khoanh. Cần xác nhận trước khi sử dụng.</Text>
             </View> : st === 'confirmed' ? <View style={{ flexDirection: 'row' }}><Chip label="Vùng mô đã xác nhận" tone="green" icon="checkmark-circle" /></View> : null}
-            {comp && st !== 'none' ? <View style={{ gap: 4 }}>
+            {comp && st !== 'none' ? <View style={{ gap: space.xs }}>
               <Text testID="ty-le-da-gan" style={[{color:C.text,fontWeight:'600'},numeric]}>Đã khoanh {comma(comp.coverage)}% diện tích vết thương</Text>
               {left > 0 && <Muted>Chưa phân loại · {comma(left)}%</Muted>}
               {!!comp.pct.tissue_unknown && <Muted>Khác / không rõ · {comma(comp.pct.tissue_unknown)}%</Muted>}
@@ -809,8 +861,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                 }
                 setCd({...cd,entries});
               }}/>}
-            {comp && !sectioned ? linked.map(c => tissueRow(c)) : null}
-            {sectioned ? sectionTissues() : st === 'none'
+            {pickTissues ? tissuePicker() : comp ? linked.map(c => tissueRow(c)) : null}
+            {sectioned ? null : st === 'none'
               ? <Button variant="secondary" label="Gán nhãn vùng mô" icon="color-palette-outline" onPress={() => void openTool('tissue')} />
               : <Button label={st === 'draft' ? 'Chỉnh vùng mô' : 'Chỉnh sửa vùng mô'} icon="create-outline" variant="secondary" onPress={() => void openTool('tissue')} />}
             {pending && !sectioned && st==='none' && <>
@@ -820,7 +872,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               {cd.tissueReason!=null && <Field label="Lý do" placeholder="Nhập lý do" value={cd.tissueReason} onChangeText={tissueReason=>setCd({...cd,tissueReason})}/>}
             </>}
           </Card></View> : null}
-          {!sectioned && (!image || !comp) ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0}}>{linked.map(c => tissueRow(c))}</Card></View> : null}
+          {!sectioned && (pickTissues ? !image : !comp) ? <View onLayout={(e) => { cardY.current.mo = e.nativeEvent.layout.y; }}><Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:space.xs}}>
+            {pickTissues ? <><Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '700' }}>Thấy loại mô nào?</Text>{tissuePicker()}</> : linked.map(c => tissueRow(c))}
+          </Card></View> : null}
           {listCard('bed', crit('bed').filter((c) => !c.link))}
         </>;
       }
@@ -838,7 +892,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           return ef.status === 'assessed' || ef.status === 'no_sign' ? `${c.name}: ${resultText({ status: ef.status, value: ef.value, unit: ef.unit }, c)}` : null;
         }).filter(Boolean);
         const srcErr = showErrors && problems.some((x) => x.group === 'symptom' && !x.criterionId);
-        return listCard('symptom', crit('symptom'), <View testID="nguon-trieu-chung" style={{ gap: 6 }}>
+        return listCard('symptom', crit('symptom'), <View testID="nguon-trieu-chung" style={{ gap: space.s }}>
           <Text style={{ color: srcErr ? C.red : C.text, fontWeight: '700', fontSize: T.label }}>Nguồn thông tin</Text>
           <SelectField testID="nguon" label="Nguồn thông tin" error={srcErr} items={SYMPTOM_SOURCES.filter((s) => s.code !== 'source_unknown').map((s) => ({ code: s.code, label: s.label }))}
             value={cd.symptomSource ?? null} onPick={(k) => setCd({ ...cd, symptomSource: k as SymptomSourceCode })} />
@@ -856,23 +910,23 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>Diễn biến</Text>
             {!prev.image && !hasPrevious ? <Text testID="lan-dau" style={{color:C.textBody}}>Chưa có lần đánh giá trước để so sánh.</Text> :
               !image ? <Muted>Chưa có ảnh của lần này để đối chiếu.</Muted> :
-              !prev.image ? <View testID="phieu-thieu-anh" style={{gap:4}}>
+              !prev.image ? <View testID="phieu-thieu-anh" style={{gap:space.xs}}>
                 <Muted>Phiếu gần nhất{prev.at ? ' ngày '+fmtDate(vn(prev.at).slice(0,10)) : ''} không có ảnh để đối chiếu.</Muted>
                 {prev.area !== null && <Text style={{color:C.text}}>Diện tích trên phiếu {formatAreaDisplay(prev.area)}{prev.method ? ' · '+areaMethodText(prev.method) : ''}</Text>}
               </View> : <>
                 {warning ? <Notice icon="alert-circle-outline">{warning}</Notice> :
                   <Text testID="thay-doi-dien-tich" style={[{color:C.text,fontWeight:'700'},numeric]}>{changeText}</Text>}
-                <View style={{flexDirection:stacked?'column':'row',gap:12}}>
+                <View style={{flexDirection:stacked?'column':'row',gap:space.m}}>
                   <CompareCol headings={headings} index={0} testID="so-sanh-truoc" title={hasPrevious?'Lần trước':'Ảnh trước'} image={prev.image} at={prev.at}
                     timed={!!imageWhen(prev.image,records).iso} area={prev.area} method={prev.method} stacked={stacked}/>
                   <CompareCol headings={headings} index={1} testID="so-sanh-nay" title="Hiện tại" image={image} at={nowAt}
                     timed={!!imageWhen(image,records).iso} area={current} method={method} stacked={stacked}/>
                 </View>
                 {!hasPrevious && <Muted>Ảnh trước có số đo nhưng chưa có phiếu đánh giá.</Muted>}
-                {(prev.image.frameFit==='beyond' || sectioned) && <Muted>Ảnh từng phần chỉ cho thấy một vùng. Số đo là diện tích toàn vết.</Muted>}
+                {(prev.image.frameFit==='beyond' || sectioned) && <Muted>Mỗi ảnh chỉ cho thấy một phần vết. Số đo là diện tích toàn vết.</Muted>}
                 <Muted>Hai ảnh có thể khác tỷ lệ hiển thị. Chạm ảnh để phóng to.</Muted>
               </>}
-            {crit('course').map(c => <View key={c.id} {...track('course', c.id)}>{field(c)}</View>)}
+            {!cards && crit('course').map(c => <View key={c.id} {...track('course', c.id)}>{field(c)}</View>)}
           </Card></View>
         </>;
       }
@@ -884,14 +938,14 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   /** "Đánh giá bổ sung" của một bước: thu gọn mặc định, không bắt buộc; mở tự động khi có giá trị sai cần sửa. */
   const extrasBlock = (groups: GroupCode[]): ReactNode => {
     const g = groups[0];
-    const ex = groups.flatMap(group => tierCriteria(cat, group, 'extra')).filter(c => !(sectioned && c.link?.startsWith('tissue.')) && !effective(c, cd, ctx).auto);
+    const ex = groups.flatMap(group => tierCriteria(cat, group, 'extra')).filter(c => !(pickTissues && c.link?.startsWith('tissue.')) && !effective(c, cd, ctx).auto);
     if (!ex.length) return null;
     const filled = ex.filter((c) => effective(c, cd, ctx).status !== 'empty').length;
     const bad = showErrors && problems.some((x) => ex.some((c) => c.id === x.criterionId));
     const open = groups.some(group => openExtras[group]) || bad;
     const key = `bo-sung-${g}`;
     return <View key={key} testID={key} onLayout={(e) => { cardY.current[key] = e.nativeEvent.layout.y; }}>
-      <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0,shadowOpacity:0,elevation:0,borderWidth:1,borderColor:C.divider}}>
+      <Card style={{paddingVertical:space.xs,paddingHorizontal:space.m,gap:0}}>
         <Disclosure icon="add-circle-outline" title="Đánh giá bổ sung" open={open}
           summary={`Tùy chọn · Đã nhập ${filled}/${ex.length}`}
           onToggle={(next) => {
@@ -908,21 +962,26 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   };
 
   /** Xem cả bộ ảnh ngay trên phiếu. */
-  const setBlock = (compact = false): ReactNode => {
+  const setBlock = (compact = false, body?: ReactNode): ReactNode => {
     const set = setOf(data, image?.captureSetId);
     if (!set || !image) return null;
     const list = setImages(data, set);
-    return <View testID="bo-anh-phieu" style={{ gap: 8 }}>
-      {compact ? <Pressable accessibilityRole="button" accessibilityLabel="Xem bộ ảnh" onPress={() => setViewer(Math.max(0, list.findIndex(x => x.representative)))}
-        style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 48 }}>
+    return <View testID="bo-anh-phieu" style={{ gap: space.s }}>
+      {body ? <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Xem bộ ảnh, ${list.length} ảnh`} onPress={() => setViewer(Math.max(0, list.findIndex(x => x.representative)))} style={{ width: 64 }}>
+          <SetThumbnail image={image} representative />
+        </Pressable>
+        <View style={{ flex: 1 }}>{body}</View>
+      </View> : compact ? <Pressable accessibilityRole="button" accessibilityLabel={`Ảnh đại diện · ${list.length} ảnh. Xem bộ ảnh`} onPress={() => setViewer(Math.max(0, list.findIndex(x => x.representative)))}
+        style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', minHeight: 48 }}>
         <View style={{ width: 54 }}><SetThumbnail image={image} representative /></View>
-        <Text style={{flex:1, color:C.text, fontWeight:'700'}}>{`Ảnh nguồn đánh giá · ${list.length} ảnh`}</Text>
+        <Text style={{flex:1, color:C.text, fontWeight:'700'}}>{`Ảnh đại diện · ${list.length} ảnh`}</Text>
         <Text style={{color:C.primary, fontWeight:'600'}}>Xem</Text>
         <Ionicons name="chevron-forward" size={18} color={C.primary} />
       </Pressable> : <>
 
-      <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Ảnh nguồn đánh giá · ${list.length} ảnh`}</Text>
-      <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
+      <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Ảnh đại diện · ${list.length} ảnh`}</Text>
+      <ScrollView horizontal contentContainerStyle={{ gap: space.s }}>
         {list.map(({ image: im, seq, representative }) => <Pressable key={im.id} testID={`bo-anh-phieu-${seq}`} accessibilityRole="imagebutton"
           accessibilityLabel={`Ảnh ${seq}${representative ? ', ảnh đại diện' : ', ảnh hỗ trợ'}, xem ảnh tham khảo`} onPress={() => setViewer(list.findIndex((x) => x.image.id === im.id))}
           style={{ width: 76 }}>
@@ -931,11 +990,11 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </ScrollView></>}
       {set.needsReconfirm ? <Notice icon="alert-circle-outline">Ảnh đại diện vừa được đổi. Kiểm tra lại số đo và vùng mô trước khi lưu.</Notice> : null}
       <Sheet visible={viewer !== null} title={viewer !== null && list[viewer] ? `Ảnh ${list[viewer].seq} · ${list[viewer].representative ? 'Ảnh đại diện' : 'Ảnh bổ sung, chỉ xem'}` : 'Ảnh tham khảo'} testID="xem-anh-tham-khao" onClose={() => { setViewer(null); }}>
-        {viewer !== null && list[viewer] ? <View style={{ gap: 10 }}>
-          {list[viewer].representative ? <AssessPhoto image={image} showRegions={showRegions} caption={photoCaption(image)} /> : <PhotoPreview testID="anh-tham-khao" label="Phóng to ảnh"
-            source={photoSource(list[viewer].image)} title={`Ảnh bổ sung ${list[viewer].seq}`} />}
+        {viewer !== null && list[viewer] ? <View style={{ gap: space.s }}>
+          {list[viewer].representative ? <AssessPhoto image={image} showRegions={showRegions} caption={photoCaption(image)} /> : <WoundPhotoPreview testID="anh-tham-khao" label="Phóng to ảnh"
+            image={list[viewer].image} title={`Ảnh bổ sung ${list[viewer].seq}`} />}
           {!list[viewer].representative ? <Muted>Ảnh này chỉ dùng để tham khảo. Ảnh đại diện, số đo và nội dung đang nhập vẫn được giữ nguyên.</Muted> : <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />}
-          <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: space.s }}>
             <View testID="anh-tham-khao-truoc" style={{ flex: 1 }}><Button label="Ảnh trước" icon="chevron-back" variant="secondary" disabled={viewer <= 0} onPress={() => { setViewer(viewer - 1); }} /></View>
             <View testID="anh-tham-khao-sau" style={{ flex: 1 }}><Button label="Ảnh sau" icon="chevron-forward" variant="secondary" disabled={viewer >= list.length - 1} onPress={() => { setViewer(viewer + 1); }} /></View>
           </View>
@@ -963,8 +1022,105 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     </View>;
   };
 
+  // ---- Phiếu từ 26/12/2026: mỗi câu một thẻ, thứ tự theo cách bác sĩ khám ----
+  const showsError = (id: string) => (warn || showErrors ? problems.find((x) => x.criterionId === id)?.message.replace(/^[^:]+: /, '') : undefined);
+  const cardOf = (c: CatalogCriterion) => {
+    const ef = effective(c, cd, ctx);
+    if (ef.auto === 'condition' || ef.auto === 'first') return null;
+    const change = c.id === 'course-progress' ? courseNote : null;
+    return <View key={c.id} {...track('cau-hoi', c.id)}>
+      <CriterionCard c={c} ef={ef} onChange={(e) => setEntry(c.id, e)} error={showsError(c.id)} previous={prevText(c)}
+        note={c.id === 'bed-tissue' && ef.auto === 'linked' ? 'Lấy từ vùng mô đã xác nhận.' : c.id === 'size-depth' ? 'Đo tại điểm sâu nhất.' : change}
+        decorate={c.id === 'bed-tissue' ? tissueMark : undefined}>
+        {c.id === 'bed-tissue' ? tissueTools() : null}
+      </CriterionCard>
+    </View>;
+  };
+  const tissueMark = (code: string) => {
+    const region = code as (typeof REGION_TISSUES)[number]['code'];
+    const pct = comp?.pct[region];
+    return { dot: TISSUE_COLOR[region], ...(pct ? { note: `${comma(Math.round(pct))}%` } : {}) };
+  };
+  /** Vùng mô dưới câu "Loại mô thấy được": mở công cụ khoanh, hoặc ghi lý do không khoanh được. */
+  const tissueTools = () => {
+    if (!image || sectioned) return null;
+    const st = tissueState(image.tissue);
+    const missing = pending && st === 'none' && comp;
+    const slices = slicesOfComposition(comp);
+    const need = missing && warn && !cd.tissueReason?.trim();
+    return <View style={{ gap: space.xs }}>
+      {ackBanner('tissue')}
+      {slices ? <TissueDonut slices={slices} labelled={REGION_TISSUES.map(t => t.code)} note={st === 'confirmed' ? undefined : 'Tạm tính, vùng mô chưa xác nhận'} /> : null}
+      {comp && comp.overlap > 0 ? <Text testID="vung-chong-lan" style={{ color: C.textBody, fontSize: T.small }}>{`${comma(comp.overlap)}% diện tích có hai loại mô chồng nhau, nên chưa ghi tỷ lệ.`}</Text> : null}
+      {comp && comp.outside > 0 ? <Text testID="vung-ngoai-bao" style={{ color: C.textBody, fontSize: T.small }}>{`${comma(comp.outside)}% vùng mô nằm ngoài bờ vết, nên chưa ghi tỷ lệ.`}</Text> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l }}>
+        <TextLink label={st === 'none' ? 'Gán nhãn vùng mô' : 'Chỉnh vùng mô'} onPress={() => void openTool('tissue')} />
+        {missing ? <TextLink label={cd.tissueReason == null ? 'Ghi lý do không khoanh được' : 'Bỏ lý do'} onPress={() => setCd({ ...cd, tissueReason: cd.tissueReason == null ? '' : undefined })} /> : null}
+      </View>
+      {missing && cd.tissueReason != null ? <Field label="Lý do không khoanh được vùng mô" value={cd.tissueReason} placeholder="Ví dụ: vùng mô bị che"
+        onChangeText={(tissueReason) => setCd({ ...cd, tissueReason })} /> : null}
+      {need ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600', fontSize: T.small }}>Khoanh vùng mô hoặc ghi lý do không khoanh được.</Text> : null}
+    </View>;
+  };
+  const courseNote = comparison.warning ?? (comparison.percent === null ? null : comparison.percent === 0 ? 'Diện tích không đổi so với lần trước.'
+    : `Diện tích ${comparison.percent < 0 ? 'giảm' : 'tăng'} ${Math.abs(comparison.percent) < 0.05 ? 'dưới 0,1' : comma(Math.round(Math.abs(comparison.percent) * 10) / 10)}% so với lần trước.`);
+  const sourceCard = () => {
+    const missing = warn && problems.some((x) => x.group === 'symptom' && !x.criterionId);
+    return <QuestionCard key="nguon" testID="nguon-trieu-chung" title="Ai cho biết mức đau?" answered={!!cd.symptomSource} error={missing ? 'Chưa chọn' : null}>
+      <ChoiceGrid testID="nguon" label="Ai cho biết mức đau" value={cd.symptomSource ?? null} onPick={(k) => setCd({ ...cd, symptomSource: k as SymptomSourceCode })}
+        items={[{ code: 'patient_app', label: 'Bệnh nhân' }, { code: 'caregiver', label: 'Người nhà' }, { code: 'doctor_exam', label: 'Bác sĩ' }]} />
+    </QuestionCard>;
+  };
+  const areaCard = () => {
+    const c = cat.criteria.find((x) => x.active && x.link === 'measure.area');
+    const body = <View style={{ gap: space.xxs }}>
+      {measureBlock()}
+      {image && !sectioned ? <TextLink label={image.label?.outline || image.verification?.status === 'match' ? 'Chỉnh đường viền' : 'Khoanh vết thương'} onPress={() => void openTool('outline')} /> : null}
+    </View>;
+    const missing = !!c && !!showsError(c.id);
+    return <View key="dien-tich" {...(c ? track('cau-hoi', c.id) : {})}><Card testID="ket-qua-do" style={[{ gap: space.s }, missing ? cardError : null]}>
+      {ackBanner('measure')}
+      {!image ? <>
+        <Text style={{ color: C.text, fontWeight: '700' }}>Chưa gắn ảnh đánh giá</Text>
+        <Button variant="secondary" label="Chụp ảnh mới" icon="camera-outline" onPress={() => { void persist(cd).catch(() => undefined); router.push({ pathname: '/guided-capture', params: { woundId: w.id, tu: 'ho-so' } }); }} />
+        {images.length ? <Button label="Chọn ảnh đã có" variant="secondary" icon="images-outline" onPress={() => setPickImage(true)} /> : null}
+        {measureBlock()}
+      </> : setOf(data, image.captureSetId) ? (collecting ? <>{setBlock(true)}{body}</> : setBlock(true, body)) : <>{photo(true, true, body)}</>}
+      {sectioned && !pending ? <Muted>5 ảnh chụp từng phần. Chỉ dùng số đo độc lập cho toàn vết.</Muted> : null}
+    </Card></View>;
+  };
+  const cardsBody = (groups: GroupCode[]): ReactNode => {
+    const core = groups.flatMap((g) => tierCriteria(cat, g, 'core')).filter((c) => !c.link);
+    const extras = groups.flatMap((g) => tierCriteria(cat, g, 'extra')).filter((c) => !c.link && !effective(c, cd, ctx).auto);
+    // Độ sâu đo bằng que thăm chỉ hiện khi có hốc hoặc vết sâu, ngay dưới câu quyết định.
+    const asked = extras.filter((c) => c.applyAny), optional = extras.filter((c) => !c.applyAny);
+    const first = groups.includes('size') ? core.filter((c) => c.id === 'bed-tissue') : [];
+    const filled = optional.filter((c) => effective(c, cd, ctx).status !== 'empty').length;
+    const bad = warn && problems.some((x) => optional.some((c) => c.id === x.criterionId));
+    const g = groups[0];
+    return <View testID="cau-hoi" onLayout={(e) => { cardY.current['cau-hoi'] = e.nativeEvent.layout.y; }} style={{ gap: space.m }}>
+      {groups.includes('size') ? areaCard() : null}
+      {first.map((c) => cardOf(c))}
+      {core.filter((c) => !first.includes(c)).flatMap((c) => [cardOf(c), ...(c.id === 'sym-pain' ? [sourceCard()] : [])])}
+      {asked.map((c) => cardOf(c))}
+      {optional.length ? <Card testID={`bo-sung-${g}`} style={{ paddingVertical: space.xs }}>
+        <Disclosure compact title={`Bổ sung · ${optional.length} mục tùy chọn${filled ? ` · Đã nhập ${filled}` : ''}`} open={!!openExtras[g] || bad} onToggle={(next) => {
+          setOpenExtras({ ...openExtras, [g]: next });
+          if (next) { usage.clock.extrasOpened += 1; for (const c of optional) usage.clock.shown.add(c.id); }
+        }}>
+          {null}
+        </Disclosure>
+      </Card> : null}
+      {openExtras[g] || bad ? optional.map((c) => cardOf(c)) : null}
+      {groups.includes('course') && (prev.image || hasPrevious) ? <Card testID="doi-chieu-anh" style={{ paddingVertical: space.xs }}>
+        <Disclosure compact title="Đối chiếu ảnh hai lần"><View style={{ paddingBottom: space.m }}>{groupBody('course')}</View></Disclosure>
+      </Card> : null}
+    </View>;
+  };
+
   const stepBody = (): ReactNode => {
     if (!page) return null;
+    if (cards) return cardsBody(page.groups);
     const pageMissing = problems.filter(x => page.groups.includes(x.group)).length;
     if (!tiered) return <>{step === 0 ? setBlock() : null}{groupBody(page.groups[0])}</>;
     return <>
@@ -1008,13 +1164,13 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           if(!missing.length) return null;
           return <Pressable key={i} accessibilityRole="button" onPress={()=>jumpTo(missing[0])}
             style={{minHeight:size.touch,flexDirection:'row',gap:space.s,alignItems:'center',borderBottomWidth:1,borderColor:C.divider}}>
-            <Text style={{flex:1,color:C.primary,fontWeight:'600'}}>{tiered && i===0?'Đặc điểm vết thương':tiered && pg.groups.includes('exudate')?'Dịch tiết và da quanh vết':pg.title}</Text>
+            <Text style={{flex:1,color:C.primary,fontWeight:'600'}}>{cards ? pg.title : tiered && i===0?'Đặc điểm vết thương':tiered && pg.groups.includes('exudate')?'Dịch tiết và da quanh vết':pg.title}</Text>
             <Text style={{color:C.textBody,fontSize:T.small}}>{missing.length} mục</Text>
             <Ionicons name="chevron-forward" size={18} color={C.primary} />
           </Pressable>;
         })}
         {!!problems.length && <TextLink label="Xem các mục còn thiếu" onPress={()=>setMissingSheet(true)} />}
-      </View> : <View testID="du-tieu-chi" style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      </View> : <View testID="du-tieu-chi" style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
         <Ionicons name="checkmark-circle" size={20} color={C.green} />
         <Text style={{flex:1,color:C.green,fontWeight:'700'}}>Phiếu đã đủ mục bắt buộc</Text>
       </View>}
@@ -1040,13 +1196,15 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           </Pressable>)}
         </Card>}
       </View>}
+      {pending && <LastPhotoCompare last={lastPhoto} now={image} lastDate={lastPhoto?.captureDate ?? null}
+          warning={prev.area !== null && prev.at && nowArea !== null ? areaWarning(nowArea, { areaCm2: prev.area, captureDate: fmtDate(vn(prev.at).slice(0, 10)) }) : null} />}
       {pending && <View onLayout={e => { cardY.current.photosTop=e.nativeEvent.layout.y; cardY.current.reviewSet = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
         <PhotoSetSection pending={pending} retake={retakePhoto} showWarnings={()=>setWarningSheet(true)}
           measureCoverage={height=>{ cardY.current.coverageHeight=height; }} />
       </View>}
       {intakeSummary}
-      {imgId && !image?.uri && image?.demoAsset == null ? <Muted>Ảnh đại diện không khả dụng.</Muted> : null}
-      {!filtered && <ReportResults data={data} preview={image && (image.uri || image.demoAsset != null) ? image : undefined} a={{ catalogVersion: cat.version, results }} edit={group => {
+      {imgId && !image?.uri && image?.demoAsset == null ? <Muted>Không còn ảnh đại diện.</Muted> : null}
+      {!filtered && <ReportResults data={data} preview={image && (image.uri || image.demoAsset != null) ? image : undefined} a={{ catalogVersion: cat.version, tissueCoverage: comp?.coverage, results }} edit={group => {
         const miss = problems.filter(x => pages[pageOf(group)].groups.includes(x.group));
         return {
           warning: miss.length ? `Còn ${miss.length} mục cần bổ sung` : undefined,
@@ -1059,13 +1217,14 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
 
   const intakeSummary = intake && <Pressable testID="tom-tat-khoi-phat" accessibilityRole="button" accessibilityLabel="Sửa thông tin vết thương"
     onPress={()=>{setEditIntake(true);if(step!==0)void goTo(0);}}
-    style={{flexDirection:'row',alignItems:'center',gap:8,minHeight:48}}>
-    <View style={{flex:1,gap:4}}>
+    style={{flexDirection:'row',alignItems:'center',gap:space.s,minHeight:48}}>
+    <View style={{flex:1,gap:space.xs}}>
       <Text style={{color:C.text,fontWeight:'600'}}>{causeProblem(intake.cause) ?? causeText({group:intake.cause.group!, subtype:intake.cause.subtype ?? null})}</Text>
       <Muted>Ngày xuất hiện · {onset.error ?? (intake.onsetUnknown?'Không rõ ngày':onsetText(onset.value))}</Muted>
     </View>
     <Text style={{color:C.primary,fontWeight:'600'}}>Sửa</Text>
   </Pressable>;
+  const owner = patientTitle(p, today);
   const warningPhotos = step===REVIEW ? pending?.warningPhotos : undefined;
   const primary = step === REVIEW
     ? problems.length
@@ -1078,18 +1237,21 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     : fromReview ? { label: 'Xem lại', icon: 'arrow-forward' as const, onPress: () => void goTo(REVIEW) }
     : step === REVIEW - 1 ? { label: 'Xem lại', icon: 'eye-outline' as const, onPress: () => void goTo(REVIEW) }
     : { label: 'Tiếp tục', icon: 'chevron-forward' as const, onPress: () => void goTo(step + 1) };
+  const topic = !page ? pending ? 'review' : 'finish' : page.groups.includes('size') || page.groups.includes('bed') ? 'size'
+        : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom';
   const missingByGroup = CRITERIA_GROUPS
     .map((g) => ({ ...g, items: problems.filter((x) => x.group === g.code) })).filter((g) => g.items.length);
 
   return (
     <Screen scrollRef={scrollRef} header={<View>
-      <Header onBack={pending ? () => setBackReq(n => n + 1) : undefined} help={!page ? pending ? 'review' : 'finish' : page.groups.includes('size') || page.groups.includes('bed') ? 'size'
-        : page.groups.includes('exudate') || page.groups.includes('periwound') ? 'exudate' : 'symptom'} back title={page ? 'Phiếu đánh giá' : pending ? 'Kiểm chứng' : 'Xem lại phiếu'} rightInline right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+      <Header onBack={pending ? () => setBackReq(n => n + 1) : undefined} help={cards ? undefined : topic} back title={page ? cards ? page.title : 'Phiếu đánh giá' : 'Xem lại phiếu'} rightInline right={<Pressable testID="menu-phieu" accessibilityRole="button" accessibilityLabel="Tùy chọn phiếu" onPress={() => setMenu(true)} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
           </Pressable>}>
-        <WoundContextLine patient={patientTitle(p)} location={identity.location} />
+        {cards ? <IdentityLine testID="so-buoc" label={`${page ? `Bước ${step + 1}/${REVIEW}. ` : ''}Bệnh nhân ${owner}, vết thương ${identity.location}`} text={owner} detail={identity.location} /> : <WoundContextLine patient={owner} location={identity.location} />}
       </Header>
-      <View testID="dau-buoc" style={{paddingHorizontal:space.l,paddingTop:space.xs,paddingBottom:space.s,backgroundColor:C.card}}>
+      {cards ? page && <View testID="dau-buoc" style={{paddingHorizontal:space.l,backgroundColor:C.card}}>
+        <StepBar slim current={step} marks={marks} onJump={i=>void goTo(i)} items={pages}/>
+      </View> : <View testID="dau-buoc" style={{paddingHorizontal:space.l,paddingTop:space.xs,paddingBottom:space.s,backgroundColor:C.card}}>
         {page && <View style={{flexDirection:'row',alignItems:'center',gap:space.s}}>
           <Text testID="so-buoc" style={[{color:C.primary,fontWeight:'700',fontSize:T.small},numeric]}>{`Bước ${step + 1}/${REVIEW}`}</Text>
           <Text testID="ten-nhom" accessibilityRole="header" style={{color:C.text,fontWeight:'700',fontSize:T.small,flex:1}}>
@@ -1101,31 +1263,31 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             <StepBar current={step} marks={marks} onJump={i=>void goTo(i)} items={pages}/>
           </View>}
           {dirty ? <Text testID="nhap-chua-luu" style={{color:C.amber,fontSize:T.caption}}>{pending || narrow ? 'Chưa lưu' : 'Chưa lưu thay đổi'}</Text>
-            : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{color:C.textSoft,fontSize:T.caption},numeric]} accessibilityLabel={server ? 'Đã lưu tạm trong phiên này' : savedLabel(savedAt,nowIso)}>{server ? 'Đã lưu tạm' : narrow || pending ? 'Đã lưu nháp' : savedLabel(savedAt,nowIso)}</Text> : null}
+            : savedAt && !saveFailed ? <Text testID="trang-thai-nhap" style={[{color:C.textSoft,fontSize:T.caption},numeric]} accessibilityLabel={server ? sync?.label ?? 'Đã lưu tạm' : savedLabel(savedAt,nowIso)}>{server ? 'Đã lưu tạm' : narrow || pending ? 'Đã lưu nháp' : savedLabel(savedAt,nowIso)}</Text> : null}
           {image && page && !page.groups.includes('size') && <Pressable accessibilityRole="button" accessibilityLabel="Xem ảnh" onPress={()=>setPhotoOpen(true)}
             style={{width:size.touch,height:size.touch,alignItems:'center',justifyContent:'center'}}>
             <Ionicons name="images-outline" size={23} color={C.primary}/>
           </Pressable>}
         </View>
-      </View>
+      </View>}
     </View>}
-      footer={<View style={{ gap: 8 }}>
-        {error ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      footer={<View style={{ gap: space.s }}>
+        {error ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
           <Text accessibilityRole="alert" testID="loi-phieu" style={{ flex: 1, color: C.red, fontWeight: '600' }}>{error}</Text>
           {saveFailed ? <TextLink label="Thử lại" onPress={() => void saveDraftOnly()} /> : null}
         </View> : null}
         <BottomActionBar>
-          {!pending && <Button label="Lưu nháp" variant="secondary" disabled={busy} onPress={() => void saveDraftOnly()} />}
+          {!pending && !cards && <Button label="Lưu nháp" variant="secondary" disabled={busy} onPress={() => void saveDraftOnly()} />}
           <Button key={`${step}-${fromReview}`} disabled={!!pending && step === REVIEW && !problems.length && !pending.ready} label={primary.label} icon={narrow ? undefined : primary.icon} loading={busy && step === REVIEW} onPress={primary.onPress} />
         </BottomActionBar>
       </View>}>
       {editing ? <View testID="dang-sua-phieu"><Notice icon="create-outline" tone="gray">{`Bạn đang sửa phiên bản ${editing.revision ?? 1}. Khi lưu, ứng dụng sẽ tạo phiên bản ${(editing.revision ?? 1) + 1} và giữ bản cũ trong lịch sử.`}</Notice></View> : null}
-      {srcProblem ? <View testID="nguon-anh-cu" style={{ gap: 8 }}>
+      {srcProblem ? <View testID="nguon-anh-cu" style={{ gap: space.s }}>
         <Notice icon="alert-circle-outline">{srcProblem}</Notice>
         {currentRep && currentRep.id !== imgId ? <View testID="dung-anh-dai-dien"><Button variant="secondary" label="Dùng ảnh đại diện hiện hành" icon="swap-horizontal" onPress={() => changeImage(currentRep.id)} /></View> : null}
       </View> : null}
-      {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}; phiếu nháp này giữ phiên bản ${cd.version}.`}</Notice></View> : null}
-      {step === 0 && <ServerDraftNotice />}
+      {newerCatalog ? <View testID="phien-ban-cu"><Notice icon="information-circle-outline" tone="gray">{`Danh mục đã có phiên bản ${currentCatalog(data).version}. Phiếu này vẫn dùng phiên bản ${cd.version}.`}</Notice></View> : null}
+      {step === 0 && <ServerDraftNotice kind={syncKind} id={syncId} />}
       {step===0 && intake && <Card>
         {!intakeError && !editIntake ? intakeSummary : <>
           <CausePicker value={intake.cause} onChange={cause=>setCd({...cd,newWound:{...intake,cause}})}/>
@@ -1139,22 +1301,29 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </Card>}
       {cd.reviewAfterRetake && <Notice icon="camera-outline">Đã giữ thông tin nhập tay. Kiểm tra các mục nền vết thương theo ảnh mới.</Notice>}
       {step === REVIEW ? review() : stepBody()}
-      {page && problems.some((x) => page.groups.includes(x.group)) && showErrors ? <Text style={{ color: C.red, fontWeight: '600' }}>Nhóm này còn mục bắt buộc chưa nhập.</Text> : null}
+      {page && !cards && problems.some((x) => page.groups.includes(x.group)) && showErrors ? <Text style={{ color: C.red, fontWeight: '600' }}>Nhóm này còn mục bắt buộc chưa nhập.</Text> : null}
       <Sheet visible={photoOpen} title="Ảnh đánh giá" onClose={() => setPhotoOpen(false)}>
         {image ? <AssessPhoto image={image} showRegions={showRegions} caption={photoCaption(image)} /> : null}
         <SwitchRow label="Hiện vùng mô" value={showRegions} onChange={setShowRegions} />
       </Sheet>
       <Sheet visible={menu} title="Tùy chọn phiếu" testID="bang-menu" onClose={() => setMenu(false)}>
-        <Muted>{`Bộ tiêu chí ${catalogName(cat)}`}</Muted>
-        <ServerDraftNotice />
-        {pending ? <>
-          <Muted>Bộ ảnh và phiếu vẫn là bản nháp. Có thể mở lại trong mục “Đang thực hiện”.</Muted>
-          <Button label={sectioned ? 'Về bộ ảnh' : 'Về bước gán vùng mô'} variant="secondary" disabled={busy} onPress={() => { setMenu(false); void openTool('tissue'); }} />
-          <Button label="Tạm dừng và thoát" variant="ghost" disabled={busy} onPress={() => void pauseCapture()} />
-        </> : null}
-        {image && !boundSetId ? <Button label="Đổi ảnh đánh giá" icon="images-outline" variant="secondary" onPress={() => { setMenu(false); setPickImage(true); }} /> : null}
-        {!pending && <View testID="bo-nhap"><Button label={draftId ? 'Bỏ phiếu nháp' : 'Bỏ phiếu này'} icon="trash-outline" variant="danger" onPress={dropDraft} /></View>}
+        {cards && <Text testID="trang-thai-nhap" style={[{color:dirty?C.amber:C.textBody,fontSize:T.small},numeric]}>{dirty ? 'Chưa lưu thay đổi' : savedAt ? server ? sync?.label ?? 'Đã lưu tạm' : savedLabel(savedAt,nowIso) : 'Chưa nhập nội dung'}</Text>}
+        <ServerDraftNotice kind={syncKind} id={syncId} />
+        <MenuRows close={() => setMenu(false)} items={[
+          ...(cards ? [{ label: 'Xem hướng dẫn', icon: 'help-circle-outline' as const, onPress: () => setGuide(true) }] : []),
+          ...(cards && image && page ? [{ label: 'Xem ảnh', icon: 'images-outline' as const, onPress: () => setPhotoOpen(true) }] : []),
+          ...(cards && !pending ? [{ label: 'Lưu nháp', icon: 'save-outline' as const, disabledReason: busy ? 'Đang lưu…' : undefined, onPress: () => void saveDraftOnly() }] : []),
+          ...(image && !boundSetId ? [{ label: 'Đổi ảnh đánh giá', icon: 'images-outline' as const, onPress: () => setPickImage(true) }] : []),
+          ...(pending ? [
+            { label: sectioned ? 'Về bộ ảnh' : 'Về bước gán vùng mô', icon: 'arrow-back' as const, disabledReason: busy ? 'Đang lưu…' : undefined, onPress: () => void openTool('tissue') },
+            { label: 'Thoát lần khám', icon: 'exit-outline' as const, disabledReason: busy ? 'Đang lưu…' : undefined, onPress: () => confirmDanger(LEAVE_VISIT.title, LEAVE_VISIT.message, () => void pauseCapture(), 'Thoát', 'Ở lại') },
+          ] : [{ label: draftId ? 'Bỏ phiếu chưa hoàn tất' : 'Bỏ phiếu này', icon: 'trash-outline' as const, danger: true, testID: 'bo-nhap', onPress: dropDraft }]),
+        ]} />
       </Sheet>
+      {pending && askQuality && <PhotoQualitySheet uri={pending.measured.uri}
+        close={() => setAskQuality(false)} retake={() => { setAskQuality(false); void retakePhoto(pending.measured.key); }}
+        answer={(value) => { setAskQuality(false); void finish(value); }} />}
+      {guide && <Guide color={C.primary} topic={topic} close={() => setGuide(false)} />}
       <Sheet visible={warningSheet} title="Ảnh cần kiểm tra" onClose={()=>setWarningSheet(false)}>
         {warningPhotos?.map(({uri,message,select},i)=><Pressable key={i} accessibilityRole="button" testID={'xem-canh-bao-'+i}
           style={{flexDirection:'row',alignItems:'center',gap:space.m,paddingVertical:space.s}}
@@ -1169,10 +1338,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </Sheet>
       <Sheet centered visible={missingSheet} title={`Còn ${count} mục cần hoàn thành`} testID="bang-con-thieu" onClose={() => setMissingSheet(false)}>
         {missingReview && <TextLink label={missingReview} onPress={focusCoverage} />}
-        {missingByGroup.map((g) => <View key={g.code} style={{ gap: 2 }}>
+        {missingByGroup.map((g) => <View key={g.code} style={{ gap: space.xxs }}>
           <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{`${pageOf(g.code) + 1}. ${g.title}`}</Text>
           {g.items.map((x, i) => <Pressable key={i} testID={`thieu-${x.criterionId ?? `${g.code}-${i}`}`} accessibilityRole="button" accessibilityLabel={`${x.message} Chạm để mở`} onPress={() => jumpTo(x)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 }}>
             <Text style={{ ...boxText.body, flex: 1, color: C.textBody }}>{x.message}</Text>
             <Ionicons name="chevron-forward" size={16} color={C.textSoft} />
           </Pressable>)}
@@ -1180,7 +1349,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </Sheet>
       <Sheet visible={pickImage && !boundSetId} title="Chọn ảnh đánh giá" testID="bang-chon-anh" onClose={() => setPickImage(false)}>
         {images.slice(0, 12).map((im) => <Pressable key={im.id} testID={`chon-anh-${im.id}`} accessibilityRole="radio" accessibilityState={{ checked: im.id === imgId }} accessibilityLabel={`${im.id}, ${imageSourceLine(im, records)}${im.id === imgId ? ', đang chọn' : ''}`}
-          onPress={() => changeImage(im.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, borderBottomWidth: 1, borderBottomColor: C.divider }}>
+          onPress={() => changeImage(im.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 56, borderBottomWidth: 1, borderBottomColor: C.divider }}>
           <Ionicons name={im.id === imgId ? 'radio-button-on' : 'radio-button-off'} size={20} color={im.id === imgId ? C.primary : C.textSoft} />
           <View style={{ flex: 1 }}>
             <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{imageSourceLine(im, records)}</Text>
@@ -1205,7 +1374,7 @@ function CompareCol({title,image,at,timed,area,method,testID,stacked,headings,in
     ? fmtDate(vn(at).slice(0,10)) + (timed ? ' · '+vn(at).slice(11,16) : '') : 'Chưa rõ ngày chụp';
   const available = !!image.uri || image.demoAsset != null;
   const photo = {...image,tissue:undefined};
-  return <View testID={testID} style={{flex:stacked?undefined:1,minWidth:0,gap:4}}>
+  return <View testID={testID} style={{flex:stacked?undefined:1,minWidth:0,gap:space.xs}}>
     <View style={{minHeight:headings.minHeight}}>
       <View style={{gap:space.xxs}} onLayout={e=>headings.measure(index,e.nativeEvent.layout.height)}>
         <Text style={{color:C.text,fontWeight:'700'}}>{title}</Text>
@@ -1214,7 +1383,7 @@ function CompareCol({title,image,at,timed,area,method,testID,stacked,headings,in
     </View>
     {available ? <Pressable accessibilityRole="imagebutton" accessibilityLabel={`Phóng to ảnh ${title.toLowerCase()}, ${date}`}
       onPress={()=>setOpen(true)} onLayout={e=>setBox(e.nativeEvent.layout.width)}
-      style={{width:'100%',aspectRatio:1,borderRadius:10,overflow:'hidden',justifyContent:'center',backgroundColor:C.photoPlaceholder}}>
+      style={{width:'100%',aspectRatio:1,borderRadius: radius.m,overflow:'hidden',justifyContent:'center',backgroundColor:C.photoPlaceholder}}>
       {box>0 && <OverlayPhoto im={photo} width={box} maxHeight={box} overlay testID={testID+'-anh'}/>}
       <ExpandBadge compact={!stacked}/>
     </Pressable> : <View style={{aspectRatio:1,width:'100%',justifyContent:'center',alignItems:'center',backgroundColor:C.surfaceMuted}}><Muted>Thiếu tệp ảnh</Muted></View>}

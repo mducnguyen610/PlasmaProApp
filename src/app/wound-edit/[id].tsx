@@ -2,10 +2,11 @@ import { confirm, notify, success } from '@/lib/dialog';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
+import { space } from '@/theme';
 
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen, SectionTitle } from '@/components/ui';
+import { Section, BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen } from '@/components/ui';
 import { validateWoundLocation } from '@/lib/patientRecord';
 import { SiteChooser } from '@/components/WoundSitePicker';
 import { locationProblem, locationText, type LocationCode } from '@/lib/clinicalCatalog';
@@ -65,8 +66,8 @@ export default function WoundEdit() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Chỉnh sửa vị trí" />}>
-        <Notice icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
+      <Screen header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Sửa vị trí" />}>
+        <Notice tone="gray" icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
         <Button label="Quay lại" variant="secondary" onPress={() => leave()} />
       </Screen>
     );
@@ -106,7 +107,7 @@ export default function WoundEdit() {
     const lines = [
       patch.location ? `Vị trí: đổi “${woundShortName(w)}” thành “${woundShortName({location: patch.location, locationCode: patch.locationCode})}”.` : '',
       patch.group !== undefined ? `Nhóm tổn thương: đổi “${w.group ?? 'chưa ghi'}” thành “${patch.group || 'chưa ghi'}”.` : '',
-      'Ảnh, số đo, đánh giá và buổi điều trị vẫn gắn với vết này.',
+      'Ảnh, số đo, đánh giá và phiên điều trị vẫn gắn với vết này.',
     ].filter(Boolean);
     confirm(`Lưu thay đổi cho ${doctorWoundName(w, data)}?`, lines.join('\n'), () => { void doSave(patch); }, 'Lưu thay đổi');
   };
@@ -115,17 +116,17 @@ export default function WoundEdit() {
   // dòng "Vị trí đang lưu" giữ ngay trên ô để so khi sửa (yêu cầu WD-02). Lỗi lưu nằm ngay trên nút.
   return (
     <Screen
-      header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Chỉnh sửa vị trí" />}
+      header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Sửa vị trí" />}
       footer={
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: space.s }}>
           <BottomActionBar>
             <Button label="Hủy" variant="secondary" disabled={busy} onPress={() => leave()} />
             <Button label="Lưu" icon="save-outline" loading={busy} disabled={!dirty} onPress={save} />
           </BottomActionBar>
         </View>
       }>
-      <SectionTitle>Vị trí và nhóm tổn thương</SectionTitle>
-      <Card style={{ gap: 14 }}>
+      <Section title="Vị trí và nhóm tổn thương">
+      <Card flat style={{ gap: space.m }}>
         <InfoRow label="Vị trí đang lưu" value={doctorWoundName(w, data)} />
         <SiteChooser draft={draft} onChange={setLoc} />
         {picked && !isOtherSite(picked.loc.site) && <Field label="Mô tả phân biệt" optional
@@ -135,6 +136,7 @@ export default function WoundEdit() {
         {error ? <Notice>{error}</Notice> : null}
         <Field label="Nhóm tổn thương" optional value={group} onChangeText={setGroup} hint="Để trống nếu chưa ghi" />
       </Card>
+      </Section>
     </Screen>
   );
 }

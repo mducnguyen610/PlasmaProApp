@@ -92,7 +92,7 @@ const vs = [P({ id: 'v1', protocolId: 'pr-9', startDate: '2026-11-01', endDate: 
 assert.equal(planDeleteBlocker(vs, [], [], 'pr-9'), null);
 assert.ok(planDeleteBlocker(vs, [{ planId: 'v1', woundId: 'w-1', start: '2026-11-02T08:00:00Z' }], [], 'pr-9')?.includes('1 phiên'));
 assert.ok(planDeleteBlocker(vs, [{ protocolId: 'pr-9', woundId: 'w-1', start: '2026-11-02T08:00:00Z' }], [], 'pr-9')?.includes('phiên'));
-assert.ok(planDeleteBlocker(vs, [], [{ planId: 'v2' }], 'pr-9')?.includes('nạp xuống máy'));
+assert.ok(planDeleteBlocker(vs, [], [{ planId: 'v2' }], 'pr-9')?.includes('nạp vào máy'));
 assert.ok(planDeleteBlocker(vs, [{ woundId: 'w-1', start: '2026-12-01T08:00:00Z' }], [], 'pr-9')?.includes('phiên cũ'), 'phiên cũ chưa gắn phiên bản trong khoảng ngày');
 assert.equal(planDeleteBlocker(vs, [{ woundId: 'w-1', start: '2026-10-01T08:00:00Z' }], [], 'pr-9'), null, 'phiên cũ ngoài khoảng ngày');
 assert.equal(planDeleteBlocker(vs, [{ woundId: 'w-2', start: '2026-11-10T08:00:00Z' }], [], 'pr-9'), null, 'phiên của vết khác');

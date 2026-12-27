@@ -1,24 +1,25 @@
-import { patientTitle } from '@/lib/patientIdentity';
+import { recordLabel } from '@/lib/patientMatch';
 import { notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { FlatRow, FlatRows } from '@/components/Lead';
 import { Text } from '@/components/Text';
 
-import { Button, Card, Disclosure, Divider, Empty, InfoRow, Muted, Notice, Section, SectionTitle, SimBadge, StatusChip } from '@/components/ui';
-import { noteText } from '@/components/AdherenceCalendar';
+import { Button, Card, Disclosure, Divider, Empty, InfoRow, Muted, Notice, Section, SectionTitle, SimBadge } from '@/components/ui';
+import { noteText } from '@/components/SessionNoteForm';
 import { DeviceHistoryCard, DeviceManageCard } from '@/components/DeviceManage';
 import { ProgressRows } from '@/components/CourseCard';
 import { courseProgress, isScheduled, localDay, sessionsForWound } from '@/lib/course';
 import { reconciledThrough } from '@/lib/patientSessions';
-import { CARE_ITEMS, careStatus, LIFECYCLE } from '@/lib/maintenance';
+import { CARE_ITEMS, careStatus } from '@/lib/maintenance';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';
-import { bar, C, T, space } from '@/theme';
+import { bar, C, T, space, radius } from '@/theme';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 
-const SOURCE = { device: 'Thiết bị gửi', manual: 'Nhập tay', simulated: 'Mô phỏng' } as const;
+const SOURCE = { device: 'Máy gửi', manual: 'Nhập tay', simulated: 'Mô phỏng' } as const;
 const STATUS = { completed: 'Hoàn tất', interrupted: 'Bị ngắt', over_limit: 'Ngắt do vượt ngưỡng', unknown: 'Chưa đủ dữ liệu' } as const;
 
 function lastDays(n: number, end: string): string[] {
@@ -70,26 +71,32 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
   const oldest = unsyncedDays[unsyncedDays.length - 1]?.d;
   const unsyncedText =
     unsyncedDays.length === perDay.length
-      ? `Chưa có dữ liệu ${perDay.length} ngày qua (${device.lastSync ? `đồng bộ lần cuối ${fmtDateTime(device.lastSync)}` : 'chưa từng đồng bộ'}). Không tính là không sử dụng.`
+      ? `Chưa có dữ liệu ${perDay.length} ngày qua (${device.lastSync ? `đồng bộ lần cuối ${fmtDateTime(device.lastSync)}` : 'chưa từng đồng bộ'}). Chưa coi là không sử dụng.`
       : unsyncedDays.length === 1
         ? 'Hôm nay chưa có dữ liệu đồng bộ.'
-        : `Chưa có dữ liệu từ ${fmtDate(oldest).slice(0, 5)} đến nay (chưa đồng bộ). Không tính là không sử dụng.`;
+        : `Chưa có dữ liệu từ ${fmtDate(oldest).slice(0, 5)} đến nay (chưa đồng bộ). Chưa coi là không sử dụng.`;
 
   const progressCard = (
     <Card hero>
-      <SectionTitle icon="ribbon-outline">Tiến độ đợt điều trị</SectionTitle>
+      <SectionTitle icon="ribbon-outline">Tiến độ phác đồ</SectionTitle>
       {!pr ? (
-        <Muted>Bệnh nhân chưa có đợt điều trị đang áp dụng.</Muted>
+        <Muted>Bệnh nhân chưa có phác đồ đang áp dụng.</Muted>
       ) : (
         <>
           <ProgressRows pr={pr} />
-          <Muted>Ngày nghỉ không tính là bỏ lỡ.</Muted>
+          {pr.missed > 0 && <Muted>Ngày nghỉ không tính là bỏ lỡ.</Muted>}
         </>
       )}
     </Card>
   );
 
-  const powerLabel = device.power === 'pending' ? 'Đang chờ thiết bị xác nhận…' : device.power === 'on' ? 'Đang bật' : 'Đang tắt';
+  const powerLabel = device.power === 'pending' ? 'Đang chờ máy xác nhận…' : device.power === 'on' ? 'Đang bật' : 'Đang tắt';
+
+  const techRows = <>
+    <InfoRow label="Số sê-ri" value={device.serial || 'Chưa ghi'} />
+    <InfoRow label="Dòng máy" value={device.model} />
+    <InfoRow label="Firmware" value={device.firmware} />
+  </>;
 
   return (
     <>
@@ -100,19 +107,21 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
         <DeviceManageCard device={device} />
       </View>}
       {doctorView && !doctorLog && owner && progressCard}
-      {doctorView && !doctorLog && <Card>
-        <SectionTitle>Thông tin thiết bị</SectionTitle>
-        <View style={{ alignItems: 'flex-start' }}><StatusChip status={cloud} label={cloud.label} /></View>
-        <InfoRow label="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng đồng bộ'} />
-        <InfoRow label="Trạng thái nguồn" value={powerLabel} />
-        <InfoRow label="Đầu phát dùng riêng" value={device.tip ? `${device.tip.code} · cấp ${fmtDate(device.tip.issuedAt)}` : 'Chưa cấp'} />
-      </Card>}
-      {tech && tab === 'care' && <Section title="Chăm sóc thiết bị"><Card>
+      {doctorView && !doctorLog && <FlatRows>
+        <FlatRow title="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng'} />
+        <FlatRow title="Kết nối mạng" value={cloud.label} />
+        <FlatRow title="Nguồn" value={powerLabel} />
+        <Disclosure title="Thông tin kỹ thuật">
+          <InfoRow label="Đầu phát dùng riêng" value={device.tip ? `${device.tip.code} · cấp ${fmtDate(device.tip.issuedAt)}` : 'Chưa cấp'} />
+          {techRows}
+        </Disclosure>
+      </FlatRows>}
+      {tech && tab === 'care' && <Section title="Chăm sóc máy"><Card>
         {care.map((c) => {
           const pct = Math.max(0, Math.min(1, c.remaining / c.item.everySessions));
           const color = c.due ? bar.red : pct < 0.5 ? bar.amber : bar.green;
           return (
-            <View key={c.item.id} style={{ gap: space.xs, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border }}>
+            <View key={c.item.id} style={{ gap: space.xs, paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.border }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={{ flex: 1, fontWeight: '600', color: C.text }}>{c.item.label}</Text>
                 <Text style={{ color: c.due ? C.red : C.textSoft, fontWeight: c.due ? '700' : '400' }}>
@@ -128,12 +137,12 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
             </View>
           );
         })}
-        <Muted>Cách vệ sinh là giả định cho bản trình diễn. Hãy theo hướng dẫn của nhà sản xuất khi có.</Muted>
+        <Muted>Hướng dẫn vệ sinh này dùng cho bản trình diễn. Khi có hướng dẫn của nhà sản xuất, hãy làm theo hướng dẫn đó.</Muted>
         <Muted>Bác sĩ giao, thu hồi, khử khuẩn, chăm sóc máy và ghi nhận xử lý lỗi. Quản trị viên chỉ xem.</Muted>
       </Card></Section>}
 
       {/* Mô phỏng phiên kiểu IoMT cũ, trái phương án S1; chỉ hiện trong bản phát triển. */}
-      {__DEV__ && tech && tab === 'log' && <Card>
+      {__DEV__ && tech && tab === 'log' && <Card flat>
         <SectionTitle>Tạo phiên mô phỏng</SectionTitle>
         <Muted>Chỉ có trong bản phát triển. Phiên này không đến từ máy thật.</Muted>
         <Button
@@ -150,28 +159,25 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
 
 
       {tech && tab === 'overview' && <>
-        <Section title="Vận hành"><Card>
-          <View style={{ alignItems: 'flex-start' }}><StatusChip status={cloud} label={cloud.label} /></View>
-          <InfoRow label="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng đồng bộ'} />
-          <InfoRow label="Trạng thái nguồn" value={powerLabel} />
-          <InfoRow label="Tình trạng sử dụng" value={LIFECYCLE[device.lifecycle ?? 'ready'].label} />
-          <InfoRow label="Số phiên đã ghi" value={`${sessions.length} phiên · ${totalMin} phút`} />
-          <InfoRow label="Tiến độ của phác đồ" value={pr ? `${pr.done}/${pr.total} phiên` : 'Chưa có phác đồ đang áp dụng'} />
-        </Card></Section>
-        <Card style={{ paddingVertical: space.xs }}>
-          <Disclosure icon="hardware-chip-outline" title="Thông số kỹ thuật" summary="Firmware và đầu phát">
+        <Section title="Vận hành"><FlatRows>
+          <FlatRow title="Đồng bộ gần nhất" value={device.lastSync ? fmtDateTime(device.lastSync) : 'Chưa từng'} />
+          <FlatRow title="Kết nối mạng" value={cloud.label} />
+          <FlatRow title="Nguồn" value={powerLabel} />
+          <FlatRow title="Số phiên đã ghi" value={`${sessions.length} phiên · ${totalMin} phút`} />
+          <FlatRow title="Tiến độ phác đồ" value={pr ? `${pr.done}/${pr.total} buổi` : 'Chưa có'} />
+          <Disclosure title="Thông tin kỹ thuật">
             <View style={{ paddingBottom: space.s }}>
-              <InfoRow label="Firmware" value={device.firmware} />
+              {techRows}
               <InfoRow label="Đầu phát dùng riêng" value={device.tip ? `${device.tip.code} · cấp ${fmtDate(device.tip.issuedAt)}` : 'Chưa cấp'} />
             </View>
           </Disclosure>
-        </Card>
+        </FlatRows></Section>
       </>}
       {tech && tab === 'log' && rawCount !== sessions.length && (
         <Muted>Đã bỏ {rawCount - sessions.length} bản ghi trùng do máy gửi lại.</Muted>
       )}
 
-      {tab === 'log' && (tech || owner) && <Card>
+      {tab === 'log' && (tech || owner) && <Card flat>
         <SectionTitle icon="calendar-outline">7 ngày gần nhất</SectionTitle>
         {/* Ngày sau lần đồng bộ cuối là "chưa có dữ liệu", không phải "không sử dụng" (đặc tả 7.2).
             Các ngày này luôn liền nhau ở cuối khoảng, nên gộp thành một câu thay vì lặp từng dòng. */}
@@ -183,27 +189,27 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
           const rest = !!plan && !isScheduled(plan, d);
           const kind = n > 0 ? `${n} lần` : rest ? 'Nghỉ theo lịch' : plan ? 'Bỏ lỡ' : 'Không sử dụng';
           return (
-            <View key={d} accessible accessibilityLabel={`${fmtDate(d)}: ${kind}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View key={d} accessible accessibilityLabel={`${fmtDate(d)}: ${kind}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
               <Text style={{ minWidth: 46, color: C.textSoft, fontSize: T.caption }}>{fmtDate(d).slice(0, 5)}</Text>
-              <View style={{ flex: 1, height: 22, backgroundColor: C.surfaceMuted, borderRadius: 8, overflow: 'hidden', justifyContent: 'center' }}>
-                {n > 0 && <View style={{ width: `${(n / maxN) * 100}%`, height: '100%', backgroundColor: C.primary, borderRadius: 8 }} />}
-                {n === 0 && <Ionicons name={rest ? 'moon-outline' : 'alert-circle'} size={16} color={rest ? C.textFaint : C.amber} style={{ marginLeft: 8 }} />}
+              <View style={{ flex: 1, height: 22, backgroundColor: C.surfaceMuted, borderRadius: radius.s, overflow: 'hidden', justifyContent: 'center' }}>
+                {n > 0 && <View style={{ width: `${(n / maxN) * 100}%`, height: '100%', backgroundColor: C.primary, borderRadius: radius.s }} />}
+                {n === 0 && <Ionicons name={rest ? 'moon-outline' : 'alert-circle'} size={16} color={rest ? C.textFaint : C.amber} style={{ marginLeft: space.s }} />}
               </View>
               <Text style={{ minWidth: 28, textAlign: 'right', fontWeight: '700', color: C.text }}>{n > 0 ? `${n}×` : ''}</Text>
             </View>
           );
         })}
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: space.m, flexWrap: 'wrap' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}><View style={{ width: 14, height: 10, borderRadius: 3, backgroundColor: C.primary }} /><Text style={{ fontSize: T.caption, color: C.textSoft }}>Đã điều trị</Text></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}><Ionicons name="moon-outline" size={14} color={C.textFaint} /><Text style={{ fontSize: T.caption, color: C.textSoft }}>Nghỉ</Text></View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}><Ionicons name="alert-circle" size={14} color={C.amber} /><Text style={{ fontSize: T.caption, color: C.textSoft }}>Bỏ lỡ</Text></View>
         </View>
         <Divider />
         <SectionTitle icon="list-outline">Phiên sử dụng</SectionTitle>
-        {doctorView && owner && <Muted>{`${patientTitle(owner)} · ${sessions.length} phiên · ${totalMin} phút`}</Muted>}
+        {doctorView && owner && <Muted>{`${recordLabel(data, owner)} · ${sessions.length} phiên · ${totalMin} phút`}</Muted>}
         {sessions.length === 0 && <Empty text="Chưa có phiên nào được ghi nhận." />}
         {sessions.slice(0, allSessions ? (doctorView ? sessions.length : 30) : 5).map((s) => (
-          <View key={s.sessionId} style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.border, gap: space.xxs }}>
+          <View key={s.sessionId} style={{ paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.border, gap: space.xxs }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.s }}>
               <Text style={{ fontWeight: '600', color: C.text }}>{fmtDateTime(s.start)}</Text>
               <Text style={{ color: C.textSoft }}>{s.durationMin} phút</Text>
@@ -221,9 +227,9 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
         ))}
         {sessions.length > 5 && <Button label={allSessions ? 'Thu gọn' : `Xem thêm (${(doctorView ? sessions.length : Math.min(sessions.length, 30)) - 5})`} variant="ghost" onPress={() => setAllSessions(!allSessions)} />}
       </Card>}
-      {doctorView && doctorLog && !owner && <Card>
+      {doctorView && doctorLog && !owner && <Card flat>
         <SectionTitle>Phiên sử dụng</SectionTitle>
-        <Muted>Thiết bị chưa được giao cho bệnh nhân. Xem các sự kiện của thiết bị bên dưới.</Muted>
+        <Muted>Máy chưa được giao cho bệnh nhân. Xem các sự kiện của máy bên dưới.</Muted>
       </Card>}
       {(doctorView && doctorLog || tech && tab === 'log') && <DeviceHistoryCard device={device} eventsOnly={doctorView} />}
     </>

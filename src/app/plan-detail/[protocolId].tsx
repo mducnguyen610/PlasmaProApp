@@ -8,18 +8,22 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { DoseRows } from '@/components/CourseCard';
+import { DoseRows, PhaseList } from '@/components/CourseCard';
 import { NoAccess, useCanView } from '@/components/Guard';
+import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/PlanWeek';
 import { planSummaryLines, SlotList, woundSessions } from '@/components/ProtocolTab';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Field, Header, InfoRow, Muted, Screen, SectionTitle, TextLink } from '@/components/ui';
-import { localDay, phaseLabel, phasesOf } from '@/lib/course';
+import { Button, Card, ListCard, Disclosure, Field, Header, InfoRow, Muted, Notice, Screen, Section, StatusChip } from '@/components/ui';
+import { localDay, phasesOf } from '@/lib/course';
+import { modeLabel } from '@/lib/device/capabilities';
 import { fmtDate, fmtDateTime, PLAN_STATUS } from '@/lib/format';
 import { changeHistory, protocolsOfWound, versionStatusLabel } from '@/lib/planLifecycle';
 import { planDeleteBlocker } from '@/lib/planVersion';
+import { weekDays } from '@/lib/planWeek';
 import { protocolSlots, slotSummary } from '@/lib/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
-import { C, numeric, T } from '@/theme';
+import { C, numeric, space, T } from '@/theme';
+import { PLAN } from '@/theme.status';
 
 export default function PlanDetail() {
   const { protocolId } = useLocalSearchParams<{ protocolId: string }>();
@@ -46,49 +50,46 @@ export default function PlanDetail() {
   const history = changeHistory(view.versions, fmtDate);
   const blocker = planDeleteBlocker(data.plans, data.sessions, data.deviceLinks ?? [], protocolId);
   const statusLabel = versionStatusLabel(cur) ?? PLAN_STATUS[cur.status].label;
-  const canChange = canEdit && view.open && cur.status !== 'expired';
 
+  const live = view.open && cur.status === 'active';
+  const next = live ? slots.find((s) => !s.extra && (s.status === 'due_today' || s.status === 'upcoming')) : undefined;
+  const phase = phasesOf(cur).findIndex((ph) => ph.from <= today && today <= ph.to);
+  const progress = <ProgressLine done={sum.completed} total={sum.planned} end={fmtDate(cur.endDate)} />;
+  const unread = cur.confirmed && !cur.patientAckAt;
+  // Chỉ nêu nhóm có số khác 0. "Chưa đủ dữ liệu" không phải bỏ lỡ.
+  const gaps = [
+    [sum.missed, 'bỏ lỡ'], [sum.failedOrInterrupted, 'không thành công hoặc gián đoạn'], [sum.noData, 'chưa đủ dữ liệu'],
+  ].filter(([n]) => n).map(([n, label]) => `${n} ${label}`);
+
+  // 26/12/2026: cùng bố cục với màn Phác đồ của bệnh nhân (buổi tiếp theo, tuần này, tiến độ, rồi mục mở rộng);
+  // chỉ để đọc, đổi thông số và quản lý phác đồ nằm ở màn Phác đồ (wound-plan). Bác sĩ có thêm trạng thái đã đọc, kết quả từng phiên và lịch sử thay đổi.
   return (
-    <Screen header={<Header back title={view.title} identity={{ patient: p, location: doctorWoundName(w, data) }} />}
-      footer={canChange ? <Button label="Đổi thông số" icon="create-outline" onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, woundId: w.id } })} /> : undefined}>
-      <Card testID="nhom-1">
-        <SectionTitle>Hiệu lực</SectionTitle>
-        <InfoRow label="Trạng thái" value={<Chip label={statusLabel} tone={cur.status === 'active' ? 'green' : cur.status === 'paused' || cur.status === 'expired' ? 'amber' : 'gray'} />} />
-        <InfoRow label="Phiên bản" value={`${cur.version}${view.pending ? ` (phiên bản ${view.pending.version} chờ áp dụng từ ${fmtDate(view.pending.effectiveFrom)})` : ''}`} />
-        <InfoRow label="Ngày bắt đầu" value={fmtDate(view.startDate)} />
-        <InfoRow label="Ngày kết thúc dự kiến" value={fmtDate(cur.endDate)} />
-        {/* 09/12/2026: trạng thái bệnh nhân xác nhận đã đọc phiên bản đang hiệu lực (và bản chờ áp dụng nếu có). */}
-        <InfoRow label="Bệnh nhân xác nhận đã đọc" value={cur.patientAckAt ? `Đã xác nhận ${fmtDateTime(cur.patientAckAt)}` : cur.confirmed ? 'Chưa xác nhận' : 'Chưa gửi'} />
-        {view.pending ? <InfoRow label={`Phiên bản ${view.pending.version} (chờ áp dụng)`} value={view.pending.patientAckAt ? `Đã xác nhận ${fmtDateTime(view.pending.patientAckAt)}` : 'Chưa xác nhận'} /> : null}
-        {canEdit && view.open ? <TextLink label="Tạm dừng, gia hạn hoặc kết thúc" onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id, the: 'phac-do' } })} /> : null}
-      </Card>
-      <Card testID="nhom-2">
-        <SectionTitle>Thông số điều trị</SectionTitle>
-        <DoseRows plan={cur} />
-        {cur.minIntervalMin != null ? <InfoRow label="Giãn cách giữa các lần" value={`${cur.minIntervalMin} phút`} /> : null}
-        <Muted>Liều J/cm² và bảng năng lực HFP chính thức chờ số liệu firmware (HT-02).</Muted>
-      </Card>
-      <Card testID="nhom-3">
-        <SectionTitle>Lịch điều trị</SectionTitle>
-        <InfoRow label="Tần suất" value={phasesOf(cur).map(phaseLabel).join(', sau đó ')} />
-        <InfoRow label="Ngày điều trị" value={phasesOf(cur).map((ph) => `${fmtDate(ph.from)} đến ${fmtDate(ph.to)}`).join('; ')} />
-        <InfoRow label="Khung giờ thực hiện" value={cur.timeWindow ? `${cur.timeWindow.from} đến ${cur.timeWindow.to}` : 'Chưa đặt'} />
-      </Card>
-      <Card testID="nhom-4">
-        <SectionTitle>Theo dõi thực hiện</SectionTitle>
-        <InfoRow label="Tổng phiên dự kiến" value={String(sum.planned)} />
-        <InfoRow label="Đã hoàn thành" value={String(sum.completed)} />
-        <InfoRow label="Chưa thực hiện" value={`${sum.notDone}${sum.missed ? ` (bỏ lỡ ${sum.missed})` : ''}`} />
-        <InfoRow label="Thất bại hoặc gián đoạn" value={String(sum.failedOrInterrupted)} />
-        {sum.noData ? <Muted>{`${sum.noData} phiên Chưa đủ dữ liệu: chưa đối soát với máy, không tính bỏ lỡ.`}</Muted> : null}
-        <Disclosure title="Lịch sử thực hiện" summary={`${slots.length} phiên`}>
-          <SlotList slots={slots} plan={cur} canChange={false} onChange={() => {}} limit={30} />
+    <Screen header={<Header back title={view.title} identity={{ patient: p, location: doctorWoundName(w, data) }} />}>
+      <View testID="trang-thai-phac-do" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
+        <StatusChip status={PLAN[cur.status]} label={statusLabel} />
+        <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{[`Phiên bản ${cur.version}`, cur.patientAckAt ? `Bệnh nhân đã đọc ${fmtDate(localDay(cur.patientAckAt))}` : !cur.confirmed ? 'Chưa gửi bệnh nhân' : ''].filter(Boolean).join(' · ')}</Text>
+      </View>
+      {live && unread ? <Notice tone="amber" icon="alert-circle-outline">Bệnh nhân chưa xác nhận đã đọc nên chưa nạp được phác đồ.</Notice> : null}
+      {view.pending ? <Notice tone="blue" icon="time-outline">{`Phiên bản ${view.pending.version} áp dụng từ ${fmtDate(view.pending.effectiveFrom)}. ${view.pending.patientAckAt ? `Bệnh nhân đã đọc ${fmtDate(localDay(view.pending.patientAckAt))}.` : 'Bệnh nhân chưa xác nhận đã đọc.'}`}</Notice> : null}
+      {next ? <NextSession date={next.date} today={today} detail={[doseLine(cur), cur.treatmentMode && modeLabel(cur.treatmentMode)].filter(Boolean).join(' · ')} /> : null}
+      {live ? <WeekCard days={weekDays(slots, today)} today={today}>{progress}</WeekCard> : <Card testID="the-tien-do">{progress}</Card>}
+      {cur.notes ? <Section title="Ghi chú cho bệnh nhân"><Card flat><Text style={{ color: C.text }}>{cur.notes}</Text></Card></Section> : null}
+      <View testID="chi-tiet-phac-do"><ListCard>
+        <Disclosure title="Lịch cả phác đồ" summary={`${fmtDate(view.startDate)} đến ${fmtDate(cur.endDate)}`}>
+          <PhaseList plan={cur} current={live && phase >= 0 ? phase : undefined} />
+          <InfoRow label="Khung giờ thực hiện" value={cur.timeWindow ? `${cur.timeWindow.from} đến ${cur.timeWindow.to}` : 'Chưa đặt'} />
         </Disclosure>
-      </Card>
-      <Card testID="nhom-5">
-        <SectionTitle>Lịch sử thay đổi</SectionTitle>
+        <Disclosure title="Thông số điều trị" summary={doseLine(cur)}>
+          <DoseRows plan={cur} />
+          {cur.minIntervalMin != null ? <InfoRow label="Giãn cách giữa các lần" value={`${cur.minIntervalMin} phút`} /> : null}
+        </Disclosure>
+        <Disclosure title="Kết quả từng buổi" summary={gaps.join(' · ') || `${slots.length} buổi`}>
+          {sum.noData ? <Muted>“Chưa đủ dữ liệu” là buổi chưa nhận được kết quả từ máy, không tính là bỏ lỡ.</Muted> : null}
+          <SlotList slots={slots} plan={cur} canChange={false} onChange={() => {}} limit={14} />
+        </Disclosure>
+        <Disclosure title="Lịch sử thay đổi" summary={`${history.length} lần`}>
         {history.map((h, i) => (
-          <View key={`${h.at}-${i}`} style={{ gap: 2, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
+          <View key={`${h.at}-${i}`} style={{ gap: space.xxs, paddingVertical: space.s, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider }}>
             <Text style={[{ color: C.text, fontWeight: '600', fontSize: T.small }, numeric]}>{`${fmtDateTime(h.at)} · ${h.title}`}</Text>
             <Muted>{`${h.by === 'system' ? 'Tự động' : account(h.by)?.name ?? h.by}${h.reason ? ` · Lý do: ${h.reason}` : ''}`}</Muted>
           </View>
@@ -96,19 +97,20 @@ export default function PlanDetail() {
         {view.versions.length > 1 && (
           <Disclosure title="Nội dung các phiên bản" summary={`${view.versions.length} phiên bản`}>
             {view.versions.map((v) => (
-              <View key={v.id} style={{ gap: 2, paddingVertical: 6 }}>
+              <View key={v.id} style={{ gap: space.xxs, paddingVertical: space.s }}>
                 <Text style={{ color: C.text, fontWeight: '600' }}>{`Phiên bản ${v.version} · ${versionStatusLabel(v) ?? PLAN_STATUS[v.status].label}`}</Text>
                 {planSummaryLines(v).map((l) => <Muted key={l}>{l}</Muted>)}
               </View>
             ))}
           </Disclosure>
         )}
-      </Card>
-      {canEdit && (
-        <Card>
-          <Disclosure icon="trash-outline" title="Xóa phác đồ" summary={blocker ? 'Không xóa được' : 'Chỉ khi chưa có phiên'}>
-            {blocker ? <Muted>{blocker}</Muted> : (
-              <View style={{ gap: 8 }}>
+        </Disclosure>
+      </ListCard></View>
+      {canEdit && !blocker && (
+        <Card flat>
+          <Disclosure icon="trash-outline" title="Xóa phác đồ">
+            {(
+              <View style={{ gap: space.s }}>
                 <Muted>Nhật ký ghi người xóa, thời điểm và lý do.</Muted>
                 <Field label="Lý do xóa" value={delReason} onChangeText={setDelReason} placeholder="Ví dụ: lập nhầm vết thương" />
                 <Button label="Xóa phác đồ" icon="trash-outline" variant="danger" disabled={!delReason.trim()} reason="Nhập lý do xóa."

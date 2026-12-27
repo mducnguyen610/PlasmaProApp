@@ -36,7 +36,7 @@ flowchart LR
 | Thành phần | Trách nhiệm | Đề xuất công nghệ | Lý do |
 |---|---|---|---|
 | Cổng API | TLS, xác thực token, giới hạn tần suất, ghi truy cập | Reverse proxy (ví dụ Nginx) trước dịch vụ | Tách phần bảo mật đường truyền khỏi nghiệp vụ |
-| Dịch vụ nghiệp vụ | Một khối (monolith) chia mô-đun theo bảng mục 3 | Node.js với TypeScript | Dùng lại kiểu `src/lib/types.ts` và hàm thuần (`course.ts`, `adherence.ts`, `attention.ts`) của ứng dụng; một người duy trì được |
+| Dịch vụ nghiệp vụ | Một khối (monolith) chia mô-đun theo bảng mục 3 | Node.js với TypeScript | Dùng lại kiểu `src/lib/types.ts` và hàm thuần (`course.ts`, `planWeek.ts`, `attention.ts`) của ứng dụng; một người duy trì được |
 | Cơ sở dữ liệu | Dữ liệu có cấu trúc, quan hệ, ràng buộc | PostgreSQL | Có ràng buộc khóa ngoại, giao dịch, kiểu JSON cho siêu dữ liệu ảnh |
 | Kho đối tượng | Tệp ảnh, tệp xuất bộ dữ liệu | Kho tương thích S3, đặt trong hạ tầng bệnh viện | Ảnh lớn không nên nằm trong bảng; NFR6 đòi hạ tầng pháp chế cho phép |
 | Thông báo đẩy | Báo bác sĩ khi người bệnh báo đau vượt ngưỡng (FR6), nhắc lịch | Dịch vụ đẩy của nền tảng qua `expo-notifications` | Ứng dụng đã dùng `expo-notifications` |

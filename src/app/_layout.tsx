@@ -9,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider, useStore } from '@/lib/store';
 import { DialogHost } from '@/components/DialogHost';
 import { PersistBanner } from '@/components/PersistBanner';
-import { ServerBanner, ServerNotReady } from '@/components/server/ServerMode';
+import { ServerBanner, ServerNotReady, ServerRecordGate } from '@/components/server/ServerMode';
 import { TopNoticeHeight } from '@/components/ui';
 import { FontScaleContext, PrimaryActionWeightContext } from '@/components/Text';
 import { serverRouteReady } from '@/lib/serverWorkspace';
@@ -29,11 +29,11 @@ if (Platform.OS !== 'web') {
 
 function Root() {
   const { ready, me, server } = useStore();
-  // Google Sans Flex đã ghép bộ Latin và Vietnamese từ gói font được cung cấp.
+  // Josefin Sans đã chỉnh cho tiếng Việt và chữ số (scripts/tao-font.py).
   const [fontsLoaded, fontError] = useFonts({
-    'GoogleSansFlex-Regular': require('../../assets/fonts/GoogleSansFlex-Regular.ttf'),
-    'GoogleSansFlex-Medium': require('../../assets/fonts/GoogleSansFlex-Medium.ttf'),
-    'GoogleSansFlex-Bold': require('../../assets/fonts/GoogleSansFlex-Bold.ttf'),
+    'PlasmaProSans-Regular': require('../../assets/fonts/PlasmaProSans-Regular.ttf'),
+    'PlasmaProSans-Medium': require('../../assets/fonts/PlasmaProSans-Medium.ttf'),
+    'PlasmaProSans-Bold': require('../../assets/fonts/PlasmaProSans-Bold.ttf'),
   });
   const [noticeHeight, setNoticeHeight] = useState(0);
   const done = ready && (fontsLoaded || !!fontError);
@@ -54,7 +54,7 @@ function Root() {
           {/* Màn ngoài phạm vi của bản đang dựng thì về trang chủ, kể cả khi mở bằng đường dẫn. */}
           <TopNoticeHeight.Provider value={noticeHeight}>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}
-            screenLayout={({ route, children }) => !routeAllowed(route.name) ? <Redirect href="/" /> : server && !serverRouteReady(route.name) ? <ServerNotReady /> : children} />
+            screenLayout={({ route, children }) => !routeAllowed(route.name) ? <Redirect href="/" /> : server && !serverRouteReady(route.name, server.user.role) ? <ServerNotReady /> : server ? <ServerRecordGate name={route.name} params={route.params}>{children}</ServerRecordGate> : children} />
           </TopNoticeHeight.Provider>
           <DialogHost />
         </View>

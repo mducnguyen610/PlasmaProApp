@@ -33,13 +33,13 @@ async function check(browser, width) {
     if (before) continue;
     if (name === 'capture') await p.waitForURL(/doctor\/patients/);
     assert.equal(await button(label).count(), 0);
-    if (name === 'home') await button('Xem bệnh nhân phụ trách').waitFor();
+    if (name === 'home') await button('Chọn bệnh nhân').waitFor();
     assert.equal(await p.getByRole('textbox').count(),0,name);
     if (['patients','images','evaluations'].includes(name)) await p.getByTestId('nut-loc').last().waitFor();
     await p.addStyleTag({content:width===360||width===430?'[dir=auto]{font-size:21px!important;line-height:28px!important}':'[dir=auto]{font-size:23px!important;line-height:30px!important}'});
     await shot(name+'-large');
     if (name === 'home') {
-      await button('Xem bệnh nhân phụ trách').click();
+      await button('Chọn bệnh nhân').click();
       await p.waitForURL(/doctor\/patients/);
     }
     assert.doesNotMatch(await p.locator('body').innerText(),/Nhập mã bệnh nhân/);
@@ -56,7 +56,7 @@ async function check(browser, width) {
     for (const name of ['images','evaluations']) {
       await go('/doctor/'+name+'?scanned=p-1&scanAt=1');
       const clear = p.getByTestId('bo-loc-benh-nhan');
-      assert.match(await clear.innerText(),/Hồ sơ tạo/);
+      assert.match(await clear.innerText(),/Hồ\ssơ\stạo/);
       assert.doesNotMatch(await clear.innerText(),/BN001/);
       await shot(name+'-scanned');
       await clear.click();

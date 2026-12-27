@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
-import { C, T } from '@/theme';
+import { C, T, space } from '@/theme';
 
 export type MenuItem = {
   label: string;
@@ -16,6 +16,30 @@ export type MenuItem = {
   disabledReason?: string;
   testID?: string;
 };
+
+/** Các dòng thao tác trong một bảng mở từ đáy. Mọi bảng thao tác dùng chung dòng này, không xếp chồng nút. */
+export function MenuRows({ items, close }: { items: MenuItem[]; close: () => void }) {
+  return (
+    <View>
+      {items.map((it, i) => {
+        const off = !!it.disabledReason;
+        const fg = off ? C.textSoft : it.danger ? C.red : C.text;
+        return (
+          <Pressable key={it.label} testID={it.testID} disabled={off} accessibilityRole="button" accessibilityLabel={it.label} accessibilityHint={it.disabledReason}
+            accessibilityState={{ disabled: off }}
+            onPress={() => { close(); it.onPress(); }}
+            style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
+            <AppIcon name={it.icon} size={22} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: fg, fontWeight: '600', fontSize: T.body }}>{it.label}</Text>
+              {off ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{it.disabledReason}</Text> : null}
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 /**
  * Menu dấu ba chấm (30/11/2026, giao diện bác sĩ): thao tác ít dùng nằm trong bảng trượt, mở bằng nút 44 x 44.
@@ -39,24 +63,7 @@ export function MoreMenu({ title, items, label = 'Thêm thao tác', testID, chil
       <Sheet visible={open} title={title} onClose={close} testID={testID ? `${testID}-bang` : undefined}>
         {children ? children(close) : null}
         {items.length > 0 && (
-          <View>
-            {items.map((it, i) => {
-              const off = !!it.disabledReason;
-              const fg = off ? C.textSoft : it.danger ? C.red : C.text;
-              return (
-                <Pressable key={it.label} testID={it.testID} disabled={off} accessibilityRole="button" accessibilityLabel={it.label} accessibilityHint={it.disabledReason}
-                  accessibilityState={{ disabled: off }}
-                  onPress={() => { close(); it.onPress(); }}
-                  style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
-                  <AppIcon name={it.icon} size={22} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: fg, fontWeight: '600', fontSize: T.body }}>{it.label}</Text>
-                    {off ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{it.disabledReason}</Text> : null}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+          <MenuRows items={items} close={close} />
         )}
       </Sheet>
     </>

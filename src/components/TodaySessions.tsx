@@ -1,10 +1,14 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { LeadBlock } from '@/components/Lead';
 import { Text } from '@/components/Text';
 import { Button, Chip } from '@/components/ui';
 import { localDay } from '@/lib/course';
+import { dayLong } from '@/lib/patientDate';
 import { reconciledThrough } from '@/lib/patientSessions';
+import type { Reminder } from '@/lib/reminders';
 import { SLOT_STATUS } from '@/lib/sessionSchedule';
 import { timeWindowText, todayTasks, type TodayTask } from '@/lib/patientToday';
 import { useLookups, useStore } from '@/lib/store';
@@ -14,12 +18,15 @@ const ACTION: Record<TodayTask['step'], { label: string; icon: 'book-outline' | 
   read: { label: 'Đọc phác đồ', icon: 'book-outline' },
   load: { label: 'Nạp phác đồ', icon: 'arrow-down-circle-outline' },
   loaded: { label: 'Bắt đầu điều trị', icon: 'play-circle-outline' },
-  running: { label: 'Theo dõi phiên', icon: 'pulse-outline' },
+  running: { label: 'Theo dõi điều trị', icon: 'pulse-outline' },
   done: { label: 'Xem kết quả', icon: 'document-text-outline' },
   closed: null,
 };
 
-/** Phiên hôm nay của bệnh nhân đang đăng nhập (Trang chủ và Thiết bị dùng chung một cách tính). */
+/** Ngày hẹn do ứng dụng tính nên bệnh nhân cần gọi để có giờ cụ thể. */
+const CALL_DOCTOR = 'Gọi bác sĩ để hẹn giờ khám.';
+
+/** Buổi hôm nay của bệnh nhân đang đăng nhập (Trang chủ và Thiết bị dùng chung một cách tính). */
 export function usePatientToday(patientId?: string): TodayTask[] {
   const { data, me } = useStore();
   const { patient, sessionsOfPatient } = useLookups();
@@ -29,7 +36,7 @@ export function usePatientToday(patientId?: string): TodayTask[] {
 }
 
 /**
- * Phiên hôm nay. Mỗi vết một khối gồm vị trí, khung giờ, trạng thái và một nút cho bước tiếp theo.
+ * Buổi hôm nay. Mỗi vết một khối gồm vị trí, khung giờ, trạng thái và một nút cho bước tiếp theo.
  * Thứ tự theo mã vết, không phải thứ tự ưu tiên; ứng dụng không chọn vết thay bệnh nhân.
  */
 export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
@@ -50,19 +57,38 @@ export function TodaySessions({ tasks }: { tasks: TodayTask[] }) {
           <View key={t.item.key} testID={`viec-${t.item.woundCode}`} style={[{ gap: space.s }, i > 0 && { borderTopWidth: 1, borderTopColor: C.divider, paddingTop: space.m }]}>
             <View style={{ gap: space.xxs }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.s }}>
-                <Text style={{ color: C.primary, fontWeight: '700', fontSize: T.small }}>{t.item.woundCode}</Text>
-                {t.item.timeWindow && <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{timeWindowText(t.item.timeWindow)}</Text>}
+                <Text style={{ color: C.text, fontWeight: '700', flexShrink: 1 }}>{t.location}</Text>
+                {t.item.timeWindow && <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{timeWindowText(t.item.timeWindow)}</Text>}
               </View>
-              <Text style={{ color: C.text, fontWeight: '700' }}>{t.location}</Text>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-              <Chip label={st.label} tone={st.tone} />
+              {t.item.status !== 'due_today' && <Chip label={st.label} tone={st.tone} />}
               {t.step === 'loaded' && <Chip label={t.stepLabel} tone="green" icon="checkmark" />}
             </View>
-            {a && <Button label={a.label} icon={a.icon} accessibilityLabel={`${a.label}, vết ${t.item.woundCode}`} variant={t === main ? 'primary' : 'secondary'} disabled={!!t.reason} reason={t.reason ?? undefined} onPress={go} />}
+            {a && <Button label={a.label} icon={a.icon} accessibilityLabel={`${a.label}, ${t.location}`} variant={t === main ? 'primary' : 'secondary'} disabled={!!t.reason} reason={t.reason ?? undefined} onPress={go} />}
           </View>
         );
       })}
     </View>
   );
+}
+
+/**
+ * Khối mức 1 cho việc hôm nay, chỉ dùng ở Trang chủ (tab Lịch không lặp lại khối này): buổi điều trị, mốc hẹn, hoặc cả hai. Không có việc hôm nay thì không hiện.
+ * Mọi buổi đã xong thì khối đổi sang nền trắng, biểu tượng xanh lục.
+ */
+export function TodayLead({ tasks, due, today, children }: { tasks: TodayTask[]; due: Reminder[]; today: string; children?: ReactNode }) {
+  if (!tasks.length && !due.length) return null;
+  const open = due.length > 0 || tasks.some((t) => t.step !== 'done' && t.step !== 'closed');
+  const toDates = () => router.push('/notifications');
+  if (!tasks.length) {
+    const [first, ...rest] = due;
+    return <LeadBlock testID="viec-hom-nay" tone="today" eyebrow={dayLong(today, today)} title={first.title} onPress={toDates}
+      lines={[first.place, first.detail, ...rest.map((r) => `${r.title}: ${r.place ?? r.shortBody ?? r.body}`), CALL_DOCTOR]} />;
+  }
+  return <LeadBlock testID="viec-hom-nay" tone={open ? 'today' : 'done'} icon={open ? 'plasma-device' : undefined} eyebrow={dayLong(today, today)} title={open ? 'Buổi điều trị hôm nay' : 'Đã xong buổi điều trị hôm nay'}>
+    <TodaySessions tasks={tasks} />
+    {due.map((r) => <Text key={r.id} accessibilityRole="button" onPress={toDates} style={{ color: C.textBody, fontSize: T.small }}>{`${r.title}${r.place ? `: ${r.place}` : ''}. ${CALL_DOCTOR}`}</Text>)}
+    {children}
+  </LeadBlock>;
 }

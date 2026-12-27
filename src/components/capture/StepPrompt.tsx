@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { C, radius, stage, T } from '@/theme';
+import { C, radius, stage, T, space } from '@/theme';
 
 export type PromptTone = 'todo' | 'done' | 'warn';
 
@@ -31,17 +31,17 @@ export function StepPrompt({ gesture, text, tone = 'todo', tap = false, testID =
   if (useSurface() === 'stage') return (
     <View testID={testID} accessibilityRole="text" accessibilityLiveRegion="polite"
       accessibilityLabel={`${tone === 'done' ? 'Đã xong. ' : tone === 'warn' ? 'Chú ý. ' : ''}${text}`}
-      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 }}>
+      style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s, paddingHorizontal: space.s }}>
       <ToolHint kind={gesture} /><AppIcon name={icon} size={22} color={STAGE_FG[tone]} />
-      <Text testID={`${testID}-${tone}`} style={{ flexShrink: 1, color: stage.text, fontWeight: '700', fontSize: T.titleM, lineHeight: 26, textAlign: 'center' }}>{text}</Text>
+      <Text testID={`${testID}-${tone}`} style={{ flexShrink: 1, color: stage.text, fontWeight: '600', fontSize: T.body, textAlign: 'center' }}>{text}</Text>
     </View>
   );
   return (
     <View testID={testID} accessibilityRole="text" accessibilityLiveRegion="polite"
       accessibilityLabel={`${tone === 'done' ? 'Đã xong. ' : tone === 'warn' ? 'Chú ý. ' : ''}${text}`}
-      style={{ minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.m, borderLeftWidth: 4, borderLeftColor: l.border, backgroundColor: l.bg }}>
+      style={{ minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: space.s, paddingHorizontal: space.m, paddingVertical: space.s, borderRadius: radius.m, borderLeftWidth: 4, borderLeftColor: l.border, backgroundColor: l.bg }}>
       <AppIcon name={icon} size={22} color={l.fg} />
-      <Text testID={`${testID}-${tone}`} style={{ flex: 1, color: C.text, fontWeight: '700', fontSize: T.titleM, lineHeight: 26 }}>{text}</Text>
+      <Text testID={`${testID}-${tone}`} style={{ flex: 1, color: C.text, fontWeight: '600', fontSize: T.body }}>{text}</Text>
     </View>
   );
 }

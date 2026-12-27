@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { TabActions } from '@/components/TabActions';
 import { MONO, Text } from '@/components/Text';
-import { Button, Card, Chip, Choices, Disclosure, Header, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, ListCard, Chip, Choices, Disclosure, Header, Muted, Screen, SectionTitle, Segmented } from '@/components/ui';
 import { referenceArea, selectedName, type DatasetMode } from '@/lib/datasetNames';
 import { colorSets } from '@/lib/colorDataset';
 import { buildCsv, exportColorSets, exportDataset } from '@/lib/export';
@@ -49,8 +49,8 @@ export default function TechnicalDataset() {
   // Lọc theo cách đặt tên có thể cho 0 kết quả. Vẫn phải đổi được cách đặt tên.
   const blocked = !allowed ? 'Tài khoản chưa có quyền xuất. Mở menu để xem quyền của tài khoản.'
     : !filtered.length && subject !== 'all' && subjects.length ? 'Mã đã chọn không còn ảnh đủ điều kiện. Chọn lại mã nghiên cứu.'
-    : !filtered.length ? (color ? 'Cần đủ 5 ảnh có tem và có đồng ý nghiên cứu.'
-      : !data.images.length ? (doctor ? 'Chưa có ảnh. Hãy chụp ảnh và xác nhận nhãn.' : 'Chưa có ảnh. Xem điều kiện xuất bên dưới.')
+    : !filtered.length ? (color ? features.consent ? 'Cần đủ 5 ảnh có tem và có đồng ý nghiên cứu.' : 'Cần đủ 5 ảnh có tem.'
+      : !data.images.length ? (doctor ? 'Chưa có ảnh. Hãy chụp ảnh và xác nhận nhãn.' : 'Chưa có ảnh nào. Xem điều kiện xuất bên dưới.')
       : 'Chưa có ảnh phù hợp. Xem điều kiện xuất bên dưới.')
     : !shown.length ? 'Chọn cách đặt tên khác để tìm ảnh.' : undefined;
   const download = async () => {
@@ -64,10 +64,10 @@ export default function TechnicalDataset() {
     <TabActions topic="dataset" title="Dữ liệu" label="Thao tác khác trong mục Dữ liệu" testID="menu-du-lieu" items={[
       { label: 'Quyền xuất của tài khoản này', icon: 'key-outline', testID: 'quyen-xuat', onPress: () => router.push({ pathname: '/admin-account/[id]', params: { id: me.id } }) },
     ]} />} />}>
+    <Segmented<'color'|'labels'> value={kind} onChange={v=>{setKind(v);setSubject('all');}} options={[
+      {value:'color',label:'Chỉnh màu'}, {value:'labels',label:'Có nhãn'},
+    ]}/>
     <Card>
-      <Choices<'color'|'labels'> value={kind} onChange={v=>{setKind(v);setSubject('all');}} options={[
-        {value:'color',label:'Bộ ảnh hiệu chỉnh màu'}, {value:'labels',label:'Ảnh có nhãn'},
-      ]}/>
       {(!color || allowed) && <Text testID="so-anh-du-dieu-kien" style={{ fontSize: T.titleL, fontWeight: '700', color: C.text }}>
         {color ? `${selected.length} bộ · ${shown.length} ảnh` : `${readyCount} ảnh đủ điều kiện xuất`}
       </Text>}
@@ -87,20 +87,20 @@ export default function TechnicalDataset() {
           { value: 'assessment', label: 'Tình trạng' }, { value: 'all', label: 'Cả ba' },
         ]} />
         {mode === 'all' && <Muted>Tệp ZIP có thể chứa ba bản của mỗi ảnh.</Muted>}
-        {mode === 'area' && <Muted>Chỉ gồm ảnh có diện tích đã xác nhận.</Muted>}
-        {mode === 'assessment' && <Muted>Chỉ gồm ảnh có phiếu đánh giá còn hiệu lực.</Muted>}
+        {mode === 'area' && <Muted>Chỉ xuất ảnh có diện tích đã xác nhận.</Muted>}
+        {mode === 'assessment' && <Muted>Chỉ xuất ảnh có phiếu đánh giá còn hiệu lực.</Muted>}
       </>}
-      <Button label={color?'Tải bộ 5 ảnh và dữ liệu tem':'Tải bộ dữ liệu'} icon="download-outline"
+      <Button label={color?'Tải bộ ảnh':'Tải bộ dữ liệu'} icon="download-outline"
         disabled={!!blocked} loading={busy} onPress={download} />
       {allowed && <View style={{ flexDirection: 'row' }}><Chip label="Tài khoản có quyền xuất" tone="green" icon="checkmark" /></View>}
       {color && <Muted>Mỗi bộ gồm 5 ảnh chưa chỉnh màu. Mỗi ảnh có dữ liệu tem riêng, kể cả ảnh bổ sung và ảnh chụp từng phần.</Muted>}
     </Card>
-    <Card style={{ paddingVertical: space.xs, gap: 0 }}>
+    <ListCard>
       <Disclosure icon="shield-checkmark-outline" title="Điều kiện và bảo vệ dữ liệu">
-        {color ? <Muted>Chỉ xuất bộ đã lưu khi bệnh nhân đồng ý nghiên cứu. Bỏ cả bộ nếu thiếu ảnh, thiếu tem, có ảnh bị loại, không đạt hoặc đang chờ chụp lại. Không yêu cầu nhãn mô.</Muted> :
-          <Muted>Chỉ xuất ảnh đã xác nhận nhãn, chất lượng Đạt, còn sử dụng và có đồng ý của bệnh nhân.</Muted>}
+        {color ? <Muted>{features.consent ? 'Chỉ xuất bộ ảnh của bệnh nhân đã đồng ý nghiên cứu. ' : ''}Cả bộ bị bỏ nếu thiếu ảnh, thiếu tem, hoặc có ảnh bị loại, không đạt, đang chờ chụp lại. Không cần nhãn mô.</Muted> :
+          <Muted>{features.consent ? 'Chỉ xuất ảnh đã xác nhận nhãn, chất lượng Đạt, còn sử dụng và có đồng ý của bệnh nhân.' : 'Chỉ xuất ảnh đã xác nhận nhãn, chất lượng Đạt và còn sử dụng.'}</Muted>}
         <Muted>Tệp dùng mã nghiên cứu. Không có họ tên, số điện thoại, năm sinh hay hồ sơ lâm sàng.</Muted>
-        <Muted>Ảnh trong tệp đã bỏ thông tin đính kèm (metadata). Ảnh gốc giữ nguyên.</Muted>
+        <Muted>Ảnh trong tệp đã bỏ thông tin ẩn như thời gian, nơi chụp. Ảnh gốc giữ nguyên.</Muted>
       </Disclosure>
       {color ? <Disclosure icon="document-text-outline" title="Nội dung tệp ZIP" summary="5 cặp PNG và JSON mỗi bộ">
         <Muted>manifest.json liệt kê các cặp ảnh và dữ liệu tem. Mỗi thư mục có ảnh 01 đến 05 theo thứ tự chụp. Ảnh cũ thiếu mẫu RGB được đánh dấu để lấy mẫu lại từ vị trí tem.</Muted>
@@ -113,11 +113,11 @@ export default function TechnicalDataset() {
         </ScrollView>
         <View style={{ height: space.s }} />
       </Disclosure>}
-    </Card>
+    </ListCard>
     {shown.length > 0 && <SectionTitle right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${shown.length} ảnh`}</Text>}>Ảnh sẽ xuất</SectionTitle>}
     {/* Lưới 2 cột ảnh vuông như danh sách ảnh của bác sĩ (V25); tên tệp đầy đủ vẫn chọn sao chép được. */}
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-      {shown.map(im => <Card key={im.id} style={{ flexBasis: '45%', flexGrow: 1, maxWidth: 360, padding: 10, gap: 6 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
+      {shown.map(im => <Card flat key={im.id} style={{ flexBasis: '45%', flexGrow: 1, maxWidth: 360, padding: space.s, gap: space.s }}>
         <PhotoPreview compact="grid" source={photoSource(researchPhoto(im))} title="Ảnh nghiên cứu"
           label={`Phóng to ảnh nghiên cứu ${titleOf(im)}`} testID="anh-nghien-cuu" />
         <Text style={{ fontSize: T.label, fontWeight: '700', color: C.text }}>{data.patients.find(p => p.id === im.patientId)!.researchCode!}</Text>

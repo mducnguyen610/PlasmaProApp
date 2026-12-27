@@ -5,7 +5,6 @@
 // Các bảng này là chuẩn ĐÍCH. Một số chỗ khác với tông màn hình đang dùng (ví dụ PLAN_STATUS.active đang 'green',
 // chuẩn là 'info'); màn chuyển sang theo bảng "Lộ trình áp dụng" trong DESIGN_SYSTEM.md, không đổi trong giai đoạn này.
 
-import type { DayKind } from './lib/adherence';
 import type { SendResult } from './lib/device/sender';
 import type { SessionState } from './lib/device/spec';
 import type { LinkState } from './lib/device/transport';
@@ -34,10 +33,10 @@ export const USB_LINK: Record<LinkState, StatusStyle> = {
  */
 export type CloudState = 'online' | 'stale' | 'offline' | 'never';
 export const CLOUD_LINK: Record<CloudState, StatusStyle & { label: string }> = {
-  online: { role: 'success', icon: 'cloud-done-outline', label: 'Trực tuyến' },
+  online: { role: 'success', icon: 'cloud-done-outline', label: 'Có mạng' },
   /** Có đồng bộ nhưng quá ngưỡng (CLOUD_STALE_HOURS). */
   stale: { role: 'warning', icon: 'cloud-outline', label: 'Lâu chưa đồng bộ' },
-  offline: { role: 'warning', icon: 'cloud-offline-outline', label: 'Ngoại tuyến' },
+  offline: { role: 'warning', icon: 'cloud-offline-outline', label: 'Mất mạng' },
   never: { role: 'neutral', icon: 'cloud-outline', label: 'Chưa đồng bộ lần nào' },
 };
 /** Giá trị đề xuất, chưa có nguồn; cần nhóm phần cứng và bác sĩ chốt. */
@@ -71,19 +70,6 @@ export const SESSION: Record<SessionState, StatusStyle> = {
   done: { role: 'success', icon: 'checkmark-circle-outline' },
   stopped: { role: 'warning', icon: 'stop-circle-outline' },
   error: { role: 'danger', icon: 'alert-circle-outline' },
-};
-
-/** Ô lịch tuân thủ (N03, B13). */
-export const ADHERENCE_DAY: Record<DayKind, StatusStyle> = {
-  met: { role: 'success', icon: 'checkmark-circle-outline' },
-  partial: { role: 'warning', icon: 'remove-circle-outline' },
-  none: { role: 'warning', icon: 'close-circle-outline' },
-  over: { role: 'warning', icon: 'warning-outline' },
-  unsynced: { role: 'neutral', icon: 'cloud-offline-outline' },
-  today: { role: 'info', icon: 'today-outline' },
-  rest: { role: 'neutral', icon: 'moon-outline' },
-  planned: { role: 'neutral', icon: 'calendar-outline' },
-  outside: { role: 'neutral', icon: '' },
 };
 
 /** Đợt điều trị. "Đang áp dụng" là info; "Kết thúc" là neutral, không phải danger. */
@@ -152,4 +138,15 @@ export const LABEL: Record<LabelStatus, StatusStyle> = {
   labeled: { role: 'success', icon: 'checkmark-circle-outline' },
   unlabeled: { role: 'warning', icon: 'create-outline' },
   excluded: { role: 'neutral', icon: 'remove-circle-outline' },
+};
+
+/**
+ * Việc đánh giá còn lại của một bộ ảnh (album Hình ảnh, danh sách Đánh giá). Phân biệt bằng hình ký hiệu và kiểu viền, không chỉ bằng màu.
+ * Chỉ hai trạng thái cần để ý có viền; "Chưa đánh giá" chiếm phần lớn nên chỉ có ký hiệu. color dùng cho chữ, line dùng cho viền ảnh.
+ */
+export type EvaluationTodo = 'none' | 'draft' | 'reconfirm';
+export const EVALUATION_TODO: Record<EvaluationTodo, StatusStyle & { label: string; color: string; line: string; border?: 'dashed' | 'solid' }> = {
+  none: { role: 'neutral', icon: 'ellipse-outline', label: 'Chưa đánh giá', color: '#526173', line: '#526173' },
+  draft: { role: 'info', icon: 'pencil', label: 'Bản nháp', color: '#1F67A3', line: '#1F67A3', border: 'dashed' },
+  reconfirm: { role: 'warning', icon: 'alert', label: 'Xác nhận lại', color: '#9A5A12', line: '#C77B27', border: 'solid' },
 };
