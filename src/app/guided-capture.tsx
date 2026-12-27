@@ -1,5 +1,5 @@
 import { STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL } from '@/lib/areaLabel';
-import { patientTitle, patientTraits } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patientIdentity';
 import { FaceMeasure } from '@/components/capture/FaceMeasure';
 import { CaptureTraining, DirectionPicker } from '@/components/capture/CaptureTraining';
 import type { Edge } from '@/lib/capture/ghostFrame';
@@ -649,8 +649,7 @@ export default function CaptureFlow() {
   // 15/12/2026: khối nhận diện ngắn ở đầu buồng chụp: "Gót chân trái" / "BN003".
   const placeName = [identified.name, identified.mark && (flow === 'A' ? 'Vết thương mới' : identified.mark)].filter(Boolean).join(' · ');
   const owner = flow === 'B' ? p : chosenPatient;
-  const traits = patientTraits(owner, today);
-  const record = flow === 'B' || owner ? [traits, patientTitle(owner)].filter(Boolean).join(' · ') : 'Hồ sơ mới';
+  const record = flow === 'B' || owner ? patientTitle(owner, today) : 'Hồ sơ mới';
   const paramCause = flow === 'A' && ng && !causeProblem({ group: ng, subtype: ngc ?? null, confirmation: xn }) ? { group: ng as CauseGroupCode, subtype: (ngc ?? null) as CauseSubtypeCode | null, confirmation: xn as CauseConfirmationCode } : undefined;
   const idLine = `${record}${flow === 'A' ? ' (vết thương mới)' : ''}`;
 
@@ -2148,7 +2147,7 @@ export default function CaptureFlow() {
   const context = `${placeName}. ${idLine}. ${visitText}`;
   const identity = <Header back onBack={previousStep} disabled={pending} title={shooting ? shootingTitle : title} titleTestID="ten-buoc"
     titleLabel={shooting && guidance ? `${shootingTitle}. ${stitched ? 'Phần' : 'Ảnh'} ${position + 1}/${SET_MAX}` : undefined}
-    context={shooting ? <Text testID="ngu-canh-chup" accessibilityLabel={context} style={{ textAlign: 'center', color: K.textSoft, fontSize: T.min }}>{traits || record} · {placeName}</Text> : undefined}
+    context={shooting ? <Text testID="ngu-canh-chup" accessibilityLabel={context} style={{ textAlign: 'center', color: K.textSoft, fontSize: T.min }}>{record} · {placeName}</Text> : undefined}
     backTestID={preview ? 'dong-xem-anh' : 'lui-buoc-chup'} backLabel={preview ? 'Quay lại bộ ảnh' : 'Quay lại'}
     help={shooting || preparing ? undefined : stampEdit || noStampOpen ? 'calib' : resumeDraft ? 'draft' : candidate ? 'fit' : name === 'fit' && currentFrame ? 'calib' : manualNow ? 'verify' : editing && name === 'review' ? 'edit' : name}
     rightInline right={shooting || preparing ? <Pressable testID="hoc-lai" accessibilityRole="button"

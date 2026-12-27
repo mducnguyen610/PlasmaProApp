@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { DoseRows } from '@/components/CourseCard';
+import { OwnWoundQuestion } from '@/components/PatientCheck';
 import { DoseGrid } from '@/components/PlanWeek';
 import { Text } from '@/components/Text';
 import { Button, InfoRow, Notice, TextLink } from '@/components/ui';
@@ -21,6 +22,7 @@ const title = { color: C.text, fontSize: T.cardTitle, fontWeight: '700' } as con
 export function useAckPlan(plan: TreatmentPlan | undefined) {
   const { acknowledgePlan } = useStore();
   const [busy, setBusy] = useState(false);
+  const [answer, setAnswer] = useState<{ planId?: string; own: boolean } | null>(null);
   // Logic chốt 25/11/2026 (M32): phiên bản đã đọc nhưng bác sĩ vừa gia hạn thì chỉ cần đọc ngày kết thúc mới.
   const ext = plan?.patientAckAt ? pendingExtension(plan) : undefined;
   const ack = async () => {
@@ -28,7 +30,10 @@ export function useAckPlan(plan: TreatmentPlan | undefined) {
     setBusy(true);
     try { await acknowledgePlan(plan.id); } catch (e) { notify('Chưa ghi được xác nhận', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
-  return { ext, ack, busy, label: ext ? `Tôi đã đọc ngày kết thúc mới ${fmtDate(ext.toEnd)}` : 'Tôi đã đọc' };
+  // 27/12/2026: phác đồ mới phải được bệnh nhân nhận đúng vết của mình rồi mới xác nhận đã đọc. Chưa xác nhận thì không nạp được vào máy.
+  const own = answer && answer.planId === plan?.id ? answer.own : null;
+  const setOwn = (v: boolean) => setAnswer({ planId: plan?.id, own: v });
+  return { ext, ack, busy, own, setOwn, locked: !ext && own !== true, reason: own === null ? 'Trả lời câu hỏi về vết thương ở trên.' : 'Phác đồ không đúng vết thương của bạn. Hãy báo cho bác sĩ.', label: ext ? `Tôi đã đọc ngày kết thúc mới ${fmtDate(ext.toEnd)}` : 'Tôi đã đọc' };
 }
 
 /**
@@ -38,7 +43,9 @@ export function useAckPlan(plan: TreatmentPlan | undefined) {
  * `footerAction`: màn gọi đã đặt nút xác nhận ở chân màn, thẻ chỉ trình bày hai ô liều và lịch.
  */
 export function PlanAckCard({ plan, wound, showDetailLink = true, footerAction = false }: { plan: TreatmentPlan; wound?: Wound; showDetailLink?: boolean; footerAction?: boolean }) {
-  const { ext, ack, busy, label } = useAckPlan(plan);
+  const { ext, ack, busy, label, own, setOwn, locked, reason } = useAckPlan(plan);
+  // Phác đồ cũ không gắn vết thì không có gì để hỏi.
+  const ask = !footerAction && wound;
   const openPlan = () => router.push({ pathname: '/plan/[patientId]', params: { patientId: plan.patientId, ...(plan.woundId ? { woundId: plan.woundId } : {}) } });
   if (ext) {
     return (
@@ -68,7 +75,8 @@ export function PlanAckCard({ plan, wound, showDetailLink = true, footerAction =
         </>
       ) : <View><DoseRows plan={plan} hideMode /></View>}
       {showDetailLink && <TextLink label="Xem đầy đủ phác đồ" onPress={openPlan} />}
-      {!footerAction && <Button label={label} icon="checkmark-done-outline" loading={busy} onPress={ack} />}
+      {ask && <OwnWoundQuestion wound={wound} value={own} onChange={setOwn} />}
+      {!footerAction && <Button label={label} icon="checkmark-done-outline" loading={busy} disabled={!!ask && locked} reason={reason} onPress={ack} />}
     </View>
   );
 }

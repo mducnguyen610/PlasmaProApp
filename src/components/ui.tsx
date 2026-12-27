@@ -1,4 +1,4 @@
-import { patientTitle, patientTraits } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patientIdentity';
 import { NavCircle } from '@/components/NavCircle';
 import { HelpButton } from '@/components/HelpGuide';
 // Bộ thành phần giao diện Stage 9A, hướng "Clinical Precision" (PLASMA_PRO_STAGE_9A_DESIGN_SYSTEM.md):
@@ -16,7 +16,7 @@ import { useInk, useSurface } from '@/components/surface';
 import { BoxTextContext, MONO, PrimaryActionWeightContext, Text, TextInput } from '@/components/Text';
 import { hasHelp, type HelpTopic } from '@/lib/help';
 import { usePhotoSource } from '@/lib/photoFiles';
-import { todayIso, useStore } from '@/lib/store';
+import { useStore } from '@/lib/store';
 import type { Patient, Role, WoundImage } from '@/lib/types';
 import { navigation, bar, C, GROUP_GAP, groupCard, cardShape, stage, type Ink, raised, footerEdge, layout, numeric, radius, interaction, radiusExtra, semantic, type Semantic, size, T, type Tone, typeScale, space } from '@/theme';
 
@@ -79,7 +79,7 @@ export function Header({
         </View>
         {/* Bệnh nhân chỉ xem hồ sơ của mình: dòng nhận diện là vị trí vết, không có mã hồ sơ và mã vết. */}
         {identity && me?.role !== 'patient' && <IdentityLine testID={subtitleTestID}
-          text={me?.role === 'doctor' ? [identity.patient && patientTraits(identity.patient, todayIso()), record].filter(Boolean).join(' · ') : [record, identity.wound].filter(Boolean).join(' · ')} />}
+          text={me?.role === 'doctor' ? record : [record, identity.wound].filter(Boolean).join(' · ')} />}
         {subtitle || identity?.location ? <Text testID={identity && me?.role !== 'patient' ? undefined : subtitleTestID}
           style={{ paddingHorizontal: space.l, paddingBottom: space.s, textAlign: back ? 'center' : 'left', fontSize: T.small, fontWeight: inApp && !back ? '600' : '400', color: inApp && !back ? C.text : dark ? stage.textSoft : C.textSoft }}>{subtitle || identity?.location}</Text> : null}
         {right && !inline ? <View style={{ flexDirection: 'row', paddingHorizontal: space.l, paddingBottom: space.s }}>{right}</View> : null}
@@ -925,12 +925,12 @@ export function CardStack({ children, testID }: { children: ReactNode; testID?: 
  * Một dòng lối vào: biểu tượng, tên, phụ đề, nội dung phụ bên phải hoặc bên dưới; có mũi tên khi chạm được.
  * Chuyển từ B04 (patients/[id].tsx) sang đây để B05 dùng chung (giao diện theo tác vụ, giai đoạn 1); hiển thị giữ nguyên.
  */
-export function LinkRow({ icon, tone, title, sub, right, below, onPress, accessibilityLabel, testID }: { icon: AppIconName; tone: Tone; title: string; sub?: string; right?: ReactNode; below?: ReactNode; onPress?: () => void; accessibilityLabel?: string; testID?: string }) {
+export function LinkRow({ icon, media, tone, title, sub, right, below, onPress, accessibilityLabel, testID }: { icon: AppIconName; /** Ảnh vết thay cho biểu tượng. */ media?: ReactNode; tone: Tone; title: string; sub?: string; right?: ReactNode; below?: ReactNode; onPress?: () => void; accessibilityLabel?: string; testID?: string }) {
   const inApp = useContext(AppPage);
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel} testID={testID}
       style={({ pressed }) => ({ minHeight: 52, paddingVertical: inApp ? space.s : 0, flexDirection: 'row', alignItems: 'center', gap: space.m, opacity: pressed ? 0.7 : 1 })}>
-      <IconBadge icon={icon} tone={tone} size={36} />
+      {media ?? <IconBadge icon={icon} tone={tone} size={36} />}
       <View style={{ flex: 1 }}>
         <Text style={{ fontWeight: inApp ? '600' : '700', color: C.text }}>{title}</Text>
         {sub ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text> : null}

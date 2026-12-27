@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { NoAccess } from '@/components/Guard';
 import { LeadBlock } from '@/components/Lead';
+import { WoundThumb } from '@/components/PatientCheck';
 import { Section, Button, Header, LinkRow, ListCard, Screen } from '@/components/ui';
 import { canHandleReport, reportsVisibleTo } from '@/lib/access';
 import { notify, success } from '@/lib/dialog';
@@ -61,7 +62,7 @@ export default function ReportDetail() {
       <ListCard>
         {p && me?.role === 'doctor' ? <LinkRow testID="mo-ho-so-benh-nhan" icon="person-outline" tone="teal" title="Mở hồ sơ bệnh nhân"
           onPress={() => router.push({ pathname: '/patients/[id]', params: { id: p.id } })} /> : null}
-        {w && me?.role !== 'admin' ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" tone="teal" title={me?.role === 'doctor' ? doctorWoundName(w, data) : `${woundShortName(w)} · ${w.code}`}
+        {w && me?.role !== 'admin' ? <LinkRow testID="mo-vet-thuong" icon="bandage-outline" media={doctor ? <WoundThumb woundId={w.id} icon="bandage-outline" /> : undefined} tone="teal" title={me?.role === 'doctor' ? doctorWoundName(w, data) : `${woundShortName(w)} · ${w.code}`}
           onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })} /> : null}
         {d && me?.role !== 'patient' ? <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={d.code}
           onPress={() => router.push({ pathname: '/devices/[id]', params: { id: d.id } })} /> : null}

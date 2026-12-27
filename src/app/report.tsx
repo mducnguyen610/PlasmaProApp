@@ -21,7 +21,7 @@ import { C, space, T } from '@/theme';
 // Ngưỡng đau 7/10 để hiện cảnh báo là đề xuất cho bản demo, cần bác sĩ xác nhận.
 const HIGH_PAIN = 7;
 export default function Report() {
-  const params = useLocalSearchParams<{ kind?: string; woundId?: string }>();
+  const params = useLocalSearchParams<{ kind?: string; woundId?: string; sai?: string }>();
   const { me, data, server, addReport } = useStore();
   const { wound, patient, device } = useLookups();
   const today = useActivityDay();
@@ -29,7 +29,7 @@ export default function Report() {
   // loại báo cáo cố định theo nơi mở. Mở không kèm loại (lối cũ) thì vẫn cho chọn.
   const fixedKind = params.kind === 'device' || params.kind === 'symptom' ? params.kind : null;
   const [kind, setKind] = useState<'symptom' | 'device'>(params.kind === 'device' ? 'device' : 'symptom');
-  const [content, setContent] = useState('');
+  const [content, setContent] = useState(params.sai === '1' ? 'Phác đồ mới không đúng vết thương của tôi.' : '');
   const [pain, setPain] = useState<number | null>(null);
   // 27/12/2026: bệnh nhân hay báo sau khi đã xảy ra, nên hỏi giờ thay vì lấy giờ lưu.
   const [when, setWhen] = useState<'now' | 'other'>('now');

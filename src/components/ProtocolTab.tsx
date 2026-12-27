@@ -11,6 +11,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
+import { PatientRow } from '@/components/PatientCheck';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Screen, Notice, SectionTitle, StatusChip, TextLink } from '@/components/ui';
@@ -211,6 +212,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit, header, children }:
 
       <Sheet centered visible={!!ask} onClose={close} testID="bang-phac-do"
         title={askTitle(ask)}>
+        {(ask?.kind === 'extend' || (ask?.kind === 'pause' && ask.view.current.status === 'paused')) && <PatientRow patient={p} wound={w} />}
         {ask?.kind === 'extend' && <>
           <Muted>{`Ngày kết thúc hiện tại là ${fmtDate(ask.view.current.endDate)}. Gia hạn không tạo phiên bản mới.`}</Muted>
           <Muted>Bệnh nhân cần xác nhận đã đọc để điều trị tiếp sau ngày kết thúc cũ.</Muted>

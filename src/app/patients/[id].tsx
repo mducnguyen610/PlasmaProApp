@@ -1,4 +1,4 @@
-import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
+import { confirmDanger, notify, success } from '@/lib/dialog';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
@@ -17,25 +17,27 @@ import { canScanPatient, demoBarcodeMode } from '@/lib/barcodeVault';
 import { PatientBarcode } from '@/components/PatientBarcode';
 import { noteNeedsAttention, noteText } from '@/components/SessionNoteForm';
 import { NoAccess, useCanView } from '@/components/Guard';
-import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, Muted, Notice, Screen, SectionTitle, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Field, Header, InfoRow, LinkRow, Muted, Notice, Screen, SectionTitle, TextLink } from '@/components/ui';
 import { formatAreaDisplay } from '@/lib/naming';
 import { unlinkedSessions } from '@/lib/patientSessions';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
 import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
 import { useLookups, useStore } from '@/lib/store';
-import { C, space, T } from '@/theme';
+import { C, numeric, space, T } from '@/theme';
 import { patientVisits } from '@/lib/visits';
 import { ConsentCard } from '@/components/ConsentCard';
 import { features } from '@/lib/variant';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
 import { localDay } from '@/lib/course';
-import { patientTitle, patientTraits } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patientIdentity';
 import { heldFor, heldTitle } from '@/lib/heldView';
 import { openReportsFor, reportTitle } from '@/lib/reportView';
 import type { Wound } from '@/lib/types';
 import { CARE_STATUS, lastExams, patientCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
 import { protocolsOfWound } from '@/lib/planLifecycle';
 import { ArchiveSheet, ReasonSheet, UndoNotice } from '@/components/RecordParts';
+import { PatientCheck, SIMILAR_TEXT, SimilarPhotos } from '@/components/PatientCheck';
+import { CUE_MAX, similarRecords } from '@/lib/patientMatch';
 import { WoundRecordCard } from '@/components/WoundRecordCard';
 import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
@@ -44,13 +46,14 @@ import { ARCHIVE_REASON_SUGGESTIONS, archiveBlockerOf, openPlansOf, TRACKING_KIN
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
 const IDENTITY_FIELDS = ['Họ tên', 'Ngày sinh', 'Giới tính', 'Số điện thoại'];
 const barcodeTitle = demoBarcodeMode ? 'Mã thử nghiệm' : 'Ảnh mã vạch bệnh viện';
-type Panel = 'Thông tin hồ sơ' | typeof barcodeTitle | 'Máy' | 'Lưu trữ hồ sơ';
+const IDENTITY = 'Nhận diện bệnh nhân';
+type Panel = 'Thông tin hồ sơ' | typeof IDENTITY | typeof barcodeTitle | 'Máy' | 'Lưu trữ hồ sơ';
 /** Số lần khám hiện sẵn dưới các vết. Nhiều hơn thì mở tại chỗ bằng "Xem cả ... lần". */
 const VISITS_SHOWN = 2;
 
 export default function PatientDetail() {
   const { id, the, chup } = useLocalSearchParams<{ id: string; the?: string; chup?: string }>();
-  const { data, me, server, refreshServer, archivePatient, restorePatient, assignDevice, setLifecycle } = useStore();
+  const { data, me, server, refreshServer, archivePatient, restorePatient, assignDevice, setLifecycle, setPatientCue } = useStore();
   useFocusEffect(useCallback(() => { void refreshServer(id); }, [refreshServer, id]));
   const { patient, account, device, woundsOf, sessionsOfPatient, imagesOf } = useLookups();
   const p = patient(id);
@@ -59,6 +62,8 @@ export default function PatientDetail() {
   const [allVisits, setAllVisits] = useState(the === 'lan-kham');
   const [panel, setPanel] = useState<Panel | null>(the === 'quan-ly' ? 'Thông tin hồ sơ' : null);
   const closePanel = () => setPanel(null);
+  const [giving, setGiving] = useState<{ id: string; code: string } | null>(null);
+  const [cue, setCue] = useState('');
   const [archiving, setArchiving] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
@@ -99,21 +104,16 @@ export default function PatientDetail() {
   const freeDevices = data.devices.filter((d) => !d.patientId && deviceStatus(d) === 'ready');
   // CN4 D2: chỉ giao khi bệnh nhân có phác đồ đang hoạt động; store kiểm lại (assignBlocker).
   const noActivePlan = !hasActivePlan(data.plans, p.id);
-  // UX-07 (Đợt 8): giao máy cần xác nhận, nêu mã máy và hồ sơ, vì giao nhầm thì thu hồi kéo theo khử khuẩn. Quy tắc giao giữ nguyên.
-  const giveDevice = (deviceId: string, code: string) =>
-    confirm(
-      `Giao máy ${code} cho ${record}?`,
-      `Kiểm tra đúng bệnh nhân và mã máy trước khi giao. Phác đồ và các phiên điều trị trên máy sẽ gắn với hồ sơ này.\nNếu giao nhầm, phải thu hồi máy và khử khuẩn lại.`,
-      async () => {
-        try {
-          await assignDevice(deviceId, p.id);
-          success(`Đã giao máy ${code} cho ${record}`);
-        } catch (e) {
-          notify('Chưa giao được máy', e instanceof Error ? e.message : String(e));
-        }
-      },
-      `Giao ${code}`,
-    );
+  // UX-07 (Đợt 8): giao máy cần xác nhận vì giao nhầm thì thu hồi kéo theo khử khuẩn. 27/12/2026: xác nhận bằng ảnh vết đang có phác đồ và mã máy.
+  const giveDevice = async (deviceId: string, code: string) => {
+    setGiving(null);
+    try {
+      await assignDevice(deviceId, p.id);
+      success(`Đã giao máy ${code}`, record);
+    } catch (e) {
+      notify('Chưa giao được máy', e instanceof Error ? e.message : String(e));
+    }
+  };
   const takeBack = () =>
     confirmDanger(`Thu hồi máy ${dev?.code ?? ''} từ ${record}?`, 'Kiểm tra đúng bệnh nhân và mã máy trước khi thu hồi.\nMáy sẽ được gỡ khỏi hồ sơ, bỏ đầu phát đang dùng và chuyển sang chờ khử khuẩn.', async () => {
       try {
@@ -153,17 +153,25 @@ export default function PatientDetail() {
   // 26/12/2026: bảy câu hỏi một lần mỗi bệnh nhân, luôn mở từ một dòng của hồ sơ; dòng ghi rõ còn thiếu mấy câu.
   const openFactors = () => router.push({ pathname: '/clinical-form', params: { kind: 'patient', id: p.id } });
   const factorsLeft = canEdit ? missingCount(patientQuestions(), latestForm(data, { kind: 'patient', patientId: p.id })?.answers) : 0;
+  // Hồ sơ dễ nhầm: bác sĩ so ảnh và đặt ghi chú để lần sau nhận ra ngay. Máy chủ chưa có chỗ lưu ghi chú nên chỉ so ảnh.
+  const similar = canEdit && similarRecords(data, p, today).length > 0;
+  const openIdentity = () => { setCue(p.cue ?? ''); setPanel(IDENTITY); };
+  const saveCue = async () => {
+    try { await setPatientCue(p.id, cue); closePanel(); success(cue.trim() ? 'Đã lưu ghi chú nhận diện' : 'Đã xóa ghi chú nhận diện'); }
+    catch (e) { notify('Chưa lưu được ghi chú', e instanceof Error ? e.message : String(e)); }
+  };
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
   const menu = [
     entry('Thông tin hồ sơ', 'document-text-outline'),
     ...(canEdit && wounds.length ? [{ label: 'Thêm vết thương', icon: 'add' as const, testID: 'menu-them-vet', onPress: () => router.push({ pathname: '/wound-new/[patientId]', params: { patientId: p.id } }) }] : []),
+    ...(canEdit && !server ? [{ label: IDENTITY, icon: 'person-outline' as const, testID: 'menu-nhan-dien', onPress: openIdentity }] : []),
     ...(isOwner && canScanPatient && !server ? [entry(barcodeTitle, 'barcode-outline')] : []),
     ...(features.devices && !isDoctor ? [entry('Máy', 'plasma-device')] : []),
     entry('Lưu trữ hồ sơ', 'archive-outline'),
   ];
-  const traits = isDoctor ? patientTraits(p, today) : '';
   const following = wounds.filter((w) => w.status !== 'closed');
   const closed = wounds.filter((w) => w.status === 'closed');
+  const planWounds = following.filter((w) => protocolsOfWound(data.plans, p.id, w.id).some((x) => x.open));
   const factorsTotal = patientQuestions().length;
   const planText = (w: Wound) => {
     const view = protocolsOfWound(data.plans, p.id, w.id).find((x) => x.open);
@@ -184,15 +192,16 @@ export default function PatientDetail() {
   const shownVisits = allVisits ? pVisits : pVisits.slice(0, VISITS_SHOWN);
   return (
     <Screen rememberScroll={p.id} topAction={canEdit ? <CaptureVisitButton patient={p} initiallyOpen={chup === '1'} /> : undefined}
-      header={<Header help="patient" back title={traits || record} subtitle={traits ? record : undefined} titleTestID="thong-tin-ca-nhan" subtitleTestID="ngay-tao-ho-so"
+      header={<Header help="patient" back title={record} subtitle={isDoctor ? p.cue : undefined} titleTestID="thong-tin-ca-nhan" subtitleTestID="ghi-chu-nhan-dien"
         rightInline right={<MoreMenu testID="menu-ho-so" label="Quản lý hồ sơ" title="Hồ sơ" items={menu} />} />}>
-      {(reports.length > 0 || held.length > 0 || !!dev?.fault || !!attention) && <View testID="viec-can-xem" style={{ gap: space.s }}>
+      {(similar || reports.length > 0 || held.length > 0 || !!dev?.fault || !!attention) && <View testID="viec-can-xem" style={{ gap: space.s }}>
         {reports.length > 0 && <HomeAlert testID="bao-cao-chua-xu-ly" icon="warning-outline"
           text={reports.length > 1 ? `${reports.length} báo cáo bất thường` : `${reportTitle(reports[0]).replace('Bệnh nhân báo', 'Báo')}, ${recordDay(reports[0].date, today).toLowerCase()}`}
           onPress={() => router.push({ pathname: '/reports/[id]', params: { id: reports[0].id } })} />}
         {held.length > 0 && <HomeAlert testID="ban-ghi-cho-xem" icon="time-outline" text={held.length > 1 ? `${held.length} bản ghi chờ xem` : `${heldTitle(held[0])} chờ xem`}
           onPress={() => router.push({ pathname: '/held/[id]', params: { id: held[0].id } })} />}
         {!!dev?.fault && <HomeAlert testID="xem-loi-thiet-bi" tone="red" icon="plasma-device" text={`${dev.code} báo lỗi`} onPress={() => setPanel('Máy')} />}
+        {similar && <HomeAlert testID="xem-ho-so-tuong-tu" icon="images-outline" text={SIMILAR_TEXT} onPress={openIdentity} />}
         {!!attention && <HomeAlert testID="xem-ghi-chu" icon="document-text-outline" text={attention} onPress={() => setPanel('Thông tin hồ sơ')} />}
       </View>}
       {undo && archived ? <UndoNotice text={undo} busy={archiving} onUndo={() => void undoArchive()} onClose={() => setUndo(null)} /> : null}
@@ -249,6 +258,14 @@ export default function PatientDetail() {
           <InfoRow label="Đồng ý dùng dữ liệu nghiên cứu" value={p.researchConsent ? `Đã đồng ý${p.consentDate ? ` ngày ${fmtDate(p.consentDate)}` : ''}` : 'Chưa đồng ý. Ảnh vẫn lưu và gán nhãn được, nhưng không dùng cho nghiên cứu.'} />
         </>}
         {panel === barcodeTitle && isOwner && <PatientBarcode key={data.barcodeLinks?.find(b => b.patientId === p.id)?.fileId ?? p.id} patient={p} onScan={closePanel} />}
+        {panel === IDENTITY && canEdit && <>
+          <SimilarPhotos patient={p} />
+          {!server && <>
+            <Field label="Ghi chú nhận diện" optional value={cue} onChangeText={setCue} maxLength={CUE_MAX} placeholder="Ví dụ đi nạng, khám sáng thứ hai"
+              hint="Hiện cạnh giới và tuổi để phân biệt hồ sơ. Không ghi họ tên, số điện thoại hoặc số giấy tờ." />
+            <Button label="Lưu ghi chú" testID="luu-ghi-chu-nhan-dien" onPress={() => void saveCue()} />
+          </>}
+        </>}
         {panel === 'Máy' && (
           <View testID="chi-tiet-thiet-bi" style={{ gap: space.s, paddingBottom: space.s }}>
             {dev ? <>
@@ -270,7 +287,7 @@ export default function PatientDetail() {
                   <TextLink label="Mở danh sách máy" onPress={() => { closePanel(); router.push('/devices'); }} />
                 </>
               ) : (
-                freeDevices.map((d) => <Button key={d.id} label={`Giao ${d.code}`} variant="secondary" icon="arrow-forward-circle-outline" onPress={() => giveDevice(d.id, d.code)} />)
+                freeDevices.map((d) => <Button key={d.id} label={`Giao ${d.code}`} variant="secondary" icon="arrow-forward-circle-outline" onPress={() => { closePanel(); setGiving({ id: d.id, code: d.code }); }} />)
               )
             ) : <Muted>{isOwner ? 'Hồ sơ đã lưu trữ nên không giao hoặc thu hồi được máy.' : 'Chỉ bác sĩ phụ trách giao hoặc thu hồi được máy.'}</Muted>}
           </View>
@@ -316,6 +333,13 @@ export default function PatientDetail() {
         )}
       </Sheet>}
 
+      {canEdit && <PatientCheck visible={!!giving} patient={p} wounds={planWounds.length ? planWounds : following} confirmLabel={`Đúng, giao ${giving?.code ?? ''}`}
+        detail={<View style={{ gap: space.xxs }}>
+          <Text style={[{ color: C.text, fontSize: T.cardTitle, fontWeight: '700' }, numeric]}>{`Máy ${giving?.code ?? ''}`}</Text>
+          <Muted>Kiểm tra mã trên máy đang cầm.</Muted>
+        </View>}
+        onConfirm={() => { if (giving) void giveDevice(giving.id, giving.code); }} onClose={() => setGiving(null)}
+        onUnsure={() => { setGiving(null); notify('Chưa giao máy', 'So vết thương trước mặt với ảnh trong hồ sơ rồi giao lại.'); }} />}
       {isOwner && <ArchiveSheet visible={archiveOpen} record={record} today={localDay()} blocker={archiveWhy} openPlans={openPlans} woundLines={woundLines}
         suggestions={ARCHIVE_REASON_SUGGESTIONS} onClose={() => setArchiveOpen(false)} onConfirm={doArchive} />}
       {isOwner && <ReasonSheet visible={restoreOpen} title={`Khôi phục hồ sơ này?`} testID="hop-khoi-phuc" target={`${record} · ${woundsOf(p.id).length} vết thương`}
