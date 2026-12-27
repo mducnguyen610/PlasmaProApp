@@ -57,24 +57,24 @@ export function FlatRows({ children, testID }: { children: ReactNode; testID?: s
   return <View testID={testID}><ListCard>{children}</ListCard></View>;
 }
 
-export function FlatRow({ icon, iconTone, title, sub, subLines, value, valueLink, tone, onPress, expanded, accessibilityLabel, testID }: {
-  icon?: AppIconName; /** Chỉ tô biểu tượng, tên dòng giữ màu chữ: dùng khi nhiều dòng cùng cần chú ý. */ iconTone?: 'amber' | 'red';
+export function FlatRow({ icon, media, iconTone, title, sub, subLines, value, valueLink, tone, onPress, expanded, accessibilityLabel, testID }: {
+  icon?: AppIconName; /** Ảnh vết thay cho biểu tượng, luôn hiện kể cả trên máy hẹp. */ media?: ReactNode; /** Chỉ tô biểu tượng, tên dòng giữ màu chữ: dùng khi nhiều dòng cùng cần chú ý. */ iconTone?: 'amber' | 'red';
   title: string; sub?: string; subLines?: number; value?: string; /** Giá trị là lời mời chạm, ví dụ "Ghi cảm giác". */ valueLink?: boolean; tone?: 'amber'; onPress?: () => void;
   /** Có giá trị khi dòng mở nội dung ngay bên dưới, thay vì sang màn khác. */
   expanded?: boolean; accessibilityLabel?: string; testID?: string;
 }) {
   const ink = tone === 'amber' ? C.amber : C.text;
   // Giá trị ngắn (giờ, ngày, số lượng) luôn đứng bên phải tên dòng, tên dài thì tự xuống dòng.
-  // Máy rất hẹp hoặc chữ phóng to: bỏ biểu tượng để dòng phụ như "Hồ sơ tạo 21/11/2026" còn đủ một dòng.
+  // Máy rất hẹp hoặc chữ phóng to: bỏ biểu tượng để dòng phụ còn đủ một dòng; dòng có ảnh thì giá trị được xuống dòng, không đẩy tràn mép thẻ.
   const { width, fontScale } = useWindowDimensions();
   const roomy = width / fontScale >= 340;
-  const short = !!value && value.length <= 10;
+  const short = !!value && value.length <= 10 && (roomy || !media);
   return (
     <Pressable testID={testID} disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined}
       accessibilityState={expanded === undefined ? undefined : { expanded }} aria-expanded={expanded}
       accessibilityLabel={accessibilityLabel ?? [title, value, sub].filter(Boolean).join(', ')}
       style={({ pressed }) => ({ minHeight: 48, paddingVertical: space.s, flexDirection: 'row', alignItems: 'center', gap: roomy ? space.m : space.s, opacity: pressed ? 0.7 : 1 })}>
-      {icon && (roomy || !sub || iconTone) ? <AppIcon name={icon} size={roomy ? 22 : 18} color={iconTone === 'red' ? C.red : iconTone === 'amber' || tone === 'amber' ? C.amber : C.textSoft} /> : null}
+      {media ?? (icon && (roomy || !sub || iconTone) ? <AppIcon name={icon} size={roomy ? 22 : 18} color={iconTone === 'red' ? C.red : iconTone === 'amber' || tone === 'amber' ? C.amber : C.textSoft} /> : null)}
       <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
         {/* Chữ phóng to hoặc màn hẹp thì giá trị xuống dòng dưới, không ép tên hàng ngắt giữa từ. */}
         <View style={{ flexDirection: 'row', flexWrap: short ? 'nowrap' : 'wrap', alignItems: short ? 'flex-start' : 'center', columnGap: space.m }}>

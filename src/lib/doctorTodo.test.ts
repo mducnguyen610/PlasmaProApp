@@ -43,15 +43,15 @@ test('phiếu chưa hoàn tất đứng trước các nhóm khác', () => {
 
 test('Làm trước: máy báo lỗi, đau nhiều, rồi báo cáo còn lại; tên dòng là vị trí vết hoặc mã máy', () => {
   const d = base({
-    patients: [{ id: 'p1', code: 'BN001', doctorId: 'bs1', createdAt: '2026-12-05' }],
+    patients: [{ id: 'p1', code: 'BN001', doctorId: 'bs1', createdAt: '2026-12-05', demographics: [{ age: 68, sex: 'Nam', date: '2026-12-05', by: 'bs1' }] }],
     devices: [{ id: 'm1', code: 'PLA-01', patientId: 'p1', fault: { message: 'Quá nhiệt', at: '2026-12-21T01:00:00.000Z' } }],
     reports: [{ ...report('nhe'), woundId: 'w1', painLevel: 3 }, { ...report('nang'), woundId: 'w1', painLevel: 8 }, { ...report('la'), woundId: 'w2' }],
   });
   const rows = doctorAlertRows(d, 'bs1');
   assert.deepEqual(rows.map((r) => [r.key, r.always, r.title, r.sub]), [
-    ['tb-loi-may-m1', true, 'PLA-01', 'Máy báo lỗi: Quá nhiệt\nHồ sơ tạo 05/12/2026'],
-    ['tb-bao-cao-nang', true, 'Gót chân trái', 'Đau nhiều 8/10\nHồ sơ tạo 05/12/2026'],
-    ['tb-bao-cao-nhe', false, 'Gót chân trái', 'Đau 3/10\nHồ sơ tạo 05/12/2026'],
-    ['tb-bao-cao-la', false, 'Chưa rõ vết thương', 'Báo triệu chứng\nHồ sơ tạo 05/12/2026'],
+    ['tb-loi-may-m1', true, 'PLA-01', 'Máy báo lỗi: Quá nhiệt\nNam, 68 tuổi · Gót chân trái'],
+    ['tb-bao-cao-nang', true, 'Gót chân trái', 'Đau nhiều 8/10\nNam, 68 tuổi'],
+    ['tb-bao-cao-nhe', false, 'Gót chân trái', 'Đau 3/10\nNam, 68 tuổi'],
+    ['tb-bao-cao-la', false, 'Chưa rõ vết thương', 'Báo triệu chứng\nNam, 68 tuổi · Gót chân trái'],
   ]);
 });

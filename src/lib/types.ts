@@ -99,6 +99,8 @@ export interface Patient {
   /** 08/12/2026: lý do và ngày hiệu lực của lần lưu trữ đang áp dụng (lịch sử đầy đủ ở AppData.trackingEvents). */
   archiveReason?: string;
   archiveEffectiveDate?: string;
+  /** 27/12/2026: ghi chú nhận diện do bác sĩ đặt, ví dụ "đi nạng, khám sáng thứ hai". Không ghi họ tên, không đưa vào tệp xuất. */
+  cue?: string;
 }
 
 export interface Wound {

@@ -1,7 +1,7 @@
 // Bộ nhớ máy lỗi trên bản web tĩnh: ghi thất bại khi lưu báo cáo, phác đồ, phiên điều trị; dữ liệu hỏng; kho không đọc được.
 // Lỗi được giả lập bằng cách cho localStorage ném lỗi như khi hết dung lượng.
 // node scripts/kiem-thu-loi-luu.cjs <thư mục web> [nhóm: bao-cao,phac-do,phien,khoi-phuc,hong,khong-doc] [thư mục kết quả]
-const { KEY, wait, id, btn, field, store, body, vis, chay, truocKhiKe } = require('./lib-kiem-thu.cjs');
+const { KEY, wait, id, btn, field, store, body, vis, chay, truocKhiKe, dungBenhNhan } = require('./lib-kiem-thu.cjs');
 const [web, only, out] = process.argv.slice(2);
 /** Bật lỗi ghi cho trang đang mở. Trả về hàm tắt lỗi. */
 async function hetCho(p) {
@@ -37,12 +37,12 @@ async function phacDo({ p, go, rec }) {
   for (let i = 0; i < 2; i++) { await btn(p, /^Tiếp tục/).click(); await wait(p, 700); if (i === 0) await truocKhiKe(p); }
   const agree = vis(p.getByRole('checkbox', { name: /^Tôi xác nhận liều và lịch này/ })).last(); await agree.click();
   const ok = await hetCho(p), count = async () => (await store(p)).plans.filter((x) => x.woundId === 'w-1').length;
-  await btn(p, 'Lưu phiên bản 3').click(); await wait(p, 900);
+  await btn(p, 'Lưu phiên bản 3').click(); await dungBenhNhan(p); await wait(p, 900);
   const text = await body(p);
   rec('LP-01', 'Lưu phiên bản thất bại: báo chưa lưu, không báo đã lưu, bộ nhớ giữ bản cũ', /Chưa lưu được phiên bản/.test(text) && !/Đã lưu phiên bản mới/.test(text) && await count() === 1, text);
   await closeDialog(p);
   rec('LP-02', 'Giữ dấu xác nhận và vẫn là phiên bản 3', (await agree.getAttribute('aria-checked')) === 'true' && await btn(p, 'Lưu phiên bản 3').isVisible(), await body(p));
-  await ok(); await btn(p, 'Lưu phiên bản 3').click(); await btn(p, 'Xong').click(); await wait(p);
+  await ok(); await btn(p, 'Lưu phiên bản 3').click(); await dungBenhNhan(p); await btn(p, 'Xong').click(); await wait(p);
   rec('LP-03', 'Hết lỗi, lưu lại: đúng một phiên bản mới có lý do đã nhập', await count() === 2 && (await store(p)).plans.some((x) => x.version === 3 && x.reason === 'Thử lưu lỗi'));
 }
 

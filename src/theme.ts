@@ -342,7 +342,10 @@ export const size = {
   buttonDanger: 56,
   icon: { s: 16, m: 20, l: 24 },
   avatar: 40,
-  patientPhoto: 56,
+  /** Ảnh vết là dấu hiệu nhận ra bệnh nhân nên lớn hơn ảnh trong các danh sách khác. */
+  patientPhoto: 72,
+  /** Ảnh vết ở đầu một dòng việc. */
+  taskPhoto: 44,
   tabBar: 56,
   maxContent: 600,
   /** Thanh điều hướng bên trái ở màn rộng (từ 1024 px). */

@@ -9,6 +9,7 @@ import { Text } from '@/components/Text';
 import { BeforeChecklist } from '@/components/BeforeChecklist';
 import { MoreMenu } from '@/components/MoreMenu';
 import { PlanAckCard, useAckPlan } from '@/components/PlanAckCard';
+import { OwnWoundQuestion } from '@/components/PatientCheck';
 import { DoseGrid } from '@/components/PlanWeek';
 import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
 import { needsPatientAck } from '@/lib/planVersion';
@@ -158,7 +159,7 @@ export default function ConnectDevice() {
     <View style={{ gap: space.s }}>
       {sendNotices}
       {patientStep === 1 ? (
-        <Button key="da-doc" label={reading.label} icon="checkmark-done-outline" onPress={reading.ack} loading={reading.busy} />
+        <Button key="da-doc" label={reading.label} icon="checkmark-done-outline" onPress={reading.ack} loading={reading.busy} disabled={reading.locked} reason={reading.reason} />
       ) : acked ? (
         <>
           {link.state !== 'connected' && connect}
@@ -194,6 +195,7 @@ export default function ConnectDevice() {
           : <Muted>Bạn có nhiều vết thương đang điều trị. Hãy chọn vết thương cần điều trị lần này.</Muted>
       ) : ackMissing && plan ? (
         <>
+          {!reading.ext && <Card><OwnWoundQuestion wound={selected.wound} value={reading.own} onChange={reading.setOwn} /></Card>}
           <Card><PlanAckCard plan={plan} wound={selected.wound} footerAction /></Card>
           {!reading.ext && <BeforeChecklist />}
         </>

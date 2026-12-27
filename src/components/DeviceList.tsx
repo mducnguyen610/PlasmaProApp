@@ -1,4 +1,4 @@
-import { patientTitle } from '@/lib/patientIdentity';
+import { recordLabel } from '@/lib/patientMatch';
 import { AppIcon } from '@/components/AppIcon';
 import { TabActions } from '@/components/TabActions';
 import { ActivityCard } from '@/components/ActivityHeading';
@@ -122,7 +122,7 @@ export function DeviceList({ tab, initial, actions, children }: { tab?: boolean;
         </Text>
         <ActivityCard>{devices.map(d => {
           const owner = patient(d.patientId);
-          const info = [owner && (admin ? 'Bệnh nhân ' + owner.code : patientTitle(owner)), d.serial && (admin || query.trim()) && 'Số sê-ri ' + d.serial].filter(Boolean).join(' · ');
+          const info = [owner && (admin ? 'Bệnh nhân ' + owner.code : recordLabel(data, owner)), d.serial && (admin || query.trim()) && 'Số sê-ri ' + d.serial].filter(Boolean).join(' · ');
           const sync = d.lastSync ? 'Đồng bộ gần nhất · ' + fmtDateTime(d.lastSync) : 'Chưa từng đồng bộ';
           const message = d.fault ? d.fault.message + ' · ' + fmtDateTime(d.fault.at) : '';
           return <LookupRow key={d.id} testID={'may-' + d.code} onPress={() => open(d.id)}
