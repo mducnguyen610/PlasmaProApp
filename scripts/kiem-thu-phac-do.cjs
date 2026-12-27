@@ -1,7 +1,7 @@
 // Phác đồ trên bản web tĩnh, dữ liệu mô phỏng: lập mới, đổi phiên bản, tạm dừng, hết hạn, gia hạn, hoãn và hủy phiên.
 // Mỗi nhóm kiểm cả hai phía: bác sĩ thao tác, rồi bệnh nhân trên cùng máy có chạy được phiên hay không.
 // node scripts/kiem-thu-phac-do.cjs <thư mục web> [nhóm: lap-moi,phien-ban,tam-dung,het-han,lich] [thư mục kết quả]
-const { wait, id, btn, field, store, body, locked, seed, truocKhiKe, doiVaiTro, vis, chay } = require('./lib-kiem-thu.cjs');
+const { wait, id, btn, field, store, body, locked, seed, truocKhiKe, dienThongSo, doiVaiTro, vis, chay } = require('./lib-kiem-thu.cjs');
 const [web, only, out] = process.argv.slice(2);
 const CONFIRM = /^Tôi xác nhận liều và lịch này/;
 const PREP = '/connect-device?woundId=w-1';
@@ -34,30 +34,29 @@ async function lapMoi({ p, go, rec }) {
   await seed(p, photo('fail')); await go(url);
   rec('LM-03', 'Ảnh hôm nay không đạt chất lượng: vẫn chặn', await blocked(), await body(p));
   await seed(p, photo('pass')); await go(url);
-  await id(p, 'thu-dieu-kien-phac-do').click(); await wait(p, 300);
+  await btn(p, /^Đổi ảnh căn cứ/).click(); await wait(p, 300);
   rec('LM-04', 'Ảnh đạt hôm nay: mở biểu mẫu, đề xuất đúng ảnh', /Hôm nay có 1 ảnh đạt/.test(await body(p)) && /22\/12\/2026 Đề xuất/.test(await body(p)), await body(p));
 
-  const thuGon = (await id(p, 'khung-gio-ghi-chu').getAttribute('aria-expanded')) === 'false';
-  await next(p, 3); await btn(p, 'Lưu phác đồ').click(); await wait(p);
+  const thuGon = !(await field(p, 'Số lần mỗi buổi').count()) && !(await field(p, 'Từ giờ, không bắt buộc').count());
+  const moSan = await field(p, 'Ngày kết thúc').isVisible() && await field(p, 'Thời gian mỗi lần điều trị (giây)').isVisible() && await vis(p.getByRole('radio', { name: 'Cold', exact: true })).count() > 0;
+  rec('LM-05', 'Còn trống: mục thiếu mở sẵn, nút ghi số mục thiếu và không đi tiếp được', moSan && await locked(btn(p, 'Còn thiếu 4 mục')), await body(p));
+  await dienThongSo(p, { ketThuc: '20122026' });
+  rec('LM-05a', 'Chọn mức và chế độ: dòng thu lại, hiện giá trị', !(await vis(p.getByRole('radio', { name: 'Cold', exact: true })).count()) && /Mức năng lượng 2/.test(await body(p)) && /Chế độ Cold/.test(await body(p)), await body(p));
+  await next(p, 2); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   const errors = await body(p);
-  rec('LM-05', 'Lưu khi còn trống: về bước 1, báo số lỗi của từng bước, chưa tạo phác đồ', (await id(p, 'lich-phac-do').isVisible()) && /Bước Trước khi kê còn 1 lỗi/.test(errors) && /Bước Liều còn 2 lỗi/.test(errors) && /Bước Xem lại còn 1 lỗi/.test(errors) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), errors);
-  await field(p, 'Ngày kết thúc').fill('20122026'); await next(p, 3); await btn(p, 'Lưu phác đồ').click(); await wait(p);
-  rec('LM-06', 'Ngày kết thúc trước ngày bắt đầu bị từ chối', /Ngày kết thúc phải sau ngày bắt đầu/.test(await body(p)), await body(p));
-  await field(p, 'Ngày kết thúc').fill('10012027');
-  rec('LM-06c', 'Một lần mỗi buổi: không hỏi giãn cách; khung giờ thu gọn khi mới mở', !(await field(p, 'Giãn cách (phút)').count()) && thuGon, await body(p));
+  rec('LM-06', 'Ngày kết thúc trước ngày bắt đầu bị từ chối: về màn thông số, mở đúng dòng, báo số lỗi của bước khác', /Ngày kết thúc phải sau ngày bắt đầu/.test(errors) && await field(p, 'Ngày kết thúc').isVisible() && /Bước Trước khi kê còn 1 lỗi/.test(errors) && /Bước Xem lại còn 1 lỗi/.test(errors) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), errors);
+  await field(p, 'Ngày kết thúc').fill('10012027'); await btn(p, /^Đổi số lần/).click();
+  rec('LM-06c', 'Một lần mỗi buổi: không hỏi giãn cách; dòng không bắt buộc thu gọn khi mới mở', !(await field(p, 'Giãn cách (phút)').count()) && thuGon, await body(p));
   await field(p, 'Số lần mỗi buổi').fill('2'); const gapShown = await field(p, 'Giãn cách (phút)').isVisible(); await field(p, 'Số lần mỗi buổi').fill('1');
   rec('LM-06d', 'Hai lần mỗi buổi: hiện ô giãn cách', gapShown, await body(p));
   await field(p, 'Số ngày giữa hai lần chụp ảnh, không bắt buộc').fill('7'); await next(p);
   rec('LM-06a', 'Đã thử lưu: sáu câu trước khi kê viền đỏ, ghi Chưa chọn', ((await body(p)).match(/Chưa chọn/g) ?? []).length === 6, await body(p));
   await truocKhiKe(p); await next(p);
-  await vis(p.getByRole('radio', { name: '2', exact: true })).last().click();
-  await vis(p.getByRole('radio', { name: 'Cold', exact: true })).last().click();
-  await field(p, 'Thời gian mỗi lần điều trị (giây)').fill('120');
 
   await btn(p, 'Lưu nháp phác đồ Mu bàn tay trái').click(); await btn(p, 'Xong').click(); await wait(p);
-  await go(url); await next(p);
+  await go(url); await btn(p, /^Xem câu hỏi trước khi kê/).click(); await wait(p, 700);
   rec('LM-06b', 'Mở lại nháp: giữ câu trả lời trước khi kê', (await id(p, 'ch-goal-both').getAttribute('aria-checked')) === 'true', await body(p));
-  await next(p);
+  await btn(p, 'Quay lại bước trước').click(); await wait(p, 700); await btn(p, /^Đổi thời gian mỗi lần, 2 phút/).click();
   rec('LM-07', 'Lưu nháp, mở lại: giữ thời gian đã nhập, chưa thành phác đồ', await field(p, 'Thời gian mỗi lần điều trị (giây)').inputValue() === '120' && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), await body(p));
 
   await next(p); await btn(p, 'Lưu phác đồ').click(); await wait(p);
@@ -70,15 +69,24 @@ async function lapMoi({ p, go, rec }) {
 async function phienBan({ p, go, rec }) {
   await go('/plan/p-1?woundId=w-1');
   rec('PB-00', 'Chưa đổi gì: không đi tiếp được', await locked(btn(p, 'Chưa có thay đổi')), await body(p));
-  await btn(p, 'Đổi mức năng lượng').click(); await vis(p.getByRole('radio', { name: '5', exact: true })).last().click();
+  await btn(p, /^Đổi mức năng lượng/).click(); await vis(p.getByRole('radio', { name: '5', exact: true })).last().click();
   await next(p); await truocKhiKe(p); await next(p); await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await wait(p);
   rec('PB-01', 'Thiếu lý do đổi thông số: không tạo phiên bản', /Nhập lý do đổi thông số/.test(await body(p)) && (await w1(p)).length === 1, await body(p));
-  await field(p, 'Lý do đổi thông số').fill('Giảm mức năng lượng'); await btn(p, 'Đổi mức năng lượng').click();
-  await vis(p.getByRole('radio', { name: '3', exact: true })).last().click(); await next(p, 2);
+  await field(p, 'Lý do đổi thông số').fill('Giảm mức năng lượng'); await next(p);
+  const xem = (await id(p, 'xem-lai-thong-so').innerText()).replace(/\s+/g, ' ');
+  rec('PB-01a', 'Xem lại: đủ mọi thông số, dòng đổi ghi cũ và mới, không có khối Giữ nguyên', /4 → 5/.test(xem) && ['Mức năng lượng', 'Chế độ', 'Thời gian mỗi lần', 'Lịch', 'Khung giờ', 'Khác'].every((t) => xem.includes(t)) && /1 thay đổi so với phiên bản 2/.test(xem) && !/Giữ nguyên/.test(await body(p)), xem);
+  await tick(p).click(); await btn(p, /^Sửa mức năng lượng/).click(); await wait(p, 700);
+  rec('PB-01b', 'Chạm một dòng ở màn xem lại: về màn thông số, mở đúng dòng đó', await btn(p, /^Thu gọn mức năng lượng/).isVisible() && await vis(p.getByRole('button', { name: /^Thu gọn/ })).count() === 1, await body(p));
+  await vis(p.getByRole('radio', { name: '3', exact: true })).last().click(); await next(p);
   rec('PB-02', 'Đổi liều sau khi đã xác nhận: bỏ dấu xác nhận', (await tick(p).getAttribute('aria-checked')) !== 'true', await body(p));
   await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await btn(p, 'Xong').click(); await wait(p);
   const all = await w1(p), v2 = all.find((x) => x.version === 2), v3 = all.find((x) => x.version === 3);
   rec('PB-03', 'Lưu phiên bản 3: bản cũ được thay thế nhưng còn trong lịch sử, bản mới chờ bệnh nhân đọc', all.length === 2 && v2.status === 'ended' && v2.supersededBy === v3.id && v2.doseLevel === 4 && v3.status === 'active' && v3.doseLevel === 3 && v3.protocolId === v2.protocolId && !v3.patientAckAt, JSON.stringify(all.map((x) => [x.version, x.status, x.doseLevel])));
+
+  await go('/plan/p-1?woundId=w-1'); await btn(p, /^Đổi khung giờ/).click();
+  await field(p, 'Từ giờ, không bắt buộc').fill('14:00'); await field(p, 'Đến giờ, không bắt buộc').fill('16:00'); await next(p);
+  const gio = await body(p);
+  rec('PB-03a', 'Chỉ đổi khung giờ: bỏ qua bước Trước khi kê, màn xem lại vẫn có dòng đó, ghi Không cần hỏi lại', await id(p, 'xem-lai-thong-so').isVisible() && /Trước khi kê Không cần hỏi lại/.test(gio) && /14:00 đến 16:00/.test(gio) && /1 thay đổi so với phiên bản 3/.test(gio), gio);
 
   await doiVaiTro(p, go, 'bacsi', 'benhnhan');
   rec('PB-04', 'Bệnh nhân chưa xác nhận đã đọc: không nạp được phác đồ', !(await napDuoc(p, go)) && await id(p, 'xac-nhan-phien-ban').isVisible(), await body(p));

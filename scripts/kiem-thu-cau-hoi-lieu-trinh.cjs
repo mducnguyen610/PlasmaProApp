@@ -1,6 +1,6 @@
 // Câu hỏi một lần của bệnh nhân và vết, sau phiên, kết cục (26/12/2026) trên bản web tĩnh, dữ liệu mô phỏng.
 // node scripts/kiem-thu-cau-hoi-lieu-trinh.cjs <thư mục web> [nhóm: benh-nhan,vet,phien,quyen,bo-cuc] [thư mục ảnh]
-const { wait, id, btn, field, store, body, seed, doiVaiTro, truocKhiKe, vis, chay } = require('./lib-kiem-thu.cjs');
+const { wait, id, btn, field, store, body, seed, doiVaiTro, truocKhiKe, dienThongSo, vis, chay } = require('./lib-kiem-thu.cjs');
 const [web, only, out] = process.argv.slice(2);
 if (out) require('fs').mkdirSync(out, { recursive: true });
 
@@ -34,10 +34,10 @@ async function benhNhan({ p, go, rec }) {
   const all = await forms(p, 'patient');
   rec('BN-09', 'Sửa: thêm bản ghi mới, giữ bản cũ', all.length === 2 && all[0].answers.mobility === 'walking' && all[1].answers.mobility === 'wheelchair', JSON.stringify(all));
   // Bước Xem lại của phác đồ nhắc máy điện cấy lấy từ hồ sơ.
-  await done(p); await seed(p, photo); await go('/plan/p-3?woundId=w-3'); await btn(p, 'Tiếp tục').click(); await wait(p, 700); await truocKhiKe(p); await pick(p, 'caution-tumor');
-  for (let i = 0; i < 2; i++) { await btn(p, 'Tiếp tục').click(); await wait(p, 700); }
+  await done(p); await seed(p, photo); await go('/plan/p-3?woundId=w-3'); const trong = await body(p); await dienThongSo(p);
+  await btn(p, /^Tiếp tục/).click(); await wait(p, 700); await truocKhiKe(p); await pick(p, 'caution-tumor'); await btn(p, 'Tiếp tục').click(); await wait(p, 700);
   const t = await body(p);
-  rec('BN-10', 'Phác đồ nhắc điều cần thận trọng, không đặt sẵn liều', /Cần thận trọng: u tại vết, có máy tạo nhịp hoặc máy điện cấy/.test(t) && /Mức năng lượng —/.test(t), t);
+  rec('BN-10', 'Phác đồ nhắc điều cần thận trọng, không đặt sẵn liều', /Cần thận trọng: u tại vết, có máy tạo nhịp hoặc máy điện cấy/.test(t) && /Mức năng lượng Chưa chọn/.test(trong) && /Chế độ Chưa chọn/.test(trong) && /Thời gian mỗi lần Chưa nhập/.test(trong), t);
 }
 
 async function vet({ p, go, rec }) {
@@ -101,7 +101,7 @@ async function boCuc({ p, go, rec }) {
   for (const [w, h] of [[390, 844], [320, 568]]) {
     await p.setViewportSize({ width: w, height: h });
     for (const [name, url] of [['benh-nhan', '/clinical-form?kind=patient&id=p-3'], ['vet', '/clinical-form?kind=wound&id=w-3'], ['truoc-khi-ke', '/plan/p-3?woundId=w-3'], ['sau-phien', '/clinical-form?kind=session&id=KT-2'], ['ket-cuc', '/clinical-form?kind=outcome&id=w-3']]) {
-      await go(url); if (name === 'truoc-khi-ke') { await btn(p, 'Tiếp tục').click(); await wait(p, 800); }
+      await go(url); if (name === 'truoc-khi-ke') { await btn(p, /^Xem câu hỏi trước khi kê/).click(); await wait(p, 800); }
       const r = await p.evaluate(() => {
         const cells = [...document.querySelectorAll('[data-testid^="ch-"]')].filter((e) => e.checkVisibility() && /radio|checkbox/.test(e.getAttribute('role') ?? ''));
         return { overflow: document.documentElement.scrollWidth - innerWidth, small: cells.filter((e) => e.getBoundingClientRect().height < 44).length, wrapped: cells.filter((e) => { const t = e.querySelector('[dir]'); return t && !/unable$/.test(e.dataset.testid) && t.getBoundingClientRect().height > (innerWidth < 360 ? 50 : 26); }).map((e) => e.textContent), n: cells.length };

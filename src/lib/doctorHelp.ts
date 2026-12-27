@@ -626,9 +626,9 @@ export const lessons = {
     purpose: 'Tạo phác đồ cho một vết thương hoặc cập nhật thông số của phác đồ hiện có theo chỉ định của bác sĩ.',
     steps: [
       'Trong vết thương, chạm thẻ phác đồ để mở màn “Phác đồ” và kiểm tra phiên bản đang áp dụng. Chọn tạo phác đồ mới hoặc đổi thông số theo mục đích.',
-      'Kiểm tra vết thương, thời gian áp dụng và trạng thái. Khi lập mới, nhập lịch và thông số theo chỉ định; nhập “Số ngày giữa hai lần chụp ảnh” nếu muốn bệnh nhân được nhắc tái khám. Khi đổi thông số, chạm đúng dòng cần đổi rồi ghi lý do. Phần còn lại giữ nguyên.',
+      'Mỗi thông số là một dòng, chạm dòng để nhập hoặc đổi. Khi tạo mới, các mục còn thiếu mở sẵn; nhập “Số ngày giữa hai lần chụp ảnh” ở dòng “Khác” nếu muốn bệnh nhân được nhắc tái khám. Khi đổi thông số, chỉ chạm dòng cần đổi rồi ghi lý do.',
       'Ở bước “Trước khi kê”, trả lời đủ các câu về mục tiêu, nền vết, độ ẩm, mạch, cảm giác và điều cần thận trọng. Chọn “Không rõ” khi không khám được.',
-      'Xem lại lịch và thông số. Đọc thông báo về trạng thái áp dụng, xác nhận khi thông tin đã đúng rồi chọn “Lưu phác đồ” hoặc nút lưu phiên bản.',
+      'Ở màn “Xem lại”, giá trị đã đổi ghi cả cũ và mới. Chạm một dòng để về sửa đúng dòng đó. Đọc thông báo về trạng thái áp dụng, xác nhận khi thông tin đã đúng rồi chọn “Lưu phác đồ” hoặc nút lưu phiên bản.',
     ],
     result: 'Khi lưu thành công, phác đồ hoặc phiên bản mới được ghi nhận với trạng thái đã chọn.',
     note: '“Lưu nháp” dành cho nội dung cần tiếp tục chỉnh sửa trước khi xác nhận.',

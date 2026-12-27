@@ -32,8 +32,8 @@ async function baoCao({ p, go, rec }) {
 
 async function phacDo({ p, go, rec }) {
   await go('/plan/p-1?woundId=w-1');
-  await btn(p, 'Đổi mức năng lượng').click(); await vis(p.getByRole('radio', { name: '3', exact: true })).last().click();
-  await btn(p, 'Đổi lý do đổi').click(); await field(p, 'Lý do đổi thông số').fill('Thử lưu lỗi');
+  await btn(p, /^Đổi mức năng lượng/).click(); await vis(p.getByRole('radio', { name: '3', exact: true })).last().click();
+  await btn(p, /^Đổi lý do đổi/).click(); await field(p, 'Lý do đổi thông số').fill('Thử lưu lỗi');
   for (let i = 0; i < 2; i++) { await btn(p, /^Tiếp tục/).click(); await wait(p, 700); if (i === 0) await truocKhiKe(p); }
   const agree = vis(p.getByRole('checkbox', { name: /^Tôi xác nhận liều và lịch này/ })).last(); await agree.click();
   const ok = await hetCho(p), count = async () => (await store(p)).plans.filter((x) => x.woundId === 'w-1').length;
