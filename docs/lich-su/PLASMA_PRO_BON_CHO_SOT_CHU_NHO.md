@@ -13,7 +13,7 @@ Nhánh `ui/bon-cho-sot-chu-nho` từ master a97520e (sau PR 91). Giữ nền tr�
 
 ## 2. Rà chữ nhỏ
 
-Danh sách màn lấy từ đường dẫn thật (`scripts/chup-nen-trang.cjs`): bác sĩ 44, bệnh nhân 12, quản trị 10, dùng chung 5; mở đúng vai trò với dữ liệu `du-lieu-vung-mo.cjs`, ghi chữ hiển thị từng màn rồi đối chiếu.
+Danh sách màn lấy từ đường dẫn thật (`scripts/chup-anh/chup-nen-trang.cjs`): bác sĩ 44, bệnh nhân 12, quản trị 10, dùng chung 5; mở đúng vai trò với dữ liệu `du-lieu-vung-mo.cjs`, ghi chữ hiển thị từng màn rồi đối chiếu.
 
 Đã sửa (bỏ, gộp):
 - Mẫu của khoa: bỏ phụ đề đầu màn trùng tên khoa trong thẻ; dòng thông tin bỏ "0 mẫu" vì ngay dưới đã có "Khoa chưa có mẫu."
@@ -42,7 +42,7 @@ Danh sách màn lấy từ đường dẫn thật (`scripts/chup-nen-trang.cjs`)
 
 ## 4. Đợt 2 (12/12/2026): chạy bước đo trong luồng chụp và phiếu vị trí khác
 
-Kịch bản mới `scripts/chup-buoc-do.cjs` đi qua từng bước luồng chụp của bác sĩ trên bản web (camera giả, dữ liệu `du-lieu-ho-so-vet.cjs`, LK02 của BN003 · VT01): ảnh nằm trọn khung (16 màn: Chụp, Kiểm tra ảnh, Chọn vết, Hướng đầu, Đường viền, Gán vùng mô, Chiều dài, Chiều rộng, Kiểm chứng, Nhập diện tích thủ công, Kiểm chứng có số đo, Đánh giá, bảng chấm Kích thước, phiếu đã điền, Xem lại) và vết quá lớn (13 màn, số đo độc lập). Thêm phiếu đánh giá cùng vị trí và vị trí khác vị trí hiện tại (dữ liệu `du-lieu-vung-mo.cjs`). Mỗi màn chụp đầu màn, các lần cuộn và ghi chữ hiển thị; chạy cùng kịch bản trên master và nhánh.
+Kịch bản mới `scripts/chup-anh/chup-buoc-do.cjs` đi qua từng bước luồng chụp của bác sĩ trên bản web (camera giả, dữ liệu `du-lieu-ho-so-vet.cjs`, LK02 của BN003 · VT01): ảnh nằm trọn khung (16 màn: Chụp, Kiểm tra ảnh, Chọn vết, Hướng đầu, Đường viền, Gán vùng mô, Chiều dài, Chiều rộng, Kiểm chứng, Nhập diện tích thủ công, Kiểm chứng có số đo, Đánh giá, bảng chấm Kích thước, phiếu đã điền, Xem lại) và vết quá lớn (13 màn, số đo độc lập). Thêm phiếu đánh giá cùng vị trí và vị trí khác vị trí hiện tại (dữ liệu `du-lieu-vung-mo.cjs`). Mỗi màn chụp đầu màn, các lần cuộn và ghi chữ hiển thị; chạy cùng kịch bản trên master và nhánh.
 
 Đã sửa:
 - Kiểm chứng, Nhập diện tích thủ công, Gán vùng mô: bỏ dòng tiêu đề phụ lặp tên bước và mã vết ("Kiểm chứng kết quả trên ảnh VT01", "Kiểm chứng vết thương quá lớn VT01", "Ghi số đo thủ công VT01", "Gán vùng mô trong VT01"); tên bước và khối nhận diện đã có.

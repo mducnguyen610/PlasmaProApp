@@ -29,7 +29,7 @@ if (Platform.OS !== 'web') {
 
 function Root() {
   const { ready, me, server } = useStore();
-  // Josefin Sans đã chỉnh cho tiếng Việt và chữ số (scripts/tao-font.py).
+  // Josefin Sans đã chỉnh cho tiếng Việt và chữ số (scripts/cong-cu/tao-font.py).
   const [fontsLoaded, fontError] = useFonts({
     'PlasmaProSans-Regular': require('../../assets/fonts/PlasmaProSans-Regular.ttf'),
     'PlasmaProSans-Medium': require('../../assets/fonts/PlasmaProSans-Medium.ttf'),

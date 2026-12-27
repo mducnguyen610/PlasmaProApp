@@ -37,5 +37,5 @@ Tọa độ 0..1 theo ảnh gốc, cách lưu phiên bản nhãn (`applyTissue`)
 - `scripts/kiem-thu-huong-dan-danh-dau.cjs <base> <out> <media>`: 48/48 (H1 câu nhắc, H2 Mô hạt → Xong → Thêm vùng khác → Giả mạc, lưu riêng hai đường bao, mở lại đúng vị trí, H3 hoàn tác, H4 bỏ qua và vết quá lớn, H5 ảnh đã xác nhận, H6 hủy chỉnh sửa, H7 Kiểm chứng).
 - `npx tsc --noEmit`, `npx expo lint`, `npm test`: đạt.
 - Hồi quy: kiem-thu-vung-mo 54/54 (cập nhật thao tác theo ba trạng thái), ho-so-luot-kham 37/37 (master 37/37), tab-quan-ly 31/31, bon-cho-sot 17/17, chinh-ui-ba-nhom 62/63 giống master (K3-11), bon-uu-tien dừng cùng chỗ trên master và nhánh (kịch bản lỗi thời).
-- Ảnh: `scripts/chup-huong-dan-danh-dau.cjs <base> <out> <media>` chạy trên master và nhánh; ảnh ghép ở `docs/huong-dan-danh-dau/so-sanh/`.
+- Ảnh: `scripts/chup-anh/chup-huong-dan-danh-dau.cjs <base> <out> <media>` chạy trên master và nhánh; ảnh ghép ở `docs/huong-dan-danh-dau/so-sanh/`.
 - Chưa thử trên giả lập Android/iOS hay điện thoại thật: thao tác kéo và phóng to mới kiểm bằng chuột trên web.

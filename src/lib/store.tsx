@@ -579,7 +579,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Stage 9C (gói F): bản đã ghi bền gần nhất. commit() vừa ghi bản này thì hiệu ứng dưới không ghi lại lần hai
-  // (trước đây mỗi lần lưu ghi toàn bộ dữ liệu 2 lần, đo bằng scripts/do-hieu-nang-9c.cjs). Nội dung ghi không đổi.
+  // (trước đây mỗi lần lưu ghi toàn bộ dữ liệu 2 lần, đo bằng scripts/cong-cu/do-hieu-nang-9c.cjs). Nội dung ghi không đổi.
   const persistedRef = useRef<AppData | null>(null);
   useEffect(() => {
     if (!ready) return;

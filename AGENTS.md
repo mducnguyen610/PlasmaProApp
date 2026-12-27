@@ -65,7 +65,7 @@ Lỗi hay gặp là sửa đúng màn được nêu rồi dừng, bỏ sót màn
 
 **Bước 2. Chụp ảnh trước và chọn mẫu.**
 
-- Chụp các màn đã liệt kê ở 320 × 568 và 390 × 844 trên bản web tĩnh (`scripts/chup-ba-vai-tro.cjs`).
+- Chụp các màn đã liệt kê ở 320 × 568 và 390 × 844 trên bản web tĩnh (`scripts/chup-anh/chup-ba-vai-tro.cjs`).
 - Chọn một màn mẫu cùng loại trong bảng ở phần Tóm tắt. Đọc mục 1.10, 1.14 và mục riêng của màn đó.
 - Xong khi có đủ ảnh trước và đã ghi tên màn mẫu.
 
@@ -100,4 +100,6 @@ git diff origin/master -U0 -- src | grep -E "^\+" | grep -nE "(gap|[pP]adding[A-
 
 ## Kiểm thử giao diện trên web
 
-`scripts/kiem-thu-*.cjs` chạy Playwright trên bản web tĩnh (`npx expo export -p web`), tham số ghi ở đầu mỗi tệp. `scripts/da-bo/` chứa kịch bản của giao diện cũ, không chạy. Kịch bản cần AR giả lập phải chạy `node scripts/tiem-ar-kiem-thu.cjs` rồi dựng với `npx expo export -p web --clear`: thiếu `--clear` thì Metro dùng bộ nhớ đệm, bản dựng không có `__TEST_AR__` và kiểm thử lỗi giả.
+`npm run kiem-thu:web` chạy mọi kịch bản trong `scripts/kiem-thu/` (Playwright) trên hai bản web tĩnh; lệnh dựng và tham số ghi ở đầu `scripts/chay-kiem-thu.cjs`. Chạy một kịch bản: tham số ghi ở đầu mỗi tệp. Dựng luôn kèm `--clear`: thiếu cờ này Metro dùng bộ nhớ đệm và bản dựng có thể mang mã cũ.
+
+`scripts/chung/` là thư viện và dữ liệu mẫu của các kịch bản, `scripts/chup-anh/` chụp ảnh màn hình để so sánh, `scripts/cong-cu/` sinh từ điển, biểu tượng, phông chữ và kiểm mã ngoài TypeScript.

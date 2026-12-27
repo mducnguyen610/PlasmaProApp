@@ -200,7 +200,7 @@ export const raised = { borderWidth: 0, borderColor: C.hairline, ...shadow } as 
 export const groupCard = { ...raised, borderRadius: radius.card } as const;
 export const doctorOption = { borderWidth: 1, borderColor: C.divider, borderRadius: radius.card } as const;
 
-/** Josefin Sans đã thêm chữ số cùng bề rộng và chiều cao dòng cho dấu tiếng Việt (scripts/tao-font.py). */
+/** Josefin Sans đã thêm chữ số cùng bề rộng và chiều cao dòng cho dấu tiếng Việt (scripts/cong-cu/tao-font.py). */
 export const F = {
   regular: 'PlasmaProSans-Regular',
   medium: 'PlasmaProSans-Medium',

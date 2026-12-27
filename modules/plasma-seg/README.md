@@ -21,10 +21,10 @@ Chạy tại thư mục gốc sau khi cài các thư viện dự án. Tập lệ
 
 ```bash
 node src/lib/ai/result.test.ts
-javac -d /tmp/v5-test scripts/v5/V5ScalesTest.java modules/plasma-seg/android/src/main/java/expo/modules/plasmaseg/V5Scales.java
+javac -d /tmp/v5-test scripts/cong-cu/v5/V5ScalesTest.java modules/plasma-seg/android/src/main/java/expo/modules/plasmaseg/V5Scales.java
 java -cp /tmp/v5-test expo.modules.plasmaseg.V5ScalesTest
-python -m pip install -r scripts/v5/requirements.txt
-python scripts/v5/predict.py assets/public-wounds/wound_main-1219.jpg v5-mask.png
+python -m pip install -r scripts/cong-cu/v5/requirements.txt
+python scripts/cong-cu/v5/predict.py assets/public-wounds/wound_main-1219.jpg v5-mask.png
 ```
 
 Trên điện thoại Android, cài APK của PR rồi thử ở chế độ máy bay với ảnh mẫu công khai. Mở thông tin ảnh để kiểm tra tên mô-đun. Thử ảnh ngang, ảnh dọc, ảnh xoay theo EXIF, ảnh có nhiều vùng và ảnh không có gợi ý. Đổi điểm chọn, kiểm tra vị trí đường viền, hiệu chỉnh, lưu rồi mở lại. Thử lại trên Expo Go để kiểm tra chế độ dự phòng. Chỉ dùng dữ liệu mô phỏng. Chưa có kết quả đánh giá độ chính xác lâm sàng.

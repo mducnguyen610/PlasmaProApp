@@ -59,10 +59,10 @@ Từ gốc repository sau khi có dependency và Playwright, xuất bản web, �
 ```sh
 npx expo export -p web --output-dir dist
 for mode in routes matrix tasks stress; do
-  node scripts/audit-ux-bac-si.cjs dist ket-qua "$mode" || exit 1
+  node scripts/chup-anh/audit-ux-bac-si.cjs dist ket-qua "$mode" || exit 1
 done
-node scripts/audit-ux-bac-si-ngoai-le.cjs dist ket-qua
-node scripts/doi-chieu-audit-bac-si.cjs ket-qua --acceptance
+node scripts/chup-anh/audit-ux-bac-si-ngoai-le.cjs dist ket-qua
+node scripts/chup-anh/doi-chieu-audit-bac-si.cjs ket-qua --acceptance
 ```
 
 
@@ -70,7 +70,7 @@ Chạy thêm cho bản thu thập và kiểm tra chéo hai bản.
 
 ```sh
 EXPO_PUBLIC_APP_VARIANT=thu-thap npx expo export -p web --clear --output-dir dist-thu-thap
-node scripts/kiem-thu-ban-thu-thap.cjs dist-thu-thap ket-qua/thu-thap dist
+node scripts/kiem-thu/kiem-thu-ban-thu-thap.cjs dist-thu-thap ket-qua/thu-thap dist
 ```
 
 Bản sửa cần trả mã 0 khi chạy với `--acceptance`. Chỉ T01–T18 được tính tự động. T19 và T20 phải được xác nhận riêng. Đường dẫn localhost và tọa độ có thể khác theo runtime; dữ liệu test nằm trong browser context riêng. Mỗi lần chạy cục bộ tạo dấu vết và ảnh riêng. PR lưu kết quả từng ca và các số đo hình học. Bản HTML gửi riêng có ảnh của phiên demo.

@@ -124,7 +124,7 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
 - Lớp hướng dẫn làm tối cả màn hình. Hình mẫu chuyển động nằm trong hộp ở giữa màn hình. Chạm “Đã hiểu” trước khi thao tác trên ảnh. Không chuyển tiếp sự kiện chạm xuống ảnh.
 - Mặc định bật. Mỗi thao tác chỉ tự hiện một lần trên máy, tính từ lúc chạm “Đã hiểu”. Tắt rồi bật lại công tắc thì hiện lại từ đầu. Công tắc “Hướng dẫn thao tác” trong menu ba chấm và trên lớp hướng dẫn dùng chung tùy chọn lưu trên thiết bị. “Xem lại hướng dẫn” mở lại thao tác hiện tại kể cả khi đã tắt tự động. “Xem từ đầu” cho phép xem lần lượt các hình mẫu mà không chuyển bước trên hồ sơ.
 - Chỉ hướng dẫn đánh dấu bốn góc trong trình chỉnh tem thủ công. Không vẽ thao tác minh họa lên ảnh bệnh nhân. Khi bật giảm chuyển động, dùng hình tĩnh và chỉ dẫn chữ.
-- Kiểm thử luồng 5 ảnh bằng `scripts/kiem-thu-nam-anh.cjs` với camera giả lập. Tạo ảnh hình học cho bài thử tem bằng `scripts/tao-anh-kiem-thu-tem.py` trong thư mục `kt-anh` của bản web.
+- Kiểm thử luồng 5 ảnh bằng `scripts/kiem-thu/kiem-thu-nam-anh.cjs` với camera giả lập. Tạo ảnh hình học cho bài thử tem bằng `scripts/cong-cu/tao-anh-kiem-thu-tem.py` trong thư mục `kt-anh` của bản web.
 
 ### Vị trí nút thao tác
 
@@ -150,7 +150,7 @@ Các quy tắc sau được chốt ở giao diện bác sĩ và áp dụng cho c
 - Font Plasma Pro Sans (mục 3.1). Cỡ hiển thị do `displaySize` trong `theme.ts` tính, gồm hệ số vai trò và phần bù theo font. Màn hình chỉ chọn token `T`, không tự bù. Giữ khả năng phóng chữ của hệ điều hành.
 - Nút quay lại bên trái trở về cấp vừa mở. Nút × bên phải đóng lớp phủ. Vòng tròn 40 dp, vùng chạm 48 dp. Hướng dẫn ở cấp đầu chỉ có ×, các cấp sau giữ lịch sử, từ khóa và vị trí cuộn. Màn độc lập như Việc cần làm có nút quay lại.
 - Màn chi tiết truyền hồ sơ vào `Header.identity` để hiện thông tin theo vai trò. Với bác sĩ, dùng thời điểm tạo hồ sơ nếu có, kèm vị trí vết. Mã hồ sơ nội bộ không xuất hiện trong nội dung, nhãn trợ năng, tìm kiếm hoặc xác nhận. Không nhắc lại vị trí khi tiêu đề đã nêu. Biểu mẫu giữ tên chức năng, hiển thị số bước và tên bước. Đưa phiên bản, đợt khảo sát vào dòng phụ.
-- Chừa khoảng trống theo chiều cao thực của thanh điều hướng khi chữ xuống dòng. Thử `scripts/kiem-thu-danh-sach-bac-si.cjs` với bản web cục bộ cùng `kiem-thu-quet-benh-nhan.cjs`, `kiem-thu-bo-anh-khao-sat.cjs` và `kiem-thu-thong-bao.cjs`. Kiểm tra bàn phím và chữ lớn trên Android thật trước khi đánh giá thao tác tại bệnh viện.
+- Chừa khoảng trống theo chiều cao thực của thanh điều hướng khi chữ xuống dòng. Thử `scripts/kiem-thu/kiem-thu-danh-sach-bac-si.cjs` với bản web cục bộ cùng `kiem-thu-quet-benh-nhan.cjs`, `kiem-thu-bo-anh-khao-sat.cjs` và `kiem-thu-thong-bao.cjs`. Kiểm tra bàn phím và chữ lớn trên Android thật trước khi đánh giá thao tác tại bệnh viện.
 
 ### 1.4 Nhóm thời gian trong danh sách lịch sử
 
@@ -293,7 +293,7 @@ Ngày ở màn của bệnh nhân lấy từ `src/lib/patientDate.ts`:
 Màu và logo:
 
 - `C.action` (navy) dành cho nút chính. Khối mức 1 dùng màu ở mục 1.11. `C.primary` (xanh) dành cho liên kết, mục đang chọn và nút trong buồng chụp nền tối.
-- Logo chỉ xuất hiện ở biểu tượng cài đặt, màn mở đầu, màn chọn vai trò và đầu thanh bên của màn rộng. Không đặt logo trong nội dung. Hình vẽ ở `AppMark.tsx` phải khớp `scripts/tao-bieu-tuong.cjs`.
+- Logo chỉ xuất hiện ở biểu tượng cài đặt, màn mở đầu, màn chọn vai trò và đầu thanh bên của màn rộng. Không đặt logo trong nội dung. Hình vẽ ở `AppMark.tsx` phải khớp `scripts/cong-cu/tao-bieu-tuong.cjs`.
 
 ### 1.11 Nghĩa của màu (26/12/2026)
 
@@ -334,7 +334,7 @@ Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong m
 - Đã có dữ liệu thì hiện tóm tắt kèm nút sửa, không mở sẵn biểu mẫu.
 - Biểu mẫu dài: phần đã điền thu thành một dòng tóm tắt đủ giá trị. Phần thiếu hoặc sai luôn tự mở.
 - "Báo bất thường" ở “Trang chủ” của bệnh nhân đứng ngay sau lời dặn, trước danh sách vết thương, và luôn nằm trên thanh tab, không phải cuộn.
-- Kiểm bằng `scripts/kiem-thu-do-cuon.cjs`.
+- Kiểm bằng `scripts/kiem-thu/kiem-thu-do-cuon.cjs`.
 
 ### 1.14 Tổ chức theo việc và một ngôn ngữ trình bày (26/12/2026)
 
@@ -425,7 +425,7 @@ Quy tắc:
 
 ### 3.1 Typography (`typeScale`)
 
-Một họ chữ: Plasma Pro Sans, dựng từ Josefin Sans bằng `scripts/tao-font.py` (thêm chữ số cùng bề rộng, tăng chiều cao dòng cho dấu tiếng Việt; đổi tên vì giấy phép OFL giữ riêng tên gốc). Chữ thường của font này thấp hơn font hệ thống 15 đến 19% nên `faceSize` bù 17% cho cỡ từ 18 trở xuống và 12% cho cỡ lớn hơn. Chiều cao dòng tối thiểu 1,27 lần cỡ chữ. Buồng chụp trên máy hẹp dưới 340 dp bỏ phần bù (`CompactTextContext`) để khung ngắm không bị thu nhỏ. Ba độ đậm: 400 (Regular), 600 (Medium), 700 (Bold); `src/components/Text.tsx` tự chọn tệp. Không dùng 800. Mã cũ còn ghi 500, cùng tệp với 600; đổi thành 600 khi sửa tới chỗ đó. Chữ đơn cách `MONO` chỉ cho mã giao thức. Dùng token cỡ gốc trong component. `Text`, `TextInput` và `useScaledSize` áp dụng `displaySize` một lần. Cỡ tối thiểu là 14 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
+Một họ chữ: Plasma Pro Sans, dựng từ Josefin Sans bằng `scripts/cong-cu/tao-font.py` (thêm chữ số cùng bề rộng, tăng chiều cao dòng cho dấu tiếng Việt; đổi tên vì giấy phép OFL giữ riêng tên gốc). Chữ thường của font này thấp hơn font hệ thống 15 đến 19% nên `faceSize` bù 17% cho cỡ từ 18 trở xuống và 12% cho cỡ lớn hơn. Chiều cao dòng tối thiểu 1,27 lần cỡ chữ. Buồng chụp trên máy hẹp dưới 340 dp bỏ phần bù (`CompactTextContext`) để khung ngắm không bị thu nhỏ. Ba độ đậm: 400 (Regular), 600 (Medium), 700 (Bold); `src/components/Text.tsx` tự chọn tệp. Không dùng 800. Mã cũ còn ghi 500, cùng tệp với 600; đổi thành 600 khi sửa tới chỗ đó. Chữ đơn cách `MONO` chỉ cho mã giao thức. Dùng token cỡ gốc trong component. `Text`, `TextInput` và `useScaledSize` áp dụng `displaySize` một lần. Cỡ tối thiểu là 14 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
 
 | Thành phần | Token gốc | Cỡ gốc | Chưa đăng nhập, buồng chụp | Trong phiên của ba vai trò |
 | --- | --- | --- | --- | --- |
@@ -595,7 +595,7 @@ Không dựng bảng nhiều cột trên điện thoại.
 
 ### Dialog (`confirm`, `notify` trong `src/lib/dialog.ts`)
 
-Ba vai trò dùng chung hộp thoại trong ứng dụng, xếp hàng lần lượt. Hộp kết quả, cảnh báo, giải thích, hỏi xác nhận, hướng dẫn nhanh và minh họa thao tác luôn ở giữa màn hình (`Sheet centered`). Menu, bộ lọc, bảng chọn và biểu mẫu mở từ dưới lên. Kiểm bằng `scripts/kiem-thu-hop-giua-man.cjs`. Việc có hậu quả lớn dùng `confirmDanger`. Tiêu đề là câu hỏi hoặc kết quả; nút xác nhận là động từ của việc sắp làm ("Xóa giai đoạn", "Khôi phục"), không dùng "OK". Bắt buộc xác nhận trước việc không hoàn tác: xóa, khôi phục dữ liệu mô phỏng, ngắt cáp khi đang chiếu. Nếu kết quả chưa rõ từ trạng thái trên màn hình, dùng một `Notice` ngắn để báo thành công.
+Ba vai trò dùng chung hộp thoại trong ứng dụng, xếp hàng lần lượt. Hộp kết quả, cảnh báo, giải thích, hỏi xác nhận, hướng dẫn nhanh và minh họa thao tác luôn ở giữa màn hình (`Sheet centered`). Menu, bộ lọc, bảng chọn và biểu mẫu mở từ dưới lên. Kiểm bằng `scripts/kiem-thu/kiem-thu-hop-giua-man.cjs`. Việc có hậu quả lớn dùng `confirmDanger`. Tiêu đề là câu hỏi hoặc kết quả; nút xác nhận là động từ của việc sắp làm ("Xóa giai đoạn", "Khôi phục"), không dùng "OK". Bắt buộc xác nhận trước việc không hoàn tác: xóa, khôi phục dữ liệu mô phỏng, ngắt cáp khi đang chiếu. Nếu kết quả chưa rõ từ trạng thái trên màn hình, dùng một `Notice` ngắn để báo thành công.
 
 Chữ trong hộp giữa màn hình dùng một bộ kiểu duy nhất (`boxText` trong `ui.tsx`, token `boxTitle`, `boxBody`):
 
@@ -708,9 +708,9 @@ Rà bằng mắt theo mục 7, rồi chạy kịch bản dưới đây theo ph�
 
 Khi sửa văn bản, kiểm tra chiều rộng 320, 360, 390 và 430 dp ở cỡ chữ 100%, 115% và 130%. Đối chiếu nhãn dài nhất, thông tin hồ sơ, số đo, hướng dẫn, lỗi và trạng thái trống. Kiểm tra cả khi thay đổi cỡ chữ trong lúc sử dụng.
 
-Khi sửa buồng chụp, chạy `scripts/kiem-thu-nam-anh.cjs` cho cả hai chế độ. Dùng `SECTIONS=1 RETAKE=1 ZOOM=1 REVIEW_EDIT=1` để thử kiểm tra độ phủ, thay ảnh và sửa ba bước của phiếu. Chạy thêm `scripts/kiem-thu-bo-anh-khao-sat.cjs` cho ảnh mờ, phiếu đánh giá và khảo sát. Kiểm tra cả lúc mở menu, chụp lại và khôi phục nháp.
+Khi sửa buồng chụp, chạy `scripts/kiem-thu/kiem-thu-nam-anh.cjs` cho cả hai chế độ. Dùng `SECTIONS=1 RETAKE=1 ZOOM=1 REVIEW_EDIT=1` để thử kiểm tra độ phủ, thay ảnh và sửa ba bước của phiếu. Chạy thêm `scripts/kiem-thu/kiem-thu-bo-anh-khao-sat.cjs` cho ảnh mờ, phiếu đánh giá và khảo sát. Kiểm tra cả lúc mở menu, chụp lại và khôi phục nháp.
 
-Chạy thêm `scripts/kiem-thu-14-muc-buong-chup.cjs` (34 ca: nhận diện vết, cảnh báo theo ảnh, bố cục, nhãn số đo) và `scripts/kiem-thu-bon-to-hop.cjs` (hai chế độ, liên kết dữ liệu, lỗi lưu, quyền camera) cho cả bản đầy đủ và bản thu thập. Khi sửa tên vết, thẻ hồ sơ, bài học hoặc cỡ chữ, chạy `scripts/kiem-thu-tuong-thich-pr111.cjs` (HC01 đến HC06: thẻ hồ sơ và ngày, nhiều vết, bộ lọc việc còn lại, quy tắc tem, bố cục 320 đến 430 px với chữ 100, 115 và 130%). Mỗi lần chỉ chạy một bản: hai bản cùng lúc làm máy thử chậm và khung xem giả lập không kịp cập nhật.
+Chạy thêm `scripts/kiem-thu/kiem-thu-14-muc-buong-chup.cjs` (34 ca: nhận diện vết, cảnh báo theo ảnh, bố cục, nhãn số đo) và `scripts/kiem-thu/kiem-thu-bon-to-hop.cjs` (hai chế độ, liên kết dữ liệu, lỗi lưu, quyền camera) cho cả bản đầy đủ và bản thu thập. Khi sửa tên vết, thẻ hồ sơ, bài học hoặc cỡ chữ, chạy `scripts/kiem-thu/kiem-thu-tuong-thich-pr111.cjs` (HC01 đến HC06: thẻ hồ sơ và ngày, nhiều vết, bộ lọc việc còn lại, quy tắc tem, bố cục 320 đến 430 px với chữ 100, 115 và 130%). Mỗi lần chỉ chạy một bản: hai bản cùng lúc làm máy thử chậm và khung xem giả lập không kịp cập nhật.
 
 Quy tắc của buồng chụp bác sĩ:
 
@@ -722,9 +722,9 @@ Quy tắc của buồng chụp bác sĩ:
 - Tên vết ở màn bác sĩ lấy từ `src/lib/woundIdentity.ts`, không hiện mã vết.
 - Số tem của từng chế độ lấy từ `stampRule` (`src/lib/capture/protocol.ts`): toàn vết mỗi ảnh ít nhất 1 tem, từng phần mỗi ảnh ít nhất 2 tem riêng biệt. Không viết lại con số này ở bài học, trợ giúp hoặc màn chuẩn bị.
 
-- Khi sửa component dùng chung hoặc màn của bệnh nhân, quản trị viên: chạy `scripts/kiem-thu-ba-vai-tro-bo-cuc.cjs` (mọi màn, khung 320 × 568, 360 × 800, 390 × 844, 414 × 896, 430 × 932, chữ 100, 115 và 130%) và `scripts/kiem-thu-ba-vai-tro.cjs` (luồng thao tác, quyền truy cập, danh sách dài và trống). So ảnh màn bác sĩ trước và sau bằng `scripts/chup-ba-vai-tro.cjs`.
-- Khi sửa màn vết thương, một lần khám, so sánh hoặc kết quả đánh giá: chạy `node scripts/kiem-thu-vet-thuong-mot-trang.cjs <web bản đầy đủ> <web bản thu thập>`.
-- Khi sửa phác đồ, phiên điều trị, lưu trữ hoặc phiếu nháp: chạy `kiem-thu-phac-do.cjs`, `kiem-thu-phien-dieu-tri.cjs`, `kiem-thu-loi-luu.cjs`, `kiem-thu-phieu-nhap.cjs` trong `scripts/`. Khi sửa thanh tab: chạy `scripts/kiem-thu-thanh-tab.cjs`.
+- Khi sửa component dùng chung hoặc màn của bệnh nhân, quản trị viên: chạy `scripts/kiem-thu/kiem-thu-ba-vai-tro-bo-cuc.cjs` (mọi màn, khung 320 × 568, 360 × 800, 390 × 844, 414 × 896, 430 × 932, chữ 100, 115 và 130%) và `scripts/kiem-thu/kiem-thu-ba-vai-tro.cjs` (luồng thao tác, quyền truy cập, danh sách dài và trống). So ảnh màn bác sĩ trước và sau bằng `scripts/chup-anh/chup-ba-vai-tro.cjs`.
+- Khi sửa màn vết thương, một lần khám, so sánh hoặc kết quả đánh giá: chạy `node scripts/kiem-thu/kiem-thu-vet-thuong-mot-trang.cjs <web bản đầy đủ> <web bản thu thập>`.
+- Khi sửa phác đồ, phiên điều trị, lưu trữ hoặc phiếu nháp: chạy `kiem-thu-phac-do.cjs`, `kiem-thu-phien-dieu-tri.cjs`, `kiem-thu-loi-luu.cjs`, `kiem-thu-phieu-nhap.cjs` trong `scripts/`. Khi sửa thanh tab: chạy `scripts/kiem-thu/kiem-thu-thanh-tab.cjs`.
 - `npm test`: `theme.contrast.test.ts` (mọi cặp chữ/nền ≥ 4,5:1, chữ trắng trên mọi điểm dừng gradient) và `theme.status.test.ts` (vai trò ngữ nghĩa ≥ 4,5:1, nút khóa đọc được, biểu tượng có trong Ionicons, các quy tắc 6.2 và 6.3).
 - Chưa kiểm được trên bản web: cỡ chữ lớn nhất của hệ điều hành, TalkBack, VoiceOver, chế độ tối (`app.json` khóa giao diện sáng).
 

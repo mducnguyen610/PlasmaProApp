@@ -23,7 +23,7 @@ Không thay đổi hành vi lâm sàng, firmware, giao thức, lược đồ d�
 | C Thiết bị | PARTIALLY COMPLETE | `src/lib/device/stopRequest.ts` (31 dòng, mới), `src/app/session-monitor.tsx` (7 dòng) | Quyết định xác nhận dừng chuyển khỏi màn T02, công thức giữ nguyên | `stopRequest.test.cjs` (9 trường hợp), tb-7, p0, dot-8 | Đạt | Giao thức không có lệnh dừng gửi xuống máy (kiểm `protocol.config.ts`: chỉ CFG, ACK, NAK, STA, INF, CAP); CFG không có trường lịch |
 | D Toàn vẹn dữ liệu | PARTIALLY COMPLETE | `src/lib/integrity.ts` (82 dòng, mới) | Hàm thuần chỉ đọc; **không được ứng dụng gọi** | `integrity.test.cjs`; kịch bản trình duyệt sau lưu B11 | 0 lỗi trên mẫu và dữ liệu trình duyệt | D-R1 đến D-R4, khoảng trống bộ kiểm (mục 4) |
 | E Bảo mật | COMPLETE (rà soát), sửa DEFERRED | `PLASMA_PRO_STAGE_9C_SECURITY_REVIEW.md` | Không có | Đọc mã, đếm hàm có kiểm vai trò | 29/31 hàm ghi có kiểm vai trò phía ứng dụng | SEC-01 đến SEC-05 cần backend |
-| F Hiệu năng | COMPLETE | `src/lib/store.tsx` (9 dòng), `scripts/do-hieu-nang-9c.cjs` (mới) | `persistedRef` bỏ ghi lại bản vừa commit | Đo 5 lần trước và sau, chạy lại trong kiểm định | Ghi 2 xuống 1, byte 28 908 xuống 14 454, lưu đúng 5/5 ở cả hai | addImage vẫn ghi 2 lần; ảnh web data URL |
+| F Hiệu năng | COMPLETE | `src/lib/store.tsx` (9 dòng), `scripts/cong-cu/do-hieu-nang-9c.cjs` (mới) | `persistedRef` bỏ ghi lại bản vừa commit | Đo 5 lần trước và sau, chạy lại trong kiểm định | Ghi 2 xuống 1, byte 28 908 xuống 14 454, lưu đúng 5/5 ở cả hai | addImage vẫn ghi 2 lần; ảnh web data URL |
 | G Kiểm thử, tài liệu | COMPLETE | `package.json`, 3 tệp `.test.cjs`, 10 tài liệu | Thêm 3 kiểm thử vào `npm test` | Toàn bộ mục 7 | Đạt | Không có kiểm thử thiết bị thật |
 
 ## 3. Tuân thủ kiến trúc
@@ -92,7 +92,7 @@ Vi phạm còn lại:
 | Hồi quy Stage 9A (bản PR 60) | 22 kịch bản (tb-2, tb-3, p2 của nhánh 9A) | Giống 9B | 783 | 781 | 2 | 0 | Cùng 2 lỗi tb-8; không có kịch bản hình ảnh riêng của 9A |
 | Stage 9B | `scripts/kiem-thu-9b.cjs` (bản 9C) | Đạt | 18 | 18 | 0 | 0 | Giả lập thiết bị |
 | Stage 9C đơn vị | `integrity`, `treatmentConfig`, `stopRequest` (.test.cjs) | Đạt | 3 tệp | 3 | 0 | 0 | |
-| Stage 9C hiệu năng | `scripts/do-hieu-nang-9c.cjs` 5 lần | Đạt | 5 + 5 | 10 | 0 | 0 | Trước 9B: 2 ghi, 28 908 byte; sau 9C: 1 ghi, 14 454 byte. Thời gian mở trang chủ 142 và 124 ms, trong sai số |
+| Stage 9C hiệu năng | `scripts/cong-cu/do-hieu-nang-9c.cjs` 5 lần | Đạt | 5 + 5 | 10 | 0 | 0 | Trước 9B: 2 ghi, 28 908 byte; sau 9C: 1 ghi, 14 454 byte. Thời gian mở trang chủ 142 và 124 ms, trong sai số |
 | Stage 9C toàn vẹn trình duyệt | Playwright + `checkIntegrity` | Đạt | 1 | 1 | 0 | 0 | Một luồng |
 | dot-9 (AR) | | Không chạy | | | | | Cần bản dựng tiêm AR riêng |
 | Thiết bị thật | | Không chạy | | | | | Không có phần cứng |

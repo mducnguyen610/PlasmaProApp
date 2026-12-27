@@ -41,7 +41,7 @@ Nhánh `feat/vung-mo-ho-so-vet-ba-tab` tách từ master 4e1d523 (đã có PR 86
 
 ## Kiểm thử (web, Playwright Chromium 390 × 844)
 
-- `scripts/kiem-thu-vung-mo.cjs` 54/54, dữ liệu `scripts/du-lieu-vung-mo.cjs` (BN003 VT02: LK02 08:30 IMG9301, LK03 15:00 IMG9303, ảnh bệnh nhân IMG9309 09/12 08:00). Nhóm: V1 vuốt 3 ảnh, ảnh bìa; V2 ảnh bệnh nhân 2 Mô hạt + 1 Mô hoại tử, lưu, mở lại, sửa một vùng, nguồn giữ, số lượt không đổi; V3 xuất ảnh đã xác nhận, dựng lại lớp vùng từ tệp xuất; V4 nhãn cũ, nháp, sửa sau xác nhận, tài khoản không có quyền xuất; V5 chụp mới, Chụp lại, hủy thay thế, tiếp tục sau gián đoạn, lượt nhiều ảnh lịch sử; V6 phiếu 08:30 và 15:00, Thêm phác đồ mới mở BN003 VT02.
+- `scripts/kiem-thu/kiem-thu-vung-mo.cjs` 54/54, dữ liệu `scripts/chung/du-lieu-vung-mo.cjs` (BN003 VT02: LK02 08:30 IMG9301, LK03 15:00 IMG9303, ảnh bệnh nhân IMG9309 09/12 08:00). Nhóm: V1 vuốt 3 ảnh, ảnh bìa; V2 ảnh bệnh nhân 2 Mô hạt + 1 Mô hoại tử, lưu, mở lại, sửa một vùng, nguồn giữ, số lượt không đổi; V3 xuất ảnh đã xác nhận, dựng lại lớp vùng từ tệp xuất; V4 nhãn cũ, nháp, sửa sau xác nhận, tài khoản không có quyền xuất; V5 chụp mới, Chụp lại, hủy thay thế, tiếp tục sau gián đoạn, lượt nhiều ảnh lịch sử; V6 phiếu 08:30 và 15:00, Thêm phác đồ mới mở BN003 VT02.
 - Hồi quy: `kiem-thu-ho-so-luot-kham.cjs` 37/37, `kiem-thu-chinh-ui-ba-nhom.cjs` 63/63, `kiem-thu-tab-quan-ly.cjs` 31/31 (hai kịch bản đầu đã chỉnh theo ba tab và quy tắc một ảnh mỗi lượt).
 - `npm test` (thêm `tissueRegions.test.ts`, `woundImages.test.ts`), `npx tsc --noEmit`, `npx expo lint`: đạt.
 

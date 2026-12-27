@@ -4,7 +4,7 @@ Nguyên tắc: đo trước, sửa sau, đo lại. Mọi số đo chạy trên C
 
 ## 1. Đo trước khi sửa
 
-Kịch bản: `scripts/do-hieu-nang-9c.cjs <baseURL> <tệp JSON> [số lần]`, 5 lần, lấy trung vị. Đếm mọi lần `localStorage.setItem` vào khóa dữ liệu khi bác sĩ bấm "Lưu diện tích" ở B11 (ảnh IMG0004, 4,2 cm²).
+Kịch bản: `scripts/cong-cu/do-hieu-nang-9c.cjs <baseURL> <tệp JSON> [số lần]`, 5 lần, lấy trung vị. Đếm mọi lần `localStorage.setItem` vào khóa dữ liệu khi bác sĩ bấm "Lưu diện tích" ở B11 (ảnh IMG0004, 4,2 cm²).
 
 | Chỉ số | Bản 9B (trước) |
 |---|---|
@@ -53,7 +53,7 @@ Suy luận (độ tin cậy trung bình): với dữ liệu văn bản, ghi toà
 ```
 npx expo export -p web --output-dir <thư mục>
 node <máy chủ tĩnh có SPA fallback> <thư mục> <cổng>
-NODE_PATH=$(npm root -g) node scripts/do-hieu-nang-9c.cjs http://localhost:<cổng> ket-qua.json 5
+NODE_PATH=$(npm root -g) node scripts/cong-cu/do-hieu-nang-9c.cjs http://localhost:<cổng> ket-qua.json 5
 ```
 
 ## 7. Hoàn tác

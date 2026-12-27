@@ -23,7 +23,7 @@ Giá trị 800 ms là đề xuất: lớn hơn hai lần ngưỡng chạm đúp 
 | S8-K03 | `dot-8` D8-04, D8-05 | Stage 6 (PR 56) chuyển phân công sang thẻ "Phân công" và khóa, quyền sang trang chi tiết Q01b; người dùng chốt 14/11/2026 (commit 3779119) mở khóa và thu quyền đều hỏi xác nhận | Thêm bước mở thẻ "Phân công"; D8-05 dùng nút ở Q01b; D8-05c, D8-05f kiểm "hỏi một lần" theo quyết định mới |
 | S8-K04 | `tb-5` TB5-07 | PR 55 (đã duyệt) đổi "Lịch sử vết thương (n)" ở N05 thành thẻ "Lịch sử (n)" cạnh "Ảnh (n)" | Cập nhật biểu thức tìm chữ |
 | S8-K05 | `dot-9` 4 lỗi D9-01, 08, 09, 10 | Kịch bản cần bản dựng tiêm AR (`tiem-ar-kiem-thu.cjs`), không phải bản dựng thường | Dựng bản tiêm AR ở bản sao riêng (không commit): 13/13 đạt. Trong lượt hồi quy chung (bản thường) vẫn 9/13, như mọi giai đoạn trước |
-| S8-K06 | `scripts/kiem-tra-kotlin.sh` | Tải `android-all-15-robolectric-12650502.jar` từ Maven Central trả 404 trong môi trường này | Không chạy được; mô-đun Kotlin không đổi trong Stage 8 |
+| S8-K06 | `scripts/cong-cu/kiem-tra-kotlin.sh` | Tải `android-all-15-robolectric-12650502.jar` từ Maven Central trả 404 trong môi trường này | Không chạy được; mô-đun Kotlin không đổi trong Stage 8 |
 
 ## 3. Backlog (chưa sửa, cần duyệt)
 

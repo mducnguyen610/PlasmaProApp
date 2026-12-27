@@ -48,8 +48,8 @@ Kiểm trên bản web tĩnh bằng Chromium và dữ liệu mô phỏng, ngày 
 | `npx tsc --noEmit` | Đạt |
 | `npx expo lint` | Đạt, không có lỗi hoặc cảnh báo |
 | `npm test` | Đạt. Thêm `roleHelp.test.ts`, `roleTasks.test.ts` |
-| `node scripts/kiem-thu-ba-vai-tro-bo-cuc.cjs <thư mục web>` | 615 lượt màn, 0 lỗi. 41 màn của bệnh nhân và quản trị viên, 5 khung, chữ 100, 115 và 130% mô phỏng bằng CSS. Kiểm tràn chữ, vùng chạm 44 px, tương phản, ngắt giữa từ, tiêu đề đè nút, thanh tab che nội dung |
-| `node scripts/kiem-thu-ba-vai-tro.cjs <thư mục web>` | 89/89. Luồng bệnh nhân, phiên điều trị với máy giả lập, quản trị, quyền truy cập ba vai trò, 200 tài khoản, dữ liệu trống |
+| `node scripts/kiem-thu/kiem-thu-ba-vai-tro-bo-cuc.cjs <thư mục web>` | 615 lượt màn, 0 lỗi. 41 màn của bệnh nhân và quản trị viên, 5 khung, chữ 100, 115 và 130% mô phỏng bằng CSS. Kiểm tràn chữ, vùng chạm 44 px, tương phản, ngắt giữa từ, tiêu đề đè nút, thanh tab che nội dung |
+| `node scripts/kiem-thu/kiem-thu-ba-vai-tro.cjs <thư mục web>` | 89/89. Luồng bệnh nhân, phiên điều trị với máy giả lập, quản trị, quyền truy cập ba vai trò, 200 tài khoản, dữ liệu trống |
 | Ảnh 13 màn bác sĩ trước và sau | So với 0e6def2: chữ giống hệt, 12 màn trùng từng điểm ảnh, màn Hình ảnh lệch tối đa 1/255 trên một kênh màu |
 | 15 kịch bản web cũ còn dùng được, chạy lại sau khi gộp 0e6def2 | 14 đạt. `kiem-thu-hieu-chuan-tem` đạt 11 ca rồi dừng ở NS-03, giống bản gốc 0e6def2 |
 | 20 kịch bản web cũ khác, chạy trước khi gộp 0e6def2 | Không đạt, cùng kết quả trên bản gốc 875f977 |
@@ -67,7 +67,7 @@ Kiểm thử đã phát hiện và sửa một lỗi mới: đường dẫn cũ 
 - Minh họa thao tác trong buồng chụp chỉ tự hiện một lần cho mỗi thao tác.
 - Số buổi đã làm không còn bị ngắt giữa chừng ở màn 320 px, chữ 130%.
 - Tem hiệu chuẩn chỉ dùng cỡ 15 × 15 mm, theo chủ dự án chốt. Xác nhận lại tem trên ảnh cũ sẽ ghi cỡ 15 × 15 mm.
-- Kiểm bằng `scripts/kiem-thu-sua-loi-ra-soat.cjs <thư mục web>`.
+- Kiểm bằng `scripts/kiem-thu/kiem-thu-sua-loi-ra-soat.cjs <thư mục web>`.
 
 ## Vấn đề còn lại
 

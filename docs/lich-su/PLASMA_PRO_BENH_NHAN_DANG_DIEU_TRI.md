@@ -34,7 +34,7 @@ Không đổi: giao thức firmware, `src/lib/device/`, logic điều khiển, g
 
 ## Tệp
 
-- Mới: `src/components/LiveSession.tsx`, `src/lib/liveSessionView.ts` (+ `.test.ts`), `scripts/chup-dang-dieu-tri.cjs`.
+- Mới: `src/components/LiveSession.tsx`, `src/lib/liveSessionView.ts` (+ `.test.ts`), `scripts/chup-anh/chup-dang-dieu-tri.cjs`.
 - Sửa: `src/app/session-monitor.tsx`, `src/theme.ts` (bảng màu `orb`), `src/theme.contrast.test.ts`, `package.json` (script test), kịch bản `kiem-thu-tb-7`, `kiem-thu-9b`, `kiem-thu-9c-bcd`, `kiem-thu-tb-8` đổi nhãn nút.
 
 ## Kiểm tra
@@ -42,7 +42,7 @@ Không đổi: giao thức firmware, `src/lib/device/`, logic điều khiển, g
 Nền tảng: web (Chromium headless, react-native-web, bản `expo export -p web --clear`), 390 × 844 và 375 × 667, 360 × 640, 320 × 568; thiết bị giả lập. Chưa chạy Android, iOS, máy thật.
 
 - `npx tsc --noEmit`, `npx expo lint`, `npm test`: đạt (thêm liveSessionView.test 9 nhóm, kiểm tương phản chữ trắng trên vòng).
-- `scripts/chup-dang-dieu-tri.cjs`: 13/13 (đang chạy, mở lại sau 20 giây ở nền, yêu cầu dừng, không xác nhận dừng, mất kết nối, hết giờ, nút dừng không cần cuộn ở 4 khổ).
+- `scripts/chup-anh/chup-dang-dieu-tri.cjs`: 13/13 (đang chạy, mở lại sau 20 giây ở nền, yêu cầu dừng, không xác nhận dừng, mất kết nối, hết giờ, nút dừng không cần cuộn ở 4 khổ).
 - Hồi quy, so với master 281f9d1: Stage 7 (`kiem-thu-tb-7`) 30/30 cả hai; `kiem-thu-9b` 15/18 cả hai, cùng 3 lỗi có sẵn; `kiem-thu-9c-bcd` 18/19 cả hai (9C-C-01 lỗi sẵn, dừng ở cùng chỗ); `kiem-thu-benh-nhan-giao-dien` 33/35, `kiem-thu-benh-nhan-logic` 26/28, `kiem-thu-p0`, `kiem-thu-dot-8`: như master; `kiem-thu-tb-8` dừng ở bước đăng ký trên cả hai bản (lỗi thời).
 - Trạng thái chờ xác nhận: giả lập trả "stopped" ngay khi nhận lệnh; kịch bản chụp làm chậm bản tin đó trong trình duyệt kiểm thử (không sửa mã ứng dụng) để thấy "Đang yêu cầu dừng".
 

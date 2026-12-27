@@ -91,4 +91,4 @@ Các kịch bản cũ được cập nhật chỉ ở câu chữ, nhãn nút và
 
 ## 9. Gộp với PR 98
 
-Đã gộp master `63e17c5` vào nhánh (commit gộp). Xung đột ở `guided-capture.tsx` (câu nhắc camera, Kiểm chứng, khối nhận diện: giữ bản PR 100), `ui.tsx` (Header giữ cả `titleTestID`, `subtitleTestID`, `rightInline` của PR 98 và `onBack`), `patients/[id].tsx` (thẻ vết của PR 98, thêm hàng nút Thêm vết thương, Chụp ảnh), `captureRecord.test.ts` (giữ cả REC-VT và REC-TEM), `package.json`, kịch bản `chinh-ui-ba-nhom`. Kịch bản PR 100 đi qua bước Hiệu chuẩn bằng `scripts/lib-hieu-chuan.cjs`.
+Đã gộp master `63e17c5` vào nhánh (commit gộp). Xung đột ở `guided-capture.tsx` (câu nhắc camera, Kiểm chứng, khối nhận diện: giữ bản PR 100), `ui.tsx` (Header giữ cả `titleTestID`, `subtitleTestID`, `rightInline` của PR 98 và `onBack`), `patients/[id].tsx` (thẻ vết của PR 98, thêm hàng nút Thêm vết thương, Chụp ảnh), `captureRecord.test.ts` (giữ cả REC-VT và REC-TEM), `package.json`, kịch bản `chinh-ui-ba-nhom`. Kịch bản PR 100 đi qua bước Hiệu chuẩn bằng `scripts/chung/lib-hieu-chuan.cjs`.
