@@ -282,6 +282,10 @@ Cột `wound.revisit_date` (migration 014), trả ra là `revisitDate` (`yyyy-mm
 - Trả 400 khi ngày trước hôm nay (giờ Việt Nam), không có thật, hoặc gửi mà không đặt dấu.
 - Máy chủ chưa có migration 014 từ chối trường này, nên cập nhật máy chủ trước ứng dụng. Ứng dụng cũ vẫn đặt và bỏ dấu được.
 
+## Giờ kết thúc phác đồ
+
+Cột `treatment_plan.ended_at` (migration 015), trả ra là `endedAt`: lúc bác sĩ kết thúc phác đồ. Trống khi phác đồ còn mở, hết hạn, hoặc phiên bản bị thay. Ghi rồi thì không sửa được. Migration điền lại phác đồ đã kết thúc trước đó từ nhật ký `plan_end`. Ứng dụng dùng giờ này để biết vết đã tái khám chưa và ngày cuối của lịch.
+
 ## Đổi bảng
 
 Thêm tệp SQL mới vào `db/migrations/` theo số thứ tự kế tiếp. Không sửa tệp đã chạy: lệnh migrate so mã băm và dừng nếu tệp cũ bị đổi.

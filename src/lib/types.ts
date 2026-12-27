@@ -116,7 +116,7 @@ export interface Wound {
   followUpFrom?: string;
   /** Giai đoạn B (CN1 H7): thời điểm bác sĩ đặt "Cần tái khám" thủ công; trống là không đặt. */
   revisitAt?: string;
-  /** 26/12/2026: ngày hẹn tái khám (yyyy-mm-dd), không bắt buộc, đặt cùng dấu trên. Chỉ hồ sơ trên máy; máy chủ chưa có chỗ lưu. */
+  /** 26/12/2026: ngày hẹn tái khám (yyyy-mm-dd), không bắt buộc, đặt cùng dấu trên. */
   revisitDate?: string;
   /** Lần sửa vị trí, nhóm hoặc trạng thái tái khám gần nhất (để xếp vết mới cập nhật trước). */
   updatedAt?: string;
@@ -571,6 +571,8 @@ export interface TreatmentPlan {
   basisImageId?: string;
   /** Giai đoạn B (CN3 P8, AU-08): nhật ký tạm dừng, tiếp tục của phiên bản này (người, thời điểm, lý do). */
   statusLog?: PlanStatusEvent[];
+  /** 27/12/2026: lúc bác sĩ kết thúc, do máy chủ ghi. Hồ sơ trên máy để trống, lấy ở statusLog. */
+  endedAt?: string;
   /** Logic chốt 25/11 (P4, M33): tên phác đồ bác sĩ đặt; trống thì hiện "Phác đồ số 00n". */
   title?: string;
   /** M33: khung giờ thực hiện (HH:MM). Chỉ để hiển thị và nhắc, không đổi quy tắc Đã bỏ lỡ, không chặn phiên (giả định 5 mục 8). */

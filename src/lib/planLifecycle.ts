@@ -48,6 +48,10 @@ export function settlePlans(plans: TreatmentPlan[], today: string): TreatmentPla
   return expirePlans(applyDueVersions(plans, today), today);
 }
 
+/** Lúc bác sĩ kết thúc phác đồ: máy chủ ghi ở endedAt, hồ sơ trên máy ghi trong nhật ký. Dữ liệu cũ không có. */
+export const planEndTime = (p: Pick<Partial<TreatmentPlan>, 'statusLog' | 'endedAt'>): string | undefined =>
+  p.statusLog?.filter((x) => x.action === 'end').at(-1)?.at ?? p.endedAt;
+
 /** Thời điểm ghi nhật ký Hết hạn: đầu ngày sau ngày kết thúc, giờ máy. */
 export const expiryAt = (endDate: string) => new Date(`${addDays(endDate, 1)}T00:00:00`).toISOString();
 

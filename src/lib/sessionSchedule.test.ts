@@ -54,6 +54,7 @@ assert.deepEqual(protocolSlots({ versions: vers, sessions: [], changes: [], toda
 const ended = P({ status: 'ended', statusLog: [{ at: '2026-11-03T05:00:00Z', by: 'u', action: 'end', reason: 'x' }] });
 assert.equal(protocolLastDay([ended]), '2026-11-03');
 assert.equal(protocolSlots({ versions: [ended], sessions: [], changes: [], today }).length, 3);
+assert.equal(protocolLastDay([P({ status: 'ended', endedAt: '2026-11-03T05:00:00Z' })]), '2026-11-03', 'giờ kết thúc do máy chủ ghi');
 // Dữ liệu cũ kết thúc không có mốc: dừng trước phác đồ sau
 assert.equal(protocolLastDay([P({ status: 'ended' })], '2026-11-04'), '2026-11-03');
 
