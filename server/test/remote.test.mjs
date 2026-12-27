@@ -11,6 +11,7 @@ import { localDay } from '../../src/lib/course.ts';
 import { inEffectVersion, loadBlocker, openProtocolId } from '../../src/lib/planVersion.ts';
 import { startBlocker } from '../../src/lib/patientFlow.ts';
 import { openApp, now } from './app-helper.mjs';
+import { basisPhoto, CHECKS, DOSE } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
 
 let server, storage, doctor, phone, token, deviceId;
@@ -30,7 +31,7 @@ after(async () => {
 });
 
 const newPlan = async (days = 14) => {
-  const res = await server.call('POST', '/plans', { token, body: { woundId, startDate: localDay(), endDate: inDays(days), sessionsPerDay: 1, durationSec: 180, doseLevel: 2, treatmentMode: 'cold', reason: 'Bắt đầu', extra: { confirmed: true } } });
+  const res = await server.call('POST', '/plans', { token, body: { woundId, startDate: localDay(), endDate: inDays(days), sessionsPerDay: 1, ...DOSE, reason: 'Bắt đầu', extra: { confirmed: true, checks: CHECKS, basisImageId: await basisPhoto(server.db, woundId) } } });
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return res.body;
 };

@@ -23,7 +23,6 @@ const post = <T>(path: string, body?: unknown): Promise<T> => serverClient.reque
 
 export const care = {
   plans: (woundId: string) => get<CarePlan[]>(`/wounds/${woundId}/plans`),
-  createPlan: (body: Record<string, unknown>) => post<CarePlan>('/plans', body),
   sessions: (patientId: string) => get<CareSession[]>(`/patients/${patientId}/sessions`),
   reports: () => get<CareReport[]>('/reports'),
   handleReport: (id: string) => serverClient.request(`/reports/${id}`, 'PATCH', { handled: true }),

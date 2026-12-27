@@ -1,7 +1,7 @@
 // Chạy: node src/lib/reportView.test.ts
 // 09/12/2026 (tab Quản lý): tên báo cáo ở Thông báo và báo cáo chưa xử lý của bác sĩ phụ trách.
 import assert from 'node:assert/strict';
-import { doctorReportText, openReportsFor, reportTitle } from './reportView.ts';
+import { doctorReportText, occurredInput, openReportsFor, reportTimeLines, reportTitle } from './reportView.ts';
 import type { SymptomReport } from './types.ts';
 
 {
@@ -35,4 +35,24 @@ import type { SymptomReport } from './types.ts';
   assert.deepEqual(openReportsFor(data, undefined), []);
   assert.deepEqual(openReportsFor({ patients: data.patients }, 'bs1'), []);
   console.log('ok QL-BC-02 báo cáo chưa xử lý của đúng bác sĩ phụ trách, mới trước; đã xử lý và hồ sơ người khác không vào');
+}
+
+{
+  const now = Date.parse('2026-12-27T03:00:00Z'); // 10:00 giờ Việt Nam
+  assert.deepEqual(occurredInput('27/12/2026', '07:30', now), { at: '2026-12-27T00:30:00.000Z' });
+  assert.deepEqual(occurredInput('26/12/2026', '23:59', now), { at: '2026-12-26T16:59:00.000Z' });
+  const field = (day: string, time: string) => { const r = occurredInput(day, time, now); return 'field' in r ? r.field : null; };
+  assert.equal(field('31/02/2026', '07:30'), 'day', 'ngày không có thật');
+  assert.equal(field('', '07:30'), 'day');
+  assert.equal(field('27/12/1990', '07:30'), 'day');
+  assert.equal(field('27/12/2026', '24:00'), 'time');
+  assert.equal(field('27/12/2026', '10:01'), 'time', 'giờ chưa tới');
+
+  const r = { date: '2026-12-27T03:00:00Z', occurredAt: '2026-12-27T00:30:00Z', recordedAt: '2026-12-27T02:59:50Z', clockSkewSec: 0 };
+  assert.deepEqual(reportTimeLines(r, true).map((l) => l.split(':')[0]), ['Xảy ra lúc', 'Nhận lúc']);
+  assert.deepEqual(reportTimeLines({ ...r, recordedAt: '2026-12-27T01:00:00Z' }, true).map((l) => l.split(':')[0]), ['Xảy ra lúc', 'Bệnh nhân lưu lúc', 'Nhận lúc']);
+  assert.equal(reportTimeLines({ date: r.date }, true)[0], 'Không rõ giờ xảy ra', 'báo cáo cũ không suy ra giờ');
+  assert.match(reportTimeLines({ ...r, clockSkewSec: -3600 }, true).at(-1)!, /chậm khoảng 60 phút/);
+  assert.match(reportTimeLines({ ...r, occurredAt: '2099-01-01T00:00:00Z' }, true).at(-1)!, /sau lúc bệnh nhân lưu/);
+  console.log('ok giờ xảy ra: đọc ô nhập theo giờ Việt Nam, nêu đủ giờ xảy ra, lưu, nhận và điểm đáng ngờ');
 }

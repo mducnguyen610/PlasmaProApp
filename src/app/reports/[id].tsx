@@ -7,7 +7,7 @@ import { Section, Button, Header, LinkRow, ListCard, Screen } from '@/components
 import { canHandleReport, reportsVisibleTo } from '@/lib/access';
 import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
-import { doctorReportText, reportTitle } from '@/lib/reportView';
+import { doctorReportText, reportTimeLines, reportTitle } from '@/lib/reportView';
 import { useLookups, useStore } from '@/lib/store';
 import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
@@ -20,7 +20,7 @@ import { doctorWoundName } from '@/lib/woundIdentity';
  */
 export default function ReportDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, me, setReportHandled } = useStore();
+  const { data, me, server, setReportHandled } = useStore();
   const { patient, wound, device } = useLookups();
   const [busy, setBusy] = useState(false);
   const visible = reportsVisibleTo(me, data);
@@ -50,7 +50,7 @@ export default function ReportDetail() {
       {/* 27/12/2026: báo cáo là khối chính của màn, nền theo nghĩa màu (DESIGN_SYSTEM.md 1.10). */}
       <LeadBlock testID={`bao-cao-${r.id}`} long tone={r.handled ? 'done' : 'attention'} icon={r.kind === 'device' ? 'plasma-device' : undefined}
         eyebrow={`${r.kind === 'device' ? 'Sự cố máy' : 'Triệu chứng'} · ${r.handled ? 'Đã xử lý' : 'Chưa xử lý'}`} title={reportTitle(r)}
-        lines={[content, `Thời điểm báo: ${fmtDateTime(r.date)}`,
+        lines={[content, ...reportTimeLines(r, !!server),
           // 30/11/2026 (FR15, FR18): máy lưu lúc báo; báo cáo sự cố cũ không có mã máy ghi "chưa xác định".
           r.kind === 'device' && `Máy: ${d?.code ?? 'Chưa xác định'}`,
           w && w.patientId === r.patientId && `Vết thương: ${me?.role === 'doctor' ? doctorWoundName(w, data) : `${w.code} · ${w.location}`}`,

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { openApp, saveSet } from './app-helper.mjs';
+import { CHECKS } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
 import { localDay } from '../../src/lib/course.ts';
 import { withLabelPatch } from '../../src/lib/imageLabel.ts';
@@ -54,7 +55,7 @@ test('phác đồ kết thúc sớm: khám lại trước ngày kết thúc dự
   const end = localDay(new Date(Date.now() + 14 * 86400_000));
   await app.clinical.savePlan({
     patientId: wound.patientId, woundId: wound.id, status: 'active', phases: [{ from: localDay(), to: end, pattern: 'daily', n: 1 }], sessionsPerDay: 1, minIntervalMin: 60, targetEnergyWh: null,
-    doseLevel: null, treatmentMode: null, durationSec: 120, secondsPerCm2: null, areaAtStart: 5.2, reviewAtDay: 28, startDate: localDay(), endDate: end,
+    doseLevel: 2, treatmentMode: 'cold', checks: CHECKS, durationSec: 120, secondsPerCm2: null, areaAtStart: 5.2, reviewAtDay: 28, startDate: localDay(), endDate: end,
     reviewSchedule: '', notes: '', reason: 'Lập phác đồ mới', confirmed: true, basisImageId: imageId,
   });
   const { protocolId } = mine().find((p) => p.status === 'active');

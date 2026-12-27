@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Button, Card, Empty, Field, InfoRow, Muted, Notice, SectionTitle, Segmented } from '@/components/ui';
 import { care, PLAN_STATUS, queueFor, simulatedSession, TODAY_STATUS, type CareDevice, type CarePlan, type TodayItem } from '@/lib/serverCare';
 import { queueStorage } from '@/lib/store';
-import type { ChangeType } from '@/lib/syncQueue';
+import { problemText, type ChangeType } from '@/lib/syncQueue';
 import { space } from '@/theme';
 
 interface Data { items: TodayItem[]; plans: CarePlan[]; device?: CareDevice }
@@ -29,7 +29,7 @@ export function PatientCare({ url, username, busy, run }: { url: string; usernam
   const sync = useCallback(async () => {
     try {
       const result = await queue.flush();
-      setNote(result.rejected.join(' '));
+      setNote(result.problems.map(problemText).join('\n'));
       await load();
       setWaiting([]);
     } finally {
@@ -71,7 +71,7 @@ export function PatientCare({ url, username, busy, run }: { url: string; usernam
         <Segmented value={kind} options={[{ value: 'symptom', label: 'Triệu chứng' }, { value: 'device', label: 'Sự cố máy' }]} onChange={setKind} />
         <Field label="Nội dung" value={content} onChangeText={setContent} multiline />
         <Button label="Gửi báo cáo" icon="send-outline" disabled={busy || !content.trim()}
-          onPress={() => { send('report.create', { id: Crypto.randomUUID(), kind, content: content.trim() }); setContent(''); }} />
+          onPress={() => { send('report.create', { id: Crypto.randomUUID(), kind, content: content.trim(), recordedAt: new Date().toISOString() }); setContent(''); }} />
       </Card>
     </>
   );

@@ -10,7 +10,7 @@ import { ID } from '../db/seed.mjs';
 import { today } from '../dist/src/access.js';
 import { withLabelPatch } from '../../src/lib/imageLabel.ts';
 import { jpeg, now, openApp, saveSet } from './app-helper.mjs';
-import { capture, imageMeta } from './fixtures.mjs';
+import { basisPhoto, capture, CHECKS, DOSE, imageMeta } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
 
 let server, storage, expo, jobs, doctor, doctorToken, doctor2Token, adminToken, phoneToken, deviceId;
@@ -96,7 +96,7 @@ test('phác đồ: báo bệnh nhân khi có bản áp dụng và khi đổi; b�
   for (const p of await call('GET', `/wounds/${woundId}/plans`, doctorToken)) if (p.status === 'active') await call('PATCH', `/plans/${p.id}`, doctorToken, { action: 'end', reason: 'Dọn' });
   await server.db.query('UPDATE notification SET read_at = now()');
   const unread = async () => (await notices(phoneToken)).filter((n) => !n.readAt).map((n) => [n.kind, n.refId]).reverse();
-  const body = { woundId, startDate: today(), endDate: inDays(20), sessionsPerDay: 1, durationSec: 180, reason: 'Bắt đầu' };
+  const body = { woundId, startDate: today(), endDate: inDays(20), sessionsPerDay: 1, ...DOSE, reason: 'Bắt đầu', extra: { checks: CHECKS, basisImageId: await basisPhoto(server.db, woundId) } };
   const plan = await call('POST', '/plans', doctorToken, body, 201);
   assert.deepEqual(await unread(), [['plan_new', plan.id]]);
   for (const action of ['pause', 'resume']) await call('PATCH', `/plans/${plan.id}`, doctorToken, { action, reason: 'Đỏ da' });
@@ -127,7 +127,7 @@ test('phác đồ: báo bệnh nhân khi có bản áp dụng và khi đổi; b�
 });
 
 test('sự kiện máy từ điện thoại: mất mạng thì giữ lại, máy lỗi thì báo bác sĩ phụ trách', async () => {
-  await call('POST', '/plans', doctorToken, { woundId, startDate: today(), endDate: inDays(20), sessionsPerDay: 1, durationSec: 180, reason: 'Bắt đầu' }, 201);
+  await call('POST', '/plans', doctorToken, { woundId, startDate: today(), endDate: inDays(20), sessionsPerDay: 1, ...DOSE, reason: 'Bắt đầu', extra: { checks: CHECKS, basisImageId: await basisPhoto(server.db, woundId) } }, 201);
   await call('POST', `/devices/${deviceId}/assign`, doctorToken, { patientId });
   const phone = await openApp(server, 'bn001');
   const events = async (token = doctorToken) => (await call('GET', `/patients/${patientId}/device-events`, token)).reverse();
