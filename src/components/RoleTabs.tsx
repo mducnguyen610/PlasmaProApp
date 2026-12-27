@@ -43,7 +43,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
     if (stripWidth && selected >= 0) {
       strip.current?.scrollTo({ x: Math.max(0, minTabWidth * (selected + 0.5) - stripWidth / 2), animated: false });
     }
-  }, [selected, stripWidth]);
+  }, [minTabWidth, selected, stripWidth]);
   if (selected < 0) return null;
   if (tier === 'desktop') return <SideBar items={items} current={current} state={state} emitter={emitter} navigateToTab={navigateToTab} />;
   const render = (x: (typeof items)[number]) => {

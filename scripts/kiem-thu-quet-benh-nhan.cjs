@@ -56,7 +56,7 @@ async function check(browser, width) {
     for (const name of ['images','evaluations']) {
       await go('/doctor/'+name+'?scanned=p-1&scanAt=1');
       const clear = p.getByTestId('bo-loc-benh-nhan');
-      assert.match(await clear.innerText(),/Hồ\ssơ\stạo/);
+      assert.match(await clear.innerText(),/(Nam|Nữ),\s\d+\stuổi/);
       assert.doesNotMatch(await clear.innerText(),/BN001/);
       await shot(name+'-scanned');
       await clear.click();

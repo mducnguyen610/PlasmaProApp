@@ -124,7 +124,7 @@ async function session(b, video = 'wound.y4m') {
   check('C-UI-03', 'Đủ 1 phiếu V1.0: menu Hôm nay có mục khảo sát bộ tiêu chí', await s.clickId('menu-trang-chu') && await s.has('nhac-khao-sat'));
   await s.go('/criteria-survey', 1500);
   await s.shot('12-khao-sat-trang-chinh');
-  check('C-UI-04', 'Màn khảo sát: "Chưa thực hiện", 1/1 phiếu, nút "Bắt đầu khảo sát"', /Chưa thực hiện/.test(await s.text('khao-sat-nhan-trang-thai')) && /1\/1/.test(await s.text('khao-sat-dieu-kien')) && (await s.hasBtn('Bắt đầu khảo sát')));
+  check('C-UI-04', 'Màn khảo sát: "Chưa thực hiện", 1/1 phiếu, nút "Bắt đầu khảo sát"', /Chưa thực hiện/.test(await s.text('khao-sat-nhan-trang-thai')) && /V1\.0: 1 \(cần ít nhất 1\)/.test(await s.text('khao-sat-dieu-kien')) && (await s.hasBtn('Bắt đầu khảo sát')));
   await s.clickBtn('Bắt đầu khảo sát', 1200);
   const anyChecked = await s.p.locator('[aria-checked="true"]').count();
   check('C-UI-05', 'Phần A: không có câu trả lời chọn sẵn ngoài khoa của bác sĩ', anyChecked <= 1, `${anyChecked} lựa chọn đang chọn`);
@@ -273,9 +273,13 @@ async function session(b, video = 'wound.y4m') {
   s = await session();
   await s.login();
   await s.go('/wounds/w-3', 2000);
-  await s.p.getByTestId('dong-thay-doi').locator('visible=true').last().click(); await s.p.waitForTimeout(500);
+  const bieuDo = s.p.getByTestId('dien-bien-dien-tich').locator('visible=true'), dongDoi = s.p.getByTestId('dong-thay-doi').locator('visible=true').last();
+  const moSan = await bieuDo.count() === 1;
+  await dongDoi.click(); await s.p.waitForTimeout(500);
+  const thuGon = await bieuDo.count() === 0;
+  await dongDoi.click(); await s.p.waitForTimeout(500);
   await s.full('18-bieu-do-dien-tich-theo-lan-kham');
-  check('H-UI-05', 'Màn vết thương: chạm dòng thay đổi mở biểu đồ diện tích theo lần khám', await s.p.getByTestId('dien-bien-dien-tich').locator('visible=true').count() === 1);
+  check('H-UI-05', 'Màn vết thương: biểu đồ diện tích mở sẵn, chạm dòng thay đổi để thu gọn và mở lại', moSan && thuGon && await bieuDo.count() === 1);
   await s.browser.close();
 
   const pass = results.filter((r) => r.ok).length;

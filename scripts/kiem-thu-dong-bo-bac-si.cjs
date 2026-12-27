@@ -38,7 +38,8 @@ async function run() {
     };
     const identity = async (patient = 'BN003') => {
       const header = tid('thanh-tieu-de').last().locator('..');
-      await header.getByText(/Hồ\ssơ\stạo\s/).first().waitFor();
+      await header.getByText(/^(Nam|Nữ),\s\d+\stuổi/).first().waitFor();
+      assert.doesNotMatch(await header.innerText(), /Hồ\ssơ\stạo/);
       assert.doesNotMatch(await header.innerText(), /BN-?\d+/);
       const site = patient === 'BN003' ? 'Bàn tay trái · mu bàn tay' : 'Cẳng chân trái, mặt trước';
       await header.getByText(site, { exact: false }).first().waitFor();
