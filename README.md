@@ -30,7 +30,7 @@ Mỗi bộ ảnh được lưu riêng, kể cả khi chụp cùng vết thương
 
 ## Gợi ý đường viền bằng V5
 
-Bản Android có mô-đun `PlasmaSeg` chạy mô hình V5 ngay trên điện thoại sau khi chụp hoặc chọn ảnh. Khi đánh dấu ảnh đại diện, kiểm tra đường viền gợi ý rồi xác nhận hoặc chỉnh sửa. Nếu có nhiều vùng, chọn vùng phù hợp. Khi thiếu gợi ý hoặc viền sai, chạm vào giữa vết, trên khung camera hoặc trên ảnh đã chụp, để tìm lại viền. Vẫn không được thì di ngón tay theo bờ để vẽ trực tiếp.
+Bản Android và bản iPhone dựng riêng có mô-đun `PlasmaSeg` chạy mô hình V5 ngay trên điện thoại sau khi chụp hoặc chọn ảnh. Khi đánh dấu ảnh đại diện, kiểm tra đường viền gợi ý rồi xác nhận hoặc chỉnh sửa. Nếu có nhiều vùng, chọn vùng phù hợp. Khi thiếu gợi ý hoặc viền sai, chạm vào giữa vết, trên khung camera hoặc trên ảnh đã chụp, để tìm lại viền. Vẫn không được thì di ngón tay theo bờ để vẽ trực tiếp.
 
 V5 chưa được kiểm chứng lâm sàng. Tem 15 × 15 mm dùng để quy đổi diện tích sau khi xác nhận đường viền. Expo Go trên iPhone và bản web dùng bộ dò màu để ngắm khi chụp, và chỉ gợi ý viền trên ảnh khi đã chạm vào vết. Lấy nét đúng điểm chạm chỉ có trên bản Android. Xem [cách kiểm tra V5 và các giới hạn](modules/plasma-seg/README.md).
 
