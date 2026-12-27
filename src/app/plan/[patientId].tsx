@@ -166,23 +166,25 @@ interface ReviewRow { label: string; before?: string; after: string; step: numbe
 const range = (from: string, to: string) => (from.slice(6) === to.slice(6) && from.length === 10 ? `${from.slice(0, 5)}–${to}` : `${from || '?'}–${to || '?'}`);
 const phaseText = (p: CoursePhase) => `${phaseLabel(p)}, ${range(fmtDate(p.from), fmtDate(p.to))}`;
 
+/** So hai phiên bản thì nhãn nằm trên hai cột giá trị: ba cột trên điện thoại quá hẹp, ngày tháng bị ngắt giữa số. */
 function ReviewTable({ rows, baseTitle }: { rows: ReviewRow[]; baseTitle?: string }) {
   const cell = { flex: 1, paddingVertical: space.s, paddingHorizontal: space.s } as const;
   const head = { fontSize: T.small, fontWeight: '700' as const, color: C.textSoft };
   return (
     <View style={{ borderTopWidth: 1, borderColor: C.border }}>
       <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: C.border }}>
-        <View style={cell}><Text style={head}>Thông số</Text></View>
-        {baseTitle ? <View style={cell}><Text style={head}>{baseTitle}</Text></View> : null}
+        {baseTitle ? <View style={cell}><Text style={head}>{baseTitle}</Text></View> : <View style={cell}><Text style={head}>Thông số</Text></View>}
         <View style={cell}><Text style={head}>Phiên bản mới</Text></View>
       </View>
       {rows.map((r) => {
         const changed = baseTitle !== undefined && r.before !== r.after;
         return (
-          <View key={r.label} accessible accessibilityLabel={`${r.label}: ${baseTitle ? `hiện tại ${r.before}, ` : ''}mới ${r.after}${changed ? ', đã thay đổi' : ''}`} style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: C.border }}>
-            <View style={cell}><Text style={{ color: C.textSoft }}>{r.label}</Text></View>
-            {baseTitle ? <View style={cell}><Text style={{ color: C.text }}>{r.before}</Text></View> : null}
-            <View style={[cell, changed ? { backgroundColor: C.amberSoft } : null]}><Text style={{ color: C.text, fontWeight: changed ? '700' : '400' }}>{r.after}</Text></View>
+          <View key={r.label} accessible accessibilityLabel={`${r.label}: ${baseTitle ? `hiện tại ${r.before}, ` : ''}mới ${r.after}${changed ? ', đã thay đổi' : ''}`} style={{ borderBottomWidth: 1, borderColor: C.border }}>
+            {baseTitle ? <Text style={{ color: C.textSoft, paddingHorizontal: space.s, paddingTop: space.s }}>{r.label}</Text> : null}
+            <View style={{ flexDirection: 'row' }}>
+              <View style={cell}><Text style={{ color: baseTitle ? C.text : C.textSoft }}>{baseTitle ? r.before : r.label}</Text></View>
+              <View style={[cell, changed ? { backgroundColor: C.amberSoft } : null]}><Text style={{ color: C.text, fontWeight: changed ? '700' : '400' }}>{r.after}</Text></View>
+            </View>
           </View>
         );
       })}
