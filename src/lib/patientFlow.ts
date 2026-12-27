@@ -13,7 +13,7 @@ import { localDay } from './course.ts';
 import { LINK_ISSUE_TEXT, resolveSessionLink } from './patientSessions.ts';
 // @ts-ignore TS5097
 import { activeVersionOf, loadBlocker } from './planVersion.ts';
-import type { DeviceLinkLog, SessionChange, TreatmentPlan, Wound } from './types.ts';
+import type { DeviceLinkLog, SessionChange, SymptomReport, TreatmentPlan, Wound } from './types.ts';
 
 export interface StartCheckData {
   plans: TreatmentPlan[];
@@ -22,6 +22,7 @@ export interface StartCheckData {
   devices: { id: string; patientId?: string }[];
   deviceLinks?: DeviceLinkLog[];
   sessionChanges?: SessionChange[];
+  reports?: SymptomReport[];
 }
 
 export function startBlocker(
@@ -44,9 +45,14 @@ export function startBlocker(
  * thuộc hồ sơ. Báo cáo cũ không có mã máy vẫn đọc được (chưa xác định).
  */
 export function reportTarget(
-  d: { patients: { id: string; deviceId?: string }[]; wounds: Pick<Wound, 'id' | 'patientId'>[] },
-  r: { patientId: string; kind: 'symptom' | 'device'; woundId?: string },
-): { deviceId?: string; woundId?: string } {
+  d: { patients: { id: string; deviceId?: string }[]; wounds: Pick<Wound, 'id' | 'patientId'>[]; plans?: TreatmentPlan[] },
+  r: { patientId: string; kind: SymptomReport['kind']; woundId?: string; planId?: string },
+): Pick<SymptomReport, 'deviceId' | 'woundId' | 'planId' | 'protocolId'> {
+  if (r.kind === 'wrong_wound') {
+    const plan = d.plans?.find((p) => p.id === r.planId);
+    if (!plan || plan.patientId !== r.patientId) throw new Error('Không tìm thấy phác đồ này trong hồ sơ của bạn.');
+    return { woundId: plan.woundId, planId: plan.id, protocolId: plan.protocolId };
+  }
   if (r.woundId && d.wounds.find((w) => w.id === r.woundId)?.patientId !== r.patientId) throw new Error('Vết thương không thuộc hồ sơ này.');
   const held = d.patients.find((p) => p.id === r.patientId)?.deviceId;
   return { deviceId: r.kind === 'device' ? held : undefined, woundId: r.kind === 'symptom' ? r.woundId : undefined };

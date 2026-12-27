@@ -195,7 +195,7 @@ export default function ConnectDevice() {
           : <Muted>Bạn có nhiều vết thương đang điều trị. Hãy chọn vết thương cần điều trị lần này.</Muted>
       ) : ackMissing && plan ? (
         <>
-          {!reading.ext && <Card><OwnWoundQuestion wound={selected.wound} value={reading.own} onChange={reading.setOwn} /></Card>}
+          {!reading.ext && <Card><OwnWoundQuestion plan={plan} wound={selected.wound} value={reading.own} onChange={reading.setOwn} /></Card>}
           <Card><PlanAckCard plan={plan} wound={selected.wound} footerAction /></Card>
           {!reading.ext && <BeforeChecklist />}
         </>

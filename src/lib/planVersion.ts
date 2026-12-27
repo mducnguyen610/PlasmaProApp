@@ -10,7 +10,9 @@
 import { localDay } from './course.ts';
 // @ts-ignore TS5097
 import { pendingExtension, runBlocker } from './planLifecycle.ts';
-import type { DeviceLinkLog, DeviceSession, SessionChange, TreatmentPlan, Wound, WoundImage } from './types.ts';
+// @ts-ignore TS5097
+import { awaitsWrongWoundAnswer, WRONG_WOUND_WAITING } from './wrongWound.ts';
+import type { DeviceLinkLog, DeviceSession, SessionChange, SymptomReport, TreatmentPlan, Wound, WoundImage } from './types.ts';
 
 /**
  * Phiên bản bác sĩ đã xác nhận, đang áp dụng, nhưng bệnh nhân chưa xác nhận đã đọc; hoặc (logic chốt 25/11, M32) đã gia hạn mà
@@ -155,6 +157,7 @@ export function loadBlocker(
     wounds: Pick<Wound, 'id' | 'patientId'>[];
     patients: { id: string; deviceId?: string }[];
     devices: { id: string; patientId?: string }[];
+    reports?: SymptomReport[];
   },
   actor: { role: string; locked: boolean; patientId?: string } | null | undefined,
   input: { patientId: string; woundId: string; planId: string; deviceId: string; today?: string; changes?: SessionChange[] },
@@ -167,6 +170,7 @@ export function loadBlocker(
   const current = activeVersionOf(d.plans, input.patientId, input.woundId);
   if (!current) return 'Vết thương này không còn phác đồ đang áp dụng.';
   if (current.id !== plan.id) return `Bác sĩ đã đổi phác đồ. Hãy đọc và xác nhận phác đồ mới trước khi nạp.`;
+  if (awaitsWrongWoundAnswer(d.reports, plan)) return WRONG_WOUND_WAITING;
   if (!canLoadPlan(plan)) return `Bạn chưa xác nhận đã đọc phác đồ này.`;
   // 30/11/2026 (FR7, M32): gia hạn chưa xác nhận đọc thì chặn sau ngày kết thúc cũ; phiên bác sĩ đã hủy, hoãn hôm nay thì chặn.
   const today = input.today ?? localDay();

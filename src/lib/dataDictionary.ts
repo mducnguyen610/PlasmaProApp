@@ -122,7 +122,7 @@ const REPORTS: Record<string, Spec> = {
   wound_code: { ...SHARED.wound_code, description: 'Trống khi báo cáo không gắn vết nào có trong gói.' },
   report_order: int('Thứ tự báo cáo của người bệnh'),
   report_day: { ...day('Ngày gửi báo cáo'), description: 'Số ngày so với ngày bắt đầu theo dõi vết. wound_code trống thì tính theo vết bắt đầu sớm nhất của người bệnh trong gói.' },
-  report_kind: code('Loại báo cáo', { symptom: 'Triệu chứng', device: 'Sự cố máy' }),
+  report_kind: code('Loại báo cáo', { symptom: 'Triệu chứng', device: 'Sự cố máy', wrong_wound: 'Bệnh nhân báo phác đồ sai vết' }),
   pain_level: { ...int('Mức đau bệnh nhân tự báo', 'điểm'), constraints: { minimum: 0, maximum: 10 } },
   handled: flag('Bác sĩ đã đánh dấu xử lý'),
 };

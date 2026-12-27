@@ -8,7 +8,7 @@ export interface CarePlan {
   startDate: string; endDate: string; sessionsPerDay: number | null; durationSec: number | null; reason: string; patientAckAt: string | null;
 }
 export interface CareSession { id: string; woundId: string | null; startedAt: string; status: string; durationSec: number }
-export interface CareReport { id: string; patientId: string; kind: 'symptom' | 'device'; content: string; painLevel: number | null; createdAt: string; handledAt: string | null }
+export interface CareReport { id: string; patientId: string; kind: 'symptom' | 'device' | 'wrong_wound'; content: string; painLevel: number | null; createdAt: string; handledAt: string | null }
 export interface CareDevice { id: string; code: string; lifecycle: string; patientId: string | null; patientCode: string | null }
 export interface TodayItem { planId: string; woundId: string; status: string; needsAck: boolean; sessionsPerDay: number | null; completed: number }
 

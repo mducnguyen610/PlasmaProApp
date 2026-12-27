@@ -14,22 +14,26 @@ import { localDay } from '@/lib/course';
 import { fmtDate, maskDateInput, maskTimeInput } from '@/lib/format';
 import { occurredInput } from '@/lib/reportView';
 import { woundShortName } from '@/lib/woundLocation';
+import { WRONG_WOUND_CONTENT, WRONG_WOUND_OUTCOME } from '@/lib/wrongWound';
 import { useLookups, useStore } from '@/lib/store';
+import type { SymptomReport } from '@/lib/types';
 import { C, space, T } from '@/theme';
 
 // Báo triệu chứng / sự cố gửi cho người phụ trách (đặc tả mục 6).
 // Ngưỡng đau 7/10 để hiện cảnh báo là đề xuất cho bản demo, cần bác sĩ xác nhận.
 const HIGH_PAIN = 7;
 export default function Report() {
-  const params = useLocalSearchParams<{ kind?: string; woundId?: string; sai?: string }>();
+  const params = useLocalSearchParams<{ kind?: string; woundId?: string; planId?: string }>();
   const { me, data, server, addReport } = useStore();
   const { wound, patient, device } = useLookups();
   const today = useActivityDay();
   // 30/11/2026 (FR10): mở từ Thiết bị thì là sự cố thiết bị; mở từ hồ sơ vết thì là bất thường của đúng vết đó. Cùng một biểu mẫu,
   // loại báo cáo cố định theo nơi mở. Mở không kèm loại (lối cũ) thì vẫn cho chọn.
-  const fixedKind = params.kind === 'device' || params.kind === 'symptom' ? params.kind : null;
-  const [kind, setKind] = useState<'symptom' | 'device'>(params.kind === 'device' ? 'device' : 'symptom');
-  const [content, setContent] = useState(params.sai === '1' ? 'Phác đồ mới không đúng vết thương của tôi.' : '');
+  // 27/12/2026: mở từ câu hỏi "Đây có phải vết thương của bạn?" thì là báo phác đồ sai vết, gắn đúng phác đồ đang hỏi.
+  const wrongPlan = params.kind === 'wrong_wound' ? data.plans.find((x) => x.id === params.planId && x.patientId === me?.patientId) : undefined;
+  const fixedKind = wrongPlan ? 'wrong_wound' : params.kind === 'device' || params.kind === 'symptom' ? params.kind : null;
+  const [kind, setKind] = useState<SymptomReport['kind']>(fixedKind ?? 'symptom');
+  const [content, setContent] = useState(wrongPlan ? WRONG_WOUND_CONTENT : '');
   const [pain, setPain] = useState<number | null>(null);
   // 27/12/2026: bệnh nhân hay báo sau khi đã xảy ra, nên hỏi giờ thay vì lấy giờ lưu.
   const [when, setWhen] = useState<'now' | 'other'>('now');
@@ -38,7 +42,7 @@ export default function Report() {
   const [timeError, setTimeError] = useState<{ field: 'day' | 'time'; error: string } | null>(null);
   // P2-06 (R2-06, A22): đã nhập mà rời màn thì hỏi trước. Không tự lưu.
   const [sent, setSent] = useState(false);
-  const allowLeave = useDiscardGuard((!!content.trim() || pain !== null || when === 'other') && !sent);
+  const allowLeave = useDiscardGuard((content.trim() !== (wrongPlan ? WRONG_WOUND_CONTENT : '') || pain !== null || when === 'other') && !sent);
   if (!me?.patientId) return <NoAccess />;
   // P2-06 (R2-06, A21): báo cáo đã gửi của chính bệnh nhân, trạng thái lấy từ trường handled bác sĩ đánh dấu.
   const w = params.woundId ? wound(params.woundId) : undefined;
@@ -58,7 +62,7 @@ export default function Report() {
     setSent(true);
     let held: string | null;
     try {
-      held = await addReport({ occurredAt: occurred?.at, patientId: me.patientId!, kind, woundId: kind === 'symptom' ? ownWound?.id : undefined, content: content.trim() || `Mức đau ${pain}/10`, painLevel: kind === 'symptom' && pain !== null ? pain : undefined });
+      held = await addReport({ occurredAt: occurred?.at, patientId: me.patientId!, kind, planId: wrongPlan?.id, woundId: kind === 'symptom' ? ownWound?.id : undefined, content: content.trim() || `Mức đau ${pain}/10`, painLevel: kind === 'symptom' && pain !== null ? pain : undefined });
     } catch (e) {
       // Stage 9C (gói D): chưa lưu được thì giữ nguyên nội dung đang nhập, mở lại nút Lưu, không rời màn.
       setSent(false);
@@ -75,9 +79,9 @@ export default function Report() {
   return (
     // Giai đoạn 5 giao diện theo tác vụ: nút Lưu ở vùng nút cố định (Screen tự đẩy lên trên bàn phím khi có footer),
     // luôn thấy dù đang nhập mô tả. Khóa sau lần bấm đầu để không gửi trùng.
-    <Screen header={<Header back help="report" title={fixedKind === 'device' ? 'Báo sự cố máy' : 'Báo bất thường'}
+    <Screen header={<Header back help="report" title={fixedKind === 'device' ? 'Báo sự cố máy' : wrongPlan ? 'Báo phác đồ sai vết' : 'Báo bất thường'}
       identity={{ patient: ownPatient, ...(kind === 'device' ? { location: held ? `Máy ${held.code}` : 'Bạn chưa được giao máy' } : ownWound ? { wound: ownWound.code, location: woundShortName(ownWound) } : { location: 'Báo chung cho hồ sơ' }) }} />}
-      footer={<Button label="Lưu báo cáo" icon="save-outline" disabled={!canSend || sent} onPress={send} reason={sent ? undefined : kind === 'symptom' ? 'Chọn mức đau hoặc nhập mô tả để lưu.' : 'Nhập mô tả sự cố để lưu.'} />}>
+      footer={<Button label="Lưu báo cáo" icon="save-outline" disabled={!canSend || sent} onPress={send} reason={sent ? undefined : kind === 'symptom' ? 'Chọn mức đau hoặc nhập mô tả để lưu.' : wrongPlan ? 'Nhập nội dung để lưu.' : 'Nhập mô tả sự cố để lưu.'} />}>
       {/* Stage 9A (bố cục riêng N08): cảnh báo khẩn cấp giữ ở đầu màn, gọn trong một hàng có biểu tượng; chọn loại báo cáo đứng riêng
           ngay dưới; mức đau và mô tả là hai thẻ tách nhau để thấy rõ chỉ cần chọn mức đau là gửi được. Câu chữ, thang đau, ngưỡng cảnh
           báo và điều kiện gửi giữ nguyên. */}
@@ -102,24 +106,25 @@ export default function Report() {
             )}
         </Card>
       )}
-      <Card>
+      {!wrongPlan && <Card>
         <Text style={{ color: C.text, fontWeight: '600' }}>Xảy ra lúc nào?</Text>
         <Choices value={when} onChange={(v) => { setWhen(v); setTimeError(null); }} options={[{ value: 'now', label: 'Bây giờ' }, { value: 'other', label: 'Lúc khác' }]} />
         {when === 'other' && <View testID="gio-xay-ra" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           <View style={{ flexGrow: 1, flexBasis: 128 }}><Field label="Ngày" value={day} onChangeText={(v) => { setDay(maskDateInput(v)); setTimeError(null); }} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" error={timeError?.field === 'day' ? timeError.error : null} /></View>
           <View style={{ flexGrow: 1, flexBasis: 128 }}><Field label="Giờ" value={time} onChangeText={(v) => { setTime(maskTimeInput(v)); setTimeError(null); }} keyboardType="number-pad" maxLength={5} placeholder="hh:mm" error={timeError?.field === 'time' ? timeError.error : null} /></View>
         </View>}
-      </Card>
+      </Card>}
       <Card flat>
-        <Field label={kind === 'symptom' ? 'Mô tả thêm (không bắt buộc)' : 'Mô tả sự cố'} value={content} onChangeText={setContent} multiline placeholder={kind === 'symptom' ? 'Ví dụ: rát, chảy dịch, sốt' : 'Ví dụ: máy không bật, máy báo lỗi'} />
+        <Field label={kind === 'symptom' ? 'Mô tả thêm (không bắt buộc)' : wrongPlan ? 'Nội dung báo bác sĩ' : 'Mô tả sự cố'} value={content} onChangeText={setContent} multiline placeholder={kind === 'symptom' ? 'Ví dụ: rát, chảy dịch, sốt' : 'Ví dụ: máy không bật, máy báo lỗi'} />
       </Card>
       {mine.length > 0 && (
         <Section title="Báo cáo đã lưu" testID="bao-cao-da-luu">
           <ListCard>
             {mine.map((r) => (
               <View key={r.id} style={{ gap: space.xs, paddingVertical: space.m }}>
-                <Text style={{ color: C.text, fontWeight: '600' }}>{r.kind === 'symptom' ? `${r.woundId && wound(r.woundId) ? woundShortName(wound(r.woundId)!) : 'Vết thương'}${r.painLevel != null ? `, đau ${r.painLevel}/10` : ''}` : `Máy ${r.deviceId ? device(r.deviceId)?.code ?? '' : '(chưa xác định)'}`}</Text>
+                <Text style={{ color: C.text, fontWeight: '600' }}>{r.kind !== 'device' ? `${r.woundId && wound(r.woundId) ? woundShortName(wound(r.woundId)!) : 'Vết thương'}${r.kind === 'wrong_wound' ? ', báo phác đồ sai vết' : r.painLevel != null ? `, đau ${r.painLevel}/10` : ''}` : `Máy ${r.deviceId ? device(r.deviceId)?.code ?? '' : '(chưa xác định)'}`}</Text>
                 <Text style={{ color: C.textBody }}>{r.content}</Text>
+                {r.outcome && <Text style={{ color: C.text }}>{WRONG_WOUND_OUTCOME[r.outcome]}</Text>}
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
                   <Chip label={r.handled ? 'Đã xử lý' : 'Chưa xử lý'} tone={r.handled ? 'green' : 'gray'} icon={r.handled ? 'checkmark-circle-outline' : 'time-outline'} />
                   <Text style={{ color: C.textSoft, fontSize: T.small }}>{recordMoment(r.occurredAt ?? r.date, today)}</Text>

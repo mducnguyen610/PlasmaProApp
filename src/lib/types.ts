@@ -700,10 +700,16 @@ export interface SymptomReport {
   recordedAt?: string;
   /** Giờ điện thoại trừ giờ máy chủ lúc gửi, tính bằng giây. Chỉ có ở hồ sơ máy chủ. */
   clockSkewSec?: number;
-  kind: 'symptom' | 'device';
+  /** wrong_wound: phác đồ không phải cho vết thương của bệnh nhân (wrongWound.ts). */
+  kind: 'symptom' | 'device' | 'wrong_wound';
   content: string;
   painLevel?: number;
   handled: boolean;
+  /** Phiên bản và phác đồ bị báo sai vết. Chỉ có ở wrong_wound. */
+  planId?: string;
+  protocolId?: string;
+  /** Câu trả lời của bác sĩ cho wrong_wound, có khi đã xử lý. */
+  outcome?: 'plan_wrong' | 'plan_correct';
   /** 30/11/2026 (FR10, FR15, FR18): máy bệnh nhân giữ lúc báo sự cố. Báo cáo cũ không có trường này: máy chưa xác định. */
   deviceId?: string;
   /** Vết thương của báo bất thường (khi báo từ hồ sơ vết). */
