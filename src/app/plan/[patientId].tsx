@@ -3,7 +3,7 @@ import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlatRows } from '@/components/Lead';
 import { Text } from '@/components/Text';
@@ -18,11 +18,11 @@ import { weekDays, weekOf } from '@/lib/planWeek';
 import { scheduleItems } from '@/lib/sessionSchedule';
 import { needsPatientAck, newestPlanFirst, openProtocolId, planPhotoCandidates } from '@/lib/planVersion';
 import { planDraftOf } from '@/lib/planCard';
-import { PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
+import { BasisPhotoPicker, PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { CheckRow } from '@/components/Consent';
 import { PLAN } from '@/theme.status';
-import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Empty, Field, FoldCard, Header, InfoRow, MainCard, Muted, Notice, Screen, Section, TextLink, StatusChip } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Empty, Field, Header, InfoRow, MainCard, Muted, Notice, Screen, Section, TextLink, StatusChip } from '@/components/ui';
 import { answerText, cleanAnswers, latestForm, planCautions, planQuestions, problemsOf, type Answers } from '@/lib/clinicalQuestions';
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor, modeLabel } from '@/lib/device/capabilities';
 import { addDays, courseProgress, dayDiff, DEFAULT_REVIEW_DAY, fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound, suggestDurationSec } from '@/lib/course';
@@ -31,6 +31,7 @@ import { dayLong, dayPast, dayShort } from '@/lib/patientDate';
 import { parseEveryDays, reviewDaysInput, reviewScheduleText } from '@/lib/reviewCycle';
 import { isOpenStatus } from '@/lib/planLifecycle';
 import { effectiveChecks, reusableChecks } from '@/lib/planChecks';
+import { photoName } from '@/lib/photoShape';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { useDraftState } from '@/components/server/ServerDrafts';
 import { useLookups, useStore } from '@/lib/store';
@@ -62,23 +63,41 @@ const PATTERNS: { value: PhasePattern; label: string }[] = [
   { value: 'n_per_week', label: 'Vài buổi mỗi tuần' },
 ];
 
-/** Bước của biểu mẫu phác đồ. */
-const INFO = 0, CHECK = 1, DOSE = 2, REVIEW = 3;
-const STEP_NAME = ['Lịch', 'Trước khi kê', 'Liều', 'Xem lại'];
+/** Bước của biểu mẫu phác đồ. Tạo mới và đổi thông số đi cùng ba bước (27/12/2026). */
+const INFO = 0, CHECK = 1, REVIEW = 2;
+const STEP_NAME = ['Thông số', 'Trước khi kê', 'Xem lại'];
 
-/** 27/12/2026: một dòng của màn đổi thông số: tên, giá trị đang dùng; chạm thì mở ô nhập ngay dưới dòng. */
-function PlanRow({ label, value, note, changed, open, first, onPress, a11y, testID, children }: {
-  label: string; value: string; note?: string; changed?: boolean; open: boolean; first?: boolean; onPress: () => void; a11y: string; testID: string; children?: ReactNode;
+interface RowNote { text: string; changed?: boolean }
+/** 27/12/2026: một dòng thông số, dùng cho cả màn nhập và màn xem lại. Màn nhập: chạm thì mở ô ngay dưới dòng. Màn xem lại: chạm thì về đúng dòng đó. */
+function PlanRow({ label, name, value, notes = [], alert, open, first, verb = 'Đổi', onPress, testID, onReach, children }: {
+  label: string; name: string; value: string; notes?: RowNote[]; alert?: boolean; open?: boolean; first?: boolean; verb?: 'Đổi' | 'Sửa' | 'Xem'; onPress: () => void; testID: string;
+  /** Có thì báo vị trí của dòng khi màn vừa mở, để cuộn tới. */
+  onReach?: (y: number) => void; children?: ReactNode;
 }) {
-  return <View testID={testID} style={{ borderTopWidth: first ? 0 : 1, borderTopColor: C.divider }}>
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${open ? 'Thu gọn' : 'Đổi'} ${a11y}`} accessibilityState={{ expanded: open }} aria-expanded={open}
-      style={({ pressed }) => ({ minHeight: 52, paddingVertical: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.s, opacity: pressed ? 0.7 : 1 })}>
+  const view = useRef<ViewInstance>(null);
+  const reached = useRef(onReach);
+  useEffect(() => {
+    const report = reached.current;
+    if (!report) return;
+    const timer = setTimeout(() => view.current?.measureInWindow((_x, y) => report(y)), 60);
+    return () => clearTimeout(timer);
+  }, []);
+  const spoken = [value, ...notes.map((n) => n.text)].join(', ').replaceAll(' → ', ' thành ');
+  // Ghi chú ngắn đứng dưới giá trị; ghi chú dài xuống dưới dòng, đủ chiều ngang, căn trái để đọc được.
+  const short = notes.filter((n) => n.text.length <= 22), long = notes.filter((n) => n.text.length > 22);
+  return <View ref={view} testID={testID} style={{ borderTopWidth: first ? 0 : 1, borderTopColor: C.divider }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${open ? 'Thu gọn' : verb} ${name}, ${spoken}`}
+      accessibilityState={open === undefined ? undefined : { expanded: open }} aria-expanded={open}
+      style={({ pressed }) => ({ minHeight: 52, paddingVertical: space.xs, justifyContent: 'center', gap: space.xxs, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <Text style={{ flexShrink: 1, color: C.textSoft }}>{label}</Text>
-      <View style={{ flexGrow: 1, flexShrink: 1, alignItems: 'flex-end' }}>
-        <Text style={[numeric, { textAlign: 'right', fontWeight: '700', color: changed ? C.amber : C.text }]}>{value}</Text>
-        {note ? <Text style={[numeric, { textAlign: 'right', color: C.textSoft, fontSize: T.small }]}>{note}</Text> : null}
+      <View style={{ flexGrow: 1, flexShrink: Math.max(value.length, ...short.map((n) => n.text.length)) > 12 ? 1 : 0, alignItems: 'flex-end' }}>
+        <Text style={[numeric, { textAlign: 'right', fontWeight: '700', color: alert ? C.amber : C.text }]}>{value}</Text>
+        {short.map((n) => <Text key={n.text} style={[numeric, { textAlign: 'right', color: n.changed ? C.amber : C.textSoft, fontSize: T.small }]}>{n.text}</Text>)}
       </View>
       <Ionicons name={open ? 'chevron-up' : 'chevron-forward'} size={18} color={C.textSoft} />
+      </View>
+      {long.map((n) => <Text key={n.text} style={[numeric, { color: n.changed ? C.amber : C.textSoft, fontSize: T.small }]}>{n.text}</Text>)}
     </Pressable>
     {open && children ? <View style={{ gap: space.s, paddingBottom: space.m }}>{children}</View> : null}
   </View>;
@@ -180,7 +199,7 @@ function CurrentPlanSummary({ plan, title, editorName }: { plan: TreatmentPlan; 
 }
 
 /** Một dòng của bảng kiểm tra (R-02): giá trị phiên bản đang so sánh và giá trị sắp lưu. Chỉ hiển thị, không tạo giá trị thiếu. */
-interface ReviewRow { label: string; before?: string; after: string; step: number }
+interface ReviewRow { label: string; before?: string; after: string }
 // Khoảng ngày gọn cho bảng: bỏ năm ở ngày đầu khi cùng năm với ngày cuối.
 const range = (from: string, to: string) => (from.slice(6) === to.slice(6) && from.length === 10 ? `${from.slice(0, 5)}–${to}` : `${from || '?'}–${to || '?'}`);
 const phaseText = (p: CoursePhase) => `${phaseLabel(p)}, ${range(fmtDate(p.from), fmtDate(p.to))}`;
@@ -199,7 +218,7 @@ export default function Plan() {
 }
 
 function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: string; woundId: string; setWoundId: (v: string) => void; woundParam?: string }) {
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const stackDates = width / fontScale < 350;
   const { data, me, server, savePlan, savePlanDraft, discardPlanDraft } = useStore();
   const { patient, account, woundsOf, imagesOf, device } = useLookups();
@@ -258,15 +277,20 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // hoặc lưu xong, thì dấu xác nhận trở về trống. Quy tắc lưu (đợt "Đang áp dụng" cần xác nhận) giữ nguyên.
   const [clearedByEdit, setClearedByEdit] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [moreOpen, setMoreOpen] = useState(false);
   // Nhiều giai đoạn thì mỗi giai đoạn thu thành một dòng tóm tắt; giai đoạn thiếu ngày luôn mở.
   const [openPhases, setOpenPhases] = useState<number[]>([]);
-  const [step, setStep] = useState(0);
-  // Sang bước khác thì về đầu trang.
+  const [checksOpen, setChecksOpen] = useState(false);
+  const [step, setStep] = useState(INFO);
+  // Dòng đang mở ô nhập. Tạo mới: mục chưa có giá trị mở sẵn; đổi thông số: mọi dòng thu gọn.
+  const [openParts, setOpenParts] = useState<string[]>(() => (isNewAtOpen ? [
+    ...(!level ? ['muc'] : []), ...(caps.treatmentModes.length > 0 && !mode ? ['che-do'] : []), ...(!duration.trim() ? ['thoi-gian'] : []),
+    ...(!fromVn(startVn) || !fromVn(endVn) ? ['lich'] : []), ...(planPhotoCandidates(data.images, woundId, localDay()).length > 1 ? ['anh'] : []),
+  ] : []));
+  // Sang bước khác thì về đầu trang; sửa từ màn xem lại thì cuộn tới đúng dòng đang mở.
   const scroll = useRef<ScrollViewInstance>(null);
+  const [goalRow, setGoalRow] = useState<string | null>(null);
   useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [step]);
-  // Đổi thông số: phần nào bác sĩ chạm "Đổi" thì mở ô nhập của phần đó.
-  const [openParts, setOpenParts] = useState<string[]>([]);
+  const reach = (y: number) => { if (y > height / 2) scroll.current?.scrollTo({ y: y - height / 3, animated: false }); };
   // Giai đoạn B (CN3 P3): ảnh căn cứ bác sĩ chọn khi lập phác đồ mới; trống thì dùng ảnh đề xuất (mới nhất).
   const [basisPick, setBasisPick] = useState('');
   // P0 SV-05, ID-05: biểu mẫu khác giá trị lúc mở (hoặc lúc vừa lưu) thì rời màn hay đổi vết thương phải hỏi trước.
@@ -333,10 +357,6 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // Giai đoạn B (CN3 P2, P7): còn phác đồ mở thì lập phiên bản mới của nó; không còn thì lập phác đồ mới cho đợt khác,
   // cần ảnh căn cứ trong ngày (P1, P3). Nội dung phác đồ (lịch, liều) giữ như cũ (XN-01..05).
   const isNewProtocol = !openProtocolId(data.plans, patientId, woundId);
-  // Đổi thông số: một màn cho phần cần đổi, rồi trước khi kê, rồi kiểm tra. Lập mới vẫn đủ bốn bước.
-  const steps = isNewProtocol ? [INFO, CHECK, DOSE, REVIEW] : [INFO, CHECK, REVIEW];
-  const nameOf = (st: number) => (!isNewProtocol && st === INFO ? 'Phần cần đổi' : STEP_NAME[st]);
-  const position = steps.indexOf(step);
   const candidates = isNewProtocol ? planPhotoCandidates(data.images, woundId, localDay()) : [];
   const basisId = candidates.some((c) => c.id === basisPick) ? basisPick : candidates[0]?.id ?? '';
   const blockedNew = isNewProtocol && !candidates.length;
@@ -362,32 +382,33 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const showGapField = Number(perVisit) > 1 || gapAtOpen || gap.trim() !== '';
   const showGap = gap.trim() !== '' || base?.minIntervalMin != null;
   const reviewRows: ReviewRow[] = [
-    { label: 'Lịch', before: base ? phasesOf(base).map(phaseText).join('\n') : undefined, after: (phases.length === 1 ? [{ ...phases[0], from: startVn, to: endVn }] : phases).map(draftPhase).join('\n'), step: INFO },
-    { label: 'Mức năng lượng', before: base ? dash(base.doseLevel?.toString()) : undefined, after: dash(level), step: DOSE },
-    ...(showMode ? [{ label: 'Chế độ', before: base ? dash(base.treatmentMode ? modeLabel(base.treatmentMode) : null) : undefined, after: dash(mode ? modeLabel(mode) : null), step: DOSE }] : []),
-    { label: 'Thời gian mỗi lần', before: base ? durText(base.durationSec) : undefined, after: durText(numOrNull(duration)), step: DOSE },
-    { label: 'Số lần mỗi buổi', before: base ? `${base.sessionsPerDay ?? 1} lần` : undefined, after: perVisit.trim() ? `${perVisit.trim()} lần` : '—', step: INFO },
-    ...(showGap ? [{ label: 'Giãn cách', before: base ? dash(base.minIntervalMin != null ? `${base.minIntervalMin} phút` : null) : undefined, after: dash(gap.trim() ? `${gap.trim()} phút` : null), step: INFO }] : []),
-    { label: 'Tái khám chụp ảnh', before: base ? base.reviewSchedule || 'Chưa đặt' : undefined, after: review || 'Chưa đặt', step: INFO },
-    { label: 'Khung giờ', before: base ? (base.timeWindow ? `${base.timeWindow.from} đến ${base.timeWindow.to}` : 'Chưa đặt') : undefined, after: tFrom.trim() && tTo.trim() ? `${tFrom.trim()} đến ${tTo.trim()}` : 'Chưa đặt', step: INFO },
-    { label: 'Ghi chú', before: base ? base.notes?.trim() || 'Chưa có' : undefined, after: notes.trim() || 'Chưa có', step: INFO },
-    { label: 'Mốc xem lại', before: base ? `Ngày thứ ${base.reviewAtDay ?? DEFAULT_REVIEW_DAY}` : undefined, after: reviewDay.trim() ? `Ngày thứ ${reviewDay.trim()}` : '—', step: DOSE },
+    { label: 'Lịch', before: base ? phasesOf(base).map(phaseText).join('\n') : undefined, after: (phases.length === 1 ? [{ ...phases[0], from: startVn, to: endVn }] : phases).map(draftPhase).join('\n') },
+    { label: 'Mức năng lượng', before: base ? dash(base.doseLevel?.toString()) : undefined, after: dash(level) },
+    ...(showMode ? [{ label: 'Chế độ', before: base ? dash(base.treatmentMode ? modeLabel(base.treatmentMode) : null) : undefined, after: dash(mode ? modeLabel(mode) : null) }] : []),
+    { label: 'Thời gian mỗi lần', before: base ? durText(base.durationSec) : undefined, after: durText(numOrNull(duration)) },
+    { label: 'Số lần mỗi buổi', before: base ? `${base.sessionsPerDay ?? 1} lần` : undefined, after: perVisit.trim() ? `${perVisit.trim()} lần` : '—' },
+    ...(showGap ? [{ label: 'Giãn cách', before: base ? dash(base.minIntervalMin != null ? `${base.minIntervalMin} phút` : null) : undefined, after: dash(gap.trim() ? `${gap.trim()} phút` : null) }] : []),
+    { label: 'Tái khám chụp ảnh', before: base ? base.reviewSchedule || 'Chưa đặt' : undefined, after: review || 'Chưa đặt' },
+    { label: 'Khung giờ', before: base ? (base.timeWindow ? `${base.timeWindow.from} đến ${base.timeWindow.to}` : 'Chưa đặt') : undefined, after: tFrom.trim() && tTo.trim() ? `${tFrom.trim()} đến ${tTo.trim()}` : 'Chưa đặt' },
+    { label: 'Ghi chú', before: base ? base.notes?.trim() || 'Chưa có' : undefined, after: notes.trim() || 'Chưa có' },
+    { label: 'Mốc xem lại', before: base ? `Ngày thứ ${base.reviewAtDay ?? DEFAULT_REVIEW_DAY}` : undefined, after: reviewDay.trim() ? `Ngày thứ ${reviewDay.trim()}` : '—' },
   ];
   const changedRows = base ? reviewRows.filter((r) => r.before !== r.after) : [];
   const changedCount = changedRows.length;
   // Đổi thông số: chưa đổi gì thì chưa có phiên bản mới để lưu.
   const noChange = !isNewProtocol && !!base && !changedCount;
-  // Phác đồ mới: mục còn thiếu đưa lên đầu bước Xem lại, chạm để tới đúng bước.
-  const missing = isNewProtocol ? [
-    { step: INFO, items: [!fromVn(startVn) && 'ngày bắt đầu', !fromVn(endVn) && 'ngày kết thúc'] },
-    { step: DOSE, items: [!level && 'mức năng lượng', caps.treatmentModes.length > 0 && !mode && 'chế độ', !duration.trim() && 'thời gian mỗi lần'] },
-    { step: CHECK, items: [checksLeft > 0 && `${checksLeft} câu trước khi kê`] },
-  ].map((x) => ({ step: x.step, text: x.items.filter(Boolean).join(', ') })).filter((x) => x.text) : [];
+  // Liều và lịch còn thiếu thì chưa đi tiếp được; nút ở chân màn ghi số mục.
+  const missingParts = [
+    ...(!level ? ['muc'] : []), ...(caps.treatmentModes.length > 0 && !mode ? ['che-do'] : []), ...(!duration.trim() ? ['thoi-gian'] : []),
+    ...(!fromVn(startVn) || !fromVn(endVn) ? ['lich'] : []),
+  ];
+  const stay = missingParts.length > 0 || noChange;
+  const checkSummary = checksLeft ? `Còn ${checksLeft} câu` : reused ? 'Không cần hỏi lại' : `Đã trả lời ${checkQuestions.length} câu`;
   const togglePart = (part: string) => setOpenParts((open) => (open.includes(part) ? open.filter((x) => x !== part) : [...open, part]));
   const checkRows = reused
-    ? <Muted>{`Dùng câu trả lời ở phiên bản ${reused.version}.`}</Muted>
+    ? <><Muted>{`Liều và tần suất không đổi. Dùng câu trả lời ở phiên bản ${reused.version}.`}</Muted>
+      {checkQuestions.map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, reused.checks[q.id])} />)}</>
     : checkQuestions.map((q) => <InfoRow key={q.id} label={q.label} value={answerText(q, answers[q.id])} />);
-  const row = (r: ReviewRow) => <InfoRow key={r.label} label={r.label} value={r.after} />;
   const w = wounds.find((x) => x.id === woundId);
   // P0 SV-06: cùng quy tắc với savePlan: lưu "Đang áp dụng" thì mọi phiên bản đang áp dụng hoặc tạm dừng của vết này chuyển Kết thúc.
   const effIso = isNewProtocol ? fromVn(startVn) : fromVn(effVn);
@@ -416,28 +437,35 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   );
   const setPhase = (i: number, patch: Partial<PhaseDraft>) => editPhases(phases.map((x, k) => (k === i ? { ...x, ...patch } : x)));
 
-  // Có lỗi ở bước lịch thì mở mọi phần thu gọn để ô sai luôn trong tầm nhìn.
-  const fail = (st: number, msg: string) => { setStep(st); setErr(msg); if (st === INFO) { setMoreOpen(true); setOpenPhases(phases.map((_, i) => i)); const lines = msg.split('\n').filter((x) => !x.startsWith('Bước '));
-    setOpenParts([...(lines.some((x) => x.startsWith('Nhập lý do')) ? ['ly-do'] : []), ...(lines.some((x) => x.startsWith('Ngày bắt đầu áp dụng')) ? ['ap-dung'] : []),
-      ...(lines.some((x) => !x.startsWith('Nhập lý do') && !x.startsWith('Ngày bắt đầu áp dụng')) ? changeParts.map((x) => x.id) : [])]); } };
+  // Có lỗi thì mở đúng dòng có ô sai.
+  const fail = (st: number, msg: string, parts: string[]) => { setStep(st); setErr(msg); if (st === INFO) { setOpenPhases(phases.map((_, i) => i)); setOpenParts(parts); } };
+  const next = () => {
+    if (step === INFO) { setOpenParts([]); setGoalRow(null); }
+    setErr(null);
+    setStep(step === INFO ? (checksLeft ? CHECK : REVIEW) : stay ? INFO : REVIEW);
+  };
+  /** Từ màn xem lại về đúng dòng cần sửa. */
+  const editPart = (part: string) => { setGoalRow(part); setOpenParts([part]); setStep(INFO); };
+  /** Chọn một mức hoặc chế độ là xong dòng đó: thu lại, giá trị hiện trên dòng. */
+  const pick = (part: string, set: (v: string) => void) => (v: string) => { edit(set)(v); setOpenParts((open) => open.filter((x) => x !== part)); };
   const save = async () => {
     if (saving.current) return;
     // P1-03d: cùng các câu kiểm tra như trước, nhưng gom hết lỗi; đưa về bước có lỗi đầu tiên và nêu mọi lỗi của bước đó,
     // kèm số lỗi còn ở bước khác. Mỗi giai đoạn vẫn chỉ báo lỗi đầu tiên của giai đoạn đó (thứ tự kiểm tra giữ nguyên).
-    const errs: { st: number; msg: string }[] = [];
+    const errs: { st: number; msg: string; part?: string }[] = [];
     const start = fromVn(startVn);
     const end = fromVn(endVn);
     const eff = isNewProtocol ? start : fromVn(effVn);
-    if (!start || !end) errs.push({ st: INFO, msg: 'Ngày bắt đầu và ngày kết thúc theo dạng dd/mm/yyyy.' });
-    else if (end < start) errs.push({ st: INFO, msg: 'Ngày kết thúc phải sau ngày bắt đầu.' });
-    if (!isNewProtocol && (!eff || eff < localDay() || (end && eff > end))) errs.push({ st: INFO, msg: 'Ngày bắt đầu áp dụng theo dạng dd/mm/yyyy, từ hôm nay đến ngày kết thúc.' });
-    if (!isNewProtocol && !reason.trim()) errs.push({ st: INFO, msg: 'Nhập lý do đổi thông số.' });
+    if (!start || !end) errs.push({ st: INFO, msg: 'Ngày bắt đầu và ngày kết thúc theo dạng dd/mm/yyyy.', part: 'lich' });
+    else if (end < start) errs.push({ st: INFO, msg: 'Ngày kết thúc phải sau ngày bắt đầu.', part: 'lich' });
+    if (!isNewProtocol && (!eff || eff < localDay() || (end && eff > end))) errs.push({ st: INFO, msg: 'Ngày bắt đầu áp dụng theo dạng dd/mm/yyyy, từ hôm nay đến ngày kết thúc.', part: 'ap-dung' });
+    if (!isNewProtocol && !reason.trim()) errs.push({ st: INFO, msg: 'Nhập lý do đổi thông số.', part: 'ly-do' });
     if (checksLeft) { setCheckTried(true); errs.push({ st: CHECK, msg: `Còn ${checksLeft} câu trước khi kê chưa trả lời.` }); }
     const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
     if ((tFrom.trim() || tTo.trim()) && (!hhmm.test(tFrom.trim()) || !hhmm.test(tTo.trim()) || tTo.trim() <= tFrom.trim())) {
-      errs.push({ st: INFO, msg: 'Khung giờ theo dạng hh:mm, giờ kết thúc sau giờ bắt đầu.' });
+      errs.push({ st: INFO, msg: 'Khung giờ theo dạng hh:mm, giờ kết thúc sau giờ bắt đầu.', part: 'gio' });
     }
-    if (Number.isNaN(reviewDaysInput(reviewEvery))) errs.push({ st: INFO, msg: 'Số ngày giữa hai lần chụp ảnh phải là số nguyên từ 1, hoặc để trống.' });
+    if (Number.isNaN(reviewDaysInput(reviewEvery))) errs.push({ st: INFO, msg: 'Số ngày giữa hai lần chụp ảnh phải là số nguyên từ 1, hoặc để trống.', part: 'khac' });
     // Một giai đoạn: dùng đúng ngày bắt đầu và kết thúc ở bước 1. Nhiều giai đoạn: giai đoạn đầu và cuối phải khớp hai ngày đó.
     const drafts = phases.length === 1 && start && end ? [{ ...phases[0], from: toVn(start), to: toVn(end) }] : phases;
     const parsed: CoursePhase[] = [];
@@ -452,25 +480,27 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         : i > 0 && prevTo !== null && from <= prevTo ? `Giai đoạn ${i + 1} phải bắt đầu sau giai đoạn ${i}.`
         : !Number.isInteger(n) || n < 1 || (ph.pattern === 'n_per_week' && n > 7) ? `Giai đoạn ${i + 1}: số ngày hoặc số buổi phải là số nguyên${ph.pattern === 'n_per_week' ? ' từ 1 đến 7' : ' từ 1'}.`
         : null;
-      if (e) { errs.push({ st: INFO, msg: e }); prevTo = null; continue; }
+      if (e) { errs.push({ st: INFO, msg: e, part: 'lich' }); prevTo = null; continue; }
       prevTo = to;
       parsed.push({ from: from!, to: to!, pattern: ph.pattern, n });
     }
     if (phases.length > 1 && start && end && parsed.length === phases.length && (parsed[0].from !== start || parsed[parsed.length - 1].to !== end)) {
-      errs.push({ st: INFO, msg: 'Giai đoạn đầu bắt đầu từ ngày bắt đầu, giai đoạn cuối kết thúc ở ngày kết thúc của phác đồ.' });
+      errs.push({ st: INFO, msg: 'Giai đoạn đầu bắt đầu từ ngày bắt đầu, giai đoạn cuối kết thúc ở ngày kết thúc của phác đồ.', part: 'lich' });
     }
     const nums = [perVisit, gap, level, duration, spc, reviewDay].map(numOrNull);
-    if (nums.some((n) => n !== null && (!Number.isFinite(n) || n < 0))) errs.push({ st: DOSE, msg: 'Thông số phải là số không âm.' });
-    if (status === 'active' && (nums[2] === null || nums[3] === null)) errs.push({ st: DOSE, msg: 'Phác đồ đang áp dụng cần có mức năng lượng và thời gian điều trị.' });
-    if (nums[2] !== null && !caps.energyLevels.includes(nums[2])) errs.push({ st: DOSE, msg: 'Chọn mức năng lượng có trên máy.' });
-    if (status === 'active' && caps.treatmentModes.length > 0 && !mode) errs.push({ st: DOSE, msg: 'Phác đồ đang áp dụng cần có chế độ điều trị.' });
+    const bad = (n: number | null) => n !== null && (!Number.isFinite(n) || n < 0);
+    if (bad(nums[3]) || bad(nums[4])) errs.push({ st: INFO, msg: 'Thời gian và hệ số phải là số không âm.', part: 'thoi-gian' });
+    if (bad(nums[0]) || bad(nums[1]) || bad(nums[5])) errs.push({ st: INFO, msg: 'Số lần, giãn cách và mốc xem lại phải là số không âm.', part: 'khac' });
+    if (bad(nums[2])) errs.push({ st: INFO, msg: 'Thông số phải là số không âm.', part: 'muc' });
+    if (status === 'active' && (nums[2] === null || nums[3] === null)) errs.push({ st: INFO, msg: 'Phác đồ đang áp dụng cần có mức năng lượng và thời gian điều trị.', part: nums[2] === null ? 'muc' : 'thoi-gian' });
+    if (nums[2] !== null && !caps.energyLevels.includes(nums[2])) errs.push({ st: INFO, msg: 'Chọn mức năng lượng có trên máy.', part: 'muc' });
+    if (status === 'active' && caps.treatmentModes.length > 0 && !mode) errs.push({ st: INFO, msg: 'Phác đồ đang áp dụng cần có chế độ điều trị.', part: 'che-do' });
     if (!confirmed) errs.push({ st: REVIEW, msg: 'Bác sĩ cần xác nhận thông số và lịch trước khi lưu.' });
-    if (!isNewProtocol) for (const x of errs) if (x.st === DOSE) x.st = INFO;
     if (errs.length) {
       const st = Math.min(...errs.map((e) => e.st));
       const here = errs.filter((e) => e.st === st).map((e) => e.msg);
       const other = STEP_NAME.map((_, k) => k).filter((k) => k !== st).map((k) => ({ k, n: errs.filter((e) => e.st === k).length })).filter((x) => x.n > 0);
-      return fail(st, [...here, ...other.map((x) => `Bước ${nameOf(x.k)} còn ${x.n} lỗi.`)].join('\n'));
+      return fail(st, [...here, ...other.map((x) => `Bước ${STEP_NAME[x.k]} còn ${x.n} lỗi.`)].join('\n'), errs.flatMap((e) => (e.st === st && e.part ? [e.part] : [])));
     }
     setErr(null);
     saving.current = true;
@@ -491,6 +521,8 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       saving.current = false;
     }
     if (isNewProtocol) await discardPlanDraft(woundId).catch(() => undefined);
+    setOpenParts([]);
+    setStep(INFO);
     setReason('');
     setChecks({});
     setCheckTried(false);
@@ -513,9 +545,14 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     }
   };
 
-  // Các ô nhập dùng chung: lập phác đồ mới đi lần lượt từng bước, đổi thông số chỉ mở ô của phần cần đổi.
-  const levelField = <Choices<string> value={level} onChange={edit(setLevel)} options={caps.energyLevels.map((e) => ({ value: String(e), label: String(e) }))} />;
-  const modeField = <Choices<string> value={mode} onChange={edit(setMode)} options={caps.treatmentModes} />;
+  // Các ô nhập dùng chung cho tạo phác đồ và đổi thông số.
+  const levelField = <Choices<string> value={level} onChange={pick('muc', setLevel)} options={caps.energyLevels.map((e) => ({ value: String(e), label: String(e) }))} />;
+  const modeField = <Choices<string> value={mode} onChange={pick('che-do', setMode)} options={caps.treatmentModes} />;
+  // Ngày kết thúc của phác đồ đang dùng chỉ đổi qua Gia hạn, nên hai ô này chỉ có khi tạo mới.
+  const dateFields = <View style={{ flexDirection: stackDates ? 'column' : 'row', gap: space.s }}>
+    <View style={{ flex: stackDates ? undefined : 1 }}><Field label="Ngày bắt đầu" value={startVn} onChangeText={(v) => setStartVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" /></View>
+    <View style={{ flex: stackDates ? undefined : 1 }}><Field label="Ngày kết thúc" value={endVn} onChangeText={(v) => setEndVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" /></View>
+  </View>;
   const durationFields = <>
         <Field label="Thời gian mỗi lần điều trị (giây)" value={duration} onChangeText={edit(setDuration)} keyboardType="number-pad" hint={numOrNull(duration) != null ? fmtDuration(numOrNull(duration)) : undefined} />
         <Disclosure title="Công cụ gợi ý thời gian" summary="Theo diện tích đo gần nhất · không bắt buộc">
@@ -573,13 +610,14 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   </>;
   const photoField = <Field label="Số ngày giữa hai lần chụp ảnh" optional value={reviewEvery} onChangeText={edit(setReviewEvery)} keyboardType="number-pad" maxLength={3}
           hint={priorReview.trim() && parseEveryDays(priorReview) === null && !reviewEvery.trim() ? `Đang ghi: “${priorReview.trim()}”. Để trống thì giữ nguyên câu này.` : 'Bệnh nhân được nhắc tái khám để chụp ảnh. Để trống thì không nhắc.'} />;
-  const extraFields = <>
-        <Text style={{ fontWeight: '700', color: C.text }}>Khung giờ thực hiện</Text>
+  const timeFields = <>
         <Muted>Dùng để nhắc bệnh nhân. Máy vẫn chạy được ngoài khung giờ.</Muted>
         <View style={{ flexDirection: 'row', gap: space.s }}>
           <View style={{ flex: 1 }}><Field label="Từ giờ" optional value={tFrom} onChangeText={setTFrom} placeholder="hh:mm" maxLength={5} /></View>
           <View style={{ flex: 1 }}><Field label="Đến giờ" optional value={tTo} onChangeText={setTTo} placeholder="hh:mm" maxLength={5} /></View>
         </View>
+  </>;
+  const extraFields = <>
         <View style={{ flexDirection: 'row', gap: space.s }}>
           <View style={{ flex: 1 }}><Field label="Số lần mỗi buổi" value={perVisit} onChangeText={edit(setPerVisit)} keyboardType="number-pad" /></View>
           {showGapField && <View style={{ flex: 1 }}><Field label="Giãn cách (phút)" value={gap} onChangeText={edit(setGap)} keyboardType="number-pad" /></View>}
@@ -587,13 +625,48 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
             <Field label="Ghi chú" optional value={notes} onChangeText={setNotes} multiline />
   </>;
   const milestoneField = <Field label="Mốc xem lại hiệu quả (ngày thứ)" value={reviewDay} onChangeText={edit(setReviewDay)} keyboardType="number-pad" hint="So diện tích với lúc bắt đầu phác đồ. Mặc định là ngày 28 (Sheehan 2003)." />;
-  const changeParts: { id: string; label: string; short: string; rows: string[]; fields: ReactNode }[] = [
-    { id: 'muc', label: 'Mức năng lượng', short: 'Mức năng lượng', rows: ['Mức năng lượng'], fields: levelField },
-    ...(caps.treatmentModes.length > 0 ? [{ id: 'che-do', label: 'Chế độ', short: 'Chế độ', rows: ['Chế độ'], fields: modeField }] : []),
-    { id: 'thoi-gian', label: 'Thời gian mỗi lần', short: 'Thời gian mỗi lần', rows: ['Thời gian mỗi lần'], fields: durationFields },
-    { id: 'lich', label: 'Lịch', short: 'Lịch', rows: ['Lịch'], fields: scheduleFields },
-    { id: 'khac', label: 'Khung giờ, số lần, tái khám', short: 'Khác', rows: ['Số lần mỗi buổi', 'Giãn cách', 'Khung giờ', 'Ghi chú', 'Tái khám chụp ảnh', 'Mốc xem lại'], fields: <>{extraFields}{photoField}{milestoneField}</> },
+  // Mỗi thông số một dòng, cùng thứ tự ở màn nhập và màn xem lại, ở tạo mới và đổi thông số.
+  const rowOf = (label: string) => reviewRows.find((r) => r.label === label);
+  const isChanged = (r?: ReviewRow) => !!base && !isNewProtocol && !!r && r.before !== r.after;
+  const single = (label: string, empty: string): { value: string; alert: boolean } => {
+    const r = rowOf(label), changed = isChanged(r);
+    return !r || r.after === '—' ? { value: empty, alert: true } : { value: changed ? `${r.before} → ${r.after}` : r.after, alert: changed };
+  };
+  const extraNote = (label: string, text: string): RowNote[] => {
+    const r = rowOf(label);
+    return isChanged(r) ? [{ text: `${label}: ${r!.before} → ${r!.after}`, changed: true }] : text ? [{ text }] : [];
+  };
+  const planPhases = phases.length === 1 ? [{ ...phases[0], from: startVn, to: endVn }] : phases;
+  const patternOf = (x: { pattern: PhasePattern; n: string | number }) => phaseLabel({ from: '', to: '', pattern: x.pattern, n: Number(x.n) || 1 }).replace(/ \(.*\)$/, '');
+  const schedule = ((): { value: string; alert: boolean; notes: RowNote[] } => {
+    if (missingParts.includes('lich')) return { value: !fromVn(startVn) ? 'Chưa có ngày bắt đầu' : 'Chưa có ngày kết thúc', alert: true, notes: [] };
+    const changed = isChanged(rowOf('Lịch')), old = base ? phasesOf(base) : [];
+    const swap = changed && old.length === 1 && planPhases.length === 1 && patternOf(old[0]) !== patternOf(planPhases[0]);
+    const now = planPhases.length === 1 ? patternOf(planPhases[0]) : `${planPhases.length} giai đoạn`;
+    return { value: swap ? `${patternOf(old[0])} → ${now}` : now, alert: changed, notes: [
+      ...(planPhases.length === 1 ? [{ text: range(startVn, endVn) }] : planPhases.map((x) => ({ text: draftPhase(x), changed }))),
+      ...(changed && !swap ? old.map((x) => ({ text: `Trước: ${phaseText(x)}` })) : []),
+    ] };
+  })();
+  const perVisitRow = rowOf('Số lần mỗi buổi');
+  const params: { id: string; label: string; name: string; value: string; alert?: boolean; notes?: RowNote[]; fields: ReactNode }[] = [
+    { id: 'muc', label: 'Mức năng lượng', name: 'mức năng lượng', ...single('Mức năng lượng', 'Chưa chọn'), fields: levelField },
+    ...(showMode ? [{ id: 'che-do', label: 'Chế độ', name: 'chế độ', ...single('Chế độ', 'Chưa chọn'), fields: caps.treatmentModes.length ? modeField : <Muted>Máy này không có chế độ để chọn.</Muted> }] : []),
+    { id: 'thoi-gian', label: 'Thời gian mỗi lần', name: 'thời gian mỗi lần', ...single('Thời gian mỗi lần', 'Chưa nhập'), fields: durationFields },
+    { id: 'lich', label: 'Lịch', name: 'lịch', ...schedule, fields: <>{isNewProtocol && dateFields}{scheduleFields}</> },
+    { id: 'gio', label: 'Khung giờ', name: 'khung giờ', value: single('Khung giờ', 'Chưa đặt').value, alert: isChanged(rowOf('Khung giờ')), fields: timeFields },
+    { id: 'khac', label: 'Khác', name: 'số lần, tái khám, ghi chú', value: isChanged(perVisitRow) ? `${perVisitRow!.before} → ${perVisitRow!.after} mỗi buổi` : `${perVisit.trim() || '?'} lần mỗi buổi`, alert: isChanged(perVisitRow),
+      notes: [
+        ...(showGap ? extraNote('Giãn cách', gap.trim() ? `giãn cách ${gap.trim()} phút` : '') : []),
+        ...extraNote('Tái khám chụp ảnh', parseEveryDays(review) ? `tái khám mỗi ${parseEveryDays(review)} ngày` : review || 'không nhắc tái khám'),
+        ...extraNote('Mốc xem lại', `xem lại ngày thứ ${reviewDay.trim() || DEFAULT_REVIEW_DAY}`),
+        ...extraNote('Ghi chú', notes.trim() ? `ghi chú: ${notes.trim()}` : ''),
+        ...(isNewProtocol && title.trim() ? [{ text: `tên: ${title.trim()}` }] : []),
+      ],
+      fields: <>{isNewProtocol && <Field label="Tên phác đồ" optional value={title} onChangeText={setTitle} placeholder="Tự đặt tên theo số thứ tự" />}{extraFields}{photoField}{milestoneField}</> },
   ];
+  const effText = effVn === todayVn ? `Hôm nay, ${todayVn.slice(0, 5)}` : effVn || '?';
+  const basis = candidates.find((c) => c.id === basisId);
 
   // Stage 9A (bố cục riêng B06): thứ tự theo việc của bác sĩ: ai, vết nào (ngữ cảnh), đang áp dụng gì (tóm tắt), lập phiên bản mới
   // (ba bước, nút chuyển bước và nút Lưu ở chân màn nên luôn thấy), rồi lịch sử phiên bản thu gọn. Quy tắc lưu và kiểm tra giữ nguyên.
@@ -611,10 +684,11 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         </View>}
         {step === REVIEW && <Notice tone="blue" icon="information-circle-outline">{isNewProtocol ? STATUS_EFFECT.active : effIso && effIso > localDay() ? `${STATUS_EFFECT.scheduled} Ngày áp dụng ${fmtDate(effIso)}.` : 'Phiên bản mới áp dụng ngay khi lưu và thay phiên bản cũ. Phiên bản cũ vẫn giữ trong lịch sử. Bệnh nhân cần xác nhận đã đọc.'}</Notice>}
         {!blockedNew && <BottomActionBar>
-          {position > 0 && <Button label="Bước trước" variant="ghost" onPress={() => setStep(steps[position - 1])} />}
+          {step > INFO && <Button label="Quay lại" accessibilityLabel="Quay lại bước trước" variant="ghost" onPress={() => setStep(step === REVIEW && !reused ? CHECK : INFO)} />}
           {step < REVIEW
-            ? <Button label={step === INFO && noChange ? 'Chưa có thay đổi' : step === INFO && !isNewProtocol && checksLeft ? `Tiếp tục: ${checksLeft} câu trước khi kê` : 'Tiếp tục'}
-              icon={step === INFO && noChange ? undefined : 'arrow-forward'} disabled={step === INFO && noChange} onPress={() => setStep(steps[position + 1])} />
+            ? step === INFO && stay
+              ? <Button label={missingParts.length ? `Còn thiếu ${missingParts.length} mục` : 'Chưa có thay đổi'} disabled onPress={next} />
+              : <Button label={step === CHECK && stay ? 'Về phần thông số' : step === INFO && checksLeft ? `Tiếp tục: ${checksLeft} câu trước khi kê` : 'Tiếp tục'} icon="arrow-forward" onPress={next} />
             : <Button label={isNewProtocol ? 'Lưu phác đồ' : `Lưu phiên bản ${nextVersion}`} icon="save-outline" disabled={blockedNew} reason="Chưa đủ điều kiện tạo phác đồ mới." onPress={save} />}
         </BottomActionBar>}
         </View>
@@ -629,140 +703,64 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
       {base && isNewProtocol && step === INFO && (
         <CurrentPlanSummary plan={base} title="Gần nhất" editorName={account(base.editedBy)?.name} />
       )}
-      {isNewProtocol && woundId && (step === INFO || blockedNew) && <PlanEligibility woundId={woundId} candidates={candidates} value={basisId} onChange={setBasisPick} />}
+      {blockedNew && woundId && <PlanEligibility woundId={woundId} />}
       {!blockedNew && <View style={{ gap: space.m }}>
-        {isNewProtocol && <>
-          {latest && step === INFO && <Muted>Đã sao chép nội dung phác đồ trước.</Muted>}
-          <Text accessibilityRole="header" style={{ fontSize: T.cardTitle, color: C.text, fontWeight: '700' }}>{step === DOSE ? 'Liều khóa trên máy' : nameOf(step)}</Text>
-        </>}
-        {!isNewProtocol && step !== INFO && <Text accessibilityRole="header" style={{ fontSize: T.cardTitle, color: C.text, fontWeight: '700' }}>{nameOf(step)}</Text>}
+        {isNewProtocol && latest && step === INFO && <Muted>Đã sao chép nội dung phác đồ trước.</Muted>}
+        {step !== INFO && <Text accessibilityRole="header" style={{ fontSize: T.cardTitle, color: C.text, fontWeight: '700' }}>{STEP_NAME[step]}</Text>}
         {/* P1-03d: mỗi lỗi một dòng riêng. */}
         {err ? err.split('\n').map((line) => <Text key={line} accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{line}</Text>) : null}
-        {!isNewProtocol && step === INFO && <>
-          <MainCard testID="phien-ban-dang-dung">
+        {step === INFO && <>
+          <MainCard testID="thong-so-phac-do">
             <View>
-              {base && <Text accessibilityRole="header" style={{ fontSize: T.titleM, fontWeight: '700', color: C.text, paddingBottom: space.s }}>
-                {base.status === 'active' ? `Phiên bản ${base.version}, đang dùng` : `Phiên bản ${base.version}, ${PLAN_STATUS[base.status].label.toLowerCase()}`}
-              </Text>}
-              {changeParts.map((part) => {
-                const rows = reviewRows.filter((r) => part.rows.includes(r.label));
-                const changed = rows.filter((r) => r.before !== r.after);
-                const last = phases[phases.length - 1];
-                const value = part.id === 'lich'
-                  ? phaseLabel({ from: '', to: '', pattern: last.pattern, n: Number(last.n) || 1 }).replace(/ \(.*\)$/, '')
-                  : part.id === 'khac' ? `${perVisit || '?'} lần mỗi buổi`
-                  : changed.length ? `${changed[0].before} → ${changed[0].after}` : rows[0]?.after ?? '—';
-                const note = part.id === 'lich'
-                  ? `${phases.length > 1 ? `${phases.length} giai đoạn, ` : ''}đến ${endVn || '?'}`
-                  : part.id === 'khac' ? (parseEveryDays(review) ? `tái khám mỗi ${parseEveryDays(review)} ngày` : undefined) : undefined;
-                return <PlanRow key={part.id} testID={`doi-${part.id}`} label={part.short} a11y={part.label.toLowerCase()} value={value} note={note}
-                  changed={!!changed.length} open={openParts.includes(part.id)} onPress={() => togglePart(part.id)}>{part.fields}</PlanRow>;
-              })}
+              <Text accessibilityRole="header" style={{ fontSize: T.titleM, fontWeight: '700', color: C.text, paddingBottom: space.s }}>
+                {isNewProtocol || !base ? 'Phác đồ mới' : base.status === 'active' ? `Phiên bản ${base.version}, đang dùng` : `Phiên bản ${base.version}, ${PLAN_STATUS[base.status].label.toLowerCase()}`}
+              </Text>
+              {params.map((x) => <PlanRow key={x.id} testID={`doi-${x.id}`} onReach={goalRow === x.id ? reach : undefined} label={x.label} name={x.name} value={x.value} alert={x.alert} notes={x.notes}
+                open={openParts.includes(x.id)} onPress={() => togglePart(x.id)}>{x.fields}</PlanRow>)}
             </View>
           </MainCard>
-          {!changedCount && !err ? <Muted>Chạm dòng cần đổi.</Muted> : <Card style={{ paddingVertical: space.xs }}>
-            {checkQuestions.length > 0 && <Pressable testID="toi-truoc-khi-ke" accessibilityRole="button" onPress={() => setStep(CHECK)}
-              style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-              <Text style={{ color: C.textSoft }}>Trước khi kê</Text>
-              <Text style={{ flex: 1, textAlign: 'right', fontWeight: '700', color: checksLeft ? C.amber : C.text }}>{checksLeft ? `Còn ${checksLeft} câu` : reused ? `Theo phiên bản ${reused.version}` : 'Đã trả lời'}</Text>
-              <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
-            </Pressable>}
-            <PlanRow testID="doi-ly-do" label="Lý do đổi" a11y="lý do đổi" value={reason.trim() || 'Chưa nhập'} changed={!reason.trim()} open={openParts.includes('ly-do')} onPress={() => togglePart('ly-do')}>
-              <Field label="Lý do đổi thông số" value={reason} onChangeText={setReason} placeholder="Nhập lý do thay đổi" />
-            </PlanRow>
-            <PlanRow testID="doi-ap-dung" label="Áp dụng từ" a11y="ngày áp dụng" value={effVn === todayVn ? `Hôm nay, ${todayVn.slice(0, 5)}` : effVn || '?'} open={openParts.includes('ap-dung')} onPress={() => togglePart('ap-dung')}>
-              <Field label="Ngày áp dụng bản mới" accessibilityLabel="Ngày bắt đầu áp dụng phiên bản mới" value={effVn} onChangeText={(v) => setEffVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy"
-                hint={`Bản mới thay bản cũ từ ngày này. Phác đồ kết thúc ngày ${endVn}; để đổi, chọn Gia hạn trong thẻ Phác đồ.`} />
-            </PlanRow>
-          </Card>}
-        </>}
-        {isNewProtocol && step === INFO && <>
-          <MainCard testID="lich-phac-do">
-            <View style={{ flexDirection: stackDates ? 'column' : 'row', gap: space.s }}>
-              <View style={{ flex: stackDates ? undefined : 1 }}><Field label="Ngày bắt đầu" value={startVn} onChangeText={(v) => setStartVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" /></View>
-              <View style={{ flex: stackDates ? undefined : 1 }}><Field label="Ngày kết thúc" value={endVn} onChangeText={(v) => setEndVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" /></View>
-            </View>
-            {scheduleFields}
-          </MainCard>
           <Card style={{ paddingVertical: space.xs }}>
-            <Disclosure testID="khung-gio-ghi-chu" title="Tùy chọn" open={moreOpen} onToggle={setMoreOpen}
-              summary={[`${perVisit || '?'} lần mỗi buổi`, tFrom.trim() && tTo.trim() ? `${tFrom.trim()} đến ${tTo.trim()}` : 'tên, giờ, nhắc chụp, ghi chú'].join(' · ')}>
-              <View style={{ gap: space.s, paddingBottom: space.s }}>
-                <Field label="Tên phác đồ" optional value={title} onChangeText={setTitle} placeholder="Tự đặt tên theo số thứ tự" />
-                {photoField}
-                {extraFields}
-              </View>
-            </Disclosure>
+            {isNewProtocol ? basis && <PlanRow first testID="doi-anh" label="Ảnh căn cứ" name="ảnh căn cứ" value={photoName(basis)} open={openParts.includes('anh')} onPress={() => togglePart('anh')}>
+              <BasisPhotoPicker candidates={candidates} value={basisId} onChange={setBasisPick} />
+            </PlanRow> : <>
+              <PlanRow first testID="doi-ly-do" onReach={goalRow === 'ly-do' ? reach : undefined} label="Lý do đổi" name="lý do đổi" value={reason.trim() || 'Chưa nhập'} alert={!noChange && !reason.trim()} open={openParts.includes('ly-do')} onPress={() => togglePart('ly-do')}>
+                <Field label="Lý do đổi thông số" value={reason} onChangeText={setReason} placeholder="Nhập lý do thay đổi" />
+              </PlanRow>
+              <PlanRow testID="doi-ap-dung" onReach={goalRow === 'ap-dung' ? reach : undefined} label="Áp dụng từ" name="ngày áp dụng" value={effText} open={openParts.includes('ap-dung')} onPress={() => togglePart('ap-dung')}>
+                <Field label="Ngày áp dụng bản mới" accessibilityLabel="Ngày bắt đầu áp dụng phiên bản mới" value={effVn} onChangeText={(v) => setEffVn(maskDateInput(v))} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy"
+                  hint={`Bản mới thay bản cũ từ ngày này. Phác đồ kết thúc ngày ${endVn}; để đổi, chọn Gia hạn trong thẻ Phác đồ.`} />
+              </PlanRow>
+            </>}
+            {checkQuestions.length > 0 && <PlanRow testID="toi-truoc-khi-ke" verb="Xem" label="Trước khi kê" name="câu hỏi trước khi kê" value={checkSummary} alert={checksLeft > 0} onPress={() => setStep(CHECK)} />}
           </Card>
-        </>}
-        {step === DOSE && <>
-          <MainCard testID="lieu-phac-do">
-            {/* R-02, UX-14 (Đợt 10): nhóm liều khóa trên máy lên đầu; công cụ gợi ý thời gian vào mục thu gọn. */}
-            <Muted>Máy chỉ chạy đúng mức và thời gian này. Bệnh nhân không đổi được.</Muted>
-            <Text style={{ fontWeight: '700', color: C.text }}>Mức năng lượng</Text>
-            {levelField}
-            {caps.treatmentModes.length > 0 && (
-              <>
-                <Text style={{ fontWeight: '700', color: C.text }}>Chế độ điều trị</Text>
-                {modeField}
-              </>
-            )}
-            {!caps.confirmed && <Muted>Mức và chế độ chưa được nhà sản xuất xác nhận.</Muted>}
-            {durationFields}
-          </MainCard>
-          <Card style={{ paddingVertical: space.xs }}>
-            <Disclosure testID="moc-xem-lai" title="Xem lại hiệu quả" summary={reviewDay.trim() ? `Ngày thứ ${reviewDay.trim()}` : 'Chưa đặt'}>{milestoneField}</Disclosure>
-          </Card>
+          <Muted>{`Máy chỉ chạy đúng liều đã kê. Bệnh nhân không đổi được.${caps.confirmed ? '' : ' Mức và chế độ chưa được nhà sản xuất xác nhận.'}`}</Muted>
         </>}
         {step === REVIEW && (
           <>
-            {/* R-02, UX-10 (Đợt 10): màn kiểm tra trước khi lưu. Đổi thông số chỉ nêu phần đã đổi; phần giữ nguyên thu lại. */}
-            {missing.map((m) => <Pressable key={m.step} testID={`thieu-${m.step}`} accessibilityRole="button" onPress={() => setStep(m.step)}
-              style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s, padding: space.m, borderRadius: radius.m, backgroundColor: C.amberSoft }}>
-              <Text style={{ flex: 1, fontWeight: '700', color: C.amber }}>{`Còn thiếu: ${m.text}`}</Text>
-              <Ionicons name="chevron-forward" size={18} color={C.amber} />
-            </Pressable>)}
-            {!isNewProtocol ? <>
-              <MainCard testID="phan-da-doi">
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-                  <Text accessibilityRole="header" style={{ flex: 1, fontSize: T.titleM, fontWeight: '700', color: C.text }}>{changedCount ? `${changedCount} thay đổi` : 'Không có thay đổi'}</Text>
-                  <TextLink label="Sửa" accessibilityLabel="Sửa phần cần đổi, quay về bước đầu" onPress={() => setStep(INFO)} />
+            {/* 27/12/2026: màn xem lại cố định: đủ mọi thông số, cùng thứ tự với màn nhập. Dòng đã đổi ghi giá trị cũ và mới tại chỗ. */}
+            <MainCard testID="xem-lai-thong-so">
+              <View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, paddingBottom: space.s }}>
+                  <View style={{ flex: 1, gap: space.xxs }}>
+                    <Text accessibilityRole="header" style={{ fontSize: T.titleM, fontWeight: '700', color: C.text }}>{isNewProtocol || !base ? 'Phác đồ mới' : `Phiên bản ${nextVersion}`}</Text>
+                    {!isNewProtocol && base && <Text style={{ color: C.textSoft, fontSize: T.small }}>{`${changedCount} thay đổi so với phiên bản ${base.version}`}</Text>}
+                  </View>
+                  <TextLink label="Sửa" accessibilityLabel="Sửa thông số" onPress={() => { setOpenParts([]); setGoalRow(null); setStep(INFO); }} />
                 </View>
-                {changedRows.map((r) => <View key={r.label} accessible accessibilityLabel={`${r.label}: hiện tại ${r.before}, mới ${r.after}, đã thay đổi`} style={{ borderTopWidth: 1, borderTopColor: C.divider, paddingTop: space.s, gap: space.xxs }}>
-                  <Text style={{ color: C.textSoft }}>{r.label}</Text>
-                  <Text style={[numeric, { fontWeight: '700', color: C.amber }]}>{r.label === 'Lịch' ? `Cũ: ${r.before}\nMới: ${r.after}` : `${r.before} → ${r.after}`}</Text>
-                </View>)}
-                <View style={{ borderTopWidth: 1, borderTopColor: C.divider, paddingTop: space.s }}>
-                  <InfoRow label="Áp dụng từ" value={effVn || '?'} />
-                  <InfoRow label="Lý do" value={reason.trim() || 'Chưa nhập'} />
-                </View>
-              </MainCard>
-              <FoldCard testID="giu-nguyen" title="Giữ nguyên" summary={`${reviewRows.length - changedCount} thông số`} initiallyOpen={false}>
-                {reviewRows.filter((r) => r.before === r.after).map(row)}
-              </FoldCard>
-            </> : <>
-              <MainCard testID="xem-lai-lieu">
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-                  <Text accessibilityRole="header" style={{ flex: 1, fontSize: T.titleM, fontWeight: '700', color: C.text }}>Liều</Text>
-                  <TextLink label="Sửa" accessibilityLabel="Sửa liều, quay về bước Liều" onPress={() => setStep(DOSE)} />
-                </View>
-                <View>{reviewRows.filter((r) => r.step === DOSE).map(row)}</View>
-              </MainCard>
-              <Card testID="xem-lai-lich" style={{ gap: space.xs }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-                  <Text accessibilityRole="header" style={{ flex: 1, fontSize: T.cardTitle, fontWeight: '700', color: C.text }}>Lịch</Text>
-                  <TextLink label="Sửa" accessibilityLabel="Sửa lịch, quay về bước Lịch" onPress={() => setStep(INFO)} />
-                </View>
-                <InfoRow label="Tên" value={title.trim() || 'Phác đồ số (tự đặt)'} />
-                <InfoRow label="Thời gian" value={`${startVn || '?'} đến ${endVn || '?'}`} />
-                {reviewRows.filter((r) => r.step === INFO).map(row)}
-              </Card>
-            </>}
-            {checkQuestions.length > 0 && <FoldCard testID="xem-lai-truoc-khi-ke" title="Trước khi kê"
-              summary={checksLeft ? `Còn ${checksLeft} câu` : reused ? `Theo phiên bản ${reused.version}` : `Đã trả lời ${checkQuestions.length} câu`} initiallyOpen={false}>
-              {checkRows}
-              <TextLink label="Sửa phần trước khi kê" onPress={() => setStep(CHECK)} />
-            </FoldCard>}
+                {params.map((x) => <PlanRow key={x.id} testID={`xem-${x.id}`} verb="Sửa" label={x.label} name={x.name} value={x.value} alert={x.alert} notes={x.notes} onPress={() => editPart(x.id)} />)}
+              </View>
+            </MainCard>
+            <Card style={{ paddingVertical: space.xs }}>
+              {!isNewProtocol && <>
+                <PlanRow first testID="xem-ly-do" verb="Sửa" label="Lý do đổi" name="lý do đổi" value={reason.trim() || 'Chưa nhập'} alert={!reason.trim()} onPress={() => editPart('ly-do')} />
+                <PlanRow testID="xem-ap-dung" verb="Sửa" label="Áp dụng từ" name="ngày áp dụng" value={effText} onPress={() => editPart('ap-dung')} />
+              </>}
+              {checkQuestions.length > 0 && <PlanRow first={isNewProtocol} testID="xem-truoc-khi-ke" verb="Xem" label="Trước khi kê" name="câu trả lời trước khi kê" value={checkSummary} alert={checksLeft > 0}
+                open={checksLeft ? undefined : checksOpen} onPress={() => (checksLeft ? setStep(CHECK) : setChecksOpen(!checksOpen))}>
+                {checkRows}
+                <TextLink label="Sửa phần trước khi kê" onPress={() => setStep(CHECK)} />
+              </PlanRow>}
+            </Card>
             {cautions.length > 0 && <Notice icon="alert-circle-outline">{`Cần thận trọng: ${cautions.join(', ').toLowerCase()}. Kiểm tra lại chỉ định trước khi xác nhận.`}</Notice>}
             {clearedByEdit && !confirmed && (
               <Notice icon="alert-circle-outline">Lịch hoặc liều vừa thay đổi. Hãy kiểm tra lại phần tóm tắt rồi xác nhận lại.</Notice>
