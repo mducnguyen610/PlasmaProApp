@@ -33,7 +33,7 @@ export default function ExperienceSurvey() {
     setForm({ accountId: me.id, id: Crypto.randomUUID(), createdAt: now, updatedAt: now,
       version: 'UX-2', appVersion: Constants.expoConfig?.version ?? '', page: 0, answers: {}, issues: [], other: '', comment: '' });
   };
-  if (!form) return <Screen header={<Header help="experience" back title="Trải nghiệm ứng dụng" />}>
+  if (!form) return <Screen header={<Header help="experience" back title="Góp ý ứng dụng" />}>
     <Card style={{gap: space.m}}>
       <Text style={{color: C.text, fontWeight: '700'}}>20 câu · Khoảng 4–5 phút</Text>
       <Muted>Hãy đánh giá trải nghiệm sử dụng ứng dụng. Bác sĩ không cần nhập tên. Mỗi lượt gửi được lưu riêng trên điện thoại này.</Muted>
@@ -73,7 +73,7 @@ export default function ExperienceSurvey() {
   const other = issues.includes(difficulties.length - 1);
   const ready = page === 4 ? issues.length > 0 && (!other || !!form.other.trim()) : items.every((_, j) => answers[bounds[page]+j] !== undefined);
   const back = () => { if (busy) return; if (page) void update({ page: page-1 }); else {setForm(undefined); setStatus('');} };
-  return <Screen key={page} header={<Header help="experience" back onBack={back} title="Trải nghiệm ứng dụng" subtitle={`Bước ${page+1}/${pages.length} · ${pages[page]}${status ? ' · ' + status : ''}`} />}
+  return <Screen key={page} header={<Header help="experience" back onBack={back} title="Góp ý ứng dụng" subtitle={`Bước ${page+1}/${pages.length} · ${pages[page]}${status ? ' · ' + status : ''}`} />}
     footer={<View style={{ gap: space.s }}>
       {!!error && <Text accessibilityRole="alert" style={{ color: C.red }}>{error}</Text>}
       <BottomActionBar>

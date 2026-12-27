@@ -104,7 +104,7 @@ export default function ServerScreen() {
   };
 
   return (
-    <Screen header={<Header back title="Máy chủ (bản thử)" />}
+    <Screen header={<Header back title="Máy chủ" subtitle="Bản thử" />}
       footer={session ? undefined : <Button label={busy ? 'Đang đăng nhập' : activating ? 'Đặt mật khẩu và đăng nhập' : 'Đăng nhập'} icon="log-in-outline" disabled={busy || !ready} onPress={login} />}>
       <Notice tone="blue" icon="information-circle-outline">Chỉ nhập dữ liệu mô phỏng. Hồ sơ ở đây nằm trên máy chủ, tách khỏi hồ sơ trên điện thoại này.</Notice>
       {error ? <Notice tone="red">{error}</Notice> : null}

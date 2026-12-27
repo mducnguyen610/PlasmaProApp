@@ -143,7 +143,7 @@ function EvaluationList({ exact, history, retained, onRetain }: {
   const menu = <TabActions filter={bar.compact} topic="assess" title="Đánh giá" testID="menu-danh-gia" remind={!!remind}
     label={remind ? 'Thao tác khác trong mục Đánh giá, có khảo sát cần thực hiện' : 'Thao tác khác trong mục Đánh giá'}
     items={survey && survey.status !== 'none' ? [{
-      label: 'Khảo sát bộ tiêu chí · ' + SURVEY_STATUS_LABEL[survey.status] + (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),
+      label: 'Khảo sát tiêu chí · ' + SURVEY_STATUS_LABEL[survey.status] + (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),
       icon: 'chatbox-ellipses-outline', testID: 'the-khao-sat', onPress: () => router.push('/criteria-survey'),
     }] : []} />;
   return <Screen scrollRef={scroll} scrollTools={bar.tools} rememberScroll={done ? 'done' : 'pending'} header={<Header title="Đánh giá" back rightInline rightWidth={3 * navigation.touch} right={menu} />}>

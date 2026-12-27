@@ -35,7 +35,7 @@ export function WoundGate({ kind, patient, identity, photo, others, drafted = 0,
   const key = `${typeof photo === 'string' ? photo : photo?.id} ${attempt}`;
   const [loaded, setLoaded] = useState<{ key: string; ok: boolean }>();
   const state = loaded?.key === key ? (loaded.ok ? 'ok' : 'error') : 'loading';
-  return <Screen header={<Header back title={missing ? 'Bổ sung vị trí' : 'Xác nhận đúng vết'} onBack={onBack} identity={{ patient, location: name }} />}
+  return <Screen header={<Header back title={missing ? 'Bổ sung vị trí' : 'Xác nhận vết'} onBack={onBack} identity={{ patient, location: name }} />}
     footer={compare ? <BottomActionBar>
       <Button label="Bổ sung mô tả" variant="secondary" onPress={onEdit} />
       <Button label="Đúng vết này" icon="camera" onPress={onConfirm} disabled={state !== 'ok'} />

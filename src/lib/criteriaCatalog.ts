@@ -262,9 +262,9 @@ export const tierOf = (c: CatalogCriterion): 'core' | 'extra' => c.tier ?? 'core
 export function assessmentPages(c: CriteriaCatalog): { title: string; groups: GroupCode[] }[] {
   if (!isTiered(c)) return CRITERIA_GROUPS.map((g) => ({ title: g.title, groups: [g.code] }));
   if (isV1(c)) return [
-    { title: 'Vết thương', groups: ['size', 'bed'] },
+    { title: 'Diện tích và nền', groups: ['size', 'bed'] },
     { title: 'Dịch tiết và da', groups: ['exudate', 'periwound'] },
-    { title: 'Triệu chứng, diễn biến', groups: ['symptom', 'course'] },
+    { title: 'Triệu chứng', groups: ['symptom', 'course'] },
   ];
   return [
     { title: 'Diện tích và nền vết thương', groups: ['size', 'bed'] },

@@ -14,7 +14,7 @@ const scrollFilters = 'Cuộn xuống để thu gọn bộ lọc. Chạm biểu 
 // Trợ giúp nhanh chỉ hiển thị quick. Bài đầy đủ có quy trình và kết quả riêng.
 export const lessons = {
   deviceLog: {
-    title: 'Máy và nhật ký',
+    title: 'Máy plasma và nhật ký',
     quick: [
       'Kiểm tra mã máy, số sê-ri và bệnh nhân đang giữ máy trong “Tổng quan”.',
       'Chọn “Nhật ký” để xem các phiên sử dụng và lịch sử máy.',
@@ -43,7 +43,7 @@ export const lessons = {
       'Chọn máy, đối chiếu mã máy và số sê-ri trước khi xem nhật ký hoặc báo cáo sự cố.',
       'Quay lại danh sách, chạm nút ba chấm và chọn “Tất cả máy” để xóa từ khóa và bộ lọc.',
     ],
-    result: 'Màn hình “Máy và nhật ký” hiển thị thông tin của máy đã chọn.',
+    result: 'Màn chi tiết máy hiển thị thông tin của máy đã chọn.',
     note: 'Nếu không quét được, chọn “Nhập mã thủ công”. Nếu tìm thấy nhiều máy, đối chiếu số sê-ri.',
   },
   notifications: {
@@ -116,7 +116,7 @@ export const lessons = {
     note: 'Hiệu chuẩn, đường viền, vùng mô và số đo đang làm trên ảnh đại diện cũ sẽ bị bỏ khi xác nhận đổi. Thay cả bộ ảnh là thao tác khác.',
   },
   position: {
-    title: 'Chỉnh sửa vị trí vết thương',
+    title: 'Sửa vị trí vết thương',
     quick: ['Kiểm tra đúng bệnh nhân và vị trí vết thương.', 'So sánh vị trí đang lưu với vị trí cần sửa, kể cả bên cơ thể.', 'Chọn “Lưu” và kiểm tra lại hồ sơ.'],
     purpose: 'Sửa thông tin vị trí của vết thương đã ghi nhận.',
     steps: ['Mở đúng hồ sơ và đối chiếu “Vị trí đang lưu”.', 'Chọn lại vùng và bên cơ thể nếu có. Kiểm tra nhóm tổn thương nếu cần.', 'Chọn “Lưu” để cập nhật hoặc “Hủy” nếu chưa chắc chắn. Nếu không được phép sửa, quay lại hồ sơ.'],
@@ -140,16 +140,16 @@ export const lessons = {
     note: 'Nếu chỉ cần chỉnh bờ hoặc đổi loại mô, không cần xóa vùng.',
   },
   experience: {
-    title: 'Khảo sát trải nghiệm ứng dụng',
-    quick: ['Trên “Trang chủ”, mở menu ba chấm rồi chọn “Khảo sát trải nghiệm”.', 'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.', 'Trả lời từng phần rồi chọn “Gửi khảo sát”.'],
+    title: 'Góp ý ứng dụng',
+    quick: ['Trên “Trang chủ”, mở menu ba chấm rồi chọn “Góp ý ứng dụng”.', 'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.', 'Trả lời từng phần rồi chọn “Gửi khảo sát”.'],
     purpose: 'Ghi nhận mức độ dễ sử dụng và góp ý sau khi dùng ứng dụng.',
     steps: ['Chọn “Bắt đầu khảo sát” hoặc “Khảo sát lại” cho người mới. Nếu đang làm dở, chỉ mở đúng bản nháp của bạn.', 'Đọc từng nhận định và chọn mức phù hợp. Chọn “Tiếp tục” để sang phần sau.', 'Kiểm tra câu trả lời ở phần cuối rồi chọn “Gửi khảo sát”.'],
     result: 'Mỗi lượt gửi được lưu riêng trên điện thoại.',
     note: 'Khi dùng chung tài khoản, không tiếp tục bản nháp của người khác. Không nhập thông tin nhận diện bệnh nhân vào góp ý.',
   },
   criteria: {
-    title: 'Khảo sát bộ tiêu chí đánh giá',
-    quick: ['Trên “Trang chủ”, mở menu ba chấm rồi chọn “Khảo sát bộ tiêu chí”.', 'Kiểm tra đợt khảo sát và điều kiện tham gia.', 'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.'],
+    title: 'Khảo sát tiêu chí',
+    quick: ['Trên “Trang chủ”, mở menu ba chấm rồi chọn “Khảo sát tiêu chí”.', 'Kiểm tra đợt khảo sát và điều kiện tham gia.', 'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.'],
     purpose: 'Góp ý về bộ tiêu chí sau khi đã sử dụng để đánh giá vết thương.',
     steps: ['Kiểm tra phiên bản và số phiếu cần hoàn thành. Nếu đợt chưa mở, đã đóng hoặc chưa đủ điều kiện, đọc thông báo trên màn hình.', 'Chọn “Bắt đầu khảo sát”, “Bắt đầu lượt mới” hoặc “Khảo sát lại” cho lượt riêng. Chỉ chọn “Tiếp tục khảo sát” nếu đúng bản nháp của bạn.', 'Hoàn thành từng phần. Nếu tạm dừng, chờ thông báo đã lưu nháp. Khi xem lại, bổ sung các mục còn thiếu rồi chọn “Gửi khảo sát”.'],
     result: 'Ứng dụng lưu từng lượt riêng trên điện thoại, kể cả khi nhiều bác sĩ dùng chung tài khoản.',
@@ -164,7 +164,7 @@ export const lessons = {
     note: 'Dữ liệu trên điện thoại không tự sao lưu lên máy chủ. Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất bản duy nhất.',
   },
   visitDetail: {
-    title: 'Chi tiết lần khám',
+    title: 'Lần khám',
     quick: ['Đối chiếu hồ sơ bệnh nhân và thời điểm chụp.', 'Chọn ảnh để xem đúng vết thương.', 'Đọc phiếu ngay dưới ảnh. Còn việc chưa xong thì dùng nút ở cuối màn.'],
     purpose: 'Tìm lại ảnh và phiếu của vết thương theo thời điểm chụp.',
     steps: ['Đối chiếu hồ sơ bệnh nhân, vị trí và bên cơ thể.', 'Chạm ảnh cần xem. Kiểm tra ảnh đại diện và các góc khác.', 'Đọc phiếu ngay dưới ảnh. Chạm “Sửa phiếu và lịch sử sửa” để chỉnh hoặc xem bản cũ. Nếu còn việc chưa xong, dùng nút ở cuối màn.'],
@@ -248,7 +248,7 @@ export const lessons = {
     steps: [
       'Đọc dòng màu cam hoặc đỏ ở đầu màn nếu có: báo cáo chưa xử lý, ghi chú cần xem hoặc máy báo lỗi.',
       'Xem các vết thương đang theo dõi. Thẻ ghi rõ nếu lần khám chưa hoàn tất hoặc còn thiếu phiếu.',
-      'Chạm “Phác đồ”, “Máy” hoặc “Bệnh nền và thuốc” để xem và cập nhật.',
+      'Chạm “Phác đồ”, “Máy” hoặc “Bệnh nền, thuốc” để xem và cập nhật.',
       'Chọn “Chụp lần khám mới”. Nếu có nhiều vết, chọn vết ở bảng “Chụp vết nào?”. Với tổn thương mới, chọn “Vết thương mới”.',
       'Trong “Lần khám trước”, chạm một lần để xem ảnh và phiếu. Chọn “Xem cả … lần” để mở đủ danh sách.',
     ],
@@ -322,8 +322,8 @@ export const lessons = {
       `Hai mặt. ${stampRule.planes}`,
       'Với vết mới, điền nguyên nhân và ngày xuất hiện ở đầu phiếu sau khi chụp. Chọn “Tính lùi” để kiểm tra ngày theo số ngày, tuần hoặc tháng đã qua.',
       'Ứng dụng tự tìm tem trên cả 5 ảnh. Giữ tem trong khung ở mọi góc chụp.',
-      'Chụp từ trái và từ phải trước để kiểm tra ánh sáng, tem và khung. Ảnh 3 là ảnh chính diện, dùng để đo và gán nhãn: chỉnh theo nhắc nhở rồi giữ máy song song với mặt vết. Sau đó chụp từ trên và từ dưới. Khi đổi góc, luôn hướng ống kính vào tâm. Nếu thấy “Xác nhận góc chụp” cạnh nút chụp, hãy kiểm tra góc rồi nhấn. Mỗi góc cần xác nhận riêng trước khi tự chụp.',
-      'Khi chụp hai mặt, chụp 1 ảnh toàn cảnh, rồi mỗi mặt 1 ảnh thẳng để đo và 1 ảnh nghiêng để xem bờ. Chọn “Xác nhận góc chụp” khi máy đã đúng mặt.',
+      'Chụp từ trái và từ phải trước để kiểm tra ánh sáng, tem và khung. Ảnh 3 là ảnh chính diện, dùng để đo và gán nhãn: chỉnh theo nhắc nhở rồi giữ máy song song với mặt vết. Sau đó chụp từ trên và từ dưới. Khi đổi góc, luôn hướng ống kính vào tâm. Nếu thấy “Xác nhận góc” cạnh nút chụp, hãy kiểm tra góc rồi nhấn. Mỗi góc cần xác nhận riêng trước khi tự chụp.',
+      'Khi chụp hai mặt, chụp 1 ảnh toàn cảnh, rồi mỗi mặt 1 ảnh thẳng để đo và 1 ảnh nghiêng để xem bờ. Chọn “Xác nhận góc” khi máy đã đúng mặt.',
       'Khi chụp từng phần, chọn hướng di chuyển từ đầu. Giữ cùng một chi tiết trong dải ảnh mờ và khung mới. Nếu cần, chọn “Tạm dừng”, “Đổi hướng” rồi “Tự chụp”.',
       'Viền đỏ khóa nút chụp. Viền cam cho phép chụp tay sau khi kiểm tra. Viền xanh cho biết đủ điều kiện. Nếu bật tự chụp, giữ yên 3 giây. Khi mất tín hiệu, máy đếm lại từ đầu.',
       'Thông báo nằm trong ảnh, mỗi lúc một câu. Thông báo không lưu vào ảnh chụp. Tem đã nhận diện có dấu tích.',
@@ -510,7 +510,7 @@ export const lessons = {
     note: 'Khi đổi ảnh đại diện, kiểm tra yêu cầu đo lại và xác nhận lại phiếu đánh giá.',
   },
   assess: {
-    title: 'Đánh giá vết thương',
+    title: 'Phiếu đánh giá',
     quick: [
       'Trong “Bệnh nhân”, mở menu ba chấm và chọn “Đánh giá”. Ở “Cần đánh giá”, chọn bộ ảnh đúng vết thương, đúng thời điểm.',
       'Điền các mục bắt buộc. Mở “Bổ sung” nếu cần.',
@@ -613,7 +613,7 @@ export const lessons = {
       'Khi đã đủ các mục bắt buộc, kiểm tra nội dung lần cuối.',
       'Chọn “Lưu phiếu” khi đã hoàn tất. Nếu phải dừng, phần đã điền được giữ lại và lần khám ghi “Chưa hoàn tất”.',
     ],
-    result: 'Phiếu đã xác nhận nằm trong “Đã đánh giá”. Phiếu chưa hoàn tất vẫn cần điền đủ.',
+    result: 'Phiếu đã xác nhận nằm trong “Đã đánh giá”. Phiếu chưa xong vẫn cần điền đủ.',
     note: 'Nếu lưu không thành công, kiểm tra thông báo và thử lưu lại trước khi rời màn hình.',
   },
   plan: {

@@ -43,7 +43,7 @@ export default function WoundCauseEdit() {
     finally { setBusy(false); }
   };
   return (
-    <Screen header={<Header back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Nguyên nhân vết thương" />}
+    <Screen header={<Header back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Nguyên nhân" />}
       footer={<View style={{ gap: space.s }}>{error ? <Text accessibilityRole="alert" style={{ color: C.red, fontWeight: '600' }}>{error}</Text> : null}
         <Button label="Lưu nguyên nhân" icon="save-outline" loading={busy} onPress={() => void save()} /></View>}>
       {w.group && !w.cause ? <Notice tone="blue" icon="information-circle-outline">{`Hồ sơ đang ghi nhóm “${w.group}”. Chọn nguyên nhân tương ứng để lưu theo danh mục.`}</Notice> : null}

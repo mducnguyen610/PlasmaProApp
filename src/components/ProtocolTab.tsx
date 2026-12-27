@@ -7,13 +7,13 @@ import { notify, success } from '@/lib/dialog';
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle, StatusChip, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Screen, Notice, SectionTitle, StatusChip, TextLink } from '@/components/ui';
 import { fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound } from '@/lib/course';
 import { sessionsOfPatient } from '@/lib/patientSessions';
 import { planDraftOf } from '@/lib/planCard';
@@ -51,7 +51,8 @@ export function woundSessions<S extends DeviceSession>(data: { sessions: S[]; de
 
 type Ask = { kind: 'extend' | 'pause' | 'end' | 'endThenNew'; view: ProtocolView } | { kind: 'slot'; view: ProtocolView; slot: Slot; change: 'postpone' | 'cancel' };
 
-export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patient; wound: Wound; canEdit: boolean }) {
+/** Cả màn Phác đồ của một vết. `header` và phần căn cứ (`children`) do màn truyền vào; nút bắt đầu việc nằm ngay dưới tiêu đề (DESIGN_SYSTEM.md 1.14). */
+export function ProtocolTab({ patient: p, wound: w, canEdit, header, children }: { patient: Patient; wound: Wound; canEdit: boolean; header: ReactNode; children?: ReactNode }) {
   const { data, me, extendPlan, setPlanPaused, endPlan, changeSessionSlot } = useStore();
   const { account } = useLookups();
   const today = localDay();
@@ -135,13 +136,18 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
   const manage: MenuItem[] = openView && cur && canEdit ? [
     ...(isLive ? [{ label: 'Gia hạn', icon: 'calendar-outline' as const, testID: 'menu-gia-han', onPress: () => setAsk({ kind: 'extend', view: openView }) }] : []),
     ...(isLive && !expired ? [{ label: cur.status === 'active' ? 'Tạm dừng' : 'Tiếp tục', icon: (cur.status === 'active' ? 'pause-outline' : 'play-outline') as 'pause-outline', testID: 'menu-tam-dung', onPress: () => setAsk({ kind: 'pause', view: openView }) }] : []),
-    { label: 'Tạo phác đồ mới', icon: 'add-circle-outline', testID: 'menu-tao-moi', onPress: () => setAsk({ kind: 'endThenNew', view: openView }) },
+    { label: 'Tạo phác đồ', icon: 'add-circle-outline', testID: 'menu-tao-moi', onPress: () => setAsk({ kind: 'endThenNew', view: openView }) },
     { label: expired ? 'Kết thúc phác đồ' : 'Kết thúc sớm', icon: 'stop-circle-outline', danger: true, testID: 'menu-ket-thuc', onPress: () => setAsk({ kind: 'end', view: openView }) },
   ] : [];
   const next = slots.find(s => !s.extra && (s.status === 'due_today' || s.status === 'upcoming'));
   const [, sched, window] = cur ? planSummaryLines(cur) : [];
+  const action = !openView || !cur || !canEdit ? undefined : expired ? <Button label="Gia hạn" icon="calendar-outline" onPress={() => setAsk({ kind: 'extend', view: openView })} />
+    : cur.status === 'paused' ? <Button label="Tiếp tục phác đồ" icon="play-outline" onPress={() => setAsk({ kind: 'pause', view: openView })} />
+    : cur.status === 'active' && !openView.pending ? <Button label="Đổi thông số" icon="create-outline" onPress={openNew} /> : undefined;
   return (
-    <View style={{ gap: space.m }}>
+    <Screen rememberScroll={'phac-do-' + w.id} header={header} topAction={action}>
+    <View testID="man-phac-do" style={{ gap: space.l }}>
+      {children}
       {openView && cur ? (
         <>
         <Card testID="phac-do-dang-hoat-dong">
@@ -164,9 +170,6 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
           {expired && <Notice tone="amber" icon="alarm-outline">{`Đã qua ngày kết thúc dự kiến (${fmtDate(cur.endDate)}). Bệnh nhân không điều trị được. Hãy gia hạn hoặc kết thúc phác đồ.`}</Notice>}
           {openView.pending && <Notice tone="blue" icon="time-outline">{`Phiên bản ${openView.pending.version} chờ áp dụng từ ${fmtDate(openView.pending.effectiveFrom)}.`}</Notice>}
           <TextLink label="Xem chi tiết" onPress={() => router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: openView.protocolId } })} />
-          {canEdit && (expired ? <Button label="Gia hạn" onPress={() => setAsk({ kind: 'extend', view: openView })} />
-            : cur.status === 'paused' ? <Button label="Tiếp tục phác đồ" onPress={() => setAsk({ kind: 'pause', view: openView })} />
-            : cur.status === 'active' && !openView.pending ? <Button label="Đổi thông số" onPress={openNew} /> : null)}
         </Card>
         <Card>
           <SectionTitle>Lịch điều trị</SectionTitle>
@@ -226,6 +229,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit }: { patient: Patien
           variant={ask && (ask.kind === 'end' || ask.kind === 'endThenNew' || (ask.kind === 'slot' && ask.change === 'cancel')) ? 'danger' : 'primary'} loading={working} onPress={submit} />
       </Sheet>
     </View>
+    </Screen>
   );
 }
 

@@ -31,7 +31,7 @@ async function dien({ p, go, rec }) {
   await seed(p, SEED);
   await go('/evaluate/w-3?imageId=IMG-MOI', 1500);
   const man1 = (await body(p)).replace(/\u00a0/g, ' ');
-  rec('PD-01', 'Màn 1: tên màn, vị trí vết và kết quả lần trước', /Vết thương/.test(man1) && /Lần trước: Mô hạt, Giả mạc/.test(man1) && /Lần trước: Cuộn, dày/.test(man1), man1);
+  rec('PD-01', 'Màn 1: tên màn, vị trí vết và kết quả lần trước', /Diện tích và nền/.test(man1) && /Lần trước: Mô hạt, Giả mạc/.test(man1) && /Lần trước: Cuộn, dày/.test(man1), man1);
   rec('PD-02', 'Kết quả lần trước không điền sẵn', (await p.locator('[data-testid^="tc-"][aria-checked="true"]').count()) === 0);
   rec('PD-03', 'Loại mô hiện tỷ lệ của vùng đã vẽ', /Mô hạt \d+%/.test(man1) && /Giả mạc \d+%/.test(man1), man1);
   const mo = async () => (await id(p, 'bieu-do-mo').getAttribute('aria-label')) ?? '';
@@ -72,7 +72,7 @@ async function dien({ p, go, rec }) {
   rec('PD-13', 'Phiếu chính thức: loại mô, độ sâu, tỷ lệ mô theo vùng', r('bed-tissue').value.join() === 'granulation,slough' && r('size-depth').value === 0.8 && r('bed-gran-pct').source === 'region_estimate' && r('bed-gran-pct').value > 30 && !r('bed-necrotic-pct')?.value, JSON.stringify(e.criteria.results));
   rec('PD-15', 'Màn "Đã lưu đánh giá": không ghi mục có câu trả lời như cũ là thay đổi', await id(p, 'da-luu-phieu').isVisible() && !/([^\n]+)\s*\n\s*\S?\s*\n?\1\s*$/m.test(await id(p, 'thay-doi-phieu').innerText()), await id(p, 'thay-doi-phieu').innerText());
   await id(p, 'xem-ca-phieu').click(); await wait(p, 900);
-  rec('PD-14', 'Xem phiếu đã lưu', /1\. Vết thương/.test(await body(p)) && /Mô hoại tử: không thấy/.test((await body(p)).replace(/\u00a0/g, ' ')), await body(p));
+  rec('PD-14', 'Xem phiếu đã lưu', /1\. Diện tích và nền/.test(await body(p)) && /Mô hoại tử: không thấy/.test((await body(p)).replace(/\u00a0/g, ' ')), await body(p));
   const so = (t) => (t.match(/\d+%/g) ?? []).map(Number.parseFloat).join();
   rec('PD-17', 'Biểu đồ trong phiếu đã lưu trùng số lúc nhập', so(await mo()) === so(mo1), (await mo()) + ' / ' + mo1);
   await anh(p, 'da-luu');

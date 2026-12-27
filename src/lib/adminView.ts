@@ -64,7 +64,7 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   ],
   admin: [
     'Duyệt và khóa tài khoản, cấp quyền xuất dữ liệu, đổi bác sĩ phụ trách.',
-    'Đăng ký máy, xem lỗi đồng bộ, chẩn đoán kết nối.',
+    'Đăng ký máy, xem lỗi đồng bộ, kiểm tra kết nối.',
     'Chỉ thấy mã hồ sơ, không mở được hồ sơ lâm sàng.',
   ],
 };

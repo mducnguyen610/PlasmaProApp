@@ -99,7 +99,7 @@ export default function SessionDetail() {
   const note = data.sessionNotes.find((x) => x.sessionId === s.sessionId);
   const canWrite = me?.role === 'doctor' && canManage && !p.archivedAt;
   return (
-    <Screen header={<Header back title="Chi tiết"
+    <Screen header={<Header back title="Lần điều trị"
       identity={{ patient: p, wound: w?.code, location: me?.role === 'doctor' && w ? doctorWoundName(w, data) : undefined }} />}>
       <Card testID="chi-tiet-phien">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>

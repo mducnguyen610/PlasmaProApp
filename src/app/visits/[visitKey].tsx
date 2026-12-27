@@ -70,7 +70,7 @@ export default function VisitScreen() {
   }
 
   return (
-    <Screen header={<Header help="visitDetail" back title="Chi tiết lần khám" identity={me?.role === 'doctor' ? { patient: p } : undefined}
+    <Screen header={<Header help="visitDetail" back title="Lần khám" identity={me?.role === 'doctor' ? { patient: p } : undefined}
       subtitle={me?.role === 'doctor' ? dateTime : `${p.code} · ${dateTime}`} />}>
       {visit.inferred ? <InferredNotice /> : null}
       {visit.wounds.length === 0 ? <Card flat><Muted>Chưa có ảnh hoặc phiếu.</Muted></Card> : null}

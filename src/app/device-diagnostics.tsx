@@ -50,7 +50,7 @@ export default function DeviceDiagnostics() {
   // Thứ tự theo việc: nối máy, hỏi thông tin, xem dữ liệu đã truyền; đặc tả là thông tin tham chiếu nên thu gọn. Lệnh gửi và điều kiện giữ nguyên.
   const specSummary = `Giao thức ${PROTOCOL.protocolVersion} · ${PROTOCOL.confirmed ? 'đã xác nhận' : 'chưa được firmware xác nhận'}${problems.length ? ` · ${problems.length} lỗi` : ''}`;
   return (
-    <Screen header={<Header back help="diagnostics" title="Chẩn đoán kết nối" subtitle={LINK_LABEL[link.state]} />}>
+    <Screen header={<Header back help="diagnostics" title="Kiểm tra kết nối" subtitle={LINK_LABEL[link.state]} />}>
       {problems.length > 0 && <Notice tone="red" icon="alert-circle-outline">{problems.join('\n')}</Notice>}
       <Section title="Kết nối máy"><Card>
         <UsbLinkStatus state={link.state} simulated={link.kind === 'simulated'} />

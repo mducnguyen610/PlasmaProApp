@@ -172,7 +172,7 @@ async function admin(browser, base) {
     localStorage.setItem(k, JSON.stringify(d));
   }, KEY);
   await go('/admin/dataset');
-  for (const [kind, label] of [['Bộ ảnh hiệu chỉnh màu','Tải bộ 5 ảnh và dữ liệu tem'],['Ảnh có nhãn','Tải bộ dữ liệu']]) {
+  for (const [kind, label] of [['Chỉnh màu','Tải bộ ảnh'],['Có nhãn','Tải bộ dữ liệu']]) {
     await p.getByText(kind,{exact:true}).first().click();
     assert.match(await text(id(p,'ly-do-chua-xuat')), /chưa có quyền xuất/);
     assert.ok(await button(p,label).isDisabled());
@@ -224,9 +224,9 @@ async function collector(browser, base) {
   await shot(p,'xuat-trong-130');
   await p.reload();
   await why.waitFor();
-  await p.getByText('Bộ ảnh hiệu chỉnh màu',{exact:true}).click();
+  await p.getByText('Chỉnh màu',{exact:true}).click();
   assert.match(await text(why), /5 ảnh có tem/);
-  assert.ok(await button(p,'Tải bộ 5 ảnh và dữ liệu tem').isDisabled());
+  assert.ok(await button(p,'Tải bộ ảnh').isDisabled());
   await p.evaluate(k => {
     const d = JSON.parse(localStorage.getItem(k));
     d.patients.push({id:'p-t',code:'BN-001',doctorId:d.accounts[0].id,createdAt:'2026-12-20',researchConsent:false});

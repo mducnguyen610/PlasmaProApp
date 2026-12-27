@@ -15,6 +15,12 @@ import { evaluationList } from './evaluationList.ts';
 import { doctorInProgress, type InProgressItem } from './inProgress.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { lastExams, woundCareStatus } from './woundStatus.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { patientTitle } from './patientIdentity.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { REPORT_HIGH_PAIN } from './reportView.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { doctorWoundName } from './woundIdentity.ts';
 import type { AppData } from './types.ts';
 
 export type TodoKind = 'unfinished' | 'retakes' | 'forms' | 'revisit' | 'unlabeled';
@@ -26,6 +32,29 @@ export interface DoctorTodo {
   rows: TodoRow[];
   waiting: number;
   total: number;
+}
+
+/** Một dòng trong "Làm trước". `always`: máy báo lỗi và đau nhiều luôn hiện, không nằm sau "Xem thêm". */
+export type AlertRow = { key: string; kind: 'fault' | 'device_report' | 'symptom'; always: boolean; title: string; /** Hai dòng: việc, rồi hồ sơ. */ sub: string; at: string; href: TodoHref };
+
+/** Từng việc trong "Làm trước": máy báo lỗi, đau nhiều, rồi báo cáo còn lại. Tên dòng là vị trí vết hoặc mã máy. */
+export function doctorAlertRows(data: AppData, doctorId: string | undefined): AlertRow[] {
+  const t = doctorTasks(data, doctorId);
+  const who = (id: string) => patientTitle(data.patients.find((p) => p.id === id));
+  const faults: AlertRow[] = t.faults.map((d) => ({ key: `tb-loi-may-${d.id}`, kind: 'fault', always: true, title: d.code,
+    sub: [`Máy báo lỗi: ${d.fault!.message}`, d.patientId && who(d.patientId)].filter(Boolean).join('\n'), at: d.fault!.at,
+    href: { pathname: '/devices/[id]', params: { id: d.id } } }));
+  const reports: AlertRow[] = t.reports.map((r) => {
+    const machine = r.kind === 'device';
+    const w = machine ? undefined : data.wounds.find((x) => x.id === r.woundId && x.patientId === r.patientId);
+    const code = machine ? data.devices.find((d) => d.id === r.deviceId)?.code ?? 'Máy chưa rõ mã' : undefined;
+    const high = !machine && r.painLevel !== undefined && r.painLevel >= REPORT_HIGH_PAIN;
+    const event = machine ? 'Báo sự cố máy' : r.painLevel === undefined ? 'Báo triệu chứng' : `${high ? 'Đau nhiều' : 'Đau'} ${r.painLevel}/10`;
+    const title = code ?? (w ? doctorWoundName(w, data) : 'Chưa rõ vết thương');
+    return { key: `tb-bao-cao-${r.id}`, kind: machine ? 'device_report' : 'symptom', always: high, title, sub: `${event}\n${who(r.patientId)}`, at: r.date,
+      href: { pathname: '/reports/[id]', params: { id: r.id } } };
+  });
+  return [...faults, ...reports.filter((r) => r.always), ...reports.filter((r) => !r.always)];
 }
 
 const group = (name: string): TodoHref => ({ pathname: '/notifications', params: { group: name } });

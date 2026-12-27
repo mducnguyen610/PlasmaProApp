@@ -66,7 +66,7 @@ export default function WoundEdit() {
   if (!canView || me?.role !== 'doctor') return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Chỉnh sửa vị trí" />}>
+      <Screen header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Sửa vị trí" />}>
         <Notice tone="gray" icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Khôi phục hồ sơ trước khi sửa vết thương.</Notice>
         <Button label="Quay lại" variant="secondary" onPress={() => leave()} />
       </Screen>
@@ -116,7 +116,7 @@ export default function WoundEdit() {
   // dòng "Vị trí đang lưu" giữ ngay trên ô để so khi sửa (yêu cầu WD-02). Lỗi lưu nằm ngay trên nút.
   return (
     <Screen
-      header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Chỉnh sửa vị trí" />}
+      header={<Header help="position" back identity={{ patient: p, location: doctorWoundName(w, data) }} title="Sửa vị trí" />}
       footer={
         <View style={{ gap: space.s }}>
           <BottomActionBar>
