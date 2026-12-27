@@ -1678,34 +1678,33 @@ const CA = {
           ten + ': ô ra ngoài màn',
         );
       };
-      await Promise.all(
-        [
-          [320, 568, 1],
-          [360, 740, 1],
-          [390, 844, 1],
-          [320, 568, 1.3],
-        ].map(async ([width, height, chu], i) => {
-          const t = i ? await moTrang(s.env, { width, height, chu }) : s;
-          const { p } = t;
-          await vao(t, 'kt-d');
-          await wait(p, 700);
-          const ten = `${width}${chu > 1 ? ' chữ 130%' : ''}`;
-          await chupBo(t, { den: 1 });
-          await doO(p, ten + ' bước 2');
-          await chupBo(t, { tu: 2, den: 2 });
-          await doO(p, ten + ' bước 3');
-          await chupBo(t, { tu: 3, den: 4 });
-          await chup(p, 0);
-          await wait(p, 600);
-          if (await mot(p, 'o-anh-5')) {
-            await doO(p, ten + ' đủ 5');
-            if (out) await p.screenshot({ path: path.join(out, `BC12-A-${width}-${chu}.png`) });
-          } else {
-            ok(false, ten + ': không giữ ở bộ ảnh khi ảnh 5 có cảnh báo');
-          }
-          if (i) await t.ctx.close();
-        }),
-      );
+      // Lần lượt từng cỡ màn: mở cùng lúc bốn camera giả làm máy quá tải và ca lỗi giả.
+      for (const [i, [width, height, chu]] of [
+        [320, 568, 1],
+        [360, 740, 1],
+        [390, 844, 1],
+        [320, 568, 1.3],
+      ].entries()) {
+        const t = i ? await moTrang(s.env, { width, height, chu }) : s;
+        const { p } = t;
+        await vao(t, 'kt-d');
+        await wait(p, 700);
+        const ten = `${width}${chu > 1 ? ' chữ 130%' : ''}`;
+        await chupBo(t, { den: 1 });
+        await doO(p, ten + ' bước 2');
+        await chupBo(t, { tu: 2, den: 2 });
+        await doO(p, ten + ' bước 3');
+        await chupBo(t, { tu: 3, den: 4 });
+        await chup(p, 0);
+        if (await hoi(p, () => mot(p, 'o-anh-5'))) {
+          await wait(p, 300);
+          await doO(p, ten + ' đủ 5');
+          if (out) await p.screenshot({ path: path.join(out, `BC12-A-${width}-${chu}.png`) });
+        } else {
+          ok(false, ten + ': không giữ ở bộ ảnh khi ảnh 5 có cảnh báo');
+        }
+        if (i) await t.ctx.close();
+      }
     },
   ],
   'BC12-B': [
