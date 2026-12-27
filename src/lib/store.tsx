@@ -39,7 +39,6 @@ import { connectPhotos } from './photoFiles';
 import { draftFiles as serverDraftFiles } from './draftFiles';
 import { createDraftShelf } from './draftShelf';
 import { draftsOnDevice, draftSummary, draftSyncInfo, type DraftKind, type DraftSummary, type DraftSyncInfo } from './draftSync';
-import { applyPaperConsent, consentProblem, withdrawConsent } from './consent';
 import { features } from './variant';
 import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
 import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './criteriaAssessment';
@@ -168,7 +167,6 @@ interface Store {
   /** Bản thu thập: bác sĩ khai tên lần đầu mở ứng dụng. */
   setupDoctor: (name: string) => Promise<void>;
   /** Bản thu thập: bác sĩ phụ trách ghi nhận phiếu đồng ý đã ký; null là bệnh nhân rút đồng ý. */
-  recordPaperConsent: (patientId: string, form: { date: string; code: string } | null) => Promise<void>;
   logout: () => void;
   finishOnboarding: () => Promise<void>;
   resetDemo: () => void;
@@ -688,19 +686,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const actor = meRef.current;
     if (!actor || actor.locked || actor.role !== 'patient') throw new Error('Chỉ bệnh nhân cập nhật đồng ý của mình.');
     await commit(d => ({ ...d, patients: d.patients.map(p => p.id === actor.patientId ? { ...p, researchConsent: consent, consentDate: nowIso() } : p) }));
-  };
-  const recordPaperConsent: Store['recordPaperConsent'] = async (patientId, form) => {
-    if (!features.paperConsent) throw new Error('Chỉ bệnh nhân cập nhật đồng ý của mình.');
-    const actor = requireDoctor(patientId);
-    const problem = form && consentProblem(form, todayIso());
-    if (problem) throw new Error(problem);
-    const at = nowIso();
-    await commit(d => {
-      const before = d.patients.find(p => p.id === patientId)!;
-      const after = form ? applyPaperConsent(before, form, actor.id, at) : withdrawConsent(before, todayIso());
-      return { ...d, patients: d.patients.map(p => p.id === patientId ? after : p),
-        patientEdits: [...(d.patientEdits ?? []), ...patientEditEntries(before, after, actor.id, at, () => 'pe-' + Crypto.randomUUID())] };
-    });
   };
   // Giai đoạn B (CN2): bỏ bước bác sĩ bấm chia sẻ từng ảnh (setResearchReady). Tập huấn luyện suy ra từ nhãn đã xác nhận
   // (imageLabel.trainingImages); bản PNG bỏ metadata tạo lúc xuất (export.ts). Trường researchReady, researchUri cũ giữ nguyên trong dữ liệu.
@@ -1871,7 +1856,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const dismissPersistIssue = () => setPersistIssue((x) => (x?.kind === 'unreadable' ? null : x));
 
   const value: DeviceStore = {
-    ready, data, me, loginDemo, setupDoctor, setResearchConsent, recordPaperConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
+    ready, data, me, loginDemo, setupDoctor, setResearchConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
     setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, recordDemographics, setPatientCue, setWoundCause, saveClinicalForm, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport, resolveHeld: notConnected, dismissServerNotice: () => {},
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
     saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeCover, changeRepresentative, recordExperience, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,

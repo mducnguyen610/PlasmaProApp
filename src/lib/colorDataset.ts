@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import type { AppData, WoundImage } from './types';
 // @ts-ignore TS5097: kiểm thử Node
-import { canExportResearch, researchSourceValid } from './imageLabel.ts';
+import { canExportResearch, researchAllowed, researchSourceValid } from './imageLabel.ts';
 // @ts-ignore TS5097: kiểm thử Node
 import { framingProblem } from './capture/protocol.ts';
 // @ts-ignore TS5097: kiểm thử Node
@@ -34,7 +34,7 @@ export function colorSets(data: AppData, actorId: string) {
   for (const set of data.captureSets ?? []) {
     const patient = data.patients.find(p => p.id === set.patientId);
     const rep = byId.get(set.representativeImageId);
-    if (!patient?.researchConsent || !patient.researchCode || set.status !== 'complete' ||
+    if (!patient || !researchAllowed(patient) || !patient.researchCode || set.status !== 'complete' ||
         set.replacedBy || set.imageIds.length !== 5 || !rep || rep.captureSetId !== set.id ||
         !researchSourceValid(data,rep)) continue;
     const images = set.imageIds.map(id => byId.get(id)).filter((im): im is WoundImage => !!im);
