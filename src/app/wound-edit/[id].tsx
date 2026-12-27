@@ -25,9 +25,9 @@ export default function WoundEdit() {
   const p = patient(w?.patientId);
   // Giai đoạn B (CN1 H9): chỉ bác sĩ phụ trách sửa vị trí vết.
   const canView = useCanManage(p);
-  // 09/12/2026: vị trí chọn bằng sơ đồ cơ thể và danh mục (cùng bộ chọn với tạo vết), thêm mô tả phân biệt. Vết cũ chỉ có chữ thì chọn lại.
+  // Vị trí chọn bằng sơ đồ cơ thể và danh mục (cùng bộ chọn với tạo vết), thêm mô tả phân biệt. Vết cũ chỉ có chữ thì chọn lại.
   const baseText = w?.locationCode ? locationText(w.locationCode) : '';
-  // 15/12/2026: bỏ sơ đồ cơ thể; chọn nhóm vùng rồi vị trí cụ thể và bên (cùng danh mục với màn "Vị trí vết thương").
+  // Bỏ sơ đồ cơ thể; chọn nhóm vùng rồi vị trí cụ thể và bên (cùng danh mục với màn "Vị trí vết thương").
   // Mô tả cũ (vết lưu kèm mô tả phân biệt) giữ nguyên khi chỉ đổi vị trí; vị trí "Khác" dùng tên nhập tay.
   const savedDetail = w?.locationCode && w.location?.startsWith(`${baseText} · `) ? w.location.slice(baseText.length + 3) : '';
   const [draft, setDraft] = useState<SiteDraft>(() => locationToDraft(w?.locationCode, savedDetail));

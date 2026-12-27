@@ -2,8 +2,8 @@ import { ColorReview } from '@/components/capture/ColorReview';
 import { imageCode } from '@/lib/format';
 import { ExpandBadge, PhotoCanvas, PhotoLightbox } from '@/components/PhotoViewer';
 /**
- * 14/12/2026: thành phần của phiếu đánh giá 6 bước (danh mục tiêu chí dùng chung).
- * 15/12/2026 (tối ưu giao diện): ảnh thấp hơn (160..200), lưới 2×2 cho bốn lựa chọn ngắn, lựa chọn dài xếp dọc,
+ * Thành phần của phiếu đánh giá 6 bước (danh mục tiêu chí dùng chung).
+ * Ảnh thấp hơn (160..200), lưới 2×2 cho bốn lựa chọn ngắn, lựa chọn dài xếp dọc,
  * thang 0..10 chia hai hàng đều khi hẹp, ô chọn dạng danh sách thả (bảng chọn dưới đáy), mô tả tiêu chí vào nút (i).
  * - StepBar: 6 đoạn. Chưa làm: xám; đang làm: xanh dương; đã có kết quả: xanh lá kèm dấu tích; còn thiếu: cam (chỉ khi màn yêu cầu hiện).
  * - AssessPhoto: ảnh kèm đường bao, vùng mô (tọa độ 0..1 theo ảnh gốc); khung ảnh đúng tỷ lệ ảnh nên lớp phủ trùng ảnh; thu gọn, phóng to.

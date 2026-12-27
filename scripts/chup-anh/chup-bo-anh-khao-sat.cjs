@@ -1,4 +1,4 @@
-// 16/12/2026: chụp ảnh TRƯỚC (master) và SAU (nhánh bộ ảnh, V1.0, khảo sát) cho các màn đã có, cùng dữ liệu (du-lieu-ho-so-vet), cùng thao tác,
+// Chụp ảnh TRƯỚC (master) và SAU (nhánh bộ ảnh, V1.0, khảo sát) cho các màn đã có, cùng dữ liệu (du-lieu-ho-so-vet), cùng thao tác,
 // 390×844. Màn mới chỉ có ảnh SAU (do kiem-thu-bo-anh-khao-sat.cjs chụp).
 // node scripts/chup-anh/chup-bo-anh-khao-sat.cjs <baseURL> <thư mục ảnh> <thư mục media: wound.y4m>
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }

@@ -1,4 +1,4 @@
-"""15/12/2026: sinh ảnh kiểm thử có kích thước biết trước cho kiem-thu-hieu-chuan-tem.cjs (không phải ảnh lâm sàng).
+"""Sinh ảnh kiểm thử có kích thước biết trước cho kiem-thu-hieu-chuan-tem.cjs (không phải ảnh lâm sàng).
 python3 scripts/cong-cu/tao-anh-kiem-thu-tem.py <thư mục ra>
 - ngang.png 1600x900, doc.png 900x1600, vuong.png 1000x1000: viền đỏ 8 px và bốn ô góc để kiểm ảnh bìa không bị cắt hay méo.
 - tem-ngang.png 1600x900: tem 20x20 mm vẽ thành hình vuông 200 px (10 px/mm) xoay 20 độ, sát mép phải; vết hình elip;

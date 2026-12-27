@@ -1,4 +1,4 @@
-// 12/12/2026: chạy luồng chụp của bác sĩ qua từng bước (đặc biệt Kiểm chứng, số đo thủ công, Đánh giá, Xem lại) và phiếu đánh giá
+// Chạy luồng chụp của bác sĩ qua từng bước (đặc biệt Kiểm chứng, số đo thủ công, Đánh giá, Xem lại) và phiếu đánh giá
 // có vị trí lúc đánh giá khác vị trí hiện tại; chụp ảnh từng màn (đầu màn và các lần cuộn) và ghi chữ hiển thị .txt để rà chữ.
 // Camera giả (y4m), dữ liệu scripts/chung/du-lieu-ho-so-vet.cjs (luồng chụp) và du-lieu-vung-mo.cjs (phiếu), khung 390 x 844.
 // node scripts/chup-anh/chup-buoc-do.cjs <baseURL> <thư mục ảnh> <thư mục media có wound.y4m>

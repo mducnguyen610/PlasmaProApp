@@ -188,7 +188,7 @@ export function patientTraits(p: Traits | null | undefined, today: string): stri
   return [patientSex(p), age !== undefined ? `${age} tuổi` : ''].filter(Boolean).join(', ');
 }
 /**
- * 27/12/2026: tên hồ sơ trên mọi màn của bác sĩ là giới tính và tuổi, luôn đi cùng vị trí hoặc ảnh vết thương. Không hiện mã nội bộ hay
+ * Tên hồ sơ trên mọi màn của bác sĩ là giới tính và tuổi, luôn đi cùng vị trí hoặc ảnh vết thương. Không hiện mã nội bộ hay
  * ngày tạo hồ sơ. Đây không phải thông tin định danh: hai người có thể trùng, xem similarRecords (patientMatch.ts).
  */
 export function patientTitle(p?: Traits, today = localDay()): string {

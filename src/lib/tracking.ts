@@ -1,5 +1,5 @@
 /**
- * 08/12/2026: kết thúc theo dõi một vết thương và lưu trữ hồ sơ bệnh nhân, có lý do, lịch sử và hoàn tác. Hàm thuần, chạy được bằng node.
+ * Kết thúc theo dõi một vết thương và lưu trữ hồ sơ bệnh nhân, có lý do, lịch sử và hoàn tác. Hàm thuần, chạy được bằng node.
  *
  * - Kết thúc theo dõi tác động MỘT vết: trạng thái 'closed', ngừng nhận lần ghi nhận mới; ảnh, số đo, lịch sử giữ nguyên.
  *   Vết khác của cùng bệnh nhân giữ trạng thái riêng. Vết còn phác đồ mở thì phải kết thúc phác đồ trước (quy trình phác đồ đã chốt).

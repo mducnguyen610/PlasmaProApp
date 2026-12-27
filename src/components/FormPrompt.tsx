@@ -1,4 +1,4 @@
-/** 26/12/2026: một dòng nhắc còn câu hỏi một lần chưa ghi. Hết câu thiếu thì ẩn, sửa lại từ menu ba chấm. */
+/** Một dòng nhắc còn câu hỏi một lần chưa ghi. Hết câu thiếu thì ẩn, sửa lại từ menu ba chấm. */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable } from 'react-native';
 

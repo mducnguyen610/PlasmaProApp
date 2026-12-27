@@ -1,5 +1,5 @@
 /**
- * 15/12/2026 (Trang chủ bác sĩ, mục "Việc cần làm"): công việc bác sĩ đang làm dở, để chạm vào tiếp tục đúng bệnh nhân, đúng vết,
+ * Công việc bác sĩ đang làm dở, để chạm vào tiếp tục đúng bệnh nhân, đúng vết,
  * đúng lần khám và đúng bước. Hàm thuần, chạy được bằng node.
  *
  * Bốn loại, chỉ lấy dữ liệu thực tế đang có, chỉ của chính bác sĩ, chỉ hồ sơ mình phụ trách chưa lưu trữ:

@@ -1,5 +1,5 @@
 /**
- * 15/12/2026 (chọn vị trí trước khi chụp): bộ chọn vị trí vết thương hai bước, thay sơ đồ cơ thể.
+ * Chọn vị trí trước khi chụp: bộ chọn vị trí vết thương hai bước, thay sơ đồ cơ thể.
  * Bước 1 "Chọn vùng cơ thể": lưới 2 cột, thẻ trắng bo 16, viền mảnh, chữ lớn, không mô tả phụ; chọn xong tự sang Bước 2.
  * Bước 2 "Chọn vị trí cụ thể": thẻ Vị trí cụ thể, thẻ Bên cơ thể (chỉ khi vị trí cần), dòng tổng hợp tên vị trí, nút Xác nhận cố định ở chân màn.
  * Danh sách lấy từ woundSites.BODY_AREAS (không giữ danh sách riêng trong màn).

@@ -1,5 +1,5 @@
 /**
- * 09/12/2026: ảnh của một vết thương cho tab Ảnh và ảnh bìa (danh sách vết, ảnh mặc định của tab Ảnh). Hàm thuần, chạy được bằng node.
+ * Ảnh của một vết thương cho tab Ảnh và ảnh bìa (danh sách vết, ảnh mặc định của tab Ảnh). Hàm thuần, chạy được bằng node.
  *
  * - Thời điểm của ảnh: thời điểm chụp nếu biết (capture.capturedAt khi nguồn ngày chụp đáng tin, WoundImage.capturedAt,
  *   hoặc giờ bắt đầu lượt khám của ảnh lượt khám). Không biết thời điểm chụp thì dùng thời điểm gửi và ghi "Gửi lúc…".
@@ -42,7 +42,7 @@ export function woundImagesNewest<I extends WImg>(images: I[], woundId: string, 
 
 /** Ảnh bìa của vết. */
 export function coverImage<I extends WImg>(images: I[], woundId: string, visits: WVisit[] = []): I | undefined {
-  // 16/12/2026: ảnh hỗ trợ của bộ ảnh không làm bìa; bìa của lần khám có bộ ảnh là ảnh đại diện.
+  // Ảnh hỗ trợ của bộ ảnh không làm bìa; bìa của lần khám có bộ ảnh là ảnh đại diện.
   const list = woundImagesNewest(images, woundId, visits).filter((i) => i.setRole !== 'supporting');
   const source = list.find((i) => imageWhen(i, visits).kind === 'captured') ?? list[0];
   if (!source?.captureSetId) return source;

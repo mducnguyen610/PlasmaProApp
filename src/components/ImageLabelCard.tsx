@@ -28,7 +28,7 @@ const same = (a: Draft, b: Draft) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Logic chốt 25/11/2026 (mục 6, G4): 5 màn nối tiếp; phải xong bước trước mới sang bước sau; mọi bước có Lưu nháp. */
 export const LABEL_STEPS = ['Loại ảnh', 'Đường viền và diện tích', 'Tính chất vết thương', 'Chất lượng và độ tin cậy', 'Xem lại nhãn'];
-/** 02/12/2026 (tối ưu 22 màn, màn 15): nhãn ngắn trên thanh bước để không vỡ chữ ở máy 320 px; tên đầy đủ vẫn là LABEL_STEPS. */
+/** Nhãn ngắn trên thanh bước để không vỡ chữ ở máy 320 px; tên đầy đủ vẫn là LABEL_STEPS. */
 const LABEL_STEPS_SHORT = ['Loại', 'Vùng vết', 'Tính chất', 'Chất lượng', 'Xem lại'];
 /** Bước đã xong của bản đang gán (0..3). Bước 4 là xem lại. */
 export function labelStepDone(d: Pick<ImageLabel, 'imageType' | 'outline' | 'traits' | 'quality' | 'qualityReason' | 'confidence'>): boolean[] {
@@ -72,7 +72,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const saved = toDraft(im.label);
   const [draft, setDraft] = useState<Draft>(saved);
   const [editingOutline, setEditingOutline] = useState(false);
-  // 07/12/2026 (FR17): hình trước khi mở công cụ chỉnh viền, để "Hủy" khôi phục đúng hình đó.
+  // FR17: hình trước khi mở công cụ chỉnh viền, để "Hủy" khôi phục đúng hình đó.
   const outlineBefore = useRef<{ outline?: Point[]; outlineSource?: ImageLabel['outlineSource'] } | null>(null);
   const busy = useRef(false);
   const [working, setWorking] = useState(false);
@@ -83,7 +83,7 @@ export function ImageLabelCard({ im, patient, canEdit, onDirty, onRetake, onEdit
   const setStep = (n: number) => { lastStep.set(im.id, n); setStepState(n); onStepChange(); };
   // Bước được mở khi mọi bước trước đã xong.
   const reachable = (n: number) => done.slice(0, n).every(Boolean);
-  // 02/12/2026 (tối ưu 22 màn, màn 15): nhãn đã xác nhận mở ở dạng tóm tắt chỉ đọc; bấm "Sửa nhãn" mới hiện các bước gán.
+  // Nhãn đã xác nhận mở ở dạng tóm tắt chỉ đọc; bấm "Sửa nhãn" mới hiện các bước gán.
   // Hành vi lưu và quy tắc "sửa nhãn đã xác nhận đưa về Đang gán" giữ nguyên (store).
   const editable = canEdit && im.status !== 'excluded' && editing;
   const close = () => {
@@ -317,7 +317,7 @@ export function LabelHistory({ im }: { im: WoundImage }) {
         <View key={i} style={{ gap: space.xxs, paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.border }}>
           <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(h.at)} · ${by(h.by)} · ${h.action === 'confirm' ? 'Xác nhận' : h.action === 'unconfirm' ? 'Bỏ xác nhận' : 'Lưu nhãn'}`}</Text>
           <Muted>{h.detail}</Muted>
-          {/* 07/12/2026 (FR17): lần đổi đường viền xem lại được hình trước và sau, kể cả khi chỉ dời một điểm. */}
+          {/* FR17: lần đổi đường viền xem lại được hình trước và sau, kể cả khi chỉ dời một điểm. */}
           {h.outlineAfter && h.outlineAfter.length >= 3 ? (
             <Disclosure icon="git-compare-outline" title="Xem hình trước và sau" summary={`${h.outlineBefore?.length ?? 0} → ${h.outlineAfter.length} điểm`}>
               <View testID="vien-truoc-sau"><OutlineEditor image={im} value={h.outlineAfter} before={h.outlineBefore ?? null} readOnly /></View>

@@ -1,4 +1,4 @@
-// 14/12/2026: chụp ảnh TRƯỚC (master) và SAU (nhánh tối ưu) phiếu đánh giá 6 bước: 6 bước, Xem lại còn thiếu, Xem lại đủ,
+// Chụp ảnh TRƯỚC (master) và SAU (nhánh tối ưu) phiếu đánh giá 6 bước: 6 bước, Xem lại còn thiếu, Xem lại đủ,
 // phiếu nháp khi mở ảnh mới, vùng mô chưa xác nhận. Cùng dữ liệu (du-lieu-danh-gia-6-buoc.cjs), cùng vết BN003 · VT02 (w-4).
 // Ảnh chụp từ bản web đang chạy (Chromium), không dựng tay.
 // node scripts/chup-anh/chup-danh-gia-toi-uu.cjs <baseURL> <thư mục ảnh> [rộngxcao,...]   (mặc định 360x800,390x844,430x932)

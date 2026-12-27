@@ -1,5 +1,5 @@
 /**
- * 09/12/2026: luồng chụp và đánh dấu từng bước của bác sĩ. Hàm thuần, chạy được bằng node.
+ * Luồng chụp và đánh dấu từng bước của bác sĩ. Hàm thuần, chạy được bằng node.
  * Chụp đủ bộ → Kiểm tra tem → Đường viền → Xác nhận diện tích → Gán mô → Phiếu đánh giá.
  * Tọa độ đều chuẩn hóa 0..1 theo ảnh gốc (không theo khung hiển thị), nên mở lại hoặc xoay màn vẫn khớp.
  */
@@ -39,7 +39,7 @@ export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept
 }
 
 /**
- * 09/12/2026: gán hoặc chỉnh nhãn một ẢNH ĐÃ CÓ (mở từ tab Ảnh của hồ sơ vết, "Gán nhãn" hoặc "Chỉnh sửa nhãn").
+ * Gán hoặc chỉnh nhãn một ẢNH ĐÃ CÓ (mở từ tab Ảnh của hồ sơ vết, "Gán nhãn" hoặc "Chỉnh sửa nhãn").
  * Cùng các bước đánh dấu với luồng chụp mới, bắt đầu ở Kiểm tra ảnh; không Chụp ảnh, không Đánh giá, không chọn Bệnh nhân hay Vết thương.
  * Sau Kiểm chứng đi thẳng Xem lại (Lưu nhãn). Giữ nhánh vượt khung, đã đóng, chỉ ghi nhận ảnh của luồng chụp.
  */
@@ -50,7 +50,7 @@ export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, parti
 }
 
 /**
- * 16/12/2026 (bộ ảnh 1 đến 5 ảnh): khi có nhiều ảnh, thêm bước "Chọn ảnh đại diện" (chọn ảnh đại diện) ngay sau Chụp ảnh. Các bước đánh dấu sau đó chỉ áp
+ * Bộ ảnh 1 đến 5 ảnh: khi có nhiều ảnh, thêm bước "Chọn ảnh đại diện" (chọn ảnh đại diện) ngay sau Chụp ảnh. Các bước đánh dấu sau đó chỉ áp
  * dụng cho ảnh đại diện. Luồng chỉnh nhãn ảnh đã có không có bước này.
  */
 export function withSetReview(steps: StepName[]): StepName[] {

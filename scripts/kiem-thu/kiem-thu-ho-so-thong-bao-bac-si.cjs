@@ -65,7 +65,7 @@ async function check(browser, width, height) {
     await p.waitForURL('**/devices/' + ids.device);
     await p.goto('/notifications?group=reports');
     await report.waitFor();
-    assert.ok((await fault.boundingBox()).y < (await report.boundingBox()).y); // 27/12/2026: một thứ tự ở mọi lối vào, máy báo lỗi đứng đầu
+    assert.ok((await fault.boundingBox()).y < (await report.boundingBox()).y); // Một thứ tự ở mọi lối vào, máy báo lỗi đứng đầu
     await report.click();
     await p.waitForURL('**/reports/' + ids.report);
     await p.goto('/notifications?group=retakes');

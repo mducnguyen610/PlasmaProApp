@@ -18,7 +18,7 @@ function Illustration({ fit }: { fit: FrameFit }) {
 }
 
 export function FrameFitCards({ value, onChange, error }: { value: FrameFit | null; onChange: (v: FrameFit) => void; error?: string }) {
-  // 14/12/2026: màu theo bề mặt (thẻ tối trong buồng chụp nền tối).
+  // Màu theo bề mặt (thẻ tối trong buồng chụp nền tối).
   const C = useInk();
   return <View accessibilityRole="radiogroup" style={{ gap: space.s }} testID="phan-loai-khung">
     {error ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: T.small, fontWeight: '600' }}>{error}</Text> : null}

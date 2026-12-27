@@ -65,12 +65,12 @@ const PATTERNS: { value: PhasePattern; label: string }[] = [
   { value: 'n_per_week', label: 'Vài buổi mỗi tuần' },
 ];
 
-/** Bước của biểu mẫu phác đồ. Tạo mới và đổi thông số đi cùng ba bước (27/12/2026). */
+/** Bước của biểu mẫu phác đồ. Tạo mới và đổi thông số đi cùng ba bước. */
 const INFO = 0, CHECK = 1, REVIEW = 2;
 const STEP_NAME = ['Thông số', 'Trước khi kê', 'Xem lại'];
 
 interface RowNote { text: string; changed?: boolean; /** Tối đa hai dòng ở màn nhập; màn xem lại luôn đủ chữ. */ brief?: boolean }
-/** 27/12/2026: một dòng thông số, dùng cho cả màn nhập và màn xem lại. Màn nhập: chạm thì mở ô ngay dưới dòng. Màn xem lại: chạm thì về đúng dòng đó. */
+/** Một dòng thông số, dùng cho cả màn nhập và màn xem lại. Màn nhập: chạm thì mở ô ngay dưới dòng. Màn xem lại: chạm thì về đúng dòng đó. */
 function PlanRow({ label, name, value, notes = [], alert, open, first, verb = 'Đổi', onPress, testID, onReach, children }: {
   label: string; name: string; value: string; notes?: RowNote[]; alert?: boolean; open?: boolean; first?: boolean; verb?: 'Đổi' | 'Sửa' | 'Xem'; onPress: () => void; testID: string;
   /** Có thì báo vị trí của dòng khi màn vừa mở, để cuộn tới. */
@@ -131,7 +131,7 @@ function PlanDetails({ plan, editorName }: { plan: TreatmentPlan; editorName?: s
 }
 
 /**
- * Phác đồ của bệnh nhân (26/12/2026): buổi tiếp theo là chữ lớn nhất, rồi tuần này và tiến độ. Lịch cả đợt, thông số và tái khám mở khi cần.
+ * Phác đồ của bệnh nhân: buổi tiếp theo là chữ lớn nhất, rồi tuần này và tiến độ. Lịch cả đợt, thông số và tái khám mở khi cần.
  * Không hiện lý do sửa phác đồ. Chỉ hiển thị giá trị bác sĩ đã xác nhận.
  */
 function PatientPlanCard({ plan, editorName, wound, patientId }: { plan: TreatmentPlan; editorName?: string; wound: Wound; patientId: string }) {
@@ -176,7 +176,7 @@ function PatientPlanCard({ plan, editorName, wound, patientId }: { plan: Treatme
  * Stage 9A (bố cục riêng B06): tóm tắt phiên bản đang so sánh (đang áp dụng, hoặc gần nhất) đặt trên biểu mẫu,
  * để bác sĩ thấy lịch và liều hiện hành trước khi lập phiên bản mới. Chỉ hiển thị giá trị đã lưu, không suy ra giá trị thiếu.
  */
-// 02/12/2026 (tối ưu 22 màn, màn 19): phiên bản đang áp dụng thu thành một khối có dòng tóm tắt (phiên bản, trạng thái, liều);
+// Phiên bản đang áp dụng thu thành một khối có dòng tóm tắt (phiên bản, trạng thái, liều);
 // các giai đoạn, mốc xem lại và chi tiết (lịch tái khám, ghi chú, người sửa) mở khi cần. Biểu mẫu phiên bản mới là trọng tâm của màn.
 function CurrentPlanSummary({ plan, title, editorName }: { plan: TreatmentPlan; title: string; editorName?: string }) {
   const dose = [
@@ -240,7 +240,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   // Phiên bản mới của phác đồ đang mở có ngày bắt đầu áp dụng (M24); tới ngày đó mới thay phiên bản cũ.
   const status: PlanStatus = 'active';
   const isNewAtOpen = !openProtocolId(data.plans, patientId, woundId);
-  // 09/12/2026: bản nháp biểu mẫu của chính bác sĩ cho vết này (chỉ khi lập phác đồ mới). Mở lại thì điền đúng các ô đã nhập.
+  // Bản nháp biểu mẫu của chính bác sĩ cho vết này (chỉ khi lập phác đồ mới). Mở lại thì điền đúng các ô đã nhập.
   const savedDraft = isNewAtOpen && me?.role === 'doctor' && p?.doctorId === me.id && !p?.archivedAt ? planDraftOf(data, woundId, me.id) : undefined;
   const draftState = useDraftState('plan', savedDraft?.id);
   const df = (savedDraft?.form ?? {}) as Record<string, any>;
@@ -263,13 +263,13 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
   const [duration, setDuration] = useState<string>(df.duration ?? latest?.durationSec?.toString() ?? '');
   const [spc, setSpc] = useState<string>(df.spc ?? latest?.secondsPerCm2?.toString() ?? '');
   const [reviewDay, setReviewDay] = useState<string>(df.reviewDay ?? String(latest?.reviewAtDay ?? DEFAULT_REVIEW_DAY));
-  // 26/12/2026: chu kỳ tái khám chụp ảnh. Trước đây biểu mẫu chỉ chép từ phác đồ trước nên phác đồ đầu tiên không có nhắc.
+  // Chu kỳ tái khám chụp ảnh. Trước đây biểu mẫu chỉ chép từ phác đồ trước nên phác đồ đầu tiên không có nhắc.
   const priorReview = latest?.reviewSchedule ?? '';
   const [reviewEvery, setReviewEvery] = useState<string>(df.reviewEvery ?? parseEveryDays(priorReview)?.toString() ?? '');
   const review = reviewScheduleText(priorReview, reviewEvery);
   const [gapAtOpen] = useState(() => gap.trim() !== '');
   const [notes, setNotes] = useState<string>(df.notes ?? latest?.notes ?? '');
-  // 26/12/2026: câu hỏi trước khi kê. Đổi liều hoặc tần suất thì trả lời lại, lần trước chỉ để xem (planChecks.ts).
+  // Câu hỏi trước khi kê. Đổi liều hoặc tần suất thì trả lời lại, lần trước chỉ để xem (planChecks.ts).
   const [checks, setChecks] = useState<Answers>(df.checks ?? {});
   const [checkTried, setCheckTried] = useState(false);
   const [askAgain, setAskAgain] = useState(false);
@@ -541,7 +541,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     success(isNewProtocol ? 'Đã lập phác đồ' : 'Đã lưu phiên bản mới', `${eff && eff > localDay() ? `Phiên bản mới áp dụng từ ${fmtDate(eff)}. Phiên bản cũ còn hiệu lực tới ngày đó.\n` : ''}Bệnh nhân cần xác nhận đã đọc trước khi nạp phác đồ vào máy.`);
   };
 
-  // 09/12/2026: lưu nháp biểu mẫu (chưa phải phiên bản, bệnh nhân không thấy). Thoát rồi mở lại từ thẻ vết vẫn đúng vết này.
+  // Lưu nháp biểu mẫu (chưa phải phiên bản, bệnh nhân không thấy). Thoát rồi mở lại từ thẻ vết vẫn đúng vết này.
   const saveDraft = async () => {
     try {
       await savePlanDraft({ patientId: p.id, woundId, form: { title, checks, startVn, endVn, tFrom, tTo, phases, perVisit, gap, level, mode, duration, spc, reviewDay, reviewEvery, notes } });
@@ -741,7 +741,7 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         </>}
         {step === REVIEW && (
           <>
-            {/* 27/12/2026: màn xem lại cố định: đủ mọi thông số, cùng thứ tự với màn nhập. Dòng đã đổi ghi giá trị cũ và mới tại chỗ. */}
+            {/* Màn xem lại cố định: đủ mọi thông số, cùng thứ tự với màn nhập. Dòng đã đổi ghi giá trị cũ và mới tại chỗ. */}
             <MainCard testID="xem-lai-thong-so">
               <View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, paddingBottom: space.s }}>

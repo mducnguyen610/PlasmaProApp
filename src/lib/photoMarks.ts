@@ -1,5 +1,5 @@
 /**
- * 08/12/2026: phân loại viền so với khung ảnh, hướng đầu bệnh nhân và hai đường đo dài, rộng. Hàm thuần, chạy được bằng node.
+ * Phân loại viền so với khung ảnh, hướng đầu bệnh nhân và hai đường đo dài, rộng. Hàm thuần, chạy được bằng node.
  * Mọi tọa độ chuẩn hóa 0..1 theo ảnh gốc đã lưu (không theo khung hiển thị), nên vẽ lại đúng chỗ khi xoay màn hình hoặc mở trên máy khác.
  */
 export type Point = [number, number];
@@ -20,7 +20,7 @@ export const FRAME_FIT_LABEL: Record<FrameFit, string> = {
 export const isFrameFit = (v: unknown): v is FrameFit => v === 'within' || v === 'beyond' || v === 'closed' || v === 'skipped';
 /**
  * Có bước đo toàn vết (viền, đường đo, diện tích) không.
- * 09/12/2026: quá lớn là ảnh một phần, bỏ các bước đo toàn vết (trước đây vẫn cho nhập số đo tay).
+ * Quá lớn là ảnh một phần, bỏ các bước đo toàn vết (trước đây vẫn cho nhập số đo tay).
  */
 export const measurable = (fit: FrameFit | undefined) => fit === undefined || fit === 'within';
 
@@ -29,7 +29,7 @@ export interface HeadMark { deg: number; source: 'doctor' | 'previous_confirmed'
 export const normDeg = (d: number) => ((Math.round(d) % 360) + 360) % 360;
 /** Góc từ tâm ảnh tới điểm chạm (tọa độ chuẩn hóa, nhân tỉ lệ khung để góc đúng trên ảnh không vuông). */
 export function angleFromPoint(p: Point, ratio: number, origin: Point = [0.5, 0.5]): number {
-  // 14/12/2026: góc tính từ gốc mũi tên (mặc định tâm ảnh; luồng chụp dùng điểm chọn vết). Góc vẫn so với ảnh gốc nên ý nghĩa lưu không đổi.
+  // Góc tính từ gốc mũi tên (mặc định tâm ảnh; luồng chụp dùng điểm chọn vết). Góc vẫn so với ảnh gốc nên ý nghĩa lưu không đổi.
   const dx = (p[0] - origin[0]) * ratio;
   const dy = p[1] - origin[1];
   return normDeg((Math.atan2(dx, -dy) * 180) / Math.PI);
@@ -71,7 +71,7 @@ export const NO_CALIBRATION_TEXT = 'Chưa có thước tham chiếu: chỉ nhậ
 
 /**
  * Số đo dài, rộng bác sĩ nhập tay (cm). Không suy diện tích từ dài × rộng.
- * 09/12/2026: method ghi phương pháp, nguồn đo (ví dụ thước đo trên vết thương), vì ứng dụng không sinh số đo theo nhãn.
+ * Method ghi phương pháp, nguồn đo (ví dụ thước đo trên vết thương), vì ứng dụng không sinh số đo theo nhãn.
  */
 export interface ManualDims { lengthCm: number | null; widthCm: number | null; method?: string | null }
 export function dimsProblem(d: ManualDims | null | undefined): string | null {
@@ -84,7 +84,7 @@ export function dimsProblem(d: ManualDims | null | undefined): string | null {
 }
 
 /**
- * 09/12/2026: điểm bác sĩ chạm bên trong vết cần đánh giá (tọa độ 0..1 theo ảnh gốc). Chỉ xác định vùng mục tiêu trên ảnh,
+ * Điểm bác sĩ chạm bên trong vết cần đánh giá (tọa độ 0..1 theo ảnh gốc). Chỉ xác định vùng mục tiêu trên ảnh,
  * không tạo mã vết mới; mô-đun nhận diện hiện không dùng điểm này.
  */
 export interface TargetMark { point: Point; at: string; by: string }

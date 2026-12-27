@@ -1,5 +1,5 @@
 /**
- * 08/12/2026 (hồ sơ diễn tiến): các phần dùng chung của hồ sơ.
+ * Hồ sơ diễn tiến: các phần dùng chung của hồ sơ.
  * - IssueNotice: thông điệp lỗi theo bảng tra cứu chung (errorCatalog.ts) kèm nút hành động ngay tại màn xảy ra lỗi.
  * - UndoNotice: thông báo ngay sau thao tác có nút Hoàn tác.
  * - ReasonSheet: bảng nhập lý do (bắt buộc), gợi ý lý do, ghi chú; dùng cho kết thúc theo dõi, mở lại, khôi phục.
@@ -133,7 +133,7 @@ const toIso = (dmy: string): string | null => {
   return Number.isNaN(dt.getTime()) || dt.toISOString().slice(0, 10) !== iso ? null : iso;
 };
 
-/** 26/12/2026: đặt "Cần tái khám", kèm ngày hẹn nếu có. Lưu lần khám mới thì dấu tự hết. */
+/** Đặt "Cần tái khám", kèm ngày hẹn nếu có. Lưu lần khám mới thì dấu tự hết. */
 export function RevisitSheet({ visible, target, today, onClose, onConfirm }: { visible: boolean; target: string; today: string; onClose: () => void; onConfirm: (date?: string) => Promise<void> }) {
   const [date, setDate] = useState('');
   const [error, setError] = useState('');

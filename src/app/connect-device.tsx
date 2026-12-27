@@ -30,9 +30,9 @@ import { C, semantic, space, T } from '@/theme';
 import { SEND_RESULT } from '@/theme.status';
 
 /** Chuẩn bị phiên: nạp phác đồ bác sĩ đã xác nhận xuống máy qua USB/UART (giai đoạn 1: thiết bị giả lập). Chỉ bệnh nhân vào được.
- *  22/12/2026: cùng tiêu đề, thẻ và khoảng cách với giao diện bác sĩ; bỏ bảng trạng thái lặp lại thanh trạng thái và phần dữ liệu kỹ thuật. */
+ * Cùng tiêu đề, thẻ và khoảng cách với giao diện bác sĩ; bỏ bảng trạng thái lặp lại thanh trạng thái và phần dữ liệu kỹ thuật. */
 export default function ConnectDevice() {
-  // 27/11/2026 (FR6, FR7): woundId, planId là vết và phiên bản bệnh nhân đã chọn ở lịch (mục lịch = mã phác đồ + ngày).
+  // FR6, FR7: woundId, planId là vết và phiên bản bệnh nhân đã chọn ở lịch (mục lịch = mã phác đồ + ngày).
   const params = useLocalSearchParams<{ patientId?: string; woundId?: string; planId?: string; date?: string }>();
   const { data, me, recordDeviceLink, loadBlockerNow, server, refreshServer } = useStore();
   const { patient, woundsOf, coursePlan, device } = useLookups();
@@ -43,10 +43,10 @@ export default function ConnectDevice() {
   useConnectionLog(link.state, link.kind);
   const [chosen, setChosen] = useState<string>(params.woundId ?? '');
   const [sending, setSending] = useState(false);
-  // 27/11/2026 (T04): kết quả nạp gắn với đúng (vết, phiên bản, máy). Đổi vết, đổi phiên bản hoặc đổi máy thì kết quả cũ không hiện.
+  // T04: kết quả nạp gắn với đúng (vết, phiên bản, máy). Đổi vết, đổi phiên bản hoặc đổi máy thì kết quả cũ không hiện.
   // P0 DV-05: thời điểm nhận kết quả đi cùng kết quả, để "Máy đã nhận" luôn kèm mốc giờ.
   const [outcome, setOutcome] = useState<{ key: string; result: SendResult; at: string; linkId?: string } | null>(null);
-  // 26/12/2026: máy nhận xong thì sang màn theo dõi ngay, trừ khi bệnh nhân đã rời màn này.
+  // Máy nhận xong thì sang màn theo dõi ngay, trừ khi bệnh nhân đã rời màn này.
   const navigation = useNavigation();
   const courses = useMemo(
     () =>
@@ -92,7 +92,7 @@ export default function ConnectDevice() {
     if (!cfg || !plan || !p.deviceId || !selected) return;
     // Hồ sơ máy chủ: lấy phác đồ mới nhất trước khi kiểm, bác sĩ có thể vừa đổi từ xa.
     if (server) { setSending(true); try { await refreshServer(); } finally { setSending(false); } }
-    // 27/11/2026 (FR7): kiểm lại trên dữ liệu mới nhất ngay trước khi gửi (bác sĩ có thể vừa ban hành phiên bản mới, thu hồi máy).
+    // FR7: kiểm lại trên dữ liệu mới nhất ngay trước khi gửi (bác sĩ có thể vừa ban hành phiên bản mới, thu hồi máy).
     const why = loadBlockerNow({ patientId: p.id, woundId: selected.wound.id, planId: plan.id, deviceId: p.deviceId });
     if (why) {
       notify('Chưa nạp được phác đồ', why);

@@ -60,7 +60,7 @@ assert.equal(rows[1][col('split')],rows[2][col('split')]);
 assert.equal(rows[1][col('days_since_start')],'11');
 assert.equal(rows[2][col('capture_order')],'2');
 assert.equal(rows[1][col('exudate')],'low');
-// 02/12/2026 (revPWAT): dữ liệu nghiên cứu có điểm PWAT bác sĩ chấm, tách khỏi dự đoán AI (số thực, không làm tròn); bản ghi cũ ghi rõ thang cũ.
+// revPWAT: dữ liệu nghiên cứu có điểm PWAT bác sĩ chấm, tách khỏi dự đoán AI (số thực, không làm tròn); bản ghi cũ ghi rõ thang cũ.
 {
   const { buildPwat } = load('pwat');
   const pw = buildPwat({ size: 2, depth: 1, necroticTissueType: 0, necroticTissueAmount: 0, granulationTissueType: 1, granulationTissueAmount: 1, edges: 1 }, ['erythema']);

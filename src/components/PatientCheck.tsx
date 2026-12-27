@@ -23,7 +23,7 @@ import { coverImage } from '@/lib/woundImages';
 import { woundShortName } from '@/lib/woundLocation';
 import { C, numeric, radius, radiusExtra, size, space, T } from '@/theme';
 
-/** 27/12/2026: nhận ra bệnh nhân bằng chính vết thương (DESIGN_SYSTEM.md 1.14). Dùng chung cho danh sách việc, kê phác đồ và giao máy. */
+/** Nhận ra bệnh nhân bằng chính vết thương (DESIGN_SYSTEM.md 1.14). Dùng chung cho danh sách việc, kê phác đồ và giao máy. */
 export const SIMILAR_TEXT = 'Có hồ sơ tương tự, xem kỹ ảnh vết';
 
 /** Khung trống khi vết chưa có ảnh hoặc ảnh chưa tải về. */

@@ -21,7 +21,7 @@ assert.deepEqual(st(slots), {
   '2026-11-05': 'cancelled', '2026-11-06': 'postponed', '2026-11-07': 'upcoming', '2026-11-09': 'upcoming',
 });
 assert.equal(slots.find((s) => s.date === '2026-11-09')!.originDate, '2026-11-06', 'phiên hoãn sang ngày mới ghi ngày gốc');
-// 27/11/2026: ngày đã qua không có phiên mà chưa đối soát đủ dữ liệu với máy: Chưa đủ dữ liệu, không phải Đã bỏ lỡ.
+// Ngày đã qua không có phiên mà chưa đối soát đủ dữ liệu với máy: Chưa đủ dữ liệu, không phải Đã bỏ lỡ.
 assert.equal(st(protocolSlots({ versions: [P({})], sessions: [], changes: [], today }))['2026-11-03'], 'no_data');
 // Đã đối soát đến ngày đó (có nguồn đối soát đầy đủ) thì mới là Đã bỏ lỡ (M30).
 assert.equal(st(protocolSlots({ versions: [P({})], sessions: [], changes: [], today, reconciledThrough: '2026-11-03' }))['2026-11-03'], 'missed');

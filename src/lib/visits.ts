@@ -7,7 +7,7 @@
 
 type VImg = { measureMethod?: string; verification?: {referenceAreaCm2?: number | null; referenceMethod: string|null}; stampReview?: { accepted: boolean; areaCm2: number }; stamp?: { invalidatedAt?: string }; stampEstimate?: { areaCm2: number | null }; id: string; frameFit?: string; replacedBy?: string; woundId: string; source: string; status: string; areaCm2: number | null; setRole?: 'representative' | 'supporting'; captureDate: string; capturedAt?: string; captureSetId?: string; setSeq?: number; visitId?: string; capture?: { sourceDateKnown?: boolean; capturedAt?: string | null }; independentArea?: { areaCm2: number; method: string } };
 type VEv = { id: string; woundId: string; date: string; areaCm2: number | null; imageId?: string; visitId?: string; criteria?: { areaMethod?: string; captureSetId?: string | null } };
-/** 09/12/2026: lượt khám có mã (VisitRecord). Chỉ cần các trường dưới đây. */
+/** Lượt khám có mã (VisitRecord). Chỉ cần các trường dưới đây. */
 export type VRec = { id: string; patientId?: string; code: string; startedAt: string };
 
 export interface Visit {
@@ -27,7 +27,7 @@ export interface Visit {
   code?: string;
   /** Giờ chụp đầu tiên hoặc thời điểm bắt đầu lượt cũ (ISO). */
   at?: string;
-  /** 09/12/2026: lần khám suy từ ngày (bản ghi cũ không có mã lượt). */
+  /** Lần khám suy từ ngày (bản ghi cũ không có mã lượt). */
   inferred: boolean;
 }
 
@@ -58,7 +58,7 @@ export const isVisitImage = (im: Pick<VImg, 'source'>) => im.source !== 'patient
 interface Built<I> { visits: Visit[]; unassigned: I[]; patientSent: I[] }
 
 /**
- * 09/12/2026: dựng lần khám kèm hai nhóm ảnh ngoài lần khám.
+ * Dựng lần khám kèm hai nhóm ảnh ngoài lần khám.
  * - Ảnh bệnh nhân gửi: tách riêng (patientSent).
  * - Ảnh cũ không có mã lượt: gom theo ngày. Cùng ngày với đúng một lượt có mã thì nhập vào lượt đó; cùng ngày với từ hai lượt
  *   có mã trở lên thì không đoán được thuộc lượt nào nên vào "Chưa xác định lần khám" (unassigned). Ảnh cũ không rõ ngày chụp
@@ -104,7 +104,7 @@ function build<I extends VImg, E extends VEv>(woundId: string, images: I[], eval
     else if (same.length > 1) { unassigned.push(...g.imgs); groups.delete(k); }
   }
   const out: Visit[] = [...groups.entries()].map(([key, g]) => {
-    // 16/12/2026: lần khám có bộ ảnh lấy số đo của ảnh đại diện (không lấy theo mã nhỏ nhất, không lấy trung bình); ảnh hỗ trợ,
+    // Lần khám có bộ ảnh lấy số đo của ảnh đại diện (không lấy theo mã nhỏ nhất, không lấy trung bình); ảnh hỗ trợ,
     // kể cả ảnh đại diện cũ đã đổi, không là nguồn số đo. Ảnh đại diện chưa đo thì lần khám chưa có số đo (không thay bằng ảnh khác).
     // Giữ lượt khám trong lịch sử nhưng chỉ đếm và đo trên ảnh đang dùng.
     const current = g.imgs.filter(i => i.status !== 'excluded' && !i.replacedBy);
@@ -112,9 +112,9 @@ function build<I extends VImg, E extends VEv>(woundId: string, images: I[], eval
     const rep = current.find((i) => i.setRole === 'representative');
     const measured = rep ? (confirmedArea(rep) !== null ? rep : undefined)
       : current.filter((i) => i.setRole !== 'supporting' && confirmedArea(i) !== null).sort((a, b) => a.id.localeCompare(b.id))[0];
-    // 09/12/2026: không có ảnh toàn cảnh đã xác nhận thì dùng số đo độc lập (ảnh một phần chỉ là ảnh đi kèm, không suy diện tích).
+    // Không có ảnh toàn cảnh đã xác nhận thì dùng số đo độc lập (ảnh một phần chỉ là ảnh đi kèm, không suy diện tích).
     const independent = measured ? undefined : current.filter((i) => indepArea(i) !== null && i.setRole !== 'supporting' && (!rep || i.id === rep.id)).sort((a, b) => a.id.localeCompare(b.id))[0];
-    // 16/12/2026 (review PR 101, P0-01): lần khám có ảnh đại diện chỉ lấy diện tích phiếu khi phiếu gắn đúng ảnh đại diện hiện hành.
+    // Lần khám có ảnh đại diện chỉ lấy diện tích phiếu khi phiếu gắn đúng ảnh đại diện hiện hành.
     // Phiếu cũ còn gắn ảnh đại diện trước (đã đổi) không là nguồn số đo; ảnh đại diện mới chưa đo thì lần khám chưa có số đo.
     const evArea = [...g.evs].reverse().find(e => {
       const src = e.imageId && g.imgs.find(i => i.id === e.imageId);
@@ -144,7 +144,7 @@ export function woundVisits<I extends VImg, E extends VEv>(woundId: string, imag
   return build(woundId, images, evaluations, records).visits;
 }
 
-/** 09/12/2026: ảnh của vết nằm ngoài lần khám: bệnh nhân gửi, và ảnh cũ chưa xác định lần khám. */
+/** Ảnh của vết nằm ngoài lần khám: bệnh nhân gửi, và ảnh cũ chưa xác định lần khám. */
 export function woundLooseImages<I extends VImg, E extends VEv>(woundId: string, images: I[], evaluations: E[], records?: VRec[]): { patientSent: I[]; unassigned: I[] } {
   const b = build(woundId, images, evaluations, records);
   return { patientSent: b.patientSent, unassigned: b.unassigned };
@@ -156,7 +156,7 @@ export function visitLabel(v: Pick<Visit, 'code' | 'at' | 'date'>, today: string
   return `${shortVisitDate(v.date, today)} · theo ngày chụp`;
 }
 
-/** 09/12/2026: một lượt khám của bệnh nhân, gom các vết thương có ảnh hoặc đánh giá trong lượt. */
+/** Một lượt khám của bệnh nhân, gom các vết thương có ảnh hoặc đánh giá trong lượt. */
 export interface PatientVisit {
   key: string;
   date: string;
@@ -180,7 +180,7 @@ export function patientVisits<I extends VImg, E extends VEv>(woundIds: string[],
   return [...map.values()].sort((a, b) => -visitOrder(a, b));
 }
 
-/** 09/12/2026: nhóm lượt khám theo ngày, giữ thứ tự đã sắp (mới nhất trước). Hai lượt cùng ngày nằm chung một nhóm, mỗi lượt một dòng. */
+/** Nhóm lượt khám theo ngày, giữ thứ tự đã sắp (mới nhất trước). Hai lượt cùng ngày nằm chung một nhóm, mỗi lượt một dòng. */
 export function visitsByDay<V extends Pick<PatientVisit, 'date'>>(visits: V[]): { date: string; visits: V[] }[] {
   const out: { date: string; visits: V[] }[] = [];
   for (const v of visits) {
@@ -266,7 +266,7 @@ export function visitSummary(visits: Visit[]): VisitSummary {
 }
 
 /**
- * 10/12/2026 (mẫu nghiệm thu thẻ "Diễn biến diện tích"): dòng tóm tắt và các phép so sánh được phép hiện.
+ * Mẫu nghiệm thu thẻ "Diễn biến diện tích": dòng tóm tắt và các phép so sánh được phép hiện.
  * - measured: số lần khám có số đo hợp lệ (mỗi lượt tính một lần dù có nhiều ảnh, vì Visit đã gộp theo lượt).
  * - lines: chỉ so sánh khi cả hai lượt đều có số đo; lần trước cũng là lần đầu thì chỉ một dòng. Không có dòng "Chưa đủ dữ liệu".
  */
@@ -309,7 +309,7 @@ export function lastVisitDate<I extends VImg, E extends VEv>(woundIds: string[],
   return best;
 }
 
-/** 09/12/2026: lần khám gần nhất của bệnh nhân (ngày và giờ nếu có), cho dòng "Khám gần nhất". */
+/** Lần khám gần nhất của bệnh nhân (ngày và giờ nếu có), cho dòng "Khám gần nhất". */
 export function lastVisit<I extends VImg, E extends VEv>(woundIds: string[], images: I[], evaluations: E[], records?: VRec[]): Visit | null {
   let best: Visit | null = null;
   for (const id of woundIds) {
@@ -362,7 +362,7 @@ export interface CardArea {
 }
 
 /**
- * 15/12/2026 (thẻ vết ở hồ sơ bệnh nhân): diện tích gần nhất và thay đổi so với lần đo trước.
+ * Thẻ vết ở hồ sơ bệnh nhân: diện tích gần nhất và thay đổi so với lần đo trước.
  * - Chỉ dùng diện tích bác sĩ đã xác nhận (Visit.areaCm2, đã lọc trong build); thiếu số đo không bao giờ coi là 0.
  * - Phần trăm chỉ tính khi có hai số đo hợp lệ (> 0) của cùng vết, ở hai lần khám khác nhau.
  * - Lần khám gần nhất chưa đo thì vẫn hiện số đo gần nhất kèm ngày của chính lần đo đó (màn gọi ghi ngày), không gán cho lần khám mới.
@@ -378,14 +378,14 @@ export function cardArea(visits: Visit[]): CardArea {
 }
 
 /**
- * 15/12/2026 (tab Đánh giá của hồ sơ vết): ba chỉ số. current là lần đo gần nhất; previous so với lần đo hợp lệ liền trước (cardArea);
+ * Tab Đánh giá của hồ sơ vết: ba chỉ số. current là lần đo gần nhất; previous so với lần đo hợp lệ liền trước (cardArea);
  * first so với lần đo hợp lệ đầu tiên, chỉ khi lần đầu khác lần gần nhất. Thiếu số đo: null (màn ghi "—").
  */
 export function areaStats(visits: Visit[]): { current: Visit | null; previous: CompareLine | null; first: CompareLine | null; unmeasuredLatest: Visit | null } {
   const c = cardArea(visits);
   const firstMeasured = visits.find((v) => v.areaCm2 !== null && Number.isFinite(v.areaCm2) && v.areaCm2 > 0) ?? null;
   const first = c.latest && firstMeasured && firstMeasured.key !== c.latest.key ? compareVisits(c.latest, firstMeasured) : null;
-  // 15/12/2026: lần khám mới nhất chưa có số đo (khác lần đo gần nhất): giao diện phải tách số đo cũ khỏi lần khám hiện tại.
+  // Lần khám mới nhất chưa có số đo (khác lần đo gần nhất): giao diện phải tách số đo cũ khỏi lần khám hiện tại.
   const last = visits.length ? visits[visits.length - 1] : null;
   const unmeasuredLatest = last && (!c.latest || last.key !== c.latest.key) && last.areaCm2 === null ? last : null;
   return { current: c.latest, previous: c.change, first, unmeasuredLatest };

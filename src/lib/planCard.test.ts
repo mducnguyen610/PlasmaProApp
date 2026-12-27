@@ -1,5 +1,5 @@
 // Chạy: node src/lib/planCard.test.ts
-// 09/12/2026: thẻ phác đồ trên thẻ vết (đang áp dụng, chờ áp dụng, nháp, chưa có), quyền và nháp biểu mẫu.
+// Thẻ phác đồ trên thẻ vết (đang áp dụng, chờ áp dụng, nháp, chưa có), quyền và nháp biểu mẫu.
 import assert from 'node:assert/strict';
 import { applyDiscardPlanDraft, applySavePlanDraft, planCardAction, planCardState } from './planCard.ts';
 import type { AppData, TreatmentPlan } from './types.ts';

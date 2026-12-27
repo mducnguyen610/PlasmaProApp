@@ -1,5 +1,5 @@
 // Chạy: node src/lib/criteriaCatalog.test.ts
-// 14/12/2026: danh mục tiêu chí dùng chung: 25 tiêu chí 6 nhóm, phân quyền chỉ quản trị viên, mỗi thay đổi một phiên bản,
+// Danh mục tiêu chí dùng chung: 25 tiêu chí 6 nhóm, phân quyền chỉ quản trị viên, mỗi thay đổi một phiên bản,
 // khóa liên kết Scan & Marking, không xóa tiêu chí và lựa chọn đã có dữ liệu.
 import assert from 'node:assert/strict';
 import {
@@ -12,7 +12,7 @@ const doctorEditor = { id: 'u-bs1', role: 'doctor', locked: false, templateEdito
 const lockedAdmin = { id: 'u-qt2', role: 'admin', locked: true } as never;
 const now = '2026-12-14T03:00:00.000Z';
 type D = { criteriaCatalogs?: CriteriaCatalog[]; evaluations: { criteria?: { results: { criterionId: string; value: unknown }[] } }[]; evaluationDrafts?: { criteria?: { entries: Record<string, { value: unknown }> } }[] };
-// 16/12/2026: dữ liệu đã lưu chỉ có phiên bản 1 (trước bộ V1.0) để giữ nguyên các kiểm tra đánh số phiên bản bên dưới.
+// Dữ liệu đã lưu chỉ có phiên bản 1 (trước bộ V1.0) để giữ nguyên các kiểm tra đánh số phiên bản bên dưới.
 const empty: D = { criteriaCatalogs: [DEFAULT_CATALOG], evaluations: [], evaluationDrafts: [] };
 
 // Danh mục mặc định: 25 tiêu chí, 6 nhóm theo đúng số lượng từng màn.

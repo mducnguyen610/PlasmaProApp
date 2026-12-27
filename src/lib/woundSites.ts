@@ -1,5 +1,5 @@
 /**
- * 15/12/2026 (chọn vị trí trước khi chụp): danh mục hiển thị cho màn "Vị trí vết thương" hai bước
+ * Chọn vị trí trước khi chụp: danh mục hiển thị cho màn "Vị trí vết thương" hai bước
  * (Bước 1 chọn vùng cơ thể, Bước 2 chọn vị trí cụ thể và bên). Hàm thuần, chạy được bằng node.
  *
  * ĐÂY LÀ DANH MỤC MINH HỌA ĐỂ TRAO ĐỔI, CHƯA ĐƯỢC BÁC SĨ HAY BỆNH VIỆN PHÊ DUYỆT. Sửa, thêm vị trí ở một chỗ duy nhất là BODY_AREAS;
@@ -156,7 +156,7 @@ export function catalogProblems(): string[] {
   return out;
 }
 
-// ---- 16/12/2026: thời điểm khởi phát (không bắt buộc) khi khai báo vết thương mới ----
+// ---- Thời điểm khởi phát (không bắt buộc) khi khai báo vết thương mới ----
 /**
  * Nhận "dd/mm/yyyy" hoặc "mm/yyyy" (bác sĩ thường chỉ biết tháng). Trống là "Chưa rõ" (không ghi, không đoán).
  * Trả giá trị lưu yyyy-mm-dd hoặc yyyy-mm; không nhận ngày sau hôm nay.

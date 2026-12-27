@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: một màn duy nhất sau khi lưu phiếu, thay "Kết quả lần khám" và "Tóm tắt diễn biến": ảnh lần trước cạnh lần này,
+ * Một màn duy nhất sau khi lưu phiếu, thay "Kết quả lần khám" và "Tóm tắt diễn biến": ảnh lần trước cạnh lần này,
  * thay đổi diện tích, nhận định của bác sĩ, phác đồ (chỉ bản đầy đủ) và các mục đổi so với phiếu trước.
  * Mốc là bộ ảnh của phiếu này, kể cả khi bổ sung một phiếu cũ: không dùng số đo của lần khám mới hơn.
  */

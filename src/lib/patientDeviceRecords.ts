@@ -36,10 +36,10 @@ export function buildDeviceSession(d: AppData, actor: Account | null | undefined
   if (actor.role !== 'patient') throw new Error('Chỉ bệnh nhân ghi phiên điều trị từ máy của mình. Bác sĩ chỉ xem lịch sử phiên.');
   if (actor.patientId !== entry.patientId) throw new Error('Chỉ ghi được cho hồ sơ của mình.');
   const unknown = entry.outcome === 'unknown';
-  // 25/12/2026: màn theo dõi mở lại giữa phiên chỉ biết lúc mở lại. Lấy lúc bắt đầu thật để bản này nối vào bản "chưa đủ dữ liệu" trước đó.
+  // Màn theo dõi mở lại giữa phiên chỉ biết lúc mở lại. Lấy lúc bắt đầu thật để bản này nối vào bản "chưa đủ dữ liệu" trước đó.
   const startedAt = (unknown && runningStartAt(entry.startedAt)) || entry.startedAt;
   const durationSec = entry.durationSec + (new Date(entry.startedAt).getTime() - new Date(startedAt).getTime()) / 1000;
-  // 30/11/2026 (FR8): máy của phiên là máy màn theo dõi đã kết nối lúc phiên bắt đầu, không phải máy hồ sơ giữ lúc ghi. Bác sĩ thu hồi
+  // FR8: máy của phiên là máy màn theo dõi đã kết nối lúc phiên bắt đầu, không phải máy hồ sơ giữ lúc ghi. Bác sĩ thu hồi
   // hoặc đổi máy trong lúc phiên chạy thì phiên vẫn thuộc máy đó; chỉ nhận khi bệnh nhân giữ máy đó lúc bắt đầu.
   const devId = entry.deviceId ?? d.patients.find((p) => p.id === entry.patientId)?.deviceId;
   const dev = d.devices.find((x) => x.id === devId);
@@ -48,7 +48,7 @@ export function buildDeviceSession(d: AppData, actor: Account | null | undefined
   if (holder !== entry.patientId) return null;
   // Gói D: phiên chỉ gắn vết thương khi vết đó thuộc chính hồ sơ này. Không tự gán vết khi không rõ (woundId để trống).
   if (entry.woundId && d.wounds.find((w) => w.id === entry.woundId)?.patientId !== entry.patientId) throw new Error('Vết thương không thuộc hồ sơ này.');
-  // 27/11/2026 (FR8): vết và phiên bản lấy từ lần nạp CHÍNH máy này đã nhận cho hồ sơ này trước lúc bắt đầu (resolveSessionLink),
+  // FR8: vết và phiên bản lấy từ lần nạp CHÍNH máy này đã nhận cho hồ sơ này trước lúc bắt đầu (resolveSessionLink),
   // không chọn lại phiên bản mới nhất. Không xác định được thì phiên vẫn được ghi, không gắn vết, kèm lý do để đối soát.
   const resolved = resolveSessionLink({ links: d.deviceLinks ?? [], plans: d.plans, patientId: entry.patientId, deviceId: dev.id, startedAt, woundId: entry.woundId, linkId: entry.linkId });
   // ICD chưa có mã phiên của máy: ghép mã thiết bị với mốc bắt đầu, sessionsOf bỏ bản ghi trùng theo mã này.

@@ -8,7 +8,7 @@ import { Button, Card, Muted } from '@/components/ui';
 import { C, numeric, space, T, radius } from '@/theme';
 
 /**
- * 02/12/2026 (tối ưu bộ lọc Hồ sơ và Hình ảnh): bộ lọc thu gọn dùng chung.
+ * Bộ lọc thu gọn dùng chung.
  * - FilterBar: một hàng gồm ô tìm và nút "Lọc (n)"; dưới là ActiveFilters (chỉ chip của tiêu chí đang áp dụng, một hàng cuộn ngang, chạm × để bỏ).
  * - FilterSheet: bảng trượt từ đáy. Mỗi tiêu chí một hàng (tên bên trái, giá trị đang chọn bên phải); chạm hàng mới mở danh sách lựa chọn
  *   (radio cho chọn một, ô kiểm cho chọn nhiều). Sửa trên bản nháp: chỉ Áp dụng mới đổi bộ lọc; đóng bảng là hủy thay đổi chưa áp dụng.
@@ -101,7 +101,7 @@ export function ActiveFilters({ defs, values, onClear, testID = 'loc-dang-dung',
 export type ExtraChip = { key: string; label: string; a11y: string; onClear: () => void };
 
 /**
- * 15/12/2026: extra là nút đặt cạnh nút Lọc (ví dụ nút Sắp xếp), chips là chip phụ hiện cùng hàng chip bộ lọc,
+ * Extra là nút đặt cạnh nút Lọc (ví dụ nút Sắp xếp), chips là chip phụ hiện cùng hàng chip bộ lọc,
  * để tìm, lọc, sắp xếp nằm chung một khu vực.
  */
 export function FilterBar({ search, defs, values, onOpen, onClear, extra, chips = [] }: { search: ReactNode; defs: FilterDef[]; values: FilterValues; onOpen: () => void; onClear: (key: string) => void; extra?: ReactNode; chips?: ExtraChip[] }) {

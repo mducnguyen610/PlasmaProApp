@@ -1,4 +1,4 @@
-// Câu hỏi một lần của bệnh nhân và vết, sau phiên, kết cục (26/12/2026) trên bản web tĩnh, dữ liệu mô phỏng.
+// Câu hỏi một lần của bệnh nhân và vết, sau phiên, kết cục trên bản web tĩnh, dữ liệu mô phỏng.
 // node scripts/kiem-thu/kiem-thu-cau-hoi-lieu-trinh.cjs <thư mục web> [nhóm: benh-nhan,vet,phien,quyen,bo-cuc] [thư mục ảnh]
 const { wait, id, btn, field, store, body, seed, doiVaiTro, truocKhiKe, dienThongSo, vis, chay } = require('../chung/lib-kiem-thu.cjs');
 const [web, only, out] = process.argv.slice(2);

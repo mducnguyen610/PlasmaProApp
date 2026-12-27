@@ -9,7 +9,7 @@ export type Mode = Framing['mode'];
 export const isWhole = (mode: Mode) => mode === 'standard' || mode === 'large';
 
 /**
- * Thứ tự chụp toàn vết (26/12/2026), theo vị trí trong ANGLES. Hai ảnh nghiêng đi trước để kiểm tra ánh sáng, tem và khung;
+ * Thứ tự chụp toàn vết, theo vị trí trong ANGLES. Hai ảnh nghiêng đi trước để kiểm tra ánh sáng, tem và khung;
  * ảnh chính diện dùng để đo và gán nhãn ở vị trí 3; hai ảnh sau đối chiếu góc với ảnh chính diện.
  */
 export const SHOT_ORDER = [1, 2, 0, 3, 4] as const;

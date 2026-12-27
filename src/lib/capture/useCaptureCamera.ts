@@ -90,7 +90,7 @@ export function useCaptureCamera({
   const [busy, setBusy] = useState(false);
   const [capabilities, setCapabilities] = useState<DeviceCapabilities | null>(null);
   const [error, setError] = useState('');
-  // 08/12/2026: lỗi camera theo bảng sự cố chung (errorCatalog), có nút xử lý ngay.
+  // Lỗi camera theo bảng sự cố chung (errorCatalog), có nút xử lý ngay.
   const [issueCode, setIssueCode] = useState<'camera_denied' | 'camera_unavailable' | null>(null);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [cameraMode, setCameraMode] = useState<'ar' | 'standard'>('ar');

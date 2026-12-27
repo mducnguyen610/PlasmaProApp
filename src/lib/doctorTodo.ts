@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: một danh sách việc cho bác sĩ, dùng chung ở "Hôm nay" (vài việc đầu) và "Việc cần làm" (đủ mọi việc).
+ * Một danh sách việc cho bác sĩ, dùng chung ở "Hôm nay" (vài việc đầu) và "Việc cần làm" (đủ mọi việc).
  * Gộp thông báo, việc chưa hoàn tất và vết cần tái khám. Hàm thuần, chạy được bằng node.
  *
  * - alerts: báo cáo bất thường, bản ghi máy chủ giữ lại và máy báo lỗi, luôn đứng trước mọi việc khác ("Làm trước").

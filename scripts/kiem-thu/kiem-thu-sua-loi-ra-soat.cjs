@@ -1,4 +1,4 @@
-// Kiểm thử các lỗi sửa sau đợt rà soát PR 105 (22/12/2026), bản web tĩnh, camera giả lập.
+// Kiểm thử các lỗi sửa sau đợt rà soát PR 105, bản web tĩnh, camera giả lập.
 // node scripts/kiem-thu/kiem-thu-sua-loi-ra-soat.cjs <thư mục web> [thư mục ảnh]
 const assert = require('node:assert/strict');
 const path = require('node:path');

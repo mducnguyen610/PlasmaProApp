@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: câu hỏi một lần của bệnh nhân (kind=patient), của vết (wound), kết cục (outcome) và sau phiên (session).
+ * Câu hỏi một lần của bệnh nhân (kind=patient), của vết (wound), kết cục (outcome) và sau phiên (session).
  * Mở lại để sửa thì hiện câu trả lời đang có; mỗi lần lưu thêm một bản ghi, bản cũ giữ trong dữ liệu.
  */
 import { router, useLocalSearchParams } from 'expo-router';

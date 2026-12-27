@@ -10,11 +10,11 @@ import { APP_SCALE, C, elevation, radius, size, T, typeScale, space } from '@/th
 /**
  * Bảng trượt từ đáy cho thao tác phụ ngắn (Stage 6, quản trị). Một lớp duy nhất: không mở hộp thoại khác bên trong.
  * Dữ liệu nhập do màn cha giữ, nên đóng bảng (chạm nền, nút Đóng, Back Android) không làm mất phần đang nhập.
- * 22/12/2026: mọi hộp thông báo (kết quả, cảnh báo, giải thích, hỏi xác nhận) dùng centered để luôn ở giữa màn hình.
+ * Mọi hộp thông báo (kết quả, cảnh báo, giải thích, hỏi xác nhận) dùng centered để luôn ở giữa màn hình.
  * Bảng chọn, bộ lọc, biểu mẫu và menu giữ vị trí dưới cùng.
  */
 /**
- * 02/12/2026 (bộ lọc thu gọn): thêm headerRight (ví dụ nút Đặt lại) và footer cố định dưới vùng cuộn (ví dụ nút Áp dụng),
+ * Bộ lọc thu gọn: thêm headerRight (ví dụ nút Đặt lại) và footer cố định dưới vùng cuộn (ví dụ nút Áp dụng),
  * để nút chính không bị cuộn mất và không che nội dung. Không truyền thì bảng như cũ.
  */
 export function Sheet({ leading, centered = false, visible, title, onClose, children, testID, headerRight, footer }: { leading?: ReactNode; centered?: boolean; visible: boolean; title: string; onClose: () => void; children: ReactNode; testID?: string; headerRight?: ReactNode; footer?: ReactNode }) {

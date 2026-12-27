@@ -1,6 +1,6 @@
 // Kiểm thử web (Playwright Chromium, camera giả y4m): ảnh mờ bị từ chối, phiếu đánh giá của ảnh đã có,
 // khảo sát bộ tiêu chí (bác sĩ, quản trị viên), biểu đồ diện tích trong hồ sơ vết.
-// 24/12/2026: bỏ phần chụp 1 đến 5 ảnh, chọn ảnh đại diện, chọn lần khám vì quy trình 5 ảnh đã thay thế.
+// Bỏ phần chụp 1 đến 5 ảnh, chọn ảnh đại diện, chọn lần khám vì quy trình 5 ảnh đã thay thế.
 // Luồng chụp 5 ảnh, lưu ảnh cùng phiếu: kiem-thu-nam-anh.cjs.
 // Không thay kiểm thử trên điện thoại thật (camera thật, phím Back Android, cỡ chữ hệ thống).
 // node scripts/kiem-thu/kiem-thu-bo-anh-khao-sat.cjs <baseURL> <thư mục kết quả> <thư mục media: wound.y4m, blur.y4m>

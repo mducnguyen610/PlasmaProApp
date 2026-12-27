@@ -11,7 +11,7 @@ import { PWAT_MAX } from '@/lib/pwat';
 import { doctorOption, C, T, radius, space } from '@/theme';
 
 /**
- * 08/12/2026 (mẫu đánh giá theo khoa): thành phần dùng chung của Đánh giá, Mẫu của khoa, tạo/chỉnh mẫu và phiếu theo mẫu.
+ * Thành phần dùng chung của Đánh giá, Mẫu của khoa, tạo/chỉnh mẫu và phiếu theo mẫu.
  * Theo ảnh tham chiếu "Plasma Pro three-screen assessment flow": thẻ chọn thang, danh sách tích chọn, dòng tiêu chí có ô giá trị bên phải,
  * nhóm "Tiêu chí chưa sử dụng (n)" thu gọn, chỉ có tên chữ xám.
  */
@@ -39,7 +39,7 @@ function ScaleCard({ title, sub, onPress, testID }: { title: string; sub: string
 }
 
 /**
- * 10/12/2026: thẻ thang chưa dùng được. Thẻ không bấm được (aria-disabled), nhưng nút (i) cạnh nhãn "Chưa dùng được" vẫn bấm được
+ * Thẻ thang chưa dùng được. Thẻ không bấm được (aria-disabled), nhưng nút (i) cạnh nhãn "Chưa dùng được" vẫn bấm được
  * để mở lý do ngay trong thẻ; thay cho dòng giải thích lặp ở cuối màn.
  */
 function UnavailableScaleCard({ title, sub, reason, testID }: { title: string; sub: string; reason: string; testID: string }) {

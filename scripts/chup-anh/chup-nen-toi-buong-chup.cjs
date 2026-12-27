@@ -1,4 +1,4 @@
-// 14/12/2026: chụp ảnh TRƯỚC (master) và SAU (nhánh nền tối) cho buồng chụp của bác sĩ, từ màn camera tới Xem lại.
+// Chụp ảnh TRƯỚC (master) và SAU (nhánh nền tối) cho buồng chụp của bác sĩ, từ màn camera tới Xem lại.
 // Hai đường vào: chụp mới từ hồ sơ vết (BN003 · VT01, lượt LK02) và chỉnh nhãn ảnh bệnh nhân gửi (IMG9105).
 // Cùng dữ liệu (scripts/chung/du-lieu-ho-so-vet.cjs), cùng camera giả (wound.y4m), khung 390 x 844, cùng thao tác.
 // Ảnh chỉ để duyệt giao diện, không thay kiểm thử trên máy thật.

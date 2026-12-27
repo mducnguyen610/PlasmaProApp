@@ -1,5 +1,5 @@
 // Chạy: node src/lib/captureRecord.test.ts
-// 01/12/2026 (demo ĐH Y Hà Nội, mục 4, 5, 8, 11, 13): lưu luồng A, luồng B, chống trùng, không sai hồ sơ, dữ liệu cũ đọc được.
+// Lưu luồng A, luồng B, chống trùng, không sai hồ sơ, dữ liệu cũ đọc được.
 import assert from 'node:assert/strict';
 import { confirmedArea, measureVersionOf } from './assessmentMeasurement.ts';
 import { confirmedArea as visitArea, indepArea, woundVisits } from './visits.ts';
@@ -240,7 +240,7 @@ t('REC-14 dữ liệu cũ (ảnh, đánh giá, hồ sơ có họ tên) vẫn đ�
   const criteria = { ...d, evaluations: [{ id: 'ev-c', woundId: 'w-1', criteria: { imageId: oldImage.id } } as unknown as AppData['evaluations'][number]] };
   assert.equal(datasetCounts(criteria, criteria.images).withEvaluation, 1);
 });
-// 07/12/2026 (FR15, FR16, FR18): cùng một ảnh qua ba thời điểm; trạng thái bên bác sĩ luôn khớp việc ảnh có trong tệp xuất.
+// FR15, FR16, FR18: cùng một ảnh qua ba thời điểm; trạng thái bên bác sĩ luôn khớp việc ảnh có trong tệp xuất.
 const confirmLabel = (d: AppData, id: string): AppData => ({ ...d, images: d.images.map((i) => i.id !== id ? i : { ...i, label: { ...i.label, imageType: 'follow_up', outline: i.label?.outline ?? [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]], outlineSource: i.label?.outlineSource ?? 'manual', traits: { granulation: { level: 'medium' }, necrosis: { level: 'none' }, exudate: { level: 'low' }, periwound: { level: 'none' }, infection: { level: 'none' } }, confidence: 'certain', quality: 'pass', confirmedAt: 't', confirmedBy: 'u-bs' } }) });
 const admin: Account = { id: 'u-ad', role: 'admin', name: 'QT', username: 'quantri', locked: false, researchAccess: true };
 const inExport = (d: AppData, id: string) => trainingImages(d, admin).some((i) => i.id === id);
@@ -295,7 +295,7 @@ t('REC-17 (09/12/2026) lần khám: lượt sáng, lượt chiều cùng ngày l
   d = applyCaptureRecord(d, flowB('CAP-C1'), at('2', '2026-12-01T08:10:00Z')).data;
   assert.equal(d.visits?.length, 2, 'lượt chiều không tự nhập vào lượt sáng');
   assert.equal(d.visits![1].code, 'LK02');
-  // 09/12/2026: lượt sáng đã có ảnh của w-1: ảnh thứ hai bị từ chối, chỉ "Chụp lại" (thay đúng ảnh đó) được lưu, vẫn giữ mã lượt.
+  // Lượt sáng đã có ảnh của w-1: ảnh thứ hai bị từ chối, chỉ "Chụp lại" (thay đúng ảnh đó) được lưu, vẫn giữ mã lượt.
   assert.throws(() => applyCaptureRecord(d, { ...flowB('CAP-S2'), visitId: 'V-1' }, at('3', '2026-12-01T08:20:00Z', 'V-1')), /Chụp lại/);
   d = applyCaptureRecord(d, { ...flowB('CAP-S2'), visitId: 'V-1', replaces: 'IMG0003' }, at('3', '2026-12-01T08:20:00Z', 'V-1')).data;
   assert.equal(d.visits?.length, 2, 'chụp lại trong lượt sáng giữ mã lượt');
@@ -324,7 +324,7 @@ t('REC-18 (09/12/2026) luồng B lưu ảnh trước, chưa tạo phiếu; đi�
   assert.equal(r2.duplicate, true);
   assert.equal(r2.data.images.length, r.data.images.length);
   assert.equal(r2.data.visits?.length, 1);
-  // 14/12/2026: luồng A cũng lưu ảnh trước, phiếu đánh giá 6 bước mở sau: không tạo phiếu, không tạo số giả.
+  // Luồng A cũng lưu ảnh trước, phiếu đánh giá 6 bước mở sau: không tạo phiếu, không tạo số giả.
   const ra = applyCaptureRecord(base(), { ...flowA('CAP-A0'), labels: null }, ctx('3'));
   assert.equal(ra.evaluationId, '');
   assert.equal(ra.data.evaluations.length, base().evaluations.length);
@@ -334,7 +334,7 @@ t('REC-19 (09/12/2026) ảnh một phần: không đo toàn vết; LK02 có ản
   const full: CaptureRecordInput = { ...flowB('CAP-F'), labels: null, verification: { status: 'match', referenceAreaCm2: 6, referenceMethod: 'Thước đo trên vết thương' }, marks: { frameFit: 'within', target: [0.3, 0.3], head: null, lines: null, dims: null } };
   let d = applyCaptureRecord(base(), full, at('1', 'V-2')).data;
   const partial: CaptureRecordInput = { ...flowB('CAP-P'), labels: null, visitId: 'V-2', verification: { status: 'no_result', referenceAreaCm2: null, referenceMethod: null }, marks: { frameFit: 'beyond', target: [0.6, 0.4], head: null, lines: null, dims: null } };
-  // 09/12/2026: mỗi vết một ảnh mới trong một lượt: ảnh cận cảnh thứ hai bị từ chối; lượt vẫn một số đo 6,0 cm².
+  // Mỗi vết một ảnh mới trong một lượt: ảnh cận cảnh thứ hai bị từ chối; lượt vẫn một số đo 6,0 cm².
   assert.throws(() => applyCaptureRecord(d, partial, at('2', 'V-2')), /Chụp lại/);
   const imgs = d.images.filter((i) => i.visitId === 'V-2');
   assert.equal(imgs.length, 1);
@@ -562,7 +562,7 @@ t('Đổi ảnh toàn vết thành ảnh một phần chỉ giữ số đo trên
 });
 console.log(`captureRecord: ${n}/${n} đạt`);
 
-// 25/12/2026: giờ tạo hồ sơ theo giờ Việt Nam, 10 ký tự đầu là ngày tại chỗ.
+// Giờ tạo hồ sơ theo giờ Việt Nam, 10 ký tự đầu là ngày tại chỗ.
 {
   const { vnTimestamp } = await import('./captureRecord.ts');
   assert.equal(vnTimestamp(Date.parse('2026-12-24T18:30:00Z')), '2026-12-25T01:30:00+07:00');

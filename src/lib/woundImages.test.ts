@@ -1,5 +1,5 @@
 // Chạy: node src/lib/woundImages.test.ts
-// 09/12/2026: ảnh bìa, thứ tự dải ảnh, dòng nguồn và thời gian của tab Ảnh.
+// Ảnh bìa, thứ tự dải ảnh, dòng nguồn và thời gian của tab Ảnh.
 import assert from 'node:assert/strict';
 import { clinicalTags, tagsShown } from './evaluationView.ts';
 import { woundDisplayName } from './woundLocation.ts';

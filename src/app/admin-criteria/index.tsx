@@ -16,7 +16,7 @@ import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, radius, space, T } from '@/theme';
 
 /**
- * 14/12/2026: quản trị "Tiêu chí đánh giá". Xem 6 nhóm và tiêu chí của danh mục chung, thêm, sửa, sắp xếp, ngừng hoặc dùng lại,
+ * Quản trị "Tiêu chí đánh giá". Xem 6 nhóm và tiêu chí của danh mục chung, thêm, sửa, sắp xếp, ngừng hoặc dùng lại,
  * xem trước phiếu, xem các phiên bản. Mỗi lần đổi là một phiên bản mới; phiếu đã lưu và nháp giữ phiên bản cũ.
  * Chỉ quản trị viên (kiểm lại ở tầng dữ liệu, applyCatalogEdit). Danh mục lưu trên máy này, chưa đồng bộ giữa các máy.
  */
@@ -26,7 +26,7 @@ export default function AdminCriteria() {
   const [view, setView] = useState<'list' | 'preview' | 'versions'>('list');
   if (!canConfigureCatalog(me)) return <NoAccess />;
   const live = currentCatalog(data);
-  // 16/12/2026: phiên bản hiện hành đang được khảo sát: danh sách hiện bản chuẩn bị (nơi các thay đổi được lưu), chưa áp dụng cho phiếu mới.
+  // Phiên bản hiện hành đang được khảo sát: danh sách hiện bản chuẩn bị (nơi các thay đổi được lưu), chưa áp dụng cho phiếu mới.
   const prep = preparedCatalog(data);
   const cat = prep ?? live;
   const locked = lockedVersions(data).includes(live.version);

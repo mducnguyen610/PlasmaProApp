@@ -1,5 +1,5 @@
 // Chạy: node src/lib/captureSetIntegrity.test.ts
-// 16/12/2026 (review PR 101): P0-01 diện tích cũ sau khi đổi ảnh đại diện, P0-02 ảnh bổ sung không là nguồn đánh giá,
+// P0-01 diện tích cũ sau khi đổi ảnh đại diện, P0-02 ảnh bổ sung không là nguồn đánh giá,
 // P0-03 một phiếu có hiệu lực cho mỗi bộ ảnh, VII phân quyền và dữ liệu nghiên cứu.
 // Mỗi ca chạy độc lập; ca lỗi được ghi lại và tệp kết thúc với mã lỗi (để ghi được "trước khi sửa" và "sau khi sửa").
 import { applyShareEvaluation } from './shareEvaluation.ts';

@@ -1,4 +1,4 @@
-// 09/12/2026: dữ liệu mô phỏng cho "gán vùng mô" và hồ sơ vết ba tab (ảnh trước/sau, kiểm thử), dựa trên du-lieu-ho-so-luot-kham.cjs.
+// Dữ liệu mô phỏng cho "gán vùng mô" và hồ sơ vết ba tab (ảnh trước/sau, kiểm thử), dựa trên du-lieu-ho-so-luot-kham.cjs.
 // BN003 (p-3), Gót chân trái VT02 (w-4): LK02 08/12/2026 08:30 (IMG9301, 4,1 cm²), LK03 08/12/2026 15:00 (IMG9303, chưa đo),
 // mỗi lượt một ảnh và một phiếu revPWAT đã hoàn tất (08:30: 15/32, 15:00: 12/32, nhãn lâm sàng khác nhau), và một ảnh bệnh nhân tự chụp
 // tại nhà mới hơn (IMG9309, 09/12/2026 08:00 = 01:00Z). VT01 (w-3) có hai ảnh cùng lượt LK01 (dữ liệu lịch sử, không tự xóa).

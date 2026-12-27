@@ -6,7 +6,7 @@ import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 
 /**
- * 14/12/2026: ô tích một dòng của buồng chụp (xác nhận vùng mô, xác nhận số đo độc lập), màu theo bề mặt (nền tối hoặc trắng).
+ * Ô tích một dòng của buồng chụp (xác nhận vùng mô, xác nhận số đo độc lập), màu theo bề mặt (nền tối hoặc trắng).
  * Cùng vai trò, trạng thái và nhãn trợ năng với OptionChip kind="checkbox" để kịch bản và trình đọc màn hình không đổi.
  */
 export function CheckRow({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {

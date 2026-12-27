@@ -42,7 +42,7 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
 }
 
 /**
- * Menu dấu ba chấm (30/11/2026, giao diện bác sĩ): thao tác ít dùng nằm trong bảng trượt, mở bằng nút 44 x 44.
+ * Menu dấu ba chấm (giao diện bác sĩ): thao tác ít dùng nằm trong bảng trượt, mở bằng nút 44 x 44.
  * Mỗi mục chỉ gọi lại hàm đã có ở màn cha (quyền, điều kiện, hộp xác nhận giữ nguyên). `children`: nội dung chỉ xem (ví dụ Chi tiết vết thương).
  */
 export function MoreMenu({ title, items, label = 'Thêm thao tác', testID, children, renderTrigger }: {

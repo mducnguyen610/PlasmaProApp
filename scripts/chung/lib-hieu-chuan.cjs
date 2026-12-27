@@ -1,4 +1,4 @@
-// 15/12/2026 (PR 98, mục 6.1): bước "Hiệu chuẩn" (tem tham chiếu) chen giữa Kiểm tra ảnh và Chọn vết. Các kịch bản cũ không kiểm hiệu chuẩn
+// Bước "Hiệu chuẩn" (tem tham chiếu) chen giữa Kiểm tra ảnh và Chọn vết. Các kịch bản cũ không kiểm hiệu chuẩn
 // đi qua bước này bằng "Bỏ qua hiệu chuẩn" → "Không có tem" (đúng thao tác của bác sĩ khi ảnh không có tem), hoặc "Tiếp"
 // nếu ảnh đã có quyết định hiệu chuẩn. Kiểm thử riêng của màn Hiệu chuẩn ở kiem-thu-hieu-chuan-tem.cjs.
 async function quaHieuChuan(p, t = 700) {
@@ -34,7 +34,7 @@ async function quaBoAnh(p, opts = {}) {
   return true;
 }
 
-// 16/12/2026: phiếu mới mặc định dùng bộ V1.0 (3 màn, cốt lõi và bổ sung). Hai kịch bản hồi quy của phiếu 6 bước (danh-gia-6-buoc,
+// Phiếu mới mặc định dùng bộ V1.0 (3 màn, cốt lõi và bổ sung). Hai kịch bản hồi quy của phiếu 6 bước (danh-gia-6-buoc,
 // danh-gia-toi-uu) chạy trên trạng thái dữ liệu: có V1.0 (phiên bản 2) và quản trị viên đã phát hành một phiên bản không phân tầng
 // (phiên bản 3, nội dung như phiên bản 1). Khi đó phiếu mới đi theo 6 màn như trước, để kiểm lại phần logic phiếu 6 bước không đổi.
 // Đoạn mã chèn vào hàm vá dữ liệu (biến d).

@@ -1,5 +1,5 @@
 /**
- * 27/12/2026: mỗi câu hỏi của phiếu là một thẻ bóng thu gọn được, lựa chọn xếp lưới đều cột.
+ * Mỗi câu hỏi của phiếu là một thẻ bóng thu gọn được, lựa chọn xếp lưới đều cột.
  * - ChoiceGrid: 2, 3 hoặc 4 cột bằng nhau. Mục cuối kéo hết hàng nên không có hàng lồi thụt. Lựa chọn loại trừ ("Không có") chiếm cả hàng đầu
  *   khi danh sách dài. Chữ lớn hoặc màn hẹp thì giảm số cột, không cắt chữ.
  * - Trả lời xong chỉ thêm dấu tích cạnh tên câu hỏi, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ "Chưa chọn".
@@ -64,7 +64,7 @@ export function QuestionCard({ title, answered, optional, action, note, previous
   title: string; answered?: boolean; optional?: boolean; action?: ReactNode; note?: string | null;
   previous?: string | null; error?: string | null; /** Câu trả lời đang chọn, hiện khi thẻ đã thu. */ summary?: string | null; children?: ReactNode; testID?: string;
 }) {
-  // 27/12/2026: mỗi câu một thẻ, mở sẵn, chỉ thu khi bác sĩ tự chạm. Câu còn thiếu luôn mở.
+  // Mỗi câu một thẻ, mở sẵn, chỉ thu khi bác sĩ tự chạm. Câu còn thiếu luôn mở.
   const [shut, setShut] = useState(false);
   const open = !shut || !!error;
   return <Card testID={testID} style={[{ gap: space.xs, paddingVertical: space.s, paddingHorizontal: space.m }, error ? cardError : null]}>
@@ -90,7 +90,7 @@ export function QuestionCard({ title, answered, optional, action, note, previous
 }
 
 /**
- * Chữ ngắn của "Không thể đánh giá" ở hàng tiêu đề, để tiêu đề và lựa chọn này cùng một dòng (27/12/2026).
+ * Chữ ngắn của "Không thể đánh giá" ở hàng tiêu đề, để tiêu đề và lựa chọn này cùng một dòng.
  * Giá trị lưu và phiếu đã lưu vẫn ghi đủ "Không thể đánh giá".
  */
 export const UNSURE_SHORT = 'Không rõ';

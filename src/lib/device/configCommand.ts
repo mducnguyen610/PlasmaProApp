@@ -97,7 +97,7 @@ export interface ConfigSendLog {
   code?: string;
   protocolVersion: number;
   capsSource: 'device' | 'table' | 'none';
-  /** 27/11/2026: vết của phiên bản gửi đi, để lần nạp gắn đúng vết khi có nhiều vết. */
+  /** Vết của phiên bản gửi đi, để lần nạp gắn đúng vết khi có nhiều vết. */
   woundId?: string;
 }
 

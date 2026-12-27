@@ -36,7 +36,7 @@ export default function SessionDetail() {
   const s = data.sessions.find((x) => x.sessionId === id);
   const w = wound(s?.woundId);
   const dev = device(s?.deviceId);
-  // 27/11/2026 (FR11, FR14): chủ phiên là bệnh nhân ghi trong phiên (hoặc người giữ máy lúc phiên bắt đầu), không phải người đang giữ máy.
+  // FR11, FR14: chủ phiên là bệnh nhân ghi trong phiên (hoặc người giữ máy lúc phiên bắt đầu), không phải người đang giữ máy.
   // Máy đã giao cho người khác thì người sau không mở được phiên của người trước bằng đường dẫn trực tiếp.
   const ownerId = s ? ownerOf(s) : undefined;
   const p = patient(ownerId);
@@ -56,7 +56,7 @@ export default function SessionDetail() {
     .filter((x) => x.sessionId !== s.sessionId && (s.woundId ? x.woundId === s.woundId : !x.woundId) && x.start < s.start)
     .sort((a, b) => b.start.localeCompare(a.start)).slice(0, 10);
 
-  // 22/12/2026: bệnh nhân xem kết quả bằng lời thường; phần đối soát kỹ thuật chỉ còn ở giao diện nhân viên.
+  // Bệnh nhân xem kết quả bằng lời thường; phần đối soát kỹ thuật chỉ còn ở giao diện nhân viên.
   if (me?.role === 'patient') {
     const felt = data.sessionNotes.find((x) => x.sessionId === s.sessionId);
     const outcome = s.status === 'unknown' ? 'Ứng dụng chưa nhận được kết quả từ máy. Lần này không tính là hoàn thành và cũng không tính là bỏ lỡ.'
@@ -95,7 +95,7 @@ export default function SessionDetail() {
 
   // Gộp các mục không có dữ liệu thành một dòng thay vì nhiều dòng "Không rõ".
   const missing = [plan?.durationSec == null && 'thời lượng dự kiến', !s.planVersion && 'phiên bản phác đồ', s.status !== 'completed' && !s.stopCause && 'nguyên nhân dừng'].filter((x): x is string => !!x);
-  // 26/12/2026: bác sĩ ghi nhận sau phiên. Ghi chú của bệnh nhân hiện cạnh đó, không tự chép sang.
+  // Bác sĩ ghi nhận sau phiên. Ghi chú của bệnh nhân hiện cạnh đó, không tự chép sang.
   const after = latestForm(data, { kind: 'session', patientId: p.id, sessionId: s.sessionId })?.answers;
   const note = data.sessionNotes.find((x) => x.sessionId === s.sessionId);
   const flags = me?.role !== 'doctor' ? [] : sessionFlags({ startedAt: s.start, endedAt: s.endedAt, durationSec: s.durationMin * 60, status: s.status });

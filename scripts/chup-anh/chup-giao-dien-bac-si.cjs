@@ -1,4 +1,4 @@
-// 15/12/2026: chụp ảnh TRƯỚC (master) và SAU (nhánh cải thiện giao diện bác sĩ) cho mọi màn bác sĩ, ở ba khung 360x800, 390x844, 430x932.
+// Chụp ảnh TRƯỚC (master) và SAU (nhánh cải thiện giao diện bác sĩ) cho mọi màn bác sĩ, ở ba khung 360x800, 390x844, 430x932.
 // Cùng dữ liệu (du-lieu-danh-gia-6-buoc.cjs, thêm một phiếu nháp và một lượt khám mở hôm nay), cùng giờ cố định, cùng thao tác.
 // Mỗi màn: một ảnh khung nhìn và một ảnh toàn trang (-toan-trang). Ảnh chụp từ bản web đang chạy (Chromium), không dựng tay.
 // node scripts/chup-anh/chup-giao-dien-bac-si.cjs <baseURL> <thư mục ảnh> <thư mục media có wound.y4m> [rộngxcao,...] [lọc tên]

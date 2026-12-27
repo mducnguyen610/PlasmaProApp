@@ -1,5 +1,5 @@
 /**
- * 08/12/2026: kiểm tra pin và dung lượng trống của điện thoại trước khi chụp. Hàm thuần, chạy được bằng node.
+ * Kiểm tra pin và dung lượng trống của điện thoại trước khi chụp. Hàm thuần, chạy được bằng node.
  * Dự án chưa có ngưỡng riêng của Plasma Pro, nên dùng mức tham khảo của tài liệu Minuteful for Wound (tr. 6): pin từ 20% trở xuống,
  * dung lượng trống dưới 200 MB. Đặt tập trung ở đây để điều chỉnh.
  * Không đọc được giá trị (nền tảng không hỗ trợ) thì không cảnh báo, không hiện số giả và không chặn camera.

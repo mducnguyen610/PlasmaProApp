@@ -51,7 +51,7 @@ export function Header({
   const { me } = useStore();
   const dark = useSurface() === 'stage';
   const ink = dark ? stage.text : C.text;
-  // 22/12/2026: ba vai trò dùng chung thanh tiêu đề. Nút trợ giúp chỉ hiện khi vai trò có bài cho mục đó.
+  // Ba vai trò dùng chung thanh tiêu đề. Nút trợ giúp chỉ hiện khi vai trò có bài cho mục đó.
   const inApp = !!me && !dark;
   const record = me?.role === 'doctor' ? patientTitle(identity?.patient) : identity?.patient?.code ?? '';
   const showHelp = !!help && hasHelp(me?.role, help);
@@ -139,7 +139,7 @@ export function useLayoutTier() {
 }
 
 /**
- * renderList (02/12/2026, album ảnh): màn có danh sách dài dùng FlatList làm vùng cuộn thay cho ScrollView, để chỉ dựng các ô đang thấy.
+ * renderList (album ảnh): màn có danh sách dài dùng FlatList làm vùng cuộn thay cho ScrollView, để chỉ dựng các ô đang thấy.
  * Screen truyền đúng kiểu dáng vùng nội dung (lề, khoảng chừa thanh tab, bề rộng tối đa) để màn danh sách trông như màn thường.
  */
 // Cùng một khóa cho các bước thay nhau tại chân màn, kể cả khi nút được gắn lại.
@@ -202,7 +202,7 @@ const AppPage = createContext(false);
 export const TopNoticeHeight = createContext(0);
 
 /**
- * `topAction` (27/12/2026): nút bắt đầu việc, cố định ngay dưới tiêu đề. Dùng ở màn vào và màn tra cứu, nơi nút không phụ thuộc phần đọc bên dưới.
+ * `topAction`: nút bắt đầu việc, cố định ngay dưới tiêu đề. Dùng ở màn vào và màn tra cứu, nơi nút không phụ thuộc phần đọc bên dưới.
  * `footer`: nút kết thúc bước (tiếp tục, lưu, xác nhận), dùng khi phải đọc hoặc điền xong mới bấm.
  */
 export function Screen({ children, header, padded = true, scrollRef, footer, topAction, renderList, rememberScroll, scrollTools }: { scrollTools?: { onScroll: (y: number) => void; overlay: ReactNode }; rememberScroll?: string; children?: ReactNode; header?: ReactNode; padded?: boolean; scrollRef?: React.Ref<ScrollViewInstance>; footer?: ReactNode; topAction?: ReactNode; renderList?: (contentContainerStyle: StyleProp<ViewStyle>) => ReactNode }) {
@@ -286,10 +286,10 @@ export function Screen({ children, header, padded = true, scrollRef, footer, top
 }
 
 /**
- * Thẻ. 10/12/2026 (nền trắng): mọi thẻ bao ngoài có bóng nhẹ và viền rất mảnh, thẻ lồng phẳng; `hero` giữ để mã cũ biên dịch, không còn khác biệt.
+ * Thẻ. Mọi thẻ bao ngoài có bóng nhẹ và viền rất mảnh, thẻ lồng phẳng; `hero` giữ để mã cũ biên dịch, không còn khác biệt.
  */
 export function Card({ flat, ...props }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; /** Mức 3: nội dung nằm thẳng trên nền, không khung, không bóng (DESIGN_SYSTEM.md 3.4). */ flat?: boolean; accessibilityLabel?: string; testID?: string }) {
-  // 10/12/2026 (nền trắng): thẻ bao ngoài có bóng nhẹ và viền rất mảnh; thẻ nằm trong thẻ khác phẳng, chỉ viền mảnh, không đổ bóng.
+  // Thẻ bao ngoài có bóng nhẹ và viền rất mảnh; thẻ nằm trong thẻ khác phẳng, chỉ viền mảnh, không đổ bóng.
   const nested = useContext(CardDepthContext);
   const onStage = useSurface() === 'stage';
   if (flat && !nested && !onStage) return <FlatBlock {...props} />;
@@ -312,11 +312,11 @@ function FlatBlock({ children, style, onPress, accessibilityLabel, testID }: { c
 const CardDepthContext = createContext(false);
 
 function CardInner({ children, style, onPress, accessibilityLabel, testID, nested }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; hero?: boolean; accessibilityLabel?: string; testID?: string; nested: boolean }) {
-  // 14/12/2026: buồng chụp nền tối: khối tối phẳng, viền mảnh, không bóng.
+  // Buồng chụp nền tối: khối tối phẳng, viền mảnh, không bóng.
   const onStage = useSurface() === 'stage';
   const inApp = useContext(AppPage);
   const shape = [cardShape(), onStage ? s.cardStage : nested ? s.cardFlat : inApp ? groupCard : s.cardRaised];
-  // 02/12/2026: thẻ mở đầu bằng SectionHeader thì thanh tiêu đề trải hết chiều rộng, bo theo hai góc trên;
+  // Thẻ mở đầu bằng SectionHeader thì thanh tiêu đề trải hết chiều rộng, bo theo hai góc trên;
   // phần còn lại nằm trong thân thẻ nền trắng, giữ khoảng đệm và khoảng cách như thẻ thường.
   const items = Children.toArray(children);
   const first = items[0];
@@ -371,7 +371,7 @@ function splitCardStyle(style?: StyleProp<ViewStyle>) {
 const InCardContext = createContext<false | 'body' | 'only'>(false);
 
 /**
- * Thanh tiêu đề của một khối thông tin cấp màn (02/12/2026, chuẩn hóa header): nền #EAF3FB, chữ navy đậm vừa 18
+ * Thanh tiêu đề của một khối thông tin cấp màn: nền #EAF3FB, chữ navy đậm vừa 18
  * (bác sĩ 20 theo hệ số cỡ chữ), biểu tượng màu primary. Đặt làm phần tử đầu tiên của `Card` thì trải hết chiều rộng
  * và bo theo hai góc trên. Bên phải có thể có ngày cập nhật (`meta`), hành động phụ (`action`), nội dung tùy ý (`right`)
  * và mũi tên mở rộng khi truyền `onToggle`. Không dùng cho tiêu đề nhỏ trong thẻ hoặc từng hàng dữ liệu.
@@ -512,7 +512,7 @@ export function Button({
    */
   armAfterMs?: number;
 }) {
-  // 30/11/2026: nút phụ dùng nền trắng viền xanh (outline). 01/12/2026: áp cho cả bệnh nhân và quản trị (đồng bộ với bác sĩ).
+  // Nút phụ dùng nền trắng viền xanh (outline). Áp cho cả bệnh nhân và quản trị (đồng bộ với bác sĩ).
   const primaryWeight = useContext(PrimaryActionWeightContext);
   const inFooter = !!useContext(ActionLock);
   // Trong hộp thông báo, nút nguy hiểm đứng cạnh nút Hủy nên cao bằng nhau.
@@ -525,7 +525,7 @@ export function Button({
   useEffect(() => { if (active) armedAt.current = Date.now(); }, [active]);
   const press = armAfterMs ? () => { if (Date.now() - armedAt.current >= armAfterMs) onPress(); } : onPress;
   const off = !!disabled && !loading;
-  // 14/12/2026: buồng chụp nền tối: nút chính giữ nền C.primary; nút phụ nền trong suốt viền mảnh chữ trắng (ít nổi hơn nút chính).
+  // Buồng chụp nền tối: nút chính giữ nền C.primary; nút phụ nền trong suốt viền mảnh chữ trắng (ít nổi hơn nút chính).
   const onStage = useSurface() === 'stage';
   const K = useInk();
   const fg = neutral && !off ? K.text : off ? (onStage ? stage.textSoft : interaction.disabled.fg) : { primary: C.onPrimary, secondary: K.primary, outline: onStage ? stage.text : C.primary, danger: K.red, dangerSolid: C.onPrimary, ghost: K.primary }[variant];
@@ -877,7 +877,7 @@ export function LookupRow({ children, onPress, accessibilityLabel, testID, foote
 }
 
 export function ListCard({ children }: { children: ReactNode }) {
-  // 27/12/2026: nhóm hàng chạm được nằm trong một thẻ bóng (DESIGN_SYSTEM.md 3.4). Đã ở trong thẻ hoặc khối khác thì chỉ còn đường mảnh.
+  // Nhóm hàng chạm được nằm trong một thẻ bóng (DESIGN_SYSTEM.md 3.4). Đã ở trong thẻ hoặc khối khác thì chỉ còn đường mảnh.
   const nested = useContext(CardDepthContext);
   const onStage = useSurface() === 'stage';
   const items = Children.toArray(children).filter(Boolean);

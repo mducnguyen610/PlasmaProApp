@@ -43,7 +43,7 @@ export function planSummaryLines(v: TreatmentPlan): string[] {
 
 /**
  * Phiên của vết: chỉ phiên của đúng bệnh nhân (theo chủ phiên, không theo máy đang giữ) và ghi đúng vết này.
- * 27/11/2026 (FR11): bỏ quy tắc cũ "phiên không ghi vết của máy bệnh nhân đang giữ" vì quy tắc đó tính nhầm phiên của người dùng
+ * FR11: bỏ quy tắc cũ "phiên không ghi vết của máy bệnh nhân đang giữ" vì quy tắc đó tính nhầm phiên của người dùng
  * trước trên cùng máy, hoặc phiên chưa gắn vết, vào tiến độ của vết.
  */
 export function woundSessions<S extends DeviceSession>(data: { sessions: S[]; devices: Device[]; deviceEvents?: DeviceEvent[] }, w: Wound, p: Patient): S[] {
@@ -105,7 +105,7 @@ export function ProtocolTab({ patient: p, wound: w, canEdit, header, children }:
     return run(() => changeSessionSlot({ protocolId: ask.view.protocolId, date: ask.slot.date, kind: ask.change, newDate: newDate ?? undefined, reason }), ask.change === 'postpone' ? 'Đã hoãn buổi' : 'Đã hủy buổi');
   };
 
-  // M23: vết chưa từng có phác đồ. 30/11/2026: bỏ khối Tổng quan (lặp diện tích và số ảnh của phần đầu trang); các bước tạo phác đồ
+  // M23: vết chưa từng có phác đồ. Bỏ khối Tổng quan (lặp diện tích và số ảnh của phần đầu trang); các bước tạo phác đồ
   // là điều kiện thực hiện nên chuyển vào mục thu gọn.
   const draft = planDraftOf(data, w.id, me?.id);
   const eligible = planPhotoCandidates(data.images, w.id, today).length > 0;
@@ -298,7 +298,7 @@ const WEEKDAY = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 type SlotState = Slot['status'];
 /** Thứ tự chú giải. */
 const SLOT_ORDER: SlotState[] = ['completed', 'running', 'due_today', 'upcoming', 'postponed', 'cancelled', 'missed', 'interrupted', 'failed', 'no_data'];
-/** 15/12/2026: biểu tượng và màu riêng cho từng trạng thái buổi (hình khác nhau, không chỉ dựa vào màu). */
+/** Biểu tượng và màu riêng cho từng trạng thái buổi (hình khác nhau, không chỉ dựa vào màu). */
 const SLOT_MARK: Record<SlotState, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
   completed: { icon: 'checkmark-circle', color: bar.green },
   running: { icon: 'play-circle', color: bar.teal },
@@ -318,7 +318,7 @@ function SlotIcon({ status }: { status: SlotState }) {
 const addDays = (ymd: string, n: number) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 /**
- * 15/12/2026: tiến độ phác đồ đang áp dụng (thanh tiến trình: buổi hoàn thành trên tổng buổi dự kiến, cùng cách đếm với slotSummary)
+ * Tiến độ phác đồ đang áp dụng (thanh tiến trình: buổi hoàn thành trên tổng buổi dự kiến, cùng cách đếm với slotSummary)
  * và lịch tuần này (Thứ Hai đến Chủ nhật, mỗi ngày một ô có trạng thái buổi). Chưa có buổi dự kiến nào thì không vẽ thanh.
  * Chỉ đọc dữ liệu đã có (phiên máy báo về, lịch dự kiến); không suy ra kết quả điều trị.
  */
@@ -344,7 +344,7 @@ function PlanProgress({ slots, today, expanded }: { expanded: boolean; slots: Sl
           <View style={{ width: `${pct}%`, height: 8, borderRadius: 4, backgroundColor: pct >= 100 ? bar.green : bar.blue }} />
         </View>
       </View> : null}
-      {/* 15/12/2026 (duyệt PR 98): mỗi trạng thái buổi một biểu tượng và màu riêng (SLOT_MARK), có chú giải; chạm một ngày để xem chi tiết. */}
+      {/* Mỗi trạng thái buổi một biểu tượng và màu riêng (SLOT_MARK), có chú giải; chạm một ngày để xem chi tiết. */}
       {expanded && <View testID="lich-tuan" style={{ gap: space.s }}>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>Tuần này · chạm ngày để xem</Text>
         <View style={{ flexDirection: 'row', gap: space.xs }}>

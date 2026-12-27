@@ -1,5 +1,5 @@
 /**
- * 02/12/2026: danh mục chấm điểm Revised Photographic Wound Assessment Tool (revPWAT), Version 2.0 Revised, © Houghton 2013.
+ * Danh mục chấm điểm Revised Photographic Wound Assessment Tool (revPWAT), Version 2.0 Revised, © Houghton 2013.
  * Nguồn: https://estim4wounds.ca/wp-content/uploads/2013-Revised-PWAT-drop-down-menu.pdf
  * Kiểm định: Thompson N, Gordey L, Bowles H, Parslow N, Houghton P. Adv Skin Wound Care. 2013;26(8):360-373. doi:10.1097/01.ASW.0000431329.50869.6f
  *
@@ -256,7 +256,7 @@ export function pwatSeries(evals: readonly EvalLike[]): { points: PwatPoint[]; i
   const byDay = new Map<string, { e: EvalLike; at: string }>();
   let incomplete = 0, legacy = 0;
   for (const e of evals) {
-    // 08/12/2026: đánh giá theo mẫu của khoa là thang khác, không tạo điểm PWAT và không tính là danh mục cũ.
+    // Đánh giá theo mẫu của khoa là thang khác, không tạo điểm PWAT và không tính là danh mục cũ.
     if (e.custom) continue;
     const p = e.labels?.pwat;
     if (!p || p.version !== PWAT_VERSION) { legacy++; continue; }

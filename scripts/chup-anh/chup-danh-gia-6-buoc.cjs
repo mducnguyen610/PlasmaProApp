@@ -1,4 +1,4 @@
-// 14/12/2026: chụp ảnh TRƯỚC (master) và SAU (nhánh sửa) cho phiếu đánh giá 6 bước và quản trị "Tiêu chí đánh giá".
+// Chụp ảnh TRƯỚC (master) và SAU (nhánh sửa) cho phiếu đánh giá 6 bước và quản trị "Tiêu chí đánh giá".
 // Cùng dữ liệu (du-lieu-danh-gia-6-buoc.cjs), cùng vết BN003 · VT02 (w-4), khung 390 x 844. Ảnh chụp từ bản web đang chạy.
 // node scripts/chup-anh/chup-danh-gia-6-buoc.cjs <baseURL> <thư mục ảnh> <truoc|sau>
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }

@@ -9,7 +9,7 @@ import { boxText } from '@/components/ui';
 import { C as LIGHT } from '@/theme';
 
 /**
- * 15/12/2026 (rà chữ nhỏ toàn giao diện bác sĩ): nút (i) dùng chung. Giải thích chuyên sâu chuyển vào hộp giữa màn hình thay vì đoạn chữ nhỏ
+ * Nút (i) dùng chung. Giải thích chuyên sâu chuyển vào hộp giữa màn hình thay vì đoạn chữ nhỏ
  * nằm thường trực trên màn. Vùng chạm 44 × 44. Hộp luôn nền sáng (cả trong buồng chụp nền tối).
  * Không dùng cho cảnh báo, nguồn dữ liệu, trạng thái lưu hay xác nhận: những thông tin đó vẫn hiện trên màn.
  */

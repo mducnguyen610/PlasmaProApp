@@ -1,5 +1,5 @@
 // Chạy: node src/lib/criteriaSurvey.test.ts
-// 16/12/2026 (mục VI, VII, VIII, XIII C01..C14): bộ tiêu chí V1.0 (từ 26/12/2026: 11 cốt lõi, 4 bổ sung), phiên bản, khảo sát bác sĩ, thống kê mô tả.
+// Bộ tiêu chí V1.0 (từ 26/12/2026: 11 cốt lõi, 4 bổ sung), phiên bản, khảo sát bác sĩ, thống kê mô tả.
 import assert from 'node:assert/strict';
 import { applyCatalogEdit, applyPublishPrepared, assessmentPages, catalogList, tierCriteria, currentCatalog, DEFAULT_CATALOG, ensureTrialCatalog, FIRST_TRIAL_CATALOG, isV1, preparedCatalog, TRIAL_CATALOG, TRIAL_LABEL, V1_CORE, V1_EXTRA } from './criteriaCatalog.ts';
 import {

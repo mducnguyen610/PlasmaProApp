@@ -1,5 +1,5 @@
 // Chạy: node src/lib/planChecks.test.ts
-// 26/12/2026: sáu câu trước khi kê chỉ hỏi lại khi đổi liều hoặc tần suất.
+// Sáu câu trước khi kê chỉ hỏi lại khi đổi liều hoặc tần suất.
 import assert from 'node:assert/strict';
 import { effectiveChecks, reusableChecks, sameDose } from './planChecks.ts';
 import { applySavePlan } from './planSave.ts';

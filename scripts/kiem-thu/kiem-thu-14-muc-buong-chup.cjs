@@ -57,7 +57,7 @@ const CA = {
       await go('/capture?bn=kt-ngay');
       const t = await body(p);
       ok(t.includes('Bắt đầu 17/12/2026') && t.includes('Bắt đầu 18/12/2026'), 'danh sách thiếu ngày bắt đầu: ' + t);
-      // 26/12/2026: bảng "Chụp vết nào?" chỉ mở buồng chụp khi chạm đúng một vết, không chọn hộ.
+      // Bảng "Chụp vết nào?" chỉ mở buồng chụp khi chạm đúng một vết, không chọn hộ.
       ok(await mot(p, 'chon-vet-chup') && await p.evaluate(() => window.__moCamera) === 0, 'chọn hộ vết khi có hai vết');
       await s.anh('danh-sach-' + ma);
       await tap(p, 'vet-' + ma); await wait(p, 900);

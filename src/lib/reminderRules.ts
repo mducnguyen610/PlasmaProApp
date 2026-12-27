@@ -36,7 +36,7 @@ const addDays = (iso: string, n: number) => new Date(new Date(`${iso}T00:00:00Z`
 /** Nhắc lịch chụp ảnh / tái đánh giá cho một bệnh nhân (đặc tả mục 8, giai đoạn 2). */
 export function computeReminders(data: AppData, patientId: string, today: string): Reminder[] {
   const out: Reminder[] = [];
-  // 26/12/2026: mỗi vết một phác đồ riêng. Trước đây lấy một phác đồ rồi áp chu kỳ của nó cho mọi vết.
+  // Mỗi vết một phác đồ riêng. Trước đây lấy một phác đồ rồi áp chu kỳ của nó cho mọi vết.
   const mine = data.wounds.filter((w) => w.patientId === patientId);
   const courses = mine.flatMap((w) => { const plan = activeVersionOf(data.plans, patientId, w.id); return plan ? [{ w, plan }] : []; });
   const wounds = mine.filter((w) => w.status === 'active' || w.status === 'awaiting_closure');

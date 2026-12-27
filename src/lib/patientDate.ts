@@ -1,5 +1,5 @@
 /**
- * Cách viết ngày cho bệnh nhân (26/12/2026): ngày gần kèm chữ "Hôm nay", "Ngày mai" và thứ; ngày đã qua kèm số ngày trước;
+ * Cách viết ngày cho bệnh nhân: ngày gần kèm chữ "Hôm nay", "Ngày mai" và thứ; ngày đã qua kèm số ngày trước;
  * chỉ ghi năm khi khác năm hiện tại. Bác sĩ và quản trị giữ dd/mm/yyyy (fmtDate).
  */
 const WEEKDAY = ['chủ nhật', 'thứ hai', 'thứ ba', 'thứ tư', 'thứ năm', 'thứ sáu', 'thứ bảy'];

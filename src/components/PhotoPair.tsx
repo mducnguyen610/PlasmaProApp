@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: hai ảnh cạnh nhau (lần đầu và gần nhất, hoặc lần trước và lần này), dòng thay đổi diện tích và nét diễn biến.
+ * Hai ảnh cạnh nhau (lần đầu và gần nhất, hoặc lần trước và lần này), dòng thay đổi diện tích và nét diễn biến.
  * Dùng chung cho màn vết thương của bác sĩ và bệnh nhân, màn sau khi lưu phiếu và màn Phác đồ.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';

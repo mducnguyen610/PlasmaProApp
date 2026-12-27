@@ -36,7 +36,7 @@ export const DATASET_CODES: Rule[] = [
   { id: 'sym-infection', code: 'NT', values: ['none_observed', 'purulent', 'spreading', 'fever', 'friable', 'breakdown', 'erythema', 'warmth', 'edema', 'pain_up', 'odor', 'erythema_2cm'], multiple: true },
   { id: 'course-progress', code: 'TT', values: ['', 'improving', 'little_change', 'deteriorating', 'insufficient', 'healed'] },
   { id: 'course-healing', code: 'LT', values: ['', 'progressing', 'delayed', 'stalled', 'healed'] },
-  // 26/12/2026: mục mới của V1.0. Mục và lựa chọn mới luôn thêm cuối, mã cũ không đổi nghĩa.
+  // Mục mới của V1.0. Mục và lựa chọn mới luôn thêm cuối, mã cũ không đổi nghĩa.
   { id: 'bed-tissue', code: 'LM', values: ['', 'granulation', 'slough', 'necrotic', 'epithelial'], multiple: true },
   { id: 'size-undermining', code: 'HD', values: ['none', 'present'] },
   { id: 'size-depth-class', code: 'MDS', values: ['', 'superficial', 'full', 'deep'] },

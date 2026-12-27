@@ -1,5 +1,5 @@
 /**
- * 16/12/2026 (review PR 101, P1-03): nơi lưu bền ảnh nháp của bộ ảnh (draftImages.ts).
+ * Nơi lưu bền ảnh nháp của bộ ảnh (draftImages.ts).
  * - Web: IndexedDB (cơ sở "plasma-anh-nhap"), lưu Blob; không đưa ảnh vào localStorage. Hiển thị bằng object URL tạo khi mở lại.
  * - Android, iOS: tệp wound-images/nhap-<mã>.<đuôi> trong thư mục tài liệu của ứng dụng (không phụ thuộc bộ nhớ đệm của camera).
  * Dữ liệu trình duyệt bị xóa thì ảnh nháp mất: màn chụp báo và yêu cầu chụp lại ảnh đó.

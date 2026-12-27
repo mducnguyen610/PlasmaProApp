@@ -12,7 +12,7 @@ import { stage } from '@/theme';
 const pts = (arr: readonly (readonly [number, number])[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
 
 /**
- * 15/12/2026: ảnh vết thương giữ đúng tỉ lệ ảnh gốc trong khung rộng width, cao tối đa maxHeight (khung thừa nền tối),
+ * Ảnh vết thương giữ đúng tỉ lệ ảnh gốc trong khung rộng width, cao tối đa maxHeight (khung thừa nền tối),
  * kèm lớp đường viền toàn vết (nét đứt trắng) và vùng mô (tô bán trong suốt, viền cùng màu) vẽ theo tọa độ 0..1 của ảnh gốc.
  * Lớp phủ chỉ vẽ trên màn hình, không đổi ảnh gốc. Dùng ở màn một lần khám và màn So sánh ảnh.
  */
@@ -27,7 +27,7 @@ function OverlayFrame({ im, source, width, maxHeight, overlay, testID, rotate = 
   const [attempt, retry] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [ratio, setRatio] = useState(im.capture?.width && im.capture?.height ? im.capture.width / im.capture.height : 4 / 3);
-  // 15/12/2026 (duyệt PR 98): xoay chỉ khi hiển thị (căn theo hướng đầu). Khung bao của ảnh đã xoay phải nằm trọn trong width × maxHeight:
+  // Xoay chỉ khi hiển thị (căn theo hướng đầu). Khung bao của ảnh đã xoay phải nằm trọn trong width × maxHeight:
   // với góc θ, ảnh rộng w, cao h = w / ratio chiếm khung bao (w|cos θ| + h|sin θ|) × (w|sin θ| + h|cos θ|). Ảnh và lớp nhãn xoay cùng một khối nên luôn khớp.
   const rad = (((rotate % 360) + 360) % 360) * Math.PI / 180;
   const cs = Math.abs(Math.cos(rad)), sn = Math.abs(Math.sin(rad));

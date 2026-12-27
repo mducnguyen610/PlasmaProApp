@@ -1,5 +1,5 @@
 /**
- * 08/12/2026: mẫu đánh giá dùng chung theo khoa.
+ * Mẫu đánh giá dùng chung theo khoa.
  *
  * - Mỗi khoa (mã khoa) có một danh mục tiêu chí và nhiều mẫu. Mẫu là một tập con của danh mục, có tên và số phiên bản.
  * - Sửa mẫu ("Lưu mẫu") tăng phiên bản; phiên bản cũ giữ trong history. Đánh giá đã lưu ghi lại mã mẫu, phiên bản và danh sách
@@ -90,7 +90,7 @@ export const DEMO_CRITERIA: DeptCriterion[] = [
   { id: 'ngth-dich', departmentCode: 'K-NGTH', label: 'Dịch tiết', kind: 'choice', options: ['Ít', 'Vừa', 'Nhiều'], allowNoSign: true },
 ];
 
-/** 14/12/2026: thông báo khi gọi chức năng mẫu của khoa đã bỏ. */
+/** Thông báo khi gọi chức năng mẫu của khoa đã bỏ. */
 export const DEPT_TEMPLATES_RETIRED = 'Chức năng mẫu của khoa đã bỏ: phiếu mới dùng danh mục tiêu chí chung do quản trị viên cấu hình. Phiếu cũ vẫn đọc được.';
 
 // ---- Quyền ----

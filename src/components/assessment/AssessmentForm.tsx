@@ -83,13 +83,13 @@ export function OptionChip({ kind, on, label, onPress, style, hideIcon }: { kind
 }
 
 /**
- * 02/12/2026 (đánh giá từng bước): một lựa chọn của biểu mẫu đánh giá là một hàng rộng hết khổ, cao tối thiểu 56, chữ cỡ thân.
+ * Đánh giá từng bước: một lựa chọn của biểu mẫu đánh giá là một hàng rộng hết khổ, cao tối thiểu 56, chữ cỡ thân.
  * Một đáp án: vòng tròn (radio); nhiều đáp án: ô vuông (checkbox). Không dùng viên nhỏ.
  */
 
 export type AssessmentGroup = 'pwat' | 'clinical' | 'plan';
 /**
- * 02/12/2026 (revPWAT): ba nhóm. Nhóm 1 là 8 tiêu chí revPWAT 2013 (thay nhóm Tình trạng vết thương cũ);
+ * revPWAT: ba nhóm. Nhóm 1 là 8 tiêu chí revPWAT 2013 (thay nhóm Tình trạng vết thương cũ);
  * nhóm 2 là đánh giá lâm sàng bổ sung (không cộng vào tổng PWAT); nhóm 3 là kế hoạch theo dõi (giữ nguyên).
  */
 export const ASSESSMENT_GROUPS: { key: AssessmentGroup; title: string; short: string; reviewTitle: string; unit: string; fields: AssessmentField[] }[] = [
@@ -170,7 +170,7 @@ export function PwatTotalCard({ value, testID = 'ket-qua-pwat' }: { value: Asses
 }
 
 /**
- * 02/12/2026 (revPWAT): trình bày kết quả đánh giá. Dùng chung cho màn Xem lại trước khi lưu (có onEdit: "Sửa >" ở mỗi nhóm
+ * revPWAT: trình bày kết quả đánh giá. Dùng chung cho màn Xem lại trước khi lưu (có onEdit: "Sửa >" ở mỗi nhóm
  * và chạm từng dòng để sửa), Chi tiết ảnh và Chi tiết đánh giá (không có onEdit: chỉ xem). Thứ tự: KẾT QUẢ PWAT,
  * Chi tiết 8 tiêu chí, Đánh giá lâm sàng bổ sung, Kế hoạch theo dõi. Tiêu đề nhóm nền #EAF3FB, chữ #17324D, thân trắng.
  * Không gộp điểm PWAT với nhãn ảnh hay kết quả AI.

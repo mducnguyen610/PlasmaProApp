@@ -52,7 +52,7 @@ export const photoDay = (im: Pick<WoundImage, 'captureDate' | 'capture'>) => (im
  */
 export function HistoryPhotoTile({ grouped, albumCount, image, width, onPress, selecting, pick, disabledNote, role = 'button', title, sub, status, label, testID }: {
   grouped?: boolean; albumCount?: number; image: WoundImage; width: number; onPress: () => void; selecting?: boolean; pick?: string | null; disabledNote?: string; role?: 'button' | 'checkbox' | 'radio';
-  /** 02/12/2026 (album ảnh): dòng chữ dưới ảnh do màn gọi đặt (album bác sĩ: ngày chụp, rồi "BN · VT"); bỏ trống thì giữ "IMG · ngày". */
+  /** Album ảnh: dòng chữ dưới ảnh do màn gọi đặt (album bác sĩ: ngày chụp, rồi "BN · VT"); bỏ trống thì giữ "IMG · ngày". */
   title?: string; sub?: string; label?: string; testID?: string;
   /** Album bác sĩ: việc đánh giá còn phải làm, hiện bằng ký hiệu và viền. Nhãn chữ nằm trong `label`. */
   status?: EvaluationTodo;

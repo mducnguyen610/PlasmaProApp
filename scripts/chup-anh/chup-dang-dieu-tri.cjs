@@ -1,4 +1,4 @@
-// Chụp và kiểm màn theo dõi phiên của bệnh nhân (màn "Đang điều trị", 14/12/2026) trên bản web với THIẾT BỊ GIẢ LẬP, Playwright.
+// Chụp và kiểm màn theo dõi phiên của bệnh nhân (màn "Đang điều trị") trên bản web với THIẾT BỊ GIẢ LẬP, Playwright.
 // Mock test: không thay cho thử trên Android, iOS hay máy thật.
 // Chạy: node scripts/chup-anh/chup-dang-dieu-tri.cjs <baseURL> <thư mục kết quả> [moi|cu]
 //   moi (mặc định): bản có bố cục "Đang điều trị", có kiểm DT-xx; cu: chỉ chụp bản trước để so sánh (cùng bước, cùng mốc đồng hồ).

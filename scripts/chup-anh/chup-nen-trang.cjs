@@ -1,4 +1,4 @@
-// 10/12/2026: chụp ảnh trước/sau "nền trắng, bóng thẻ nhẹ, rút gọn chữ" toàn ứng dụng, cùng dữ liệu (du-lieu-vung-mo.cjs),
+// Chụp ảnh trước/sau "nền trắng, bóng thẻ nhẹ, rút gọn chữ" toàn ứng dụng, cùng dữ liệu (du-lieu-vung-mo.cjs),
 // cùng vai trò, cùng vị trí cuộn, khung 390 x 844, giờ cố định 10/12/2026 09:00 giờ VN. Ảnh chỉ để duyệt giao diện, không thay máy thật.
 // node scripts/chup-anh/chup-nen-trang.cjs <baseURL> <thư mục ảnh> [lọc tên]
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }

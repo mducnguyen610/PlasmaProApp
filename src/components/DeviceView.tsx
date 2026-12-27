@@ -49,7 +49,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
   const { data, simulateSession } = useStore();
   const { sessionsOf, sessionsOfPatient, patient, woundsOf, coursePlan } = useLookups();
   const owner = patient(device.patientId);
-  // 27/11/2026 (FR11, FR14): bệnh nhân và bác sĩ chỉ thấy phiên của người đang giữ máy trên máy này; phiên của người dùng trước
+  // FR11, FR14: bệnh nhân và bác sĩ chỉ thấy phiên của người đang giữ máy trên máy này; phiên của người dùng trước
   // (máy đã thu hồi, giao lại) không hiện. Mức kỹ thuật (quản trị) vẫn xem nhật ký đầy đủ của máy.
   const sessions = tech ? sessionsOf(device.id) : owner ? sessionsOfPatient(owner.id).filter((s) => s.deviceId === device.id) : [];
   const rawCount = data.sessions.filter((s) => s.deviceId === device.id).length;

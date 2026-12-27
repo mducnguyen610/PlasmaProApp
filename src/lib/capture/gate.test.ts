@@ -1,5 +1,5 @@
 // Chạy: node src/lib/capture/gate.test.ts
-// 01/12/2026 (mục 7): không còn đường bỏ qua kiểm tra; điều kiện thật sự khóa nút chụp và được kiểm lại lúc bấm chụp.
+// Không còn đường bỏ qua kiểm tra; điều kiện thật sự khóa nút chụp và được kiểm lại lúc bấm chụp.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { captureGate, createShutter, galleryGate, gateRecord, gateRecordValid, guardedCapture, REQUIRED_CHECKS, type GateResult } from './gate.ts';

@@ -1,5 +1,5 @@
 // Chạy: node src/lib/deptTemplate.test.ts
-// 08/12/2026: mẫu đánh giá theo khoa: tạo nhiều mẫu, phiên bản, quyền dùng/sửa giữa hai khoa, bốn trạng thái kết quả, không cộng tổng.
+// Mẫu đánh giá theo khoa: tạo nhiều mẫu, phiên bản, quyền dùng/sửa giữa hai khoa, bốn trạng thái kết quả, không cộng tổng.
 import assert from 'node:assert/strict';
 import { applyCustomEvaluation } from './captureRecord.ts';
 import {

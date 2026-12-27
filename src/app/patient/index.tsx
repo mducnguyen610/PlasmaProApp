@@ -29,7 +29,7 @@ import { C, numeric, space, T } from '@/theme';
 /**
  * Trang chủ bệnh nhân, ba mức (DESIGN_SYSTEM.md mục 1.10). Mức 1: việc hôm nay, không có thì buổi tiếp theo. Mức 2: buổi tiếp theo,
  * và tiến độ, chạm để mở tab Lịch; việc cần làm. Mức 3: lời dặn, vết thương, mốc hẹn, báo bất thường. Mục không có dữ liệu thì không hiện.
- * 26/12/2026: bỏ "Truy cập nhanh" và "Hỗ trợ" vì trùng thanh tab, nút trợ giúp và menu ba chấm.
+ * Bỏ "Truy cập nhanh" và "Hỗ trợ" vì trùng thanh tab, nút trợ giúp và menu ba chấm.
  */
 export default function PatientHome() {
   const { data, me, server, addReport } = useStore();

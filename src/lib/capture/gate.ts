@@ -1,5 +1,5 @@
 /**
- * 01/12/2026 (demo ĐH Y Hà Nội, mục 7): cổng điều kiện chụp. Đã bỏ hẳn chức năng "Vẫn chụp (bỏ qua kiểm tra)":
+ * Cổng điều kiện chụp. Đã bỏ hẳn chức năng "Vẫn chụp (bỏ qua kiểm tra)":
  * không còn tham số, nút hay đường thực thi nào cho chụp khi điều kiện bắt buộc chưa đạt.
  *
  * - Hai bộ điều kiện riêng: camera thường (standard_live) và camera AR (ar_live). Camera thường không bị đòi điều kiện chỉ AR có.

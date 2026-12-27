@@ -1,5 +1,5 @@
 // node scripts/kiem-thu/kiem-thu-vet-thuong-mot-trang.cjs <web bản đầy đủ> <web bản thu thập> [thư mục ảnh]
-// Màn vết thương một trang (26/12/2026): cùng một màn ở hai bản, bản đầy đủ thêm thẻ phác đồ. Dữ liệu và ảnh là mô phỏng.
+// Màn vết thương một trang: cùng một màn ở hai bản, bản đầy đủ thêm thẻ phác đồ. Dữ liệu và ảnh là mô phỏng.
 const fs = require('fs'), path = require('path');
 const { pw, serve, open: openRole, NOW } = require('../chung/lib-ba-vai-tro.cjs');
 const { vis, wait, id, btn, field, store, body, seed } = require('../chung/lib-kiem-thu.cjs');
@@ -22,7 +22,7 @@ const DATA = (P, W) => `
       criteria: { kind: 'criteria', areaMethod: 'Đo theo tem', catalogVersion: 3, imageId: ids[0], captureSetId: set, measureVersion: null, tissueVersion: null, tissueCoverage: null, symptomSource: null, visibleToPatient: true, confirmedBy: DOC, confirmedAt: at,
         results: [r('exu-amount', 'Lượng dịch tiết', k ? 'medium' : 'high'), r('course-progress', 'Diễn biến', k ? 'improving' : 'insufficient')] } });
   });`;
-/** 26/12/2026: nhận định diễn biến do bác sĩ ghi trong phiếu, không hiện thành nhãn ở màn tóm tắt và không hiện cho bệnh nhân. */
+/** Nhận định diễn biến do bác sĩ ghi trong phiếu, không hiện thành nhãn ở màn tóm tắt và không hiện cho bệnh nhân. */
 const VERDICT = /Cải thiện|Xấu đi|Ổn định|Bác sĩ nhận định/;
 const rows = [];
 const rec = (code, name, ok, note = '') => { rows.push(!!ok); console.log(`${ok ? 'ĐẠT' : 'LỖI'} ${code} ${name}${ok ? '' : ` | ${String(note).replace(/\s+/g, ' ').slice(0, 300)}`}`); };

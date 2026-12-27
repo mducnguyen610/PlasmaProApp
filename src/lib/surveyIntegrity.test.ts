@@ -1,5 +1,5 @@
 // Chạy: node src/lib/surveyIntegrity.test.ts
-// 16/12/2026 (review PR 101): P1-01 nháp chỉnh sửa khảo sát tách khỏi phản hồi đã gửi, P1-02 điều kiện tối thiểu và tỷ lệ phản hồi.
+// P1-01 nháp chỉnh sửa khảo sát tách khỏi phản hồi đã gửi, P1-02 điều kiện tối thiểu và tỷ lệ phản hồi.
 // Mỗi ca chạy độc lập; ca lỗi được ghi lại, tệp kết thúc với mã lỗi.
 import assert from 'node:assert/strict';
 import { TRIAL_CATALOG } from './criteriaCatalog.ts';

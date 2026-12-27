@@ -43,11 +43,11 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   onMode?: (mode?: 'points' | 'free') => void;
   onReplace?: (points: Point[]) => void;
   image: WoundImage | { photoSource: number | { uri: string }; capture: { width: number; height: number } }; value: Point[]; aiHull?: Point[]; onChange?: (pts: Point[]) => void; readOnly?: boolean;
-  /** 09/12/2026: gọi trước mỗi thao tác (kéo điểm, thêm, xóa điểm) để màn gọi giữ hình trước đó cho nút Hoàn tác. */
+  /** Gọi trước mỗi thao tác (kéo điểm, thêm, xóa điểm) để màn gọi giữ hình trước đó cho nút Hoàn tác. */
   onEditStart?: () => void;
-  /** 07/12/2026 (FR17): hình trước khi sửa (xem lại lịch sử): vẽ viền xám nét đứt, hình sau là viền xanh. */
+  /** FR17: hình trước khi sửa (xem lại lịch sử): vẽ viền xám nét đứt, hình sau là viền xanh. */
   before?: Point[] | null;
-  /** 14/12/2026: phần đặt ngay dưới ảnh (câu nhắc của buồng chụp nền tối), trước các nút thao tác. */
+  /** Phần đặt ngay dưới ảnh (câu nhắc của buồng chụp nền tối), trước các nút thao tác. */
   below?: ReactNode;
 }) {
   const C = useInk();
@@ -245,7 +245,7 @@ export function OutlineEditor({ target, image, value, aiHull, onChange, readOnly
   );
 }
 
-/** Điểm kéo của đường viền. 14/12/2026: điểm đang chọn to hơn và có vòng viền nổi bật (hình và màu); label đặt tên điểm cho trình đọc màn hình. */
+/** Điểm kéo của đường viền. Điểm đang chọn to hơn và có vòng viền nổi bật (hình và màu); label đặt tên điểm cho trình đọc màn hình. */
 export function DragHandle({ index, point, size, handle, selected, onSelect, onMove, onDragStart, onDragEnd, label, color = LIGHT.primary }: {
   index: number; point: Point; size: { w: number; h: number }; handle: number; selected: boolean; onSelect: () => void; onDragEnd?: () => void; onDragStart?: () => void; onMove: (p: Point) => void; label?: string; color?: string;
 }) {

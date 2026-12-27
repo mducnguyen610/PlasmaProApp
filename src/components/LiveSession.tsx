@@ -8,7 +8,7 @@ import type { LiveTone } from '@/lib/liveSessionView';
 import { C, orb, T, space } from '@/theme';
 
 /**
- * 14/12/2026: các khối của màn "Đang điều trị" (bệnh nhân, theo ảnh mẫu Plasma Pro).
+ * Các khối của màn "Đang điều trị" (bệnh nhân, theo ảnh mẫu Plasma Pro).
  * Chỉ trình bày: số liệu lấy từ bản tin máy và thông số đợt, không gửi lệnh nào. Nút Dừng gọi đúng hàm dừng của màn theo dõi.
  */
 

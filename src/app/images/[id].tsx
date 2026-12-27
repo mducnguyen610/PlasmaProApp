@@ -81,7 +81,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   const canView = useCanView(p);
 
   // Ảnh đã có nhãn hoặc vùng mô mở ở chế độ xem để bác sĩ đối chiếu với ảnh gốc.
-  // 07/12/2026: mở từ "Gán nhãn" (nhan=1) thì không mở sẵn biểu mẫu đo, cuộn thẳng tới thẻ Nhãn ảnh.
+  // Mở từ "Gán nhãn" (nhan=1) thì không mở sẵn biểu mẫu đo, cuộn thẳng tới thẻ Nhãn ảnh.
   const markProblem = im && markSourceProblem(data, im.id);
   const [openEditor, setOpenEditor] = useState(!!openLabel && !im?.label?.confirmedAt);
   const [auto] = useState(() => (!markProblem && !openLabel && im && p && w && me?.role === 'doctor' && im.areaCm2 === null && labelState(im) === 'unlabeled' && !hasOverlay(im) && im.status !== 'excluded' && (!im.frameFit || im.frameFit === 'within')) ? editDefaults(data.images, im) : null);
@@ -123,7 +123,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
   if (!im || !p || !w) return <NoAccess notFound />;
   const openLabeling = () => { startLabeling(im); setOpenEditor(true); requestAnimationFrame(() => goToLabel()); };
   if (!canView) return <NoAccess />;
-  // 27/11/2026 (FR14, UR18): bệnh nhân chỉ mở được ảnh bác sĩ phụ trách đã duyệt cho xem, kể cả khi vào bằng đường dẫn trực tiếp.
+  // FR14, UR18: bệnh nhân chỉ mở được ảnh bác sĩ phụ trách đã duyệt cho xem, kể cả khi vào bằng đường dẫn trực tiếp.
   if (me?.role === 'patient' && !patientCanSeeImage(im)) return <NoAccess notFound />;
   // Bệnh nhân xem ảnh trong hồ sơ vết thương: cùng trình xem, không có thông số chụp và tên tệp.
   if (me?.role === 'patient') return <Redirect href={{ pathname: '/wounds/[id]', params: { id: w.id, the: 'anh', anh: im.id } }} />;
@@ -297,7 +297,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         </BottomActionBar>
       ) : compare}>
       {patientChanged && <Notice tone="amber" icon="swap-horizontal">Đã chuyển sang bệnh nhân khác</Notice>}
-      {/* 09/12/2026: nhãn nguồn riêng cho ảnh ngoài lượt khám: bệnh nhân gửi từ nhà, ảnh cũ chưa xác định lượt. */}
+      {/* Nhãn nguồn riêng cho ảnh ngoài lượt khám: bệnh nhân gửi từ nhà, ảnh cũ chưa xác định lượt. */}
       {im.source === 'patient' ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh bệnh nhân chụp tại nhà" tone="gray" icon="home-outline" /></View>
         : !im.visitId && woundLooseImages(im.woundId, imagesOf(im.woundId), data.evaluations, data.visits ?? []).unassigned.some((x) => x.id === im.id) ? <View testID="nguon-anh" style={{ alignSelf: 'flex-start' }}><Chip label="Ảnh cũ · chưa rõ thời điểm" tone="gray" icon="help-circle-outline" /></View> : null}
       {isDoctor && markProblem ? <Notice tone="gray">{markProblem}</Notice> : null}
@@ -447,7 +447,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
       </View>}
 
       {!measuring && <FlatRows testID="muc-khac-cua-anh">
-      {/* 02/12/2026: đánh giá lâm sàng đã lưu gắn với ảnh (lần gần nhất, phiếu theo tiêu chí hoặc nhãn cũ), trình bày bằng cùng thành phần với
+      {/* Đánh giá lâm sàng đã lưu gắn với ảnh (lần gần nhất, phiếu theo tiêu chí hoặc nhãn cũ), trình bày bằng cùng thành phần với
           màn Xem lại trước khi lưu, ở chế độ chỉ xem. Không đổi dữ liệu; trạng thái xác nhận nhãn ảnh vẫn ở thẻ Nhãn ảnh phía trên. */}
       {isDoctor && !measuring && (() => {
         // Cùng ngày thì lần lưu sau (đứng sau trong danh sách) lên trước.
@@ -463,14 +463,14 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
           </Disclosure>
         </View>;
       })()}
-      {/* 27/11/2026 (FR14, UR18): duyệt ảnh cho bệnh nhân xem, tách khỏi xác nhận nhãn nghiên cứu và đồng ý dùng ảnh cho nghiên cứu. */}
+      {/* FR14, UR18: duyệt ảnh cho bệnh nhân xem, tách khỏi xác nhận nhãn nghiên cứu và đồng ý dùng ảnh cho nghiên cứu. */}
       {isDoctor && !measuring && <View style={row}>
         <SwitchRow label="Hiện cho bệnh nhân" disabled={!canEditImg || im.status === 'excluded'}
           detail={im.status === 'excluded' ? 'Ảnh "Không sử dụng" không hiện cho bệnh nhân.' : im.sharedWithPatientAt ? `Đã duyệt ${fmtDateTime(im.sharedWithPatientAt)}${im.sharedWithPatientBy ? ` · ${account(im.sharedWithPatientBy)?.name ?? ''}` : ''}` : 'Bệnh nhân chưa thấy ảnh này, số đo và phần so sánh.'}
           value={!!im.sharedWithPatientAt && im.status !== 'excluded'}
           onChange={(v) => persist(() => setImageSharedWithPatient(im.id, v))} />
       </View>}
-      {/* 08/12/2026: phân loại khung, hướng đầu, đường đo, số đo nhập tay (khi có). Vẽ trên ảnh đúng tỉ lệ gốc nên khớp vị trí đã đặt. */}
+      {/* Phân loại khung, hướng đầu, đường đo, số đo nhập tay (khi có). Vẽ trên ảnh đúng tỉ lệ gốc nên khớp vị trí đã đặt. */}
       {(im.frameFit || im.head || im.lines || im.dims || im.target || im.independentArea) ? <View testID="danh-dau-da-luu" style={row}><Disclosure icon="locate-outline" title="Đánh dấu trên ảnh" summary={im.frameFit ? photoKindText(im.frameFit, im.capture?.framing?.mode) ?? FRAME_FIT_LABEL[im.frameFit] : undefined}>
         {(im.head || im.lines || im.target) ? <PhotoPreview source={source} ratio={markRatio} label="Phóng to ảnh có đánh dấu"
           title="Ảnh có đánh dấu" layer={ratio => <MarksOverlay ratio={ratio} head={im.head} lines={im.lines ?? null} target={im.target?.point ?? null} />} /> : null}
@@ -484,7 +484,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         {im.dims ? <InfoRow label="Dài × rộng (nhập tay)" value={`${im.dims.lengthCm ?? '?'} cm × ${im.dims.widthCm ?? '?'} cm${im.dims.method ? ` · ${im.dims.method}` : ''}`} /> : null}
         {im.lines ? <Muted>{NO_CALIBRATION_TEXT}</Muted> : null}
       </Disclosure></View> : null}
-      {/* 07/12/2026 (FR15, FR16, FR18): điều kiện xuất theo quy tắc chung với màn xuất của quản trị và tệp xuất thực tế.
+      {/* FR15, FR16, FR18: điều kiện xuất theo quy tắc chung với màn xuất của quản trị và tệp xuất thực tế.
           Liệt kê đủ lý do còn thiếu; ảnh chờ xác nhận nhãn có lối mở thẳng phần gán nhãn ngay bên dưới. */}
       {isDoctor && !measuring && (() => {
         const st = dataStatus(data, im);
@@ -492,7 +492,7 @@ function ImageDetailInner({ id, fromPatient, retry, openLabel }: { id: string; f
         return <View testID="dieu-kien-xuat" style={row}>
           <Disclosure icon="flask-outline" title="Dữ liệu nghiên cứu" summary={DATA_STATUS_LABEL[st]} initiallyOpen={features.doctorExport}>
             <View style={{ gap: space.s, paddingBottom: space.s }}>
-              {/* 10/12/2026: lý do trùng chữ của nhãn trạng thái không lặp lại. */}
+              {/* Lý do trùng chữ của nhãn trạng thái không lặp lại. */}
               {reasons.length ? reasons.filter((r) => EXPORT_BLOCKER_LABEL[r] !== DATA_STATUS_LABEL[st]).map((r) => <Muted key={r}>{`• ${EXPORT_BLOCKER_LABEL[r]}`}</Muted>) : <Muted>{features.doctorExport ? 'Ảnh có trong tệp xuất ở mục Dữ liệu.' : 'Ảnh có trong tệp xuất của quản trị viên được cấp quyền dữ liệu nghiên cứu.'}</Muted>}
               {reasons.includes('awaiting_label') && canEditImg && <Button label="Mở phần gán nhãn" icon="pricetags-outline" variant="secondary" onPress={openLabeling} />}
               {!partialPhoto && <View testID="kiem-chung-anh">

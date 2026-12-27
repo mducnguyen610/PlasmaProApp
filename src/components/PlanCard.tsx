@@ -47,7 +47,7 @@ export function usePlanCard(p: Patient, w: Wound) {
 }
 
 /**
- * 26/12/2026: thẻ phác đồ ở hồ sơ vết của bệnh nhân: buổi tiếp theo đứng đầu, rồi số phiên đã làm. Chạm mở phác đồ.
+ * Thẻ phác đồ ở hồ sơ vết của bệnh nhân: buổi tiếp theo đứng đầu, rồi số phiên đã làm. Chạm mở phác đồ.
  * Bệnh nhân chỉ thấy phiên bản bác sĩ đã xác nhận (planCardState).
  */
 /** `review`: ngày tái khám dự kiến, đặt cùng thẻ với buổi tiếp theo vì cùng trả lời "khi nào". */
@@ -96,7 +96,7 @@ function ProgressBar({ pct, tone }: { pct: number; tone: 'green' | 'blue' | 'gra
 }
 
 /**
- * 26/12/2026: thẻ phác đồ của màn vết thương (chỉ bản đầy đủ). Một thẻ, một cỡ cho mọi trạng thái: thông số, tiến độ, buổi tới.
+ * Thẻ phác đồ của màn vết thương (chỉ bản đầy đủ). Một thẻ, một cỡ cho mọi trạng thái: thông số, tiến độ, buổi tới.
  * Chạm thẻ mở màn Phác đồ của vết; chưa có phác đồ mà đã có ảnh đạt hôm nay, hoặc đang soạn dở, thì mở thẳng biểu mẫu.
  */
 export function WoundPlanCard({ patient: p, wound: w }: { patient: Patient; wound: Wound }) {

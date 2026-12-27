@@ -100,7 +100,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
   const card = dark ? { backgroundColor: K.card, borderRadius: radius.card } : {};
   // Nền sáng: danh sách và bài đọc nằm thẳng trên nền. Nền tối của buồng chụp vẫn cần khối để tách khỏi ảnh.
   const cardPad = dark ? space.m : 0;
-  // 27/12/2026: mỗi nhóm lối vào là một thẻ bóng; phần học chụp là khối chính, bo lớn hơn (DESIGN_SYSTEM.md 1.10).
+  // Mỗi nhóm lối vào là một thẻ bóng; phần học chụp là khối chính, bo lớn hơn (DESIGN_SYSTEM.md 1.10).
   const group = dark ? card : { ...raised, backgroundColor: K.card, borderRadius: radius.card, paddingHorizontal: space.m };
   const list = (rows: ReactNode) => <View style={group}>{Children.toArray(rows).map((row, i) =>
     <View key={i} style={!dark && i > 0 && { borderTopWidth: 1, borderTopColor: K.divider }}>{row}</View>)}</View>;

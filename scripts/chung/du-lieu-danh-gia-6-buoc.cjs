@@ -1,5 +1,5 @@
-// 14/12/2026: dữ liệu mô phỏng cho phiếu đánh giá 6 bước (ảnh trước/sau, kiểm thử), dựa trên du-lieu-vung-mo.cjs.
-// BN003 (p-3), Gót chân trái VT02 (w-4): hai phiếu revPWAT cũ (e-lk-1, e-lk-2) và một phiếu theo mẫu của khoa cũ (e-khoa-1, 05/12/2026).
+// Dữ liệu mô phỏng cho phiếu đánh giá 6 bước (ảnh trước/sau, kiểm thử), dựa trên du-lieu-vung-mo.cjs.
+// BN003 (p-3), Gót chân trái VT02 (w-4): hai phiếu revPWAT cũ (e-lk-1, e-lk-2) và một phiếu theo mẫu của khoa cũ (e-khoa-1).
 // IMG9303 (LK03): thêm đường bao bác sĩ khoanh, số đo dài rộng, diện tích xác nhận 3,6 cm² và hai vùng mô (mô hạt, giả mạc) chưa xác nhận,
 // để bước Kích thước và Thành phần nền đọc từ Scan & Marking. VT01 (w-3) giữ nguyên.
 const base = require('./du-lieu-vung-mo.cjs');

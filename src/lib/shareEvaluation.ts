@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: thẻ "Cho bệnh nhân xem". Một công tắc công bố phiếu (lời dặn) cùng ảnh chính diện của lần đó; tắt thì thu lại cả hai.
+ * Thẻ "Cho bệnh nhân xem". Một công tắc công bố phiếu (lời dặn) cùng ảnh chính diện của lần đó; tắt thì thu lại cả hai.
  * Hàm thuần, chạy được bằng node. Quyền (bác sĩ phụ trách) do store kiểm.
  */
 import type { AppData } from './types.ts';

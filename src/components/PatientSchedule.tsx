@@ -57,7 +57,7 @@ function SelectedDay({ date, today, items, visits, sessions, toHome }: { toHome:
 }
 
 /**
- * Lịch điều trị của bệnh nhân (26/12/2026, DESIGN_SYSTEM.md mục 1.12): lịch tuần mở rộng thành tháng, bên dưới là việc của ngày đang chọn
+ * Lịch điều trị của bệnh nhân (DESIGN_SYSTEM.md mục 1.12): lịch tuần mở rộng thành tháng, bên dưới là việc của ngày đang chọn
  * (mặc định là hôm nay, không có việc thì ngày gần nhất), rồi ba ngày tiếp theo. Các buổi đã làm mở khi cần. Tuyến /schedule cũ chuyển hướng về đây.
  */
 export function PatientSchedule() {

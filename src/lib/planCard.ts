@@ -1,5 +1,5 @@
 /**
- * 09/12/2026 (hồ sơ vết, phác đồ một chạm): trạng thái thẻ phác đồ đặt trên thẻ vết thương và đầu hồ sơ vết. Hàm thuần, chạy được bằng node.
+ * Hồ sơ vết, phác đồ một chạm: trạng thái thẻ phác đồ đặt trên thẻ vết thương và đầu hồ sơ vết. Hàm thuần, chạy được bằng node.
  *
  * Thứ tự ưu tiên của một vết:
  * 1. Có phiên bản đang có hiệu lực (đang áp dụng, tạm dừng, hết hạn): hiện phiên bản đó, buổi kế tiếp và ngày bắt đầu của bản chờ áp dụng.

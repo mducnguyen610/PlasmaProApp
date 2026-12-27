@@ -1,5 +1,5 @@
 /**
- * 16/12/2026 (review PR 101, P1-03): lưu bền ảnh của bộ ảnh nháp. Hàm thuần theo một nơi lưu (backend) truyền vào, chạy được bằng node
+ * Lưu bền ảnh của bộ ảnh nháp. Hàm thuần theo một nơi lưu (backend) truyền vào, chạy được bằng node
  * (src/lib/draftImages.test.ts); nơi lưu thật ở draftImageBackend.ts (web: IndexedDB; Android, iOS: tệp trong bộ nhớ ứng dụng).
  *
  * - Ảnh nháp được chép vào nơi lưu bền trước khi ghi nháp; dữ liệu nháp chỉ giữ đường dẫn bền (storedUri), không giữ uri tạm của camera

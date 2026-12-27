@@ -1,5 +1,5 @@
 /**
- * 08/12/2026 (chỉnh UI ba nhóm, "Xem đánh giá"): cách đọc một phiếu đánh giá đã hoàn tất. Hàm thuần, chạy được bằng node.
+ * Cách đọc một phiếu đánh giá đã hoàn tất. Hàm thuần, chạy được bằng node.
  * - Thang của phiếu: revPWAT (có tổng khi đủ 8 tiêu chí), mẫu của khoa (không tính tổng, không tự suy nhãn nặng nhẹ), hoặc danh mục cũ.
  * - Thời điểm hiển thị theo lượt khám của phiếu (mã lượt, ngày, giờ) khi có; phiếu cũ không có lượt thì theo ngày.
  */
@@ -64,11 +64,11 @@ export function latestEvaluation(d: Pick<AppData, 'evaluations'>, woundId: strin
 }
 
 /**
- * 09/12/2026 (tab Đánh giá của hồ sơ vết): nhãn lâm sàng ngắn của một phiếu, theo thứ tự diễn tiến, dịch tiết, dấu hiệu nghi nhiễm trùng.
+ * Tab Đánh giá của hồ sơ vết: nhãn lâm sàng ngắn của một phiếu, theo thứ tự diễn tiến, dịch tiết, dấu hiệu nghi nhiễm trùng.
  * Bỏ giá trị "Không có", "Không ghi nhận", "Chưa đánh giá" (không phải dấu hiệu). Phiếu mẫu của khoa và danh mục cũ: không có nhãn.
  */
 export function clinicalTags(e: Pick<Evaluation, 'labels'> & { criteria?: Evaluation['criteria'] }): string[] {
-  // 14/12/2026: phiếu theo danh mục chung: tiến triển, lượng dịch tiết, dấu hiệu nghi nhiễm trùng, đọc theo tên đã lưu cùng phiếu.
+  // Phiếu theo danh mục chung: tiến triển, lượng dịch tiết, dấu hiệu nghi nhiễm trùng, đọc theo tên đã lưu cùng phiếu.
   if (e.criteria) {
     const r = (id: string) => e.criteria!.results.find((x) => x.criterionId === id && x.status === 'assessed');
     const out: string[] = [];

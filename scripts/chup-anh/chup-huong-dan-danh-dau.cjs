@@ -1,4 +1,4 @@
-// 14/12/2026: chụp ảnh TRƯỚC (master) và SAU (nhánh sửa) cho hướng dẫn từng thao tác khi đánh dấu ảnh, cùng dữ liệu, cùng ảnh nguồn,
+// Chụp ảnh TRƯỚC (master) và SAU (nhánh sửa) cho hướng dẫn từng thao tác khi đánh dấu ảnh, cùng dữ liệu, cùng ảnh nguồn,
 // cùng mã vết (BN003 · VT01, lượt LK02), khung 390 x 844, cùng các thao tác. Ảnh chỉ để duyệt giao diện, không thay kiểm thử trên máy thật.
 // node scripts/chup-anh/chup-huong-dan-danh-dau.cjs <baseURL> <thư mục ảnh> <thư mục media có wound.y4m>
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }

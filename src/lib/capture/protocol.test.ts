@@ -246,7 +246,7 @@ assert.ok(!facesPending(planes.map(capture=>({capture:{...capture,faceArea:null}
 assert.equal(angleName({captureSetId:'s',setSeq:2,capture:planes[1]}),'Mặt 1');
 assert.equal(angleName({captureSetId:'s',setSeq:2,capture:{framing:{mode:'standard'}}}),'Từ trái');
 
-// 26/12/2026: ảnh chính diện chụp ở vị trí 3. Góc đi theo từng ảnh, bộ cũ vẫn đọc theo vị trí.
+// Ảnh chính diện chụp ở vị trí 3. Góc đi theo từng ảnh, bộ cũ vẫn đọc theo vị trí.
 assert.deepEqual(shotViews('standard',[]),[1,2,0,3,4]);
 assert.deepEqual(shotViews('large',[{view:1},{view:0}]),[1,0,2,3,4],'xóa ảnh giữa bộ: ảnh còn lại giữ góc, ảnh sau lấp góc thiếu');
 assert.deepEqual(shotViews('standard',[{},{}]),[0,1,2,3,4],'nháp cũ chụp tiếp, không lặp chính diện');

@@ -32,7 +32,7 @@ import { woundVisits } from '@/lib/visits';
 import { C, numeric, size, T, space } from '@/theme';
 import { evaluationHeadline, evaluationWhen, latestEvaluation } from '@/lib/evaluationView';
 
-/** 01/12/2026 (mục 12.3): chi tiết một lần đánh giá: nhãn, ảnh tham chiếu, dữ liệu lúc đánh giá, tiến triển của vết theo thời gian. */
+/** Chi tiết một lần đánh giá: nhãn, ảnh tham chiếu, dữ liệu lúc đánh giá, tiến triển của vết theo thời gian. */
 export default function EvaluationDetail() {
   const { id, saved, summary } = useLocalSearchParams<{ id: string; saved?: string; summary?: string }>();
   const [justSaved] = useState(saved === '1');
@@ -50,7 +50,7 @@ export default function EvaluationDetail() {
   const img = photoId ? data.images.find(i => i.id === photoId && i.woundId === w.id) : undefined;
   const s = e.snapshot;
   const newer = latestEvaluation(data, w.id);
-  // 16/12/2026 (review PR 101, P0-03): phiếu của bộ ảnh có một bản hiệu lực; các bản đã chỉnh sửa giữ trong lịch sử.
+  // Phiếu của bộ ảnh có một bản hiệu lực; các bản đã chỉnh sửa giữ trong lịch sử.
   const versions = revisionsOf(data, e.id);
   const set = setOf(data, e.criteria?.captureSetId);
   const canEdit = !!set && set.status === 'complete' && set.assessmentId === e.id && canManagePatient(me, p);
@@ -76,7 +76,7 @@ export default function EvaluationDetail() {
             <InfoRow label="Xác nhận" value={fmtDateTime(a.confirmedAt) + ' · ' + (account(a.confirmedBy)?.name ?? a.confirmedBy)} />}
         </>}
         <InfoRow label="Thời điểm chụp" value={e.capturedAt ? fmtDateTime(e.capturedAt) : img ? fmtDate(img.captureDate) : 'Không gắn ảnh'} />
-        {/* 10/12/2026: vị trí lúc đánh giá chỉ hiện khi khác vị trí hiện tại (đã có ở dòng ngữ cảnh phía trên). */}
+        {/* Vị trí lúc đánh giá chỉ hiện khi khác vị trí hiện tại (đã có ở dòng ngữ cảnh phía trên). */}
         {s?.location && s.location !== w.location ? <InfoRow label="Vị trí lúc đánh giá" value={s.location} /> : null}
         <InfoRow label="Nguyên nhân lúc đánh giá" value={causeText(s?.cause)} />
       </Card>
@@ -127,7 +127,7 @@ export default function EvaluationDetail() {
           onPress={() => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id } })} />
         {actions}
       </> : <>
-      {/* 08/12/2026: giữ rõ lượt khám và thang của phiếu đang xem, kể cả khi đã có phiếu mới hơn. */}
+      {/* Giữ rõ lượt khám và thang của phiếu đang xem, kể cả khi đã có phiếu mới hơn. */}
       <Card flat testID="phieu-dang-xem" style={{ gap: space.xs }}>
         <Text style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>{when}</Text>
         <Text style={{ color: C.textBody }}>{evaluationHeadline(e, data)}</Text>

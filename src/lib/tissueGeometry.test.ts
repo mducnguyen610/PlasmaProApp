@@ -92,7 +92,7 @@ for (let run = 0; run < 15; run++) {
   applyTissue(undefined, applyTissue(undefined, list, 'bs', '1')!.regions, 'bs', '2');
   if (list.length > 1) assert.ok(cutRegion(list, list[0]).next.length);
 }
-// Tẩy kiểu xoa cọ (26/12/2026).
+// Tẩy kiểu xoa cọ.
 {
   const base = [region('a', 'granulation', box(0.2, 0.2, 0.8, 0.8)), region('b', 'slough', box(0.82, 0.2, 0.95, 0.35))];
   const dot = eraseRegions(base, [[0.5, 0.5]], 0.03, 0.03);

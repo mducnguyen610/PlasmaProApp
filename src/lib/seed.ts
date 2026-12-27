@@ -165,9 +165,9 @@ export function createSeed(): AppData {
       { id: 's-1', at: at(D(-17), '08:15'), deviceId: 'd-2', message: 'TB-002 mất kết nối một ngày, đã đồng bộ lại (mô phỏng).', resolved: true },
     ],
     deviceLinks: [],
-    // 08/12/2026: khoa và danh mục tiêu chí minh họa; chưa có mẫu nào, bác sĩ có quyền cấu hình tự tạo.
+    // Khoa và danh mục tiêu chí minh họa; chưa có mẫu nào, bác sĩ có quyền cấu hình tự tạo.
     departments: DEMO_DEPARTMENTS, deptCriteria: DEMO_CRITERIA, deptTemplates: [],
-    // 16/12/2026: bộ ảnh, nháp bộ ảnh; đợt khảo sát bộ tiêu chí V1.0 mặc định (mở, tối thiểu 1 phiếu).
+    // Bộ ảnh, nháp bộ ảnh; đợt khảo sát bộ tiêu chí V1.0 mặc định (mở, tối thiểu 1 phiếu).
     captureSets: [], captureDrafts: [], surveyResponses: [],
     surveyCampaigns: ensureDefaultCampaign({ evaluations: [] } as Pick<AppData, 'evaluations' | 'surveyCampaigns'>, `${T}T00:00:00.000Z`).surveyCampaigns,
     counters: { image: 6, patient: 3 },

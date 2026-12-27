@@ -44,7 +44,7 @@ export default function AdminSurvey() {
   const run = async (f: () => Promise<unknown>, ok: string) => {
     try { await f(); success(ok); } catch (e) { notify('Chưa thực hiện được', e instanceof Error ? e.message : undefined); }
   };
-  // 16/12/2026 (review PR 101, P1-02): tử số, mẫu số trên cùng một tập bác sĩ (responseRate); đợt đã đóng đọc ảnh chụp lúc đóng.
+  // Tử số, mẫu số trên cùng một tập bác sĩ (responseRate); đợt đã đóng đọc ảnh chụp lúc đóng.
   const stats = (c: SurveyCampaign) => {
     const r = responseRate(data, c);
     const drafts = (data.surveyResponses ?? []).filter((x) => x.campaignId === c.id && x.status === 'draft').length;

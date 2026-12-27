@@ -1,5 +1,5 @@
 /**
- * 14/12/2026: phiếu đánh giá vết thương 6 bước theo danh mục tiêu chí dùng chung (criteriaCatalog.ts), đồng bộ với Scan & Marking.
+ * Phiếu đánh giá vết thương 6 bước theo danh mục tiêu chí dùng chung (criteriaCatalog.ts), đồng bộ với Scan & Marking.
  * Hàm thuần, chạy được bằng node (src/lib/criteriaAssessment.test.ts).
  *
  * Một nguồn dữ liệu duy nhất:
@@ -75,7 +75,7 @@ export interface CriteriaDraft {
   /** yyyy-mm-dd hoặc 'undetermined'. */
   reviewDate?: string;
   visibleToPatient?: boolean;
-  /** 16/12/2026: thống kê sử dụng đang tích lũy (chuyển vào phiếu khi hoàn tất). */
+  /** Thống kê sử dụng đang tích lũy (chuyển vào phiếu khi hoàn tất). */
   usage?: FormUsage;
 }
 export interface CriterionResult {
@@ -113,11 +113,11 @@ export interface CriteriaAssessment {
   confirmedBy: string;
   confirmedAt: string;
   /**
-   * 16/12/2026: thống kê sử dụng thực tế (khảo sát bộ tiêu chí): tiêu chí đã hiện trên màn, số lần mở phần Đánh giá bổ sung,
+   * Thống kê sử dụng thực tế (khảo sát bộ tiêu chí): tiêu chí đã hiện trên màn, số lần mở phần Đánh giá bổ sung,
    * thời gian thao tác khi ứng dụng ở tiền cảnh (không tính lúc chạy nền). Phiếu cũ không có.
    */
   usage?: FormUsage;
-  /** 16/12/2026: bộ ảnh của phiếu (phiếu thuộc vết thương trong lần khám; ảnh đại diện là nguồn đo và gán nhãn). */
+  /** Bộ ảnh của phiếu (phiếu thuộc vết thương trong lần khám; ảnh đại diện là nguồn đo và gán nhãn). */
   captureSetId?: string | null;
 }
 export interface FormUsage { shown: string[]; extrasOpened: number; activeMs: number }
@@ -188,7 +188,7 @@ export function tissueComposition(outline: readonly Point[], regions: readonly T
 
 // ---- Liên kết với Scan & Marking ----
 /**
- * provisional (15/12/2026): tỷ lệ tính tạm từ vùng mô CHƯA xác nhận, chỉ để bác sĩ tham khảo ("Tạm tính"). Không phải kết quả:
+ * provisional: tỷ lệ tính tạm từ vùng mô CHƯA xác nhận, chỉ để bác sĩ tham khảo ("Tạm tính"). Không phải kết quả:
  * value vẫn null, tiêu chí vẫn "Chưa nhập" cho tới khi bác sĩ xác nhận vùng mô (ở công cụ Gán vùng mô) hoặc tự chọn Không ghi nhận / Ước lượng.
  */
 export interface LinkedValue { value: number | null; unit: string; source: ValueSource | null; note: string; provisional?: number | null }
@@ -415,14 +415,14 @@ export function applySaveCriteriaDraft(d: AppData, input: { woundId: string; cri
   const { wound, patient } = guardWound(d, input.woundId, ctx.actor);
   if (input.imageId && !d.images.some((i) => i.id === input.imageId && i.woundId === wound.id)) throw new CriteriaError('Ảnh không thuộc vết thương này.');
   if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new CriteriaError('Lần khám không thuộc hồ sơ này.');
-  // 16/12/2026 (review PR 101, P0-02): nguồn ảnh kiểm tra tập trung ở tầng dữ liệu (không chỉ lọc ở giao diện).
+  // Nguồn ảnh kiểm tra tập trung ở tầng dữ liệu (không chỉ lọc ở giao diện).
   const srcErr = input.imageId ? assessmentSourceProblem(d, { woundId: wound.id, imageId: input.imageId, visitId: input.visitId }) : null;
   if (srcErr) throw new CriteriaError(srcErr);
   const list = d.evaluationDrafts ?? [];
-  // 15/12/2026: nháp xác định theo mã. Không có mã: tạo nháp mới (không ghi đè nháp của ảnh hoặc lần khám khác).
+  // Nháp xác định theo mã. Không có mã: tạo nháp mới (không ghi đè nháp của ảnh hoặc lần khám khác).
   let prev = input.draftId ? list.find((x) => x.id === input.draftId) : undefined;
   if (input.draftId && (!prev || prev.woundId !== wound.id || prev.doctorId !== ctx.actor!.id)) throw new CriteriaError('Không tìm thấy phiếu nháp của vết này.');
-  // 16/12/2026 (review PR 101, P0-03): mỗi bộ ảnh tối đa một nháp đang tiếp tục; mở từ đường dẫn khác thì dùng lại nháp đó.
+  // Mỗi bộ ảnh tối đa một nháp đang tiếp tục; mở từ đường dẫn khác thì dùng lại nháp đó.
   const set = setOf(d, d.images.find((i) => i.id === input.imageId)?.captureSetId);
   if (prev && isHistoricalSource(d, prev)) throw new CriteriaError('Ảnh của phiếu nháp đã được thay hoặc bị loại. Chỉ có thể xem lại nháp này.');
   const bound = prev?.captureSetId ?? d.images.find(i => i.id === prev?.imageId)?.captureSetId;
@@ -474,7 +474,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   const cat = catalogAt(d, draft.version) ?? fail('Không tìm thấy phiên bản danh mục của phiếu.');
   const image = rec.imageId ? d.images.find((i) => i.id === rec.imageId) : undefined;
   if (rec.imageId && image?.woundId !== wound.id) fail('Ảnh không thuộc vết thương này.');
-  // 16/12/2026 (review PR 101, P0-02): nháp tạo trước khi đổi ảnh đại diện bị phát hiện ở đây; phải cập nhật nguồn ảnh trước khi hoàn tất.
+  // Nháp tạo trước khi đổi ảnh đại diện bị phát hiện ở đây; phải cập nhật nguồn ảnh trước khi hoàn tất.
   const srcErr = rec.imageId ? assessmentSourceProblem(d, { woundId: wound.id, imageId: rec.imageId, visitId: rec.visitId }) : null;
   if (srcErr) fail(srcErr);
   // Kiểm lại khi hoàn tất, kể cả nháp tạo bởi phiên bản cũ.
@@ -521,7 +521,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
   };
   if (image?.visitId) ev.visitId = image.visitId;
   else if (rec.visitId) ev.visitId = rec.visitId;
-  // 16/12/2026 (review PR 101, P0-03): bộ ảnh có tối đa một phiếu chính thức đang hiệu lực. Đã có thì bản này là phiên bản mới của
+  // Bộ ảnh có tối đa một phiếu chính thức đang hiệu lực. Đã có thì bản này là phiên bản mới của
   // phiếu đó (giữ mã, ngày khám, người tạo); bản trước vào lịch sử. Lưu phiếu và gắn bộ ảnh trong cùng một lần ghi.
   const set = setOf(d, image?.captureSetId);
   const active = set?.assessmentId ? d.evaluations.find((e) => e.id === set.assessmentId) : rec.revisionOf ? cur : undefined;
@@ -535,7 +535,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
     const next: Evaluation = {
       ...ev, id: active.id, date: active.date, doctorId: active.doctorId, revision: r0 + 1, previousRevisionId: old.revisionId,
       createdAt: active.createdAt ?? active.evaluatedAt ?? active.date, updatedAt: ctx.now, updatedBy: by,
-      // 26/12/2026: sửa phiếu không tự thu lại lời dặn đã công bố ở thẻ "Cho bệnh nhân xem". Ảnh đại diện mới vẫn phải duyệt riêng.
+      // Sửa phiếu không tự thu lại lời dặn đã công bố ở thẻ "Cho bệnh nhân xem". Ảnh đại diện mới vẫn phải duyệt riêng.
       instructions: active.instructions, visibleToPatient: active.visibleToPatient,
       criteria: { ...ev.criteria!, visibleToPatient: active.visibleToPatient },
     };
@@ -554,7 +554,7 @@ export function applyFinalizeCriteria(d: AppData, draftId: string, ctx: { actor:
 }
 
 /**
- * 16/12/2026 (review PR 101, P0-03): mở phiếu chính thức để chỉnh sửa. Mục bác sĩ nhập (không liên kết ảnh) chép lại vào nháp;
+ * Mở phiếu chính thức để chỉnh sửa. Mục bác sĩ nhập (không liên kết ảnh) chép lại vào nháp;
  * giá trị liên kết (số đo, tỷ lệ mô) luôn đọc lại từ ảnh đại diện hiện hành. Dấu đã xem số đo, vùng mô giữ phiên bản lúc lưu:
  * ảnh đổi thì phiếu yêu cầu xác nhận lại.
  */
@@ -609,7 +609,7 @@ export interface PreviousBaseline {
   at: string | null;
 }
 /**
- * 15/12/2026: mốc "lần trước" cho phiếu đang đánh giá ảnh `image` (ảnh mới hay ảnh lịch sử).
+ * Mốc "lần trước" cho phiếu đang đánh giá ảnh `image` (ảnh mới hay ảnh lịch sử).
  * Chỉ lấy dữ liệu cùng vết, có thời điểm TRƯỚC ảnh đang đánh giá; bỏ cùng ảnh và ảnh khác trong cùng lần khám; không dùng kết quả mới hơn.
  * Không có ảnh: mốc là thời điểm hiện tại.
  */
@@ -768,7 +768,7 @@ export function savedGroups(d: Pick<AppData, 'criteriaCatalogs'>, a: ReportData)
 /** Một dòng tóm tắt cho danh sách: "Danh mục chung v1 · 22/25 tiêu chí có kết quả". */
 export function criteriaSummary(a: CriteriaAssessment, label?: string): string {
   const n = a.results.filter((r) => r.status !== 'empty').length;
-  // 16/12/2026: phiên bản có tên hiển thị (V1.0) thì ghi tên; phiếu gắn bộ ảnh của lần khám thì ghi "theo bộ ảnh".
+  // Phiên bản có tên hiển thị (V1.0) thì ghi tên; phiếu gắn bộ ảnh của lần khám thì ghi "theo bộ ảnh".
   return `${label ? `Bộ tiêu chí ${label}` : `Danh mục chung (phiên bản ${a.catalogVersion})`} · ${n}/${a.results.length} tiêu chí có kết quả${a.captureSetId ? ' · theo bộ ảnh' : ''}`;
 }
 export { activeOptions, currentCatalog };

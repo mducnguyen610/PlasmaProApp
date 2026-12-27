@@ -57,7 +57,7 @@ import { doctorWoundName } from '@/lib/woundIdentity';
 import { C, numeric, radius, size, space, T } from '@/theme';
 
 /**
- * 14/12/2026: "Đánh giá vết thương" theo danh mục tiêu chí dùng chung, từng bước: 6 màn (mỗi màn một nhóm) và màn Xem lại.
+ * "Đánh giá vết thương" theo danh mục tiêu chí dùng chung, từng bước: 6 màn (mỗi màn một nhóm) và màn Xem lại.
  * 15/12/2026 (tối ưu giao diện và đồng bộ dữ liệu):
  * - Đầu màn gọn: thanh 6 đoạn, "N/6 Tên nhóm", trạng thái "Đã lưu HH:MM" (chỉ sau khi lưu thành công), "Bỏ phiếu nháp" vào menu ba chấm.
  * - Quay lại (nút trên đầu màn, nút Back Android, nút lùi trình duyệt) về bước trước; từ Xem lại về bước vừa sửa hoặc 6/6; từ 1/6 rời màn
@@ -67,9 +67,9 @@ import { C, numeric, radius, size, space, T } from '@/theme';
  * - Vùng mô chưa xác nhận: tỷ lệ chỉ "Tạm tính", không thành kết quả và không tính là đã nhập.
  * - Đổi ảnh: ảnh, lần khám đổi cùng lúc; bỏ mục của ảnh cũ (chưa đánh giá được, ước lượng tỷ lệ mô, xác nhận đã xem); đổi sang lần khám khác thì hỏi trước.
  * Tham số: imageId (ảnh vừa chụp, ảnh đã có, ảnh bệnh nhân gửi), visitId, nhap (tiếp tục đúng nháp).
- * 26/12/2026 (V1.0 ghi đè, isV1): 3 màn, mỗi câu một thẻ (QuestionCard), tên màn và vị trí vết nằm trên thanh đầu, trạng thái nháp, Lưu nháp,
+ * V1.0 ghi đè, isV1: 3 màn, mỗi câu một thẻ (QuestionCard), tên màn và vị trí vết nằm trên thanh đầu, trạng thái nháp, Lưu nháp,
  * Xem ảnh và hướng dẫn nằm trong menu ba chấm. Nháp dùng danh mục cũ vẫn hiện theo bố cục cũ.
- * 16/12/2026 (bộ tiêu chí V1.0): danh mục có phân tầng dùng 3 màn gộp nhóm; mỗi nhóm hiện tiêu chí cốt lõi, tiêu chí bổ sung nằm trong
+ * Bộ tiêu chí V1.0: danh mục có phân tầng dùng 3 màn gộp nhóm; mỗi nhóm hiện tiêu chí cốt lõi, tiêu chí bổ sung nằm trong
  * "Đánh giá bổ sung" thu gọn mặc định, không bắt buộc. Danh mục cũ giữ 6 màn. Phiếu ghi tiêu chí đã hiện, số lần mở phần bổ sung và
  * thời gian thao tác (không tính lúc ứng dụng chạy nền) để thống kê khảo sát. Ảnh thuộc bộ ảnh: hiện cả bộ (chỉ ảnh đại diện có số đo).
  */
@@ -133,7 +133,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const p = pending ? data.patients.find(x => x.id === w?.patientId) : patient(w?.patientId);
   const canManage = useCanManage(p);
   const records = data.visits ?? [];
-  // 16/12/2026 (review PR 101, P0-02): ảnh bổ sung của bộ chỉ để xem tham khảo, không vào danh sách chọn nguồn đánh giá.
+  // Ảnh bổ sung của bộ chỉ để xem tham khảo, không vào danh sách chọn nguồn đánh giá.
   const images = w ? woundImagesNewest(pending ? data.images.filter(i => i.woundId === w.id) : imagesOf(w.id), w.id, records).filter((i) => i.setRole !== 'supporting' && i.status !== 'excluded') : [];
   // Mở bằng ảnh bổ sung (đường dẫn cũ): dùng ảnh đại diện hiện hành của bộ đó.
   const imageId = (() => {
@@ -150,7 +150,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const mine = criteriaDraftsOf(data, woundId, me?.id).filter(d => !isHistoricalSource(data, d));
     const byId = nhap ? (data.evaluationDrafts ?? []).find((x) => x.id === nhap && x.woundId === woundId && x.patientId === p?.id && x.doctorId === me?.id) : undefined;
     if (byId) return { ...fromDraft(byId), conflict: null as EvaluationDraftRecord | null };
-    // 16/12/2026 (review PR 101, P0-03): bộ ảnh đã có phiếu chính thức: mở phiếu đó để chỉnh sửa (một phiếu có hiệu lực), không tạo phiếu độc lập.
+    // Bộ ảnh đã có phiếu chính thức: mở phiếu đó để chỉnh sửa (một phiếu có hiệu lực), không tạo phiếu độc lập.
     const editEv = sua ? data.evaluations.find((e) => e.id === sua && e.woundId === woundId && !!e.criteria) : undefined;
     const askedIm = imageId ? data.images.find((i) => i.id === imageId) : undefined;
     const st = setOf(data, editEv ? data.images.find((i) => i.id === editEv.imageId)?.captureSetId ?? editEv.criteria?.captureSetId : askedIm?.captureSetId);
@@ -255,7 +255,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     } : undefined,
   } : original;
   const comp = useTissueComposition(original);
-  // 16/12/2026 (review PR 101): phiếu đang chỉnh sửa (bản chính thức của bộ ảnh), nguồn ảnh còn hợp lệ không.
+  // Phiếu đang chỉnh sửa (bản chính thức của bộ ảnh), nguồn ảnh còn hợp lệ không.
   // Trong lúc chụp, phiếu nằm trong nháp bộ ảnh.
   const syncKind = pending ? 'capture' : 'evaluation', syncId = pending ? pending.draftId : draftId;
   const sync = useDraftState(syncKind, syncId);

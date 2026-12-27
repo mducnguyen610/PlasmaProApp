@@ -58,7 +58,7 @@ export function progressInput<T extends Img>(images: T[], woundId: string, today
   for (const im of withStampAreas(images)) {
     if (im.woundId !== woundId) continue; // V1
     if (im.status === 'excluded') { excluded.rejected++; continue; }
-    // 16/12/2026 (review PR 101, P0-01): ảnh bổ sung của bộ ảnh (kể cả ảnh đại diện cũ đã đổi, còn giữ số đo làm lịch sử) không là điểm đo.
+    // Ảnh bổ sung của bộ ảnh (kể cả ảnh đại diện cũ đã đổi, còn giữ số đo làm lịch sử) không là điểm đo.
     if (im.setRole === 'supporting' || (im.frameFit && im.frameFit !== 'within')) continue;
     if (im.status !== 'labeled' || im.areaCm2 === null) { // V2
       excluded.unmeasured++;

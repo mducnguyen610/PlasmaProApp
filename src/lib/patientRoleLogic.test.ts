@@ -1,5 +1,5 @@
 // Chạy: node src/lib/patientRoleLogic.test.ts
-// Kiểm thử logic vai trò bệnh nhân (27/11/2026, mục III của yêu cầu): T01 đến T12 trên một bộ dữ liệu chung.
+// Kiểm thử logic vai trò bệnh nhân (mục III của yêu cầu): T01 đến T12 trên một bộ dữ liệu chung.
 // Bộ dữ liệu: bệnh nhân P (bác sĩ phụ trách bs-1) có vết A (VT-01) và B (VT-02), mỗi vết một phác đồ, cùng ngày có phiên;
 // bệnh nhân Q (bác sĩ bs-2); quản trị ad-1; máy D1, D2. Kịch bản đổi máy: P giữ D1, trả D1, nhận D2; D1 giao cho Q.
 /* eslint-disable import/first */
@@ -103,7 +103,7 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   assert.equal(resolveSessionLink({ ...base, woundId: 'A', links: [link({ id: 'l1' })] }).issue, 'wound_mismatch', 'T05: màn theo dõi mở vết A nhưng máy giữ B1');
   // Lần nạp của máy khác hoặc của người khác không được dùng.
   assert.equal(resolveSessionLink({ ...base, links: [link({ id: 'l1', deviceId: 'D2' })] }).issue, 'no_load');
-  // 30/11/2026: lần nạp gần nhất máy đã nhận là của hồ sơ khác thì báo rõ là lệch hồ sơ (không phải "chưa nạp").
+  // Lần nạp gần nhất máy đã nhận là của hồ sơ khác thì báo rõ là lệch hồ sơ (không phải "chưa nạp").
   assert.equal(resolveSessionLink({ ...base, links: [link({ id: 'l1', patientId: 'Q' })] }).issue, 'patient_mismatch');
   // Lần nạp sau giờ bắt đầu phiên không được dùng.
   assert.equal(resolveSessionLink({ ...base, links: [link({ id: 'l1', at: at(TODAY, '09:05') })] }).issue, 'no_load');
@@ -210,7 +210,7 @@ const link = (x: Partial<DeviceLinkLog>): DeviceLinkLog => ({ id: 'l', deviceId:
   assert.equal(slots.find((s) => s.date === '2026-11-28')!.sessions.length, 1, 'T12: phiên 00:01 thuộc ngày 28');
 }
 
-// ---- 30/11/2026: các ca bổ sung (T13 đến T23) ----
+// ---- Các ca bổ sung (T13 đến T23) ----
 const QA1 = plan({ id: 'QA1', patientId: 'Q', woundId: 'QA', protocolId: 'prQ' });
 const woundsPQ = [...wounds, { id: 'QA', code: 'VT-01', patientId: 'Q', location: 'Gót phải', status: 'active' }];
 const base30 = (x: object = {}) => ({ plans: [A1, B1, QA1], wounds: woundsPQ, patients, devices, deviceLinks: [] as DeviceLinkLog[], sessionChanges: [], ...x });

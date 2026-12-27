@@ -1,5 +1,5 @@
 /**
- * 08/12/2026: phiếu đánh giá nháp và điền sẵn từ lần khám trước. Hàm thuần, chạy được bằng node.
+ * Phiếu đánh giá nháp và điền sẵn từ lần khám trước. Hàm thuần, chạy được bằng node.
  *
  * - Nháp nằm ở AppData.evaluationDrafts, tách khỏi evaluations: không tính là lần khám, không đổi ngày khám gần nhất,
  *   không vào biểu đồ hay diễn tiến. Lưu bền cùng dữ liệu nên mở lại được sau khi đóng ứng dụng.
@@ -58,7 +58,7 @@ export function prefillFrom(evaluations: Evaluation[], woundId: string): { draft
 
 /** Nháp hiện có của bác sĩ cho vết thương. */
 export function draftOf(d: Pick<AppData, 'evaluationDrafts'>, woundId: string, doctorId: string | undefined): EvaluationDraftRecord | undefined {
-  // 15/12/2026: một vết có thể có nhiều nháp (mỗi nháp một ảnh, một lần khám): lấy nháp mới nhất.
+  // Một vết có thể có nhiều nháp (mỗi nháp một ảnh, một lần khám): lấy nháp mới nhất.
   return draftsOf(d, woundId, doctorId)[0];
 }
 /** Mọi nháp của một bác sĩ cho một vết, mới nhất trước. */
@@ -84,10 +84,10 @@ export function applySaveDraft(d: AppData, input: { woundId: string; draft: Asse
   ctx: { actor: Account | null; now: string; ids: { draftId: string; evaluationId: string } }): { data: AppData; draftId: string } {
   const { wound, patient } = guard(d, input.woundId, ctx.actor);
   if (input.imageId && !d.images.some((i) => i.id === input.imageId && i.woundId === wound.id)) throw new DraftError('Ảnh tham chiếu không thuộc vết thương này.');
-  // 16/12/2026 (review PR 101, P0-02): ảnh bổ sung của bộ ảnh không làm nguồn đánh giá.
+  // Ảnh bổ sung của bộ ảnh không làm nguồn đánh giá.
   const srcErr = input.imageId ? assessmentSourceProblem(d, { woundId: wound.id, imageId: input.imageId }) : null;
   if (srcErr) throw new DraftError(srcErr);
-  // 08/12/2026: lượt khám của phiếu phải thuộc hồ sơ của vết; ảnh đã gắn lượt thì lượt của phiếu theo ảnh.
+  // Lượt khám của phiếu phải thuộc hồ sơ của vết; ảnh đã gắn lượt thì lượt của phiếu theo ảnh.
   if (input.visitId && !(d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === patient.id)) throw new DraftError('Lần khám không thuộc hồ sơ này.');
   const prev = draftOf(d, wound.id, ctx.actor!.id);
   const rec: EvaluationDraftRecord = prev

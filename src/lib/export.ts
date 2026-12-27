@@ -143,7 +143,7 @@ async function saveArchive(zip: JSZip, mode: DatasetMode | 'color', count: numbe
 }
 
 /**
- * 16/12/2026: xuất một tệp văn bản (CSV khảo sát). Web: tải xuống; máy thật: ghi vào thư mục exports rồi mở bảng chia sẻ.
+ * Xuất một tệp văn bản (CSV khảo sát). Web: tải xuống; máy thật: ghi vào thư mục exports rồi mở bảng chia sẻ.
  * Không tự tải lên dịch vụ nào.
  */
 export async function exportTextFile(name: string, text: string, mime = 'text/csv'): Promise<{ location: string; shared: boolean }> {

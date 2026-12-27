@@ -1,5 +1,5 @@
 // Chạy: node src/lib/draftImages.test.ts
-// 16/12/2026 (review PR 101, P1-03): ảnh nháp của bộ ảnh lưu bền, mở lại sau khi đóng ứng dụng hoặc tải lại trang, dọn tệp đúng lúc.
+// Ảnh nháp của bộ ảnh lưu bền, mở lại sau khi đóng ứng dụng hoặc tải lại trang, dọn tệp đúng lúc.
 // Nơi lưu giả lập trong bộ nhớ (thay IndexedDB, tệp máy); mỗi ca chạy độc lập, tệp kết thúc với mã lỗi nếu có ca lỗi.
 import assert from 'node:assert/strict';
 import { addShot, applyDropCaptureDraft, applySaveCaptureDraft, chooseRepresentative, draftOf, draftScope, newDraft, replaceShot } from './captureSet.ts';

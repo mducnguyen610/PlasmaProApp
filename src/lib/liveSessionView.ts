@@ -2,7 +2,7 @@ import type { SessionState } from './device/spec.ts';
 import type { SessionView } from './sessionDisplay.ts';
 
 /**
- * 14/12/2026: màn "Đang điều trị" của bệnh nhân (theo ảnh mẫu Plasma Pro): vòng đếm ngược, dòng trạng thái và cung tiến độ.
+ * Màn "Đang điều trị" của bệnh nhân (theo ảnh mẫu Plasma Pro): vòng đếm ngược, dòng trạng thái và cung tiến độ.
  * Hàm thuần, chỉ đọc dữ liệu đã nhận từ máy (bản tin STA) và thông số đợt; không gửi lệnh, không đổi ngưỡng.
  * - Bố cục này chỉ dùng khi bản tin cuối của máy là "running" (kể cả khi bản tin đã cũ hoặc mất kết nối giữa phiên).
  *   Máy báo kết thúc (done, stopped, error) thì màn trở về bố cục kết quả hiện có.

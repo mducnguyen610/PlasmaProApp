@@ -1,5 +1,5 @@
 // Chạy: node src/lib/visits.test.ts
-// 08/12/2026: lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
+// Lần khám, so sánh diện tích trên thẻ vết, ngày khám gần nhất và sắp xếp danh sách (tình huống F1, F5).
 import assert from 'node:assert/strict';
 import { areaTicks, visitAxis, adjacentPair, areaStats, cardArea, photoVisits, visitPhoto, areaTrend, compareArea, nextVisitCode, openVisit, patientVisits, visitLabel, visitsByDay, woundLooseImages, compareText, lastVisitDate, shortVisitDate, sortPatients, visitOfImage, visitSummary, woundVisits } from './visits.ts';
 
@@ -85,7 +85,7 @@ assert.equal(lastVisitDate(['wb'], data.images, [ev('e-n', '2026-12-05', null, {
 
 assert.equal(shortVisitDate('2026-11-20', '2026-12-08'), '20/11');
 assert.equal(shortVisitDate('2025-11-20', '2026-12-08'), '20/11/2025');
-// 09/12/2026: lượt có mã và giờ. Sáng và chiều cùng ngày là hai điểm; ảnh cũ cùng ngày không đoán được lượt thì chưa xác định.
+// Lượt có mã và giờ. Sáng và chiều cùng ngày là hai điểm; ảnh cũ cùng ngày không đoán được lượt thì chưa xác định.
 const recs = [
   { id: 'VS', patientId: 'p', code: 'LK01', startedAt: '2026-12-08T02:00:00Z' },
   { id: 'VC', patientId: 'p', code: 'LK02', startedAt: '2026-12-08T08:10:00Z' },
@@ -116,7 +116,7 @@ assert.equal(woundVisits('w', [img('Z', '2026-12-08', null, { visitId: 'VC' })],
 // Ảnh cũ cùng ngày với đúng một lượt có mã: vẫn nhập vào lượt đó (như trước).
 assert.equal(woundVisits('w', [img('A1', '2026-12-08', 8, { visitId: 'VS' }), img('OLD', '2026-12-08', null)], [], recs).length, 1);
 
-// 09/12/2026: lần khám chỉ có ảnh một phần. Chưa đo: không có điểm. Có số đo độc lập đã xác nhận: điểm lấy số đo đó, nguồn là bản ghi đo thủ công.
+// Lần khám chỉ có ảnh một phần. Chưa đo: không có điểm. Có số đo độc lập đã xác nhận: điểm lấy số đo đó, nguồn là bản ghi đo thủ công.
 const partNo = woundVisits('w', [img('P1', '2026-12-08', null, { visitId: 'VC', frameFit: 'beyond' })], [], recs);
 assert.equal(partNo[0].areaCm2, null, 'ảnh một phần không suy diện tích');
 assert.equal(partNo[0].areaFrom, null);
@@ -131,7 +131,7 @@ assert.deepEqual(both[0].areaFrom, { kind: 'image', id: 'A9' });
 
 console.log('visits.test: đạt');
 
-// 09/12/2026: tab "Lịch sử khám" nhóm theo ngày, mới nhất trước; hai lượt sáng, chiều cùng ngày là hai dòng trong một nhóm.
+// Tab "Lịch sử khám" nhóm theo ngày, mới nhất trước; hai lượt sáng, chiều cùng ngày là hai dòng trong một nhóm.
 {
   const recs = [
     { id: 'V-1', patientId: 'p', code: 'LK01', startedAt: '2026-12-01T02:10:00.000Z' },
@@ -149,7 +149,7 @@ console.log('visits.test: đạt');
   console.log('ok VIS-LS-01 nhóm lượt theo ngày, lượt cùng ngày tách dòng; lượt chỉ có vết khác không vào lịch sử vết');
 }
 
-// 10/12/2026: mẫu nghiệm thu thẻ "Diễn biến diện tích".
+// Mẫu nghiệm thu thẻ "Diễn biến diện tích".
 {
   // LK02 4,1 cm² (hai ảnh cùng lượt), LK03 chưa đo: "Đã đo 1 trong 2 lần khám", không có dòng so sánh.
   const a = [img('IMG21', '2026-12-08', 4.1, { visitId: 'LK02' }), img('IMG22', '2026-12-08', null, { visitId: 'LK02' }), img('IMG23', '2026-12-08', null, { visitId: 'LK03' })];
@@ -172,7 +172,7 @@ console.log('visits.test: đạt');
   console.log('visits areaTrend OK');
 }
 
-// 15/12/2026: cardArea, thẻ vết ở hồ sơ bệnh nhân.
+// cardArea, thẻ vết ở hồ sơ bệnh nhân.
 {
   const { cardArea } = await import('./visits.ts');
   const v3 = woundVisits('w', three, evs);
@@ -197,7 +197,7 @@ console.log('visits.test: đạt');
   assert.equal(c.change, null);
 }
 
-// 15/12/2026: areaStats, ba chỉ số tab Đánh giá.
+// areaStats, ba chỉ số tab Đánh giá.
 {
   const { areaStats } = await import('./visits.ts');
   const st = areaStats(woundVisits('w', three, evs));

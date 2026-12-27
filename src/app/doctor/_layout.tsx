@@ -5,7 +5,7 @@ import { useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
 
 /**
- * 26/12/2026: ba tab theo việc. Bản thu thập có Dữ liệu thay cho Máy. Hình ảnh và Đánh giá là danh sách tra cứu, mở từ menu của Bệnh nhân
+ * Ba tab theo việc. Bản thu thập có Dữ liệu thay cho Máy. Hình ảnh và Đánh giá là danh sách tra cứu, mở từ menu của Bệnh nhân
  * nên vẫn đánh dấu tab đó. Cài đặt mở riêng.
  */
 export default function DoctorTabs() {
