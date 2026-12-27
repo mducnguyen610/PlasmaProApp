@@ -180,7 +180,7 @@ Mỗi dòng một báo cáo triệu chứng hoặc sự cố máy do người b�
 | `wound_code` | chữ |  | Mã vết. Trống khi báo cáo không gắn vết nào có trong gói. |
 | `report_order` | số nguyên |  | Thứ tự báo cáo của người bệnh. |
 | `report_day` | số nguyên | ngày | Ngày gửi báo cáo. Số ngày so với ngày bắt đầu theo dõi vết. wound_code trống thì tính theo vết bắt đầu sớm nhất của người bệnh trong gói. |
-| `report_kind` | chữ |  | Loại báo cáo. `symptom` Triệu chứng; `device` Sự cố máy. |
+| `report_kind` | chữ |  | Loại báo cáo. `symptom` Triệu chứng; `device` Sự cố máy; `wrong_wound` Bệnh nhân báo phác đồ sai vết. |
 | `pain_level` | số nguyên | điểm | Mức đau bệnh nhân tự báo. Từ 0 đến 10. |
 | `handled` | số nguyên |  | Bác sĩ đã đánh dấu xử lý. `0` Không; `1` Có. |
 

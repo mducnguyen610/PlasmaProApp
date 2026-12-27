@@ -38,7 +38,7 @@ export interface DoctorTodo {
   total: number;
 }
 
-/** Một dòng trong "Làm trước". `always`: máy báo lỗi và đau nhiều luôn hiện, không nằm sau "Xem thêm". */
+/** Một dòng trong "Làm trước". `always`: máy báo lỗi, phác đồ sai vết và đau nhiều luôn hiện, không nằm sau "Xem thêm". */
 export type AlertRow = { key: string; kind: 'fault' | 'device_report' | 'symptom' | 'held'; always: boolean; title: string; /** Hai dòng: việc, rồi hồ sơ. */ sub: string; at: string; /** Vết để hiện ảnh ở đầu dòng. */ woundId?: string; href: TodoHref };
 
 /** Từng việc trong "Làm trước": máy báo lỗi, đau nhiều, rồi báo cáo còn lại. Tên dòng là vị trí vết hoặc mã máy. */
@@ -56,10 +56,11 @@ export function doctorAlertRows(data: AppData, doctorId: string | undefined): Al
     const machine = r.kind === 'device';
     const w = machine ? undefined : data.wounds.find((x) => x.id === r.woundId && x.patientId === r.patientId);
     const code = machine ? data.devices.find((d) => d.id === r.deviceId)?.code ?? 'Máy chưa rõ mã' : undefined;
+    const wrong = r.kind === 'wrong_wound';
     const high = !machine && r.painLevel !== undefined && r.painLevel >= REPORT_HIGH_PAIN;
-    const event = machine ? 'Báo sự cố máy' : r.painLevel === undefined ? 'Báo triệu chứng' : `${high ? 'Đau nhiều' : 'Đau'} ${r.painLevel}/10`;
+    const event = machine ? 'Báo sự cố máy' : wrong ? 'Báo phác đồ sai vết' : r.painLevel === undefined ? 'Báo triệu chứng' : `${high ? 'Đau nhiều' : 'Đau'} ${r.painLevel}/10`;
     const title = code ?? (w ? doctorWoundName(w, data) : 'Chưa rõ vết thương');
-    return { key: `tb-bao-cao-${r.id}`, kind: machine ? 'device_report' : 'symptom', always: high, title, sub: `${event}\n${who(r.patientId, !w)}`, at: r.date, woundId: machine ? onlyWound(r.patientId) : w?.id,
+    return { key: `tb-bao-cao-${r.id}`, kind: machine ? 'device_report' : 'symptom', always: high || wrong, title, sub: `${event}\n${who(r.patientId, !w)}`, at: r.date, woundId: machine ? onlyWound(r.patientId) : w?.id,
       href: { pathname: '/reports/[id]', params: { id: r.id } } };
   });
   // Báo cáo bị giữ lại có thể là đau nhiều mà máy chủ không đọc được, nên luôn hiện.

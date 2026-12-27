@@ -53,6 +53,7 @@ export const REPORT_HIGH_PAIN = 7;
 
 export function reportTitle(r: Pick<SymptomReport, 'kind' | 'painLevel'>): string {
   if (r.kind === 'device') return 'Bệnh nhân báo sự cố máy';
+  if (r.kind === 'wrong_wound') return 'Bệnh nhân báo phác đồ sai vết';
   if (r.painLevel !== undefined && r.painLevel >= REPORT_HIGH_PAIN) return `Bệnh nhân báo đau nhiều (${r.painLevel}/10)`;
   if (r.painLevel !== undefined) return `Bệnh nhân báo triệu chứng, đau ${r.painLevel}/10`;
   return 'Bệnh nhân báo triệu chứng';

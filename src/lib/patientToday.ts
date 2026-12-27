@@ -14,6 +14,8 @@ import { needsPatientAck } from './planVersion.ts';
 import { scheduleItems, type ScheduleItem } from './sessionSchedule.ts';
 // @ts-ignore TS5097
 import { woundDisplayName } from './woundLocation.ts';
+// @ts-ignore TS5097
+import { awaitsWrongWoundAnswer, WRONG_WOUND_WAITING } from './wrongWound.ts';
 import type { DeviceSession, LiveSession, SessionChange, Wound } from './types.ts';
 
 export type TodayStep = 'read' | 'load' | 'loaded' | 'running' | 'done' | 'closed';
@@ -57,6 +59,7 @@ export function todayTasks(
     if (item.status === 'running') return { ...base, step: 'running' as const, stepLabel: STEP_LABEL.running, reason: null };
     if (item.status === 'completed') return { ...base, step: 'done' as const, stepLabel: STEP_LABEL.done, reason: null };
     if (item.status !== 'due_today' && item.status !== 'upcoming') return { ...base, step: 'closed' as const, stepLabel: STEP_LABEL.closed, reason: null };
+    if (awaitsWrongWoundAnswer(d.reports, plan)) return { ...base, step: 'read' as const, stepLabel: STEP_LABEL.read, reason: WRONG_WOUND_WAITING };
     if (plan && needsPatientAck(plan)) return { ...base, step: 'read' as const, stepLabel: STEP_LABEL.read, reason: null };
     if (!input.deviceId) return { ...base, step: 'load' as const, stepLabel: STEP_LABEL.load, reason: 'Chưa được giao máy điều trị. Hãy gọi bác sĩ phụ trách.' };
     const why = startBlocker(d, input.actor, { patientId: input.patientId, woundId: item.woundId, deviceId: input.deviceId, now: input.now });

@@ -15,9 +15,10 @@ import { patientTitle } from '@/lib/patientIdentity';
 import { similarRecords } from '@/lib/patientMatch';
 import { patientCanSeeImage } from '@/lib/patientView';
 import { useStore } from '@/lib/store';
-import type { Patient, Wound, WoundImage } from '@/lib/types';
+import type { Patient, TreatmentPlan, Wound, WoundImage } from '@/lib/types';
 import { woundVisits } from '@/lib/visits';
 import { doctorWoundName } from '@/lib/woundIdentity';
+import { WRONG_WOUND_OUTCOME, WRONG_WOUND_WAITING, wrongWoundReports } from '@/lib/wrongWound';
 import { coverImage } from '@/lib/woundImages';
 import { woundShortName } from '@/lib/woundLocation';
 import { C, numeric, radius, radiusExtra, size, space, T } from '@/theme';
@@ -141,14 +142,18 @@ export function PatientCheck({ visible, patient, wounds, detail, confirmLabel, o
   </Sheet>;
 }
 
-/** Bệnh nhân tự xác nhận vết của phác đồ mới. Chỉ dùng ảnh bác sĩ đã cho bệnh nhân xem; không có thì hỏi theo vị trí. */
-export function OwnWoundQuestion({ wound, value, onChange }: { wound: Wound; value: boolean | null; onChange: (v: boolean) => void }) {
+/** Bệnh nhân tự xác nhận vết của phác đồ mới. Chỉ dùng ảnh bác sĩ đã cho bệnh nhân xem; không có thì hỏi theo vị trí. Đã báo sai vết thì chờ bác sĩ trả lời, không hỏi lại. */
+export function OwnWoundQuestion({ plan, wound, value, onChange }: { plan: TreatmentPlan; wound: Wound; value: boolean | null; onChange: (v: boolean) => void }) {
   const { data } = useStore();
   const image = coverImage(data.images.filter((x) => x.woundId === wound.id && patientCanSeeImage(x)), wound.id, data.visits ?? []);
+  const reports = wrongWoundReports(data.reports, plan);
+  const waiting = reports.some((r) => !r.handled);
   return <View testID="vet-cua-ban" style={{ gap: space.m }}>
-    <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.cardTitle, fontWeight: '700' }}>Đây có phải vết thương của bạn?</Text>
+    <Text accessibilityRole="header" style={{ color: C.text, fontSize: T.cardTitle, fontWeight: '700' }}>{waiting ? 'Đang chờ bác sĩ trả lời' : 'Đây có phải vết thương của bạn?'}</Text>
     {image ? <WoundPhoto image={image} full style={{ width: '100%', height: 180, borderRadius: radius.m }} /> : null}
     <Text style={{ color: C.text, fontSize: T.body, fontWeight: '600' }}>{woundShortName(wound)}</Text>
+    {waiting ? <Notice tone="red">{WRONG_WOUND_WAITING}</Notice> : <>
+    {reports[0]?.outcome ? <Notice tone="amber">{WRONG_WOUND_OUTCOME[reports[0].outcome]}</Notice> : null}
     <View style={{ flexDirection: 'row', gap: space.s }}>
       {([[true, 'Đúng', 'vet-dung'], [false, 'Không', 'vet-khong-phai']] as const).map(([v, label, testID]) => <View key={testID} style={{ flex: 1 }}>
         <Button label={label} testID={testID} accessibilityLabel={value === v ? `${label}, đã chọn` : label} variant={value === v ? 'primary' : 'secondary'} onPress={() => onChange(v)} />
@@ -156,7 +161,8 @@ export function OwnWoundQuestion({ wound, value, onChange }: { wound: Wound; val
     </View>
     {value === false ? <>
       <Notice tone="red">Không điều trị theo phác đồ này. Hãy báo cho bác sĩ.</Notice>
-      <Button label="Báo cho bác sĩ" variant="secondary" icon="chatbubble-ellipses-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'symptom', woundId: wound.id, sai: '1' } })} />
+      <Button label="Báo cho bác sĩ" variant="secondary" icon="chatbubble-ellipses-outline" onPress={() => router.push({ pathname: '/report', params: { kind: 'wrong_wound', woundId: wound.id, planId: plan.id } })} />
     </> : null}
+    </>}
   </View>;
 }

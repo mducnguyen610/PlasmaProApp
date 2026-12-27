@@ -13,6 +13,8 @@ import { needsPatientAck } from './planVersion.ts';
 import { heldFor } from './heldView.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { openReportsFor } from './reportView.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { awaitsWrongWoundAnswer } from './wrongWound.ts';
 import type { AppData, Device, HeldChange, SymptomReport, TreatmentPlan, WoundImage } from './types';
 
 export interface DoctorTasks {
@@ -32,7 +34,8 @@ export function doctorTasks(data: Pick<AppData, 'patients' | 'images' | 'plans' 
   const mine = data.images.filter((i) => ids.has(i.patientId));
   const unlabeled = mine.filter((i) => needsLabel(i));
   const retakes = mine.filter((i) => !!i.retakeRequested && !i.replacedBy);
-  const awaitingAck = data.plans.filter((p) => ids.has(p.patientId) && needsPatientAck(p));
+  // Bệnh nhân đã báo sai vết thì việc đang chờ là bác sĩ trả lời, nằm ở reports.
+  const awaitingAck = data.plans.filter((p) => ids.has(p.patientId) && needsPatientAck(p) && !awaitsWrongWoundAnswer(data.reports, p));
   const faults = data.devices.filter((d) => d.fault && (!d.patientId || ids.has(d.patientId)));
   const reports = openReportsFor(data, doctorId);
   const held = heldFor(data, doctorId);

@@ -75,7 +75,9 @@ export class PushSessionNote extends SessionNote {
 
 export class CreateReport {
   @ApiProperty(opt) @IsOptional() @IsUUID() id?: string;
-  @ApiProperty({ enum: ['symptom', 'device'] }) @IsIn(['symptom', 'device']) kind!: 'symptom' | 'device';
+  @ApiProperty({ enum: ['symptom', 'device', 'wrong_wound'], description: 'wrong_wound: phác đồ không phải cho vết thương của bệnh nhân, bắt buộc có planId' })
+  @IsIn(['symptom', 'device', 'wrong_wound']) kind!: 'symptom' | 'device' | 'wrong_wound';
+  @ApiProperty({ ...opt, description: 'Phác đồ bị báo sai vết. Chỉ dùng với wrong_wound' }) @IsOptional() @IsUUID() planId?: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(4000) content!: string;
   @ApiProperty(opt) @IsOptional() @IsInt() @Min(0) @Max(10) painLevel?: number;
   @ApiProperty(opt) @IsOptional() @IsUUID() woundId?: string;
@@ -90,6 +92,8 @@ export class ResolveHeld {
 
 export class HandleReport {
   @ApiProperty() @IsIn([true]) handled!: boolean;
+  @ApiProperty({ ...opt, enum: ['plan_wrong', 'plan_correct'], description: 'Bắt buộc với báo cáo wrong_wound. plan_wrong: kết thúc phác đồ. plan_correct: bệnh nhân điều trị tiếp được' })
+  @IsOptional() @IsIn(['plan_wrong', 'plan_correct']) outcome?: 'plan_wrong' | 'plan_correct';
 }
 
 export class CreateLink {

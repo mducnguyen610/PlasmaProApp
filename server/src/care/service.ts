@@ -7,7 +7,7 @@ import { closeDraft } from '../drafts/close.js';
 import { audit, type Db, type Queryable } from '../db.js';
 import { planPhotoCandidates, planProblem, questions, reusableChecks, rules } from '../shared.js';
 import { notify } from '../notifications/notify.js';
-import type { AckPlan, CreateDeviceEvent, CreateLink, CreatePlan, CreateReport, CreateSession, PlanAction, PushSessionNote } from './dto.js';
+import type { AckPlan, CreateDeviceEvent, CreateLink, CreatePlan, CreateReport, CreateSession, HandleReport, PlanAction, PushSessionNote } from './dto.js';
 
 export const PLAN = `p.id, p.plan_key AS "planKey", p.version, p.patient_id AS "patientId", p.wound_id AS "woundId", p.status, p.title,
   to_char(p.start_date, 'YYYY-MM-DD') AS "startDate", to_char(p.end_date, 'YYYY-MM-DD') AS "endDate", to_char(p.effective_from, 'YYYY-MM-DD') AS "effectiveFrom",
@@ -20,7 +20,8 @@ export const SESSION = `p.id, p.device_id AS "deviceId", p.device_session_id AS 
 export const NOTE = `p.session_id AS "sessionId", p.patient_id AS "patientId", p.pain_before AS "painBefore", p.pain_after AS "painAfter", p.burning, p.stinging,
   p.redness_next_day AS "rednessNextDay", p.swelling_next_day AS "swellingNextDay", p.updated_at AS "updatedAt"`;
 export const REPORT = `p.id, p.patient_id AS "patientId", p.kind, p.content, p.pain_level AS "painLevel", p.wound_id AS "woundId", p.device_id AS "deviceId",
-  p.occurred_at AS "occurredAt", p.recorded_at AS "recordedAt", p.clock_skew_sec AS "clockSkewSec", p.created_at AS "createdAt", p.handled_at AS "handledAt", p.handled_by AS "handledBy"`;
+  p.occurred_at AS "occurredAt", p.recorded_at AS "recordedAt", p.clock_skew_sec AS "clockSkewSec", p.created_at AS "createdAt", p.handled_at AS "handledAt", p.handled_by AS "handledBy",
+  p.plan_id AS "planId", (SELECT t.plan_key FROM treatment_plan t WHERE t.id = p.plan_id) AS "planKey", p.outcome`;
 export const LINK = `p.id, p.patient_id AS "patientId", p.plan_id AS "planId", p.device_id AS "deviceId", p.account_id AS "accountId", p.at, p.transport, p.result, p.attempts, p.code`;
 export const EVENT = `p.id, p.device_id AS "deviceId", p.patient_id AS "patientId", p.device_session_id AS "deviceSessionId", p.kind, p.code, p.data, p.source, p.at, p.received_at AS "receivedAt"`;
 
@@ -227,6 +228,7 @@ export class CareService {
     await settlePlans(tx, found.patientId);
     const plan = await this.plan(tx, body.planId);
     if (plan.status !== 'active' && plan.status !== 'paused') throw new ConflictException('Phiên bản này không còn áp dụng.');
+    if ((await this.openWrongWound(tx, plan.planKey)).length) throw new ConflictException('Bạn đã báo phác đồ này không đúng vết thương. Hãy chờ bác sĩ trả lời.');
     const unread = plan.extensions.some((e: { ackAt?: string }) => !e.ackAt);
     if (!plan.patientAckAt || unread) {
       const at = new Date().toISOString();
@@ -235,6 +237,13 @@ export class CareService {
       await audit(tx, { actorId: user.id, action: 'plan_ack', patientId: plan.patientId, targetType: 'treatment_plan', targetId: body.planId });
     }
     return this.plan(tx, body.planId);
+  }
+
+  /** Báo cáo sai vết chưa được trả lời, tính cho mọi phiên bản của phác đồ. */
+  private async openWrongWound(tx: Queryable, planKey: string): Promise<string[]> {
+    const { rows } = await tx.query(
+      `SELECT r.id FROM symptom_report r JOIN treatment_plan t ON t.id = r.plan_id WHERE t.plan_key = $1 AND r.handled_at IS NULL ORDER BY r.created_at`, [planKey]);
+    return rows.map((r) => r.id);
   }
 
   private ownPatient(user: User) {
@@ -335,27 +344,58 @@ export class CareService {
       }
     }
     if (body.woundId && (await woundOf(tx, body.woundId)).patient_id !== patientId) throw outOfScope();
+    if ((body.kind === 'wrong_wound') !== !!body.planId) throw new BadRequestException('Chỉ báo cáo phác đồ sai vết mới kèm mã phác đồ, và phải có mã đó.');
+    let woundId = body.woundId;
+    if (body.planId) {
+      // Nhận cả khi phác đồ vừa kết thúc hoặc vừa có phiên bản mới: báo cáo có thể gửi muộn vì mất mạng.
+      const plan = await this.plan(tx, body.planId);
+      if (!plan || plan.patientId !== patientId) throw notFound();
+      if (woundId && woundId !== plan.woundId) throw new BadRequestException('Phác đồ không thuộc vết thương này.');
+      woundId = plan.woundId;
+    }
     const id = body.id ?? randomUUID();
     // Sự cố thiết bị gắn máy đang giữ lúc báo; không giữ máy nào thì để trống.
     await tx.query(
-      `INSERT INTO symptom_report (id, patient_id, kind, content, pain_level, wound_id, occurred_at, recorded_at, clock_skew_sec, device_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $3 = 'device' THEN (SELECT device_id FROM device_assignment WHERE patient_id = $2 AND returned_at IS NULL) END)`,
-      [id, patientId, body.kind, body.content, body.painLevel, body.woundId, body.occurredAt, body.recordedAt, skewSec],
+      `INSERT INTO symptom_report (id, patient_id, kind, content, pain_level, wound_id, occurred_at, recorded_at, clock_skew_sec, plan_id, device_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CASE WHEN $3 = 'device' THEN (SELECT device_id FROM device_assignment WHERE patient_id = $2 AND returned_at IS NULL) END)`,
+      [id, patientId, body.kind, body.content, body.painLevel, woundId, body.occurredAt, body.recordedAt, skewSec, body.planId],
     );
     await notify(tx, 'report_new', patientId, id);
     await audit(tx, { actorId: user.id, action: 'report_create', patientId, targetType: 'symptom_report', targetId: id });
     return read(id);
   }
 
-  async handleReport(tx: Queryable, user: User, id: string) {
-    const { rows: [report] } = await tx.query('SELECT patient_id, handled_at FROM symptom_report WHERE id = $1', [id]);
-    if (!report) throw notFound();
-    await lockOwnedPatient(tx, user, report.patient_id, { allowArchived: true });
-    if (!report.handled_at) {
+  async handleReport(tx: Queryable, user: User, id: string, { outcome }: Pick<HandleReport, 'outcome'>) {
+    const read = async () => (await tx.query(`SELECT ${REPORT} FROM symptom_report p WHERE p.id = $1`, [id])).rows[0];
+    const found = await read();
+    if (!found) throw notFound();
+    await lockOwnedPatient(tx, user, found.patientId, { allowArchived: true });
+    const report = await read();
+    if (report.kind === 'wrong_wound') {
+      if (!outcome) throw new BadRequestException('Chọn phác đồ sai vết hay đúng vết. Nếu không thấy hai lựa chọn này, hãy cập nhật ứng dụng.');
+      if (!report.handledAt) await this.answerWrongWound(tx, user, report, outcome);
+      else if (report.outcome !== outcome) throw new ConflictException('Báo cáo này đã được trả lời khác. Tải lại để xem.');
+    } else if (outcome) {
+      throw new BadRequestException('Chỉ báo cáo phác đồ sai vết mới có câu trả lời này.');
+    } else if (!report.handledAt) {
       await tx.query('UPDATE symptom_report SET handled_at = now(), handled_by = $2 WHERE id = $1', [id, user.id]);
-      await audit(tx, { actorId: user.id, action: 'report_handled', patientId: report.patient_id, targetType: 'symptom_report', targetId: id });
+      await audit(tx, { actorId: user.id, action: 'report_handled', patientId: report.patientId, targetType: 'symptom_report', targetId: id });
     }
-    return (await tx.query(`SELECT ${REPORT} FROM symptom_report p WHERE p.id = $1`, [id])).rows[0];
+    return read();
+  }
+
+  /** Một câu trả lời áp dụng cho mọi báo cáo sai vết còn mở của phác đồ. Sai vết thì kết thúc phác đồ trong cùng giao dịch. */
+  private async answerWrongWound(tx: Queryable, user: User, report: { id: string; patientId: string; planId: string; planKey: string }, outcome: 'plan_wrong' | 'plan_correct') {
+    await settlePlans(tx, report.patientId);
+    const ids = await this.openWrongWound(tx, report.planKey);
+    await tx.query('UPDATE symptom_report SET handled_at = now(), handled_by = $2, outcome = $3 WHERE id = ANY ($1::uuid[])', [ids, user.id, outcome]);
+    for (const targetId of ids) await audit(tx, { actorId: user.id, action: 'report_handled', patientId: report.patientId, targetType: 'symptom_report', targetId, after: { outcome } });
+    if (outcome === 'plan_wrong') {
+      const { rowCount } = await tx.query(
+        `UPDATE treatment_plan SET status = 'ended', ended_at = now() WHERE plan_key = $1 AND status IN ('scheduled', 'active', 'paused', 'expired')`, [report.planKey]);
+      if (rowCount) await audit(tx, { actorId: user.id, action: 'plan_end', patientId: report.patientId, targetType: 'treatment_plan', targetId: report.planId, after: { reason: 'Bệnh nhân báo phác đồ không đúng vết thương', reportId: report.id } });
+    }
+    await notify(tx, 'report_answered', report.patientId, report.id);
   }
 
   async createLink(tx: Queryable, user: User, body: CreateLink, { confirmed }: WriteContext = {}) {

@@ -126,7 +126,8 @@ export function toClinical(records: (ServerChildren & { id: string; code: string
     clinicalForms: all('clinicalForms').map((f) => compact({ ...f, sessionId: f.sessionId && byDeviceSession.get(f.sessionId) }) as ClinicalForm),
     visits: all('visits') as VisitRecord[],
     reports: all('reports').map((r) => compact({ id: r.id, patientId: r.patientId, date: vnTimestamp(Date.parse(r.createdAt)), kind: r.kind, content: r.content, painLevel: r.painLevel,
-      occurredAt: r.occurredAt, recordedAt: r.recordedAt, clockSkewSec: r.clockSkewSec, woundId: r.woundId, deviceId: r.deviceId, handled: !!r.handledAt }) as SymptomReport),
+      occurredAt: r.occurredAt, recordedAt: r.recordedAt, clockSkewSec: r.clockSkewSec, woundId: r.woundId, deviceId: r.deviceId, handled: !!r.handledAt,
+      planId: r.planId, protocolId: r.planKey, outcome: r.outcome }) as SymptomReport),
     heldChanges: all('heldChanges') as HeldChange[],
     evaluationRevisions: all('evaluationRevisions').map((r): EvaluationRevision => ({
       ...toEvaluation({ ...(r.data as Row).content && r.data, id: r.evaluationId, patientId: r.patientId, woundId: r.data.wound_id, doctorId: r.data.doctor_id,
@@ -377,10 +378,10 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
       await workspace.send(({ request }) => request(`/images/${imageId}/share`, 'PATCH', { shared }), undefined, data().images.find((i) => i.id === imageId)?.patientId);
     },
 
-    async handleReport(reportId: string) {
+    async handleReport(reportId: string, outcome?: SymptomReport['outcome']) {
       const report = data().reports.find((r) => r.id === reportId);
       if (!report) throw new Error('Không tìm thấy báo cáo.');
-      await workspace.send(({ request }) => request(`/reports/${reportId}`, 'PATCH', { handled: true }), undefined, report.patientId);
+      await workspace.send(({ request }) => request(`/reports/${reportId}`, 'PATCH', { handled: true, outcome }), undefined, report.patientId);
     },
 
     async resolveHeld(id: string, action: 'accept' | 'dismiss', note?: string) {
