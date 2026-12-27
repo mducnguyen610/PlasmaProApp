@@ -262,6 +262,8 @@ async function nhomChong(s) {
   await id(p, 'loai-mo-granulation').click();
   await wait(p);
   await cham(p, 0.5, 0.5);
+  // Nháp ghi chậm khi máy tải nặng: chờ vùng đầu có trong máy, không chờ theo giờ.
+  for (let i = 0; i < 40 && !(await vung(p)).length; i++) await wait(p, 150);
   const [a] = await vung(p);
   await id(p, 'loai-mo-slough').click();
   await ve(p, 0.47, 0.55, 0.05);
