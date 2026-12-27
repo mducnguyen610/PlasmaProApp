@@ -150,7 +150,7 @@ const toPatient = { fields: ['subject_code'], reference: { resource: 'patients',
 const toWound = { fields: ['subject_code', 'wound_code'], reference: { resource: 'wounds', fields: ['subject_code', 'wound_code'] } };
 export const dataTables = (): Table[] => [
   { path: 'labels.csv', title: 'Ảnh và nhãn', description: 'Mỗi dòng một ảnh đã được bác sĩ xác nhận nhãn.', primaryKey: ['image_id'], foreignKeys: [toPatient, toWound], fields: fields(LABEL_COLUMNS, LABELS) },
-  { path: 'patients.csv', title: 'Người bệnh', description: 'Mỗi dòng một người bệnh đã đồng ý và có ảnh trong gói.', primaryKey: ['subject_code'], fields: fields(PATIENT_COLUMNS, PATIENTS, answers('patient')) },
+  { path: 'patients.csv', title: 'Người bệnh', description: 'Mỗi dòng một người bệnh có ảnh trong gói.', primaryKey: ['subject_code'], fields: fields(PATIENT_COLUMNS, PATIENTS, answers('patient')) },
   { path: 'wounds.csv', title: 'Vết thương', description: 'Mỗi dòng một vết có ảnh trong gói, kèm kết cục đến lúc xuất.', primaryKey: ['subject_code', 'wound_code'], foreignKeys: [toPatient], fields: fields(WOUND_COLUMNS, WOUNDS, answers('wound', 'outcome')) },
   { path: 'plans.csv', title: 'Phác đồ', description: 'Mỗi dòng một phiên bản phác đồ bác sĩ đã xác nhận.', primaryKey: [], foreignKeys: [toWound], fields: fields(PLAN_COLUMNS, PLANS, answers('plan')) },
   { path: 'sessions.csv', title: 'Phiên điều trị', description: 'Mỗi dòng một phiên.', primaryKey: ['subject_code', 'wound_code', 'session_order'], foreignKeys: [toWound], fields: fields(SESSION_COLUMNS, SESSIONS, answers('session')) },

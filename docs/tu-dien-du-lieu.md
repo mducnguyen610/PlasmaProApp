@@ -63,7 +63,7 @@ Mỗi dòng một ảnh đã được bác sĩ xác nhận nhãn. Khóa: `image_
 
 ## patients.csv: Người bệnh
 
-Mỗi dòng một người bệnh đã đồng ý và có ảnh trong gói. Khóa: `subject_code`.
+Mỗi dòng một người bệnh có ảnh trong gói. Khóa: `subject_code`.
 
 | Cột | Kiểu | Đơn vị | Nghĩa |
 | --- | --- | --- | --- |

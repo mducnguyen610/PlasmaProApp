@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 // @ts-ignore TS5097: chạy trực tiếp bằng Node
-import { applyPaperConsent, consentProblem, withdrawConsent } from './consent.ts';
 // @ts-ignore TS5097
 import { featuresOf, routeAllowed, variantOf } from './variant.ts';
 // @ts-ignore TS5097
@@ -14,8 +13,8 @@ const root = new URL('../../', import.meta.url);
 assert.equal(variantOf(undefined), 'day-du');
 assert.equal(variantOf('thu-thap'), 'thu-thap');
 const full = featuresOf('day-du'), collect = featuresOf('thu-thap');
-assert.deepEqual([full.plan, full.devices, full.roles, full.demoData, full.paperConsent, full.doctorExport], [true, true, true, true, false, false]);
-assert.deepEqual([collect.plan, collect.devices, collect.roles, collect.demoData, collect.paperConsent, collect.doctorExport], [false, false, false, false, true, true]);
+assert.deepEqual([full.plan, full.devices, full.roles, full.demoData, full.consent, full.doctorExport], [true, true, true, true, true, false]);
+assert.deepEqual([collect.plan, collect.devices, collect.roles, collect.demoData, collect.consent, collect.doctorExport], [false, false, false, false, false, true]);
 
 // Mọi màn trong mã: bản đầy đủ mở hết; bản thu thập chặn điều trị, thiết bị, vai trò khác và mọi màn chưa khai báo.
 const routes = (readdirSync(new URL('src/app', root), { recursive: true }) as string[]).filter(f => f.endsWith('.tsx') && !f.endsWith('_layout.tsx')).map(f => f.replaceAll('\\', '/').replace(/\.tsx$/, ''));
@@ -46,15 +45,13 @@ for (const f of [c.icon, c.android.adaptiveIcon.foregroundImage]) assert.ok(exis
 assert.throws(() => build('thuthap'), /không hợp lệ/);
 delete process.env.EXPO_PUBLIC_APP_VARIANT;
 
-// Phiếu đồng ý.
+// Đồng ý nghiên cứu: bản đầy đủ chặn xuất khi chưa có, bản thu thập thì không. Hồ sơ từng ghi rút đồng ý vẫn bị chặn ở cả hai bản.
 const today = '2026-12-25';
-assert.equal(consentProblem({ date: '2026-12-25', code: 'PDY-01' }, today), null);
-for (const [date, code] of [['2026-12-26', 'A'], ['2026-02-30', 'A'], ['', 'A'], ['2026-12-01', '  '], ['2026-12-01', 'x'.repeat(41)]]) assert.ok(consentProblem({ date, code }, today), date + code);
-const patient = { id: 'p', code: 'BN-001', doctorId: 'u', researchConsent: false, createdAt: today };
+const patient = { id: 'p', researchConsent: false }, withdrawn = { ...patient, consentForm: { code: 'PDY-01', by: 'u', at: 't' } };
 const image = { patientId: 'p', label: { confirmedAt: today, quality: 'pass' } } as never;
-assert.deepEqual(exportBlockers(image, patient), ['no_consent']);
-const signed = applyPaperConsent(patient, { date: '2026-12-20', code: ' PDY-01 ' }, 'u', 't');
-assert.deepEqual([signed.researchConsent, signed.consentDate, signed.consentForm], [true, '2026-12-20', { code: 'PDY-01', by: 'u', at: 't' }]);
-assert.deepEqual(exportBlockers(image, signed), []);
-assert.deepEqual(exportBlockers(image, withdrawConsent(signed, today)), ['no_consent']);
+assert.deepEqual(exportBlockers(image, patient, full.consent), ['no_consent']);
+assert.deepEqual(exportBlockers(image, patient, collect.consent), []);
+assert.deepEqual(exportBlockers(image, { ...withdrawn, researchConsent: true }, collect.consent), []);
+for (const inApp of [full.consent, collect.consent]) assert.deepEqual(exportBlockers(image, withdrawn, inApp), ['no_consent']);
+assert.deepEqual(exportBlockers(image, { ...patient, id: 'khac' }, collect.consent), ['no_consent'], 'hồ sơ khác');
 console.log('variant.test: đạt (' + routes.length + ' màn)');
