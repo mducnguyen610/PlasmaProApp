@@ -126,7 +126,7 @@ export function PatientSchedule() {
 
   return <Screen rememberScroll="schedule" header={<Header title="Lịch" rightInline right={
     <TabActions topic="schedule" title="Lịch" label="Thao tác khác trong mục Lịch" testID="menu-lich" items={[
-      { label: 'Xem ngày tái khám và nhắc lịch', icon: 'notifications-outline', testID: 'menu-nhac-lich', onPress: () => router.push('/notifications') },
+      { label: 'Thông báo và nhắc lịch', icon: 'notifications-outline', testID: 'menu-nhac-lich', onPress: () => router.push('/notifications') },
       { label: 'Chụp ảnh sau điều trị', icon: 'camera-outline', testID: 'menu-anh-sau-phien', onPress: () => router.push('/patient-photo') },
     ]} />} />}>
     {noteSession && <Card testID="ghi-cam-giac-phien-vua-xong">

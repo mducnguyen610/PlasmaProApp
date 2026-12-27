@@ -38,7 +38,7 @@ export default function PatientEdit() {
   if (!canView || me?.role !== 'doctor' || p.doctorId !== me.id) return <NoAccess />;
   if (p.archivedAt) {
     return (
-      <Screen header={<Header back title="Chỉnh sửa hồ sơ" identity={{ patient: p }} />}>
+      <Screen header={<Header back title="Sửa hồ sơ" identity={{ patient: p }} />}>
         <Notice tone="gray" icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Hãy khôi phục hồ sơ trước khi sửa.</Notice>
         <Button label="Quay lại hồ sơ" variant="secondary" onPress={() => leave()} />
       </Screen>
@@ -77,7 +77,7 @@ export default function PatientEdit() {
   // Ô sửa và phần chỉ xem tách thành hai nhóm có tiêu đề; năm sinh và số điện thoại một hàng khi đủ rộng; lỗi lưu nằm ngay trên nút.
   return (
     <Screen
-      header={<Header back title="Chỉnh sửa hồ sơ" identity={{ patient: p }} />}
+      header={<Header back title="Sửa hồ sơ" identity={{ patient: p }} />}
       footer={
         <View style={{ gap: space.s }}>
           {failure && <Notice tone="red" icon="alert-circle-outline">{`Chưa lưu được: ${failure}`}</Notice>}

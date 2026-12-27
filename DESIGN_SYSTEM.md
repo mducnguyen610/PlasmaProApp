@@ -67,7 +67,7 @@ Khi mở màn hình, người dùng cần nhận ra ngay đối tượng đang x
 - **Phân biệt các vùng bấm.** Dùng động từ cụ thể và nhãn trợ năng cho nút biểu tượng. Giữ vị trí nút ổn định khi trạng thái thay đổi. Kiểm tra cả vùng nhận chạm mở rộng để tránh bấm nhầm. Tách hành động xóa khỏi nút chính và yêu cầu xác nhận theo mục 4.
 - **Hạn chế cuộn khi thao tác.** Ưu tiên giữ nội dung đang xử lý và nút chính trong tầm nhìn. Chia biểu mẫu dài theo nhóm công việc, giữ dữ liệu khi quay lại. Cho phép cuộn khi màn hình nhỏ, chữ lớn hoặc bàn phím mở. Không thu nhỏ chữ hay vùng chạm để ép nội dung vừa màn hình.
 
-Khi biểu mẫu dài, chia trang theo nhiệm vụ. Khảo sát bộ tiêu chí hiển thị tối đa ba câu mỗi trang ở các phần B, C và D. Lưu vị trí cùng bản nháp và mở đúng trang khi sửa câu còn thiếu. Danh mục quản trị mở theo từng nhóm. Lịch bệnh nhân theo mục 1.12. Giữ nguyên vị trí ưu tiên của cảnh báo, ghi chú của bác sĩ và lời mời khảo sát.
+Khi biểu mẫu dài, chia trang theo nhiệm vụ. Khảo sát tiêu chí hiển thị tối đa ba câu mỗi trang ở các phần B, C và D. Lưu vị trí cùng bản nháp và mở đúng trang khi sửa câu còn thiếu. Danh mục quản trị mở theo từng nhóm. Lịch bệnh nhân theo mục 1.12. Giữ nguyên vị trí ưu tiên của cảnh báo, ghi chú của bác sĩ và lời mời khảo sát.
 
 ### 1.2 Áp dụng cho quy trình ghi nhận vết thương
 
@@ -136,7 +136,7 @@ Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với h
   - Hai bên: theo lề nội dung 16 dp. Khi nội dung phía trên sát mép và nút nằm ở góc màn (Gán vùng mô) dùng 24 dp, bằng lề dưới tối thiểu để góc nút cách đều góc bo của máy. Màn hẹp hơn 360 dp giữ 16 dp.
   - Giữa các nút: 12 dp. Nút tròn 52 dp, vùng chạm tối thiểu 48 dp.
   - Mốc đối chiếu: Material 3 `FloatingToolbarDefaults.ScreenOffset` 16 dp; Signal iOS (thanh sửa ảnh) lề dưới tối đa 28 pt trên máy có thanh Home, lề bên bằng lề dưới. Mức 24 dp là lựa chọn của ứng dụng trong khoảng này.
-- Một nút chiếm hết chiều rộng nội dung. Với hai nút, dùng `BottomActionBar` chia phần còn lại theo tỷ lệ 40/60, cách nhau 12 dp. Nút phụ ở trái, nút chính ở phải. Nút cao tối thiểu 52 dp. Khi thiếu chỗ, xếp dọc với nút chính ở dưới.
+- Một nút chiếm hết chiều rộng nội dung. Với hai nút, dùng `BottomActionBar` chia phần còn lại theo tỷ lệ 40/60, cách nhau 12 dp. Nút phụ ở trái, nút chính ở phải. Nút cao tối thiểu 52 dp. Nhãn nào không vừa một dòng thì thanh tự xếp dọc cả hàng, nút chính ở dưới.
 - Thao tác riêng của từng thẻ nằm cạnh nội dung dưới dạng liên kết. Nút chung của bộ ảnh phải dùng đúng bộ ảnh đang hiển thị, cùng quyền sửa và điều kiện khóa như trong thẻ.
 - Buồng chụp đặt nút chụp ở giữa. Chỉ nâng tâm nút chụp và vùng chạm của nó lên 16 dp. Hiệu chuẩn và đánh dấu dùng bố cục nút của biểu mẫu trên nền tối.
 - Khi vuốt quá 10 dp, hủy lần nhấn. Chặn nhấn lặp trong 350 ms giữa các bước, tiếp tục dùng trạng thái bận trong khi lưu. Không trì hoãn nút dừng điều trị.
@@ -158,7 +158,7 @@ Chỉ dùng cho việc đã xảy ra: ba màn tra cứu của bác sĩ, phiên �
 
 - Tính theo lịch Việt Nam. Nhóm đầu (hôm nay) ghi “Hôm nay” trong danh sách bệnh nhân của bác sĩ, “Vừa thực hiện” ở các danh sách còn lại, “3 ngày qua” là 1 đến 3 ngày trước, “7 ngày qua” là 4 đến 7 ngày trước, “Gần đây” là các ngày cũ hơn. Ẩn nhóm trống. Tên nhóm `T.titleM` đậm, số mục sau lọc `T.small` màu xám. Danh sách nằm thẳng trên nền, không có thẻ ngoài, chỉ có đường mảnh giữa hai hàng (`ActivityCard`). Khi lọc theo bệnh nhân đã quét, hiện thời điểm tạo hồ sơ nếu có và nút “Bỏ chọn bệnh nhân”. Nút này bỏ hồ sơ, vết thương và lần chụp đang chọn, giữ các tiêu chí độc lập và thẻ đang xem. Khi không có kết quả, “Xóa tất cả bộ lọc” bỏ mọi tiêu chí. Hình ảnh và Đánh giá giữ thẻ đang xem. Bệnh nhân về “Tất cả” và trang đầu.
 - Hồ sơ mặc định theo cập nhật gần nhất. Xếp trước khi phân trang và đếm trên toàn bộ kết quả. Chỉ mở xem không làm đổi nhóm. Chọn cách sắp xếp khác thì ưu tiên thứ tự đã chọn. Khi chọn “Còn việc”, ghi lý do ở từng hồ sơ.
-- Đánh giá nhóm, sắp xếp và lọc theo ngày chụp của bộ ảnh, hoặc ngày đánh giá khi không có ảnh. Thẻ “Cần đánh giá” đưa việc từ các ngày trước lên nhóm “Chờ từ trước” (lâu nhất trước), rồi đến “Hôm nay”. Phiếu chưa hoàn tất và xác nhận lại dùng cùng ký hiệu, viền với album, kèm chữ màu, không dùng Chip. Mỗi hàng có ảnh nhận diện 3:4, vị trí vết đứng trước, dòng hồ sơ bên dưới. Phiếu đã lưu ghi diện tích và mức thay đổi bằng số, không gắn nhãn tiến triển.
+- Đánh giá nhóm, sắp xếp và lọc theo ngày chụp của bộ ảnh, hoặc ngày đánh giá khi không có ảnh. Thẻ “Cần đánh giá” đưa việc từ các ngày trước lên nhóm “Chờ từ trước” (lâu nhất trước), rồi đến “Hôm nay”. Phiếu chưa xong và xác nhận lại dùng cùng ký hiệu, viền với album, kèm chữ màu, không dùng Chip. Mỗi hàng có ảnh nhận diện 3:4, vị trí vết đứng trước, dòng hồ sơ bên dưới. Phiếu đã lưu ghi diện tích và mức thay đổi bằng số, không gắn nhãn tiến triển.
 - Hình ảnh dùng một album theo bộ ảnh với khung 3:4, ba cột trên điện thoại, giảm số cột khi chữ lớn. Chú thích ghi vị trí vết và thời điểm (hồ sơ nằm trong nhãn trợ năng và màn Xem ảnh); chỉ ghi số ảnh khi bộ chưa đủ 5. Việc còn lại hiện bằng ký hiệu ở góc ảnh theo `EVALUATION_TODO`: vòng rỗng xám (chưa đánh giá), bút xanh kèm viền nét đứt (chưa hoàn tất), dấu chấm than cam kèm viền liền (xác nhận lại). “Chú giải” thu gọn trên một dòng, mở ra mỗi trạng thái một dòng. “Từng ảnh” nằm trong menu ba chấm; lọc kiểm chứng và điều kiện xuất chỉ hiện ở chế độ này. Mỗi nhóm chỉ có một đường bao kể cả khi ảnh trải trên nhiều hàng. Cảnh báo nằm dưới ảnh, tránh che vùng cần xem. Chế độ bộ ảnh tính mỗi bộ một lần, theo thời gian chụp ảnh đầu tiên của bộ mới. Ảnh chưa rõ ngày chụp dùng ngày tải lên để xếp và vẫn ghi rõ ngày chụp chưa rõ.
 
 - Trên mỗi thẻ bệnh nhân của bác sĩ, ghi “Cập nhật” kèm mốc rút gọn (giờ hoặc “hôm nay” trong ngày, ngày tháng nếu cũ hơn; chưa có thì “Cập nhật chưa rõ”). Dòng phụ ghi “Hồ sơ tạo” với ngày đầy đủ, thêm giờ nếu biết. Nhiều vết thì vị trí thứ hai và hai mốc ngày dùng toàn chiều rộng, cho phép xuống hàng. Ảnh thu nhỏ chỉ thuộc vị trí chính. Khi thiếu ảnh, hiện biểu tượng trống. Nút “Xem thêm … vết khác” và “Thu gọn” tách khỏi vùng mở hồ sơ. Trong “Còn việc”, nhóm công việc theo vị trí vết thương. Nhãn trợ năng đọc đủ ngày tạo hồ sơ, lần cập nhật gần nhất (đủ ngày và giờ) và tổng số vết. Dùng cùng dữ liệu cập nhật trên Trang chủ, danh sách, kết quả lọc, mọi cách sắp xếp và hồ sơ lưu trữ. Ngày khám là thông tin riêng.
@@ -218,7 +218,7 @@ Biểu đồ tròn tỷ lệ mô (`TissueDonut`, `src/lib/tissueChart.ts`) chỉ
 
 ### Tab trong màn và xem ảnh
 
-Ba vai trò dùng chung `Segmented` cho các tab bên trong màn. Màn vết thương không còn tab (mục 1.7). Thiết bị tách Tổng quan và Nhật ký. Giữ nội dung ghi chú khi đổi tab.
+Ba vai trò dùng chung `Segmented` cho các tab bên trong màn. Màn vết thương (mục 1.7) và Hồ sơ của bệnh nhân không có tab: các phần xếp trên một trang. Danh sách dài hiện 3 dòng gần nhất rồi “Xem tất cả N lần” mở tại chỗ. Bộ lọc loại trừ nhau ở đầu màn (Lịch sử vết, Dữ liệu) cũng dùng `Segmented`. Thiết bị tách Tổng quan và Nhật ký. Giữ nội dung ghi chú khi đổi tab.
 
 Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `PhotoPreview` cho ảnh đơn. Chạm ảnh hoặc biểu tượng ở góc trên bên phải để mở toàn màn hình. Nút “Xem chi tiết” đặt ở cuối màn xem ảnh của bác sĩ. Ảnh bổ sung trong bộ có nút “Về ảnh đại diện”.
 
@@ -232,12 +232,19 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `P
 - Phác đồ và Trang chủ đặt ngày điều trị lên trước: `NextSession`, dải `WeekStrip` (dấu tích đã làm, chấm có lịch, dấu hỏi chưa hoàn thành hoặc chưa đủ dữ liệu; không tự ghi "bỏ lỡ"), `ProgressLine`. Lịch cả đợt, tái khám và thông số nằm trong mục mở rộng. Không dùng chuỗi ngày hay huy hiệu.
 - Không hiện cho bệnh nhân: lý do sửa hoặc gia hạn phác đồ, mức độ vết thương.
 - Trang chủ không có "Truy cập nhanh" và "Hỗ trợ" vì đã có thanh tab và menu. Vị trí của "Báo bất thường" ở mục 1.13.
-- Chi tiết phác đồ của bác sĩ dùng cùng bố cục (`NextSession`, `WeekCard`, `ProgressLine`, ghi chú, mục mở rộng), thêm dòng trạng thái kèm ngày bệnh nhân đã đọc, "Kết quả từng phiên" (chỉ nêu nhóm khác 0) và "Lịch sử thay đổi". "Tạm dừng, gia hạn hoặc kết thúc" nằm trong menu ba chấm. Mục "Xóa phác đồ" chỉ hiện khi xóa được. "Đang áp dụng" dùng màu info.
+- Phác đồ của một vết có một màn gốc (`wound-plan`): “Đổi thông số”, “Gia hạn” hoặc “Tiếp tục phác đồ” nằm ở đầu màn, tạm dừng và kết thúc nằm trong menu ba chấm của thẻ. Chi tiết phác đồ chỉ để đọc, dùng cùng bố cục với màn của bệnh nhân (`NextSession`, `WeekCard`, `ProgressLine`, ghi chú, mục mở rộng), thêm dòng trạng thái kèm ngày bệnh nhân đã đọc, "Kết quả từng phiên" (chỉ nêu nhóm khác 0) và "Lịch sử thay đổi". Mục "Xóa phác đồ" chỉ hiện khi xóa được. "Đang áp dụng" dùng màu info.
 - Bệnh nhân thấy đường diện tích qua các lần đo (số và ngày) ở màn vết thương; không thấy mức chênh lệch, phần trăm hay nhãn cải thiện, xấu đi.
 
 ### 1.9 Thông tin hiển thị và từ ngữ chung (26/12/2026)
 
 - Mỗi bản ghi chỉ có một màn gốc. Lịch sử vết thương của bác sĩ là dòng thời gian; mỗi dòng mở màn gốc của ảnh, phiếu, phiên hoặc phác đồ. Không tạo thêm màn xem lại cho cùng dữ liệu.
+- Tên màn (27/12/2026):
+  - Một dòng ở máy rộng 320 dp, chữ 100%: không quá 224 dp, khoảng 16 ký tự.
+  - Màn để xem là danh từ ("Hồ sơ", "Lịch sử vết"). Màn để làm bắt đầu bằng động từ ("Tạo phác đồ", "Sửa vị trí").
+  - Tên riêng luôn ngắn (mã máy, tên phác đồ) được làm tên màn. Tên có thể dài như vị trí vết thì nằm ở dòng nhận diện bên dưới. Chi tiết ảnh là ngoại lệ, dùng vị trí vết làm tên màn.
+  - Không lặp lại dòng nhận diện, tab hoặc tiêu đề nhóm ngay bên dưới.
+  - Nhãn mở màn và tên màn dùng chung từ khóa; nhãn tab được ngắn hơn.
+  - Hai loại màn khác nhau của một vai trò không dùng chung tên.
 - Người dùng nhận ra hồ sơ và ảnh theo nội dung, không theo mã: bác sĩ thấy "Hồ sơ tạo dd/mm/yyyy" và vị trí vết, trong luồng chụp có thêm giới tính và tuổi (`patientTraits`); ảnh gọi theo ngày chụp và góc chụp; bệnh nhân thấy vị trí vết. Mã vết chỉ xuất hiện khi hai vết của một người trùng vị trí (`woundDisplayName`). Quản trị viên chỉ thấy mã.
 - Thông tin phục vụ nghiên cứu (điều kiện xuất, kiểm chứng, AI) nằm trong mục mở rộng "Dữ liệu nghiên cứu", đóng sẵn ở bản đầy đủ và mở sẵn ở bản thu thập. Không có dữ liệu thì không hiện dòng trống.
 - Ngày đứng trước giờ.
@@ -332,10 +339,11 @@ Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong m
 
 - Bác sĩ có ba tab: Trang chủ, Bệnh nhân, Máy plasma (bản thu thập: Dữ liệu). Bệnh nhân: Trang chủ, Lịch, Máy plasma, Hồ sơ. Quản trị: Trang chủ, Tài khoản, Máy, Dữ liệu, Lỗi. Hình ảnh và Đánh giá mở từ menu ba chấm của Bệnh nhân.
 - "Trang chủ" có tối đa một khối "Làm trước", một danh sách việc (`doctorTodo.ts`) và một nút chính ở đầu màn: "Quét mã bệnh nhân". Tiêu đề là tên ứng dụng, dòng dưới là tên người dùng, không ghi ngày. Bác sĩ không có biểu tượng chuông; `/notifications` là màn "Việc cần làm".
+- Dòng trong "Việc cần làm": tên là vị trí vết hoặc mã máy, thời điểm ở bên phải (giờ nếu là hôm nay), dòng phụ thứ nhất là việc, dòng thứ hai là "Hồ sơ tạo ...". "Làm trước" xếp máy báo lỗi, đau từ 7/10, rồi báo cáo còn lại. Mỗi nhóm hiện 3 việc rồi "Xem thêm N việc"; máy báo lỗi và đau nhiều luôn hiện đủ.
 - Hồ sơ bệnh nhân không chia tab: cảnh báo, vết thương, ba dòng tra cứu, lần khám trước, một nút "Chụp lần khám mới". Từ hai vết thì chọn vết ở bảng mở từ đáy.
 - Chụp, viền, vùng mô và phiếu là một chuỗi. Không mời "lưu nháp" trong chuỗi này. Ảnh và dấu tự lưu; thoát giữa chừng thì ghi "Chưa hoàn tất" và mở lại đúng bước dở.
 - Phiếu hiện ngay dưới ảnh trong lần khám.
-- Tạo phác đồ và đổi thông số đi cùng một luồng: Thông số, Trước khi kê, Xem lại; không có thanh tiến trình. Màn Thông số là một thẻ, mỗi thông số một dòng, cùng thứ tự ở hai luồng; chạm dòng nào mở ô của dòng đó. Tạo mới: mục còn thiếu mở sẵn, nút cuối màn ghi "Còn thiếu N mục". Đổi thông số: mọi dòng thu gọn, chưa đổi gì thì không đi tiếp được.
+- Tạo phác đồ và đổi thông số đi cùng một luồng: Thông số, Trước khi kê, Xem lại; không có thanh tiến trình. Màn Thông số là một thẻ, mỗi thông số một dòng, không gom vào dòng "Khác", cùng thứ tự ở hai luồng; chạm dòng nào mở ô của dòng đó. Tạo mới: mục còn thiếu mở sẵn, nút cuối màn ghi "Còn thiếu N mục". Đổi thông số: mọi dòng thu gọn, chưa đổi gì thì không đi tiếp được.
 - Màn xem lại cố định: luôn đủ mọi dòng, đúng thứ tự của màn Thông số, không tách khối "Giữ nguyên". Dòng đã đổi ghi "cũ → mới" màu cam tại chỗ. Số thay đổi là dòng phụ dưới tên phiên bản. Không nhập liệu ở màn này; chạm một dòng thì về màn Thông số với đúng dòng đó mở sẵn.
 - "Trước khi kê" chỉ hỏi lại khi đổi liều hoặc tần suất; không cần hỏi thì dòng vẫn hiện, ghi "Không cần hỏi lại". Lý do đổi và ô xác nhận luôn bắt buộc.
 - "Không thể đánh giá" ở hàng tiêu đề câu hỏi hiện chữ ngắn "Không rõ"; giá trị lưu và phiếu đã lưu ghi đủ.
@@ -455,7 +463,7 @@ Số đếm thời gian dùng `fontVariant: ['tabular-nums']` để không nhả
 1. **Câu từ và ngắt câu.** Dùng tiếng Việt tự nhiên. Mỗi câu diễn đạt một ý. Thông báo lỗi nêu việc chưa thực hiện được và cách khắc phục. Ví dụ “Chưa lưu được phiếu. Kiểm tra bộ nhớ rồi thử lại.” Tách hướng dẫn dài thành các đoạn theo thao tác. Chỉ dùng dấu · giữa dữ liệu ngắn như mã vết và ngày chụp. Dùng động từ cho nút và đặt số lượng ở dòng phụ. Giữ rõ chủ thể, phủ định, điều kiện, cảnh báo và mức độ chắc chắn.
 2. **Xuống dòng và khoảng cách dòng.** Dùng thang chữ trên. Nút dùng cỡ 16, dòng 22. Ưu tiên nhãn một dòng, tiêu đề tối đa hai dòng nếu đủ chỗ. Cho phép khung giãn theo nội dung. Khi nhãn dài, đổi số cột hoặc xếp dọc trước khi cân nhắc rút gọn câu. Không thu nhỏ chữ để ép vừa khung, không cắt mã nhận diện, số đo, cảnh báo hay hành động. Tránh ngắt giữa cụm từ và tránh để một từ đứng riêng cuối đoạn. Không chèn ký tự xuống dòng để căn theo chiều rộng thiết bị.
 
-Khoảng trắng không ngắt chỉ dùng ở lớp hiển thị cho số đi với đơn vị hoặc từ đếm, ví dụ 12,5 cm² và 3 ảnh. Không thay đổi dữ liệu nhập, mã kỹ thuật, tên tệp và nội dung xuất. Đồng hồ và số liệu lớn giữ quy tắc riêng. Kiểm tra dấu tiếng Việt ở cả chữ thường và chữ đậm.
+Khoảng trắng không ngắt chỉ dùng ở lớp hiển thị cho cụm đọc như một từ: số với đơn vị hoặc từ đếm (12,5 cm², 3 ảnh), bên của cơ thể (chân trái, mặt trước), thứ với ngày (thứ ba 22/12) và “Hồ sơ tạo 21/12/2026”. Quy tắc nằm ở `displayText`, không tự chèn ở từng màn. Không thay đổi dữ liệu nhập, mã kỹ thuật, tên tệp và nội dung xuất. Đồng hồ và số liệu lớn giữ quy tắc riêng. Kiểm tra dấu tiếng Việt ở cả chữ thường và chữ đậm.
 
 ### 3.2 Spacing (`space`)
 

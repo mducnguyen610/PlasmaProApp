@@ -24,7 +24,9 @@ async function run() {
       const boxes = await footer.getByRole('button').evaluateAll(xs => xs.map(x => x.getBoundingClientRect().toJSON()));
       assert.equal(boxes.length, 2);
       const [left, right] = boxes;
-      assert.ok(Math.abs(right.x - left.right - 12) < 1 && Math.abs(left.width * 1.5 - right.width) < 2);
+      // 27/12/2026: nhãn không vừa một dòng thì xếp dọc, nút chính ở dưới.
+      const stacked = Math.abs(right.x - left.x) < 1 && Math.abs(right.y - left.bottom - 12) < 1 && Math.abs(right.width - left.width) < 1;
+      assert.ok(stacked || Math.abs(right.x - left.right - 12) < 1 && Math.abs(left.width * 1.5 - right.width) < 2);
       assert.ok(boxes.every(b => b.height >= 52));
     };
     const primary = async name => {
@@ -36,7 +38,7 @@ async function run() {
     };
     const identity = async (patient = 'BN003') => {
       const header = tid('thanh-tieu-de').last().locator('..');
-      await header.getByText(/Hồ sơ tạo /).first().waitFor();
+      await header.getByText(/Hồ\ssơ\stạo\s/).first().waitFor();
       assert.doesNotMatch(await header.innerText(), /BN-?\d+/);
       const site = patient === 'BN003' ? 'Bàn tay trái · mu bàn tay' : 'Cẳng chân trái, mặt trước';
       await header.getByText(site, { exact: false }).first().waitFor();

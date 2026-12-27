@@ -1,5 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { recordDay, recordMoment } from '@/lib/activityGroups';
 import { Text } from '@/components/Text';
@@ -9,7 +9,8 @@ import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS } from '@/components/history';
-import { Card, Choices, Chip, Disclosure, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
+import { Card, Chip, Divider, Empty, Header, LinkRow, Muted, Screen, Segmented, SectionTitle, StatusChip, TextLink } from '@/components/ui';
+import { isOpenStatus } from '@/lib/planLifecycle';
 import { features } from '@/lib/variant';
 import { localDay, sessionsForWound } from '@/lib/course';
 import { fmtDate, PLAN_STATUS } from '@/lib/format';
@@ -36,7 +37,6 @@ export default function WoundHistory() {
   const { data, me } = useStore();
   const today = useActivityDay();
   const { wound, patient, imagesOf, account, sessionsOfPatient } = useLookups();
-  const { width } = useWindowDimensions();
   const w = wound(woundId);
   const p = patient(w?.patientId);
   const canView = useCanView(p);
@@ -57,37 +57,32 @@ export default function WoundHistory() {
   const woundSessions = isDoctor ? sessionsForWound(sessionsOfPatient(p.id), w.id) : [];
   const timeline = buildTimeline({ wound: w, firstWoundId: undefined, images, evaluations: data.evaluations, plans: data.plans, sessions: woundSessions, isDoctor }).filter((t) => t.kind !== 'dot' || features.plan);
   const shown = timeline.filter((t) => (filter === 'kham' ? t.kind !== 'buoi' : filter === 'danh-gia' ? t.kind === 'danh-gia' : t.kind === 'buoi'));
-  const evalCount = timeline.filter((t) => t.kind === 'danh-gia').length;
   const sessionCount = timeline.filter((t) => t.kind === 'buoi').length;
   const openRecord = (t: TimelineEntry) => {
     if (t.kind === 'danh-gia') return router.push({ pathname: '/evaluations/[id]', params: { id: t.id } });
     if (t.kind === 'anh') return router.push({ pathname: '/images/[id]', params: { id: t.id } });
     if (t.kind === 'buoi') return router.push({ pathname: '/session-detail/[id]', params: { id: t.id } });
     const plan = data.plans.find((x) => x.id === t.id);
-    if (plan) router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: plan.protocolId ?? plan.id } });
+    if (!plan) return;
+    // Phác đồ đang mở có một màn gốc duy nhất; chỉ phác đồ cũ mở thẳng màn chi tiết.
+    if (data.plans.some((x) => (x.protocolId ?? x.id) === (plan.protocolId ?? plan.id) && isOpenStatus(x.status))) return router.push({ pathname: '/wound-plan/[woundId]', params: { woundId: w.id } });
+    router.push({ pathname: '/plan-detail/[protocolId]', params: { protocolId: plan.protocolId ?? plan.id } });
   };
 
-  const filterChoices = <Choices
+  const filterTabs = <Segmented
     value={filter}
     onChange={(v) => router.setParams({ loc: v })}
     options={[
-      { value: 'kham' as const, label: 'Tất cả', a11y: 'Khám và đánh giá' },
-      { value: 'danh-gia' as const, label: `Đánh giá (${evalCount})`, a11y: `Chỉ đánh giá (${evalCount})` },
-      ...(features.plan ? [{ value: 'buoi' as const, label: `Phiên (${sessionCount})`, a11y: `Phiên điều trị (${sessionCount})` }] : []),
+      { value: 'kham' as const, label: 'Tất cả' },
+      { value: 'danh-gia' as const, label: 'Đánh giá' },
+      ...(features.plan ? [{ value: 'buoi' as const, label: 'Điều trị' }] : []),
     ]}
   />;
 
   return (
-    <Screen header={<Header help={isDoctor ? 'history' : 'wound'} back title={isDoctor ? 'Lịch sử vết thương' : 'Lịch sử số đo'} identity={{ patient: p, location: isDoctor ? doctorWoundName(w, data) : woundShortName(w) }} />}>
+    <Screen header={<Header help={isDoctor ? 'history' : 'wound'} back title={isDoctor ? 'Lịch sử vết' : 'Lịch sử số đo'} identity={{ patient: p, location: isDoctor ? doctorWoundName(w, data) : woundShortName(w) }} />}>
 
-      {isDoctor ? (
-        width < 380 ? (
-          <Disclosure title="Lọc lịch sử" icon="options-outline" summary={filter === 'kham' ? 'Tất cả' :
-            filter === 'danh-gia' ? `Đánh giá (${evalCount})` : `Phiên điều trị (${sessionCount})`}>
-            {filterChoices}
-          </Disclosure>
-        ) : filterChoices
-      ) : null}
+      {isDoctor ? filterTabs : null}
       {isDoctor && (
         <Card flat>
           {filter === 'buoi' && !dev && sessionCount === 0 && <Muted>Bệnh nhân chưa được giao máy.</Muted>}

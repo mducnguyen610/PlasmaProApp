@@ -87,7 +87,7 @@ export const lessons = {
     note: 'Ngày chưa đồng bộ được ghi là chưa có dữ liệu, không có nghĩa là không sử dụng.',
   },
   diagnostics: {
-    title: 'Chẩn đoán kết nối',
+    title: 'Kiểm tra kết nối',
     quick: [
       'Chạm “Kết nối” để mở đường truyền tới máy.',
       'Chạm “Hỏi thông tin máy” để kiểm tra phản hồi.',
@@ -122,13 +122,13 @@ export const lessons = {
     title: 'Dữ liệu nghiên cứu',
     quick: [
       'Kiểm tra số ảnh đủ điều kiện và quyền xuất của tài khoản.',
-      'Chọn “Bộ ảnh hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
+      'Chọn “Chỉnh màu” để lấy đủ 5 ảnh hoặc “Có nhãn” để lấy dữ liệu huấn luyện.',
       'Chọn mã nghiên cứu nếu cần, rồi tải tệp ZIP khi đã đủ ảnh.',
     ],
     purpose: 'Xuất bộ ảnh kèm dữ liệu tem hoặc ảnh có nhãn đã xác nhận.',
     steps: [
       'Nếu tài khoản chưa có quyền xuất, cấp quyền trong chi tiết tài khoản.',
-      'Chọn “Bộ ảnh hiệu chỉnh màu” để lấy đủ 5 ảnh hoặc “Ảnh có nhãn” để lấy dữ liệu huấn luyện.',
+      'Chọn “Chỉnh màu” để lấy đủ 5 ảnh hoặc “Có nhãn” để lấy dữ liệu huấn luyện.',
       'Kiểm tra số ảnh phù hợp rồi tải bộ dữ liệu.',
     ],
     result: 'Bộ màu có 5 cặp PNG và JSON theo thứ tự chụp. Tệp manifest.json liên kết mỗi ảnh với dữ liệu tem tương ứng.',

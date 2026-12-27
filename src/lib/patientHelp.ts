@@ -92,16 +92,16 @@ export const lessons = {
     note: 'Ghi chú không gửi ngay đến bác sĩ. Khi có dấu hiệu bất thường, hãy liên hệ trực tiếp với bác sĩ.',
   },
   records: {
-    title: 'Hồ sơ và lịch sử',
+    title: 'Hồ sơ',
     quick: [
       'Chọn vết thương để xem ảnh và nhận xét của bác sĩ.',
-      'Chọn “Lần điều trị” để xem các lần đã ghi.',
+      'Kéo xuống “Lần điều trị” để xem các lần gần nhất.',
       'Mở “Thông tin cá nhân” để kiểm tra thông tin của bạn.',
     ],
     purpose: 'Xem vết thương, các lần điều trị và thông tin cá nhân của bạn.',
     steps: [
       'Trong “Vết thương”, chạm một thẻ để mở hồ sơ vết thương.',
-      'Trong “Lần điều trị”, chạm một dòng để xem hoặc ghi cảm giác.',
+      'Trong “Lần điều trị”, chạm một dòng để ghi cảm giác, hoặc chạm “Xem tất cả”.',
       'Nếu thông tin cá nhân chưa đúng, hãy báo bác sĩ phụ trách.',
     ],
     result: 'Bạn xem được các thông tin bác sĩ đã chia sẻ.',

@@ -131,7 +131,7 @@ async function checkServerList(p, shot) {
   await shot('may-chu');
   const more = p.getByTestId('mo-rong-vet-server-0').last();
   await more.click();
-  const fifth = p.getByText(/Đầu gối trái/).last();
+  const fifth = p.getByText(/Đầu gối\strái/).last();
   await fifth.waitFor();
   await p.waitForTimeout(300);
   await shot('may-chu-mo-rong');
@@ -299,7 +299,7 @@ async function check(browser, width) {
         await p.getByTestId('nut-loc').last().scrollIntoViewIfNeeded();
       }
       if (route === 'doctor/evaluations') {
-        assert.match(await rows.first().innerText(), /Hồ sơ tạo/);
+        assert.match((await rows.first().innerText()).replace(/\s+/g, ' '), /Hồ sơ tạo/);
         assert.doesNotMatch(await p.locator('body').innerText(), /BN-2026-1234567890/);
       }
       for (const scale of [1,1.15,1.3]) {

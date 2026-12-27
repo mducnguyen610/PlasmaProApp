@@ -29,7 +29,7 @@ export default function DeviceScreen() {
   const doctor = me.role === 'doctor';
   return (
     <Screen rememberScroll={d.id + tab} header={
-      <Header back title="Máy và nhật ký" subtitle={d.code} help="deviceLog" rightInline={!doctor}
+      <Header back title={d.code} subtitle="Máy plasma" help="deviceLog" rightInline={!doctor}
         right={doctor ? undefined : <MoreMenu title="Máy" label="Thao tác khác với máy" testID="menu-may" items={[
           { label: 'Sửa thông tin máy', icon: 'create-outline', testID: 'sua-may', onPress: () => setEdit(true) },
         ]} />} />

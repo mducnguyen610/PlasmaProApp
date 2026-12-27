@@ -1,4 +1,4 @@
-import { Platform, StyleSheet, Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, TextInput as RNTextInput, useWindowDimensions, type TextInputProps, type TextProps, type TextStyle } from 'react-native';
 
 import { createContext, useContext } from 'react';
 
@@ -49,12 +49,13 @@ function scaled(style: TextStyle, k: number, compact: boolean, reading = false):
 export function Text({ style, children, ...props }: TextProps) {
   const k = useContext(FontScaleContext);
   const compact = useContext(CompactTextContext);
+  const { width, fontScale } = useWindowDimensions();
   // 14/12/2026: màu chữ mặc định theo bề mặt (chữ sáng trong buồng chụp nền tối).
   const ink = useInk();
   const face = withAppFont(style, { color: ink.textBody });
   // Giữ nguyên mã kỹ thuật, nội dung có thể sao chép và cây Text lồng nhau.
   const prose = !props.selectable && face.fontFamily !== MONO;
-  const content = prose && typeof children === 'string' ? displayText(children) : children;
+  const content = prose && typeof children === 'string' ? displayText(children, width / fontScale < 300) : children;
   // Trình duyệt hỗ trợ pretty có thể cân lại dòng cuối. Không đổi kiểu cắt dòng của nhãn giới hạn dòng.
   const wrap = Platform.OS === 'web' && prose && !props.numberOfLines ? { textWrap: 'pretty' } : undefined;
   return <RNText textBreakStrategy="highQuality" {...props} style={[scaled(face, k, compact, true), wrap as TextStyle | undefined]}>{content}</RNText>;

@@ -93,7 +93,7 @@ export default function PatientHome() {
   return (
     <Screen rememberScroll="home" header={<HomeBar subtitle={ownName(p)} right={
       <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác" items={[
-        { label: 'Hướng dẫn sử dụng', icon: 'help-circle-outline', onPress: () => router.push('/help'), testID: 'menu-huong-dan' },
+        { label: 'Hướng dẫn', icon: 'help-circle-outline', onPress: () => router.push('/help'), testID: 'menu-huong-dan' },
         { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/patient/account'), testID: 'menu-cai-dat' },
       ]} />} />}>
       {(todo.fault || (!dev && treatingAll.length > 0)) && <View style={{ gap: space.s }} testID="canh-bao">

@@ -36,8 +36,8 @@ export default function AdminHome() {
   return (
     <Screen rememberScroll="home" header={<HomeBar subtitle={me.name} right={
       <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác trên màn Hôm nay" items={[
-        { label: 'Hướng dẫn sử dụng', icon: 'help-circle-outline', onPress: () => router.push('/help'), testID: 'menu-huong-dan' },
-        { label: 'Chẩn đoán kết nối', icon: 'pulse-outline', onPress: () => router.push('/device-diagnostics'), testID: 'menu-chan-doan' },
+        { label: 'Hướng dẫn', icon: 'help-circle-outline', onPress: () => router.push('/help'), testID: 'menu-huong-dan' },
+        { label: 'Kiểm tra kết nối', icon: 'pulse-outline', onPress: () => router.push('/device-diagnostics'), testID: 'menu-chan-doan' },
         { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/admin/account'), testID: 'menu-cai-dat' },
       ]} />} />}>
       {urgent && <View testID="canh-bao" style={{ gap: space.s }}>

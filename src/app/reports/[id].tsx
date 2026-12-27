@@ -45,7 +45,7 @@ export default function ReportDetail() {
   } : undefined;
   const content = doctor ? doctorReportText(r, data.wounds) : r.content;
   return (
-    <Screen header={<Header back title="Báo cáo bất thường" identity={identity} />}
+    <Screen header={<Header back title={r.kind === 'device' ? 'Báo sự cố máy' : 'Báo triệu chứng'} identity={identity} />}
       footer={canHandle && !r.handled ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" loading={busy} onPress={() => void handle()} /> : null}>
       {/* 27/12/2026: báo cáo là khối chính của màn, nền theo nghĩa màu (DESIGN_SYSTEM.md 1.10). */}
       <LeadBlock testID={`bao-cao-${r.id}`} long tone={r.handled ? 'done' : 'attention'} icon={r.kind === 'device' ? 'plasma-device' : undefined}
