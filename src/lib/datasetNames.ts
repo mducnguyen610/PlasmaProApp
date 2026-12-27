@@ -1,8 +1,6 @@
 import type { AppData, WoundImage } from './types';
 import type { CriterionResult } from './criteriaAssessment';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { confirmedArea, sameMeasure, tissueVersionOf } from './assessmentMeasurement.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { buildFilename } from './naming.ts';
 
 export type DatasetMode = 'original' | 'area' | 'assessment' | 'all';

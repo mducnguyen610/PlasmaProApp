@@ -2,9 +2,7 @@
  * Màn vết thương một trang: cặp ảnh đầu và ảnh gần nhất, dòng thay đổi diện tích, trạng thái từng lần khám.
  * Hàm thuần, chạy được bằng node. Bác sĩ và bệnh nhân, bản đầy đủ và bản thu thập dùng chung.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { dayDiff } from './course.ts';
-// @ts-ignore TS5097
 import { compareVisits, photoVisits, type CompareLine, type Visit } from './visits.ts';
 
 export type PairSide<I> = { visit: Visit; primary: I };

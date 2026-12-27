@@ -1,5 +1,4 @@
 import type { CoursePhase, DeviceSession, TreatmentPlan, WoundImage } from './types';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { withStampAreas } from './stampArea.ts';
 
 /**

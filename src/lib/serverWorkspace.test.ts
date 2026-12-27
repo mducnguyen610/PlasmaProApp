@@ -1,8 +1,6 @@
 // Chạy: node src/lib/serverWorkspace.test.ts
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { ServerError } from './serverApi.ts';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { createServerWorkspace, routeRecord, serverRouteReady, toAppData, type ServerRecord, type ServerWoundRecord } from './serverWorkspace.ts';
 import type { AppData } from './types.ts';
 

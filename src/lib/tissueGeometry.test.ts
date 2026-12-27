@@ -1,10 +1,7 @@
 // Chạy: node src/lib/tissueGeometry.test.ts
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: kiểm thử bằng Node
 import { cutRegion, eraseRegions, placeRegion, restOf } from './tissueGeometry.ts';
-// @ts-ignore TS5097
 import { applyTissue, inRegion, labelPoint, rasterize, regionArea, regionPath, regionProblems, tissueExport, type RegionTissue, type TissueRegion } from './tissueRegions.ts';
-// @ts-ignore TS5097
 import { tissueComposition } from './criteriaAssessment.ts';
 import type { Point } from './imageLabel.ts';
 

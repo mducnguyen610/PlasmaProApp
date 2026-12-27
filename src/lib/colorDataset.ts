@@ -1,16 +1,10 @@
 import JSZip from 'jszip';
 import type { AppData, WoundImage } from './types';
-// @ts-ignore TS5097: kiểm thử Node
 import { canExportResearch, researchSourceValid } from './imageLabel.ts';
-// @ts-ignore TS5097: kiểm thử Node
 import { framingProblem } from './capture/protocol.ts';
-// @ts-ignore TS5097: kiểm thử Node
 import { captureDevice } from './datasetPackage.ts';
-// @ts-ignore TS5097: kiểm thử Node
 import { angleName } from './photoShape.ts';
-// @ts-ignore TS5097
 import { colorMetadata, imageSize } from './research.ts';
-// @ts-ignore TS5097: kiểm thử Node
 import { STAMP_SRGB } from './capture/stampColor.ts';
 
 function hasChart(im: WoundImage) {

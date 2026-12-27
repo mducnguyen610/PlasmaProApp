@@ -18,7 +18,6 @@
  * Mọi tọa độ điểm lưu chuẩn hóa 0..1 theo ảnh gốc (như photoMarks.ts). Phép biến đổi tính trên pixel ảnh gốc (nhân kích thước ảnh)
  * để không méo khi ảnh không vuông.
  */
-// @ts-ignore TS5097: chạy bằng node cần phần mở rộng .ts
 import type { Point, Segment } from './photoMarks.ts';
 
 /** Phiên bản thuật toán quy đổi (ghi vào bản ghi để tính lại khi thuật toán đổi). */

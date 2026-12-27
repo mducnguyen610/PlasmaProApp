@@ -4,9 +4,7 @@
  * - Mô tả thêm (không bắt buộc) để phân biệt hai vết cùng vị trí, ví dụ "mu bàn tay", "cách mắt cá 3 cm".
  * - Trùng vị trí với vết có sẵn của cùng hồ sơ: bác sĩ mở vết cũ, hoặc tạo mã vết mới (15/12/2026: không bắt buộc mô tả phân biệt).
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { locationProblem, locationText, regionOf, type LocationCode } from './clinicalCatalog.ts';
-// @ts-ignore TS5097
 import { isOtherSite, naturalLocation } from './woundSites.ts';
 
 type W = { id: string; patientId: string; code: string; location: string; status: string; locationCode?: LocationCode };

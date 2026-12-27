@@ -15,9 +15,7 @@
  * - Không có AI đoán loại mô. Bác sĩ chọn loại mô rồi vẽ, hoặc chạm để ứng dụng tô phần cùng màu trong viền vết (capture/tissueFill.ts).
  *   source và edited ghi lại cách tạo vùng để lọc khi huấn luyện. Vùng cũ không có source là vẽ tay.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { TISSUE_TYPES, type TissueCode } from './clinicalCatalog.ts';
-// @ts-ignore TS5097
 import type { Point } from './imageLabel.ts';
 
 export type RegionTissue = TissueCode;

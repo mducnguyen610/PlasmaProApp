@@ -1,6 +1,5 @@
 // Chạy: node src/lib/adminLog.test.ts
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { actionText, backupState, logTarget } from './adminLog.ts';
 
 const NOW = Date.parse('2026-12-26T10:00:00Z');

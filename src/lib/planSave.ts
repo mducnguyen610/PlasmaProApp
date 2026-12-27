@@ -1,11 +1,7 @@
 /** Lưu một phiên bản phác đồ vào dữ liệu ứng dụng. Kho trên máy và hồ sơ máy chủ dùng chung. Người gọi kiểm quyền trước. */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { isOpenStatus } from './planLifecycle.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { openProtocolId, planPhotoCandidates, protocolIdFor } from './planVersion.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { reusableChecks } from './planChecks.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { planProblem } from './planRules.ts';
 import type { AppData, TreatmentPlan } from './types';
 

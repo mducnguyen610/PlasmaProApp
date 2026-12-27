@@ -2,7 +2,6 @@
  * Dòng hiển thị của một ảnh ở màn Hình ảnh. Hàm thuần.
  * Không có dữ liệu thì ghi rõ, không đổi thành 0 và không bịa kết quả AI.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { VERIFICATION_LABEL } from './captureRecord.ts';
 import type { Patient, Wound, WoundImage } from './types.ts';
 

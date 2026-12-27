@@ -1,6 +1,5 @@
 import type { CaptureMetadata, Framing } from './types';
 import type { Point, Segment } from '../photoMarks';
-// @ts-ignore TS5097: Node
 import { orderCorners, buildStampCalibration, FIXED_STAMP, polygonCm2ByStamp, quadProblem, segmentCmByStamp, type StampCalibration, type Quad } from '../stampCalibration.ts';
 
 export const ANGLES = ['Chính diện', 'Từ trái', 'Từ phải', 'Từ trên', 'Từ dưới'] as const;

@@ -1,7 +1,6 @@
 // node src/lib/patientMatch.test.ts
 import assert from 'node:assert/strict';
 import test from 'node:test';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { cleanCue, CUE_MAX, recordLabel, similarRecords } from './patientMatch.ts';
 
 const today = '2026-12-27';

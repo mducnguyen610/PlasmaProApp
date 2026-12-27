@@ -3,9 +3,7 @@
  * Nội dung nháp nằm ở ServerState.drafts, trạng thái ở ServerState.draftSync. Mỗi nháp gửi lần lượt, chỉ gửi bản mới nhất.
  * "synced" chỉ đặt khi máy chủ trả lời đã có đủ nội dung và mọi tệp ảnh. Chưa synced thì giữ thêm một bản trên máy (draftShelf.ts), synced rồi thì xóa. Chạy được bằng node để kiểm thử.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { restoreDraft } from './draftImages.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ServerError } from './serverApi.ts';
 import type { DraftShelf, ShelvedDraft } from './draftShelf';
 import type { AppData, CaptureSetDraft, CaptureShot, EvaluationDraftRecord, PlanDraftRecord } from './types';

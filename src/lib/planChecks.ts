@@ -5,9 +5,7 @@
  * - Không hỏi lại: khung giờ, ghi chú, tên, nhắc chụp ảnh, mốc xem lại, hệ số gợi ý thời gian, ngày bắt đầu áp dụng.
  * Phiên bản không hỏi lại ghi checksFrom (phiên bản đã trả lời), không chép câu trả lời, để không đọc nhầm là vừa trả lời.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { phasesOf } from './course.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { planQuestions, problemsOf, type Answers } from './clinicalQuestions.ts';
 import type { TreatmentPlan, Wound } from './types';
 

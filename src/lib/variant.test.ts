@@ -2,11 +2,8 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-// @ts-ignore TS5097: chạy trực tiếp bằng Node
 import { applyPaperConsent, consentProblem, withdrawConsent } from './consent.ts';
-// @ts-ignore TS5097
 import { featuresOf, routeAllowed, variantOf } from './variant.ts';
-// @ts-ignore TS5097
 import { exportBlockers } from './imageLabel.ts';
 
 const root = new URL('../../', import.meta.url);

@@ -2,12 +2,9 @@
  * Tab Quản lý, Thông báo: cách gọi tên một báo cáo bất thường ở Thông báo và màn chi tiết báo cáo.
  * Chỉ dựng chữ từ dữ liệu đã có (loại, mức đau); không suy diễn "tăng" hay "giảm" vì báo cáo không lưu mức trước đó.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { fmtDateTime } from './format.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { CLOCK_SKEW_MS, EARLIEST, reportTimeFlags } from './recordRules.ts';
 import type { Patient, SymptomReport, Wound } from './types';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { woundShortName } from './woundLocation.ts';
 
 /** Chỉ đổi mã độc lập khớp đúng hồ sơ trong bản hiển thị, không sửa báo cáo gốc. */

@@ -9,7 +9,6 @@
  * - Chưa điều trị: chưa từng có phác đồ (bản nháp không tính).
  * Trạng thái quy trình liền thương (WoundStatus) giữ nguyên, chỉ dùng để suy ra; không đổi quy tắc 2 lần khám cách 14 ngày.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { planEndTime } from './planLifecycle.ts';
 import type { AppData, TreatmentPlan, Wound } from './types.ts';
 

@@ -1,12 +1,8 @@
 /** Mọi tệp chữ của gói nghiên cứu, trừ dataset-info.json và SHA256SUMS.txt (sealPackage). Ứng dụng và máy chủ cùng dùng. */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { dataPackage } from './dataDictionary.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { DATASET_CODES, type DatasetMode } from './datasetNames.ts';
 import type { raterCodes } from './datasetPackage';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { researchCaptureMetadata, researchCsv, researchLabels, TISSUE_CODES, type FileNames } from './research.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { researchTables } from './researchTables.ts';
 import type { AppData, WoundImage } from './types';
 

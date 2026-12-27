@@ -4,13 +4,9 @@
  * - similarRecords: các hồ sơ dễ nhầm với một hồ sơ, để nhắc bác sĩ so ảnh. Chỉ nhắc, không gộp và không tự kết luận trùng người.
  * - recordLabel: một dòng cho chỗ không có sẵn vị trí vết (danh sách máy, nhật ký).
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { patientAge, patientSex, patientTitle } from './patientIdentity.ts';
-// @ts-ignore TS5097
 import { locationProblem } from './clinicalCatalog.ts';
-// @ts-ignore TS5097
 import { isOtherSite } from './woundSites.ts';
-// @ts-ignore TS5097
 import { woundShortName } from './woundLocation.ts';
 import type { AppData, Patient, Wound } from './types.ts';
 

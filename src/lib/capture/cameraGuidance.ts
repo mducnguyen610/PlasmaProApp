@@ -1,16 +1,10 @@
-// @ts-ignore TS5097: Node test imports.
 import { holdProgress, withoutSkew, MAX_GAP, movement, STAMP_TTL, type GuideSample, type StampPreview } from './liveGuidance.ts';
-// @ts-ignore TS5097: Node test imports.
 import { bandCorrelation, type Edge } from './ghostFrame.ts';
-// @ts-ignore TS5097: Node test imports.
 import { AR_EVENT_MAX_AGE_MS, RECOMMENDED_MAX_M, tiltCos, type ARTrackingEvent } from './ar.ts';
 
-// @ts-ignore TS5097: Node test imports.
 import { estimateOverlap, imageMotion } from './registration.ts';
-// @ts-ignore TS5097: Node test imports.
 import { relativePose, type PoseAnchor } from './relativePose.ts';
 
-// @ts-ignore TS5097: Node test imports.
 import { isWhole, MAX_MEASURE_TILT, requiredStamps, type Mode } from './protocol.ts';
 
 export interface GuidanceInput {

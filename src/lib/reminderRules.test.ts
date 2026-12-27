@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 
-// @ts-ignore Node 24 chạy trực tiếp tệp TypeScript cần đuôi .ts.
 import { computeReminders } from './reminderRules.ts';
-// @ts-ignore Node 24 chạy trực tiếp tệp TypeScript cần đuôi .ts.
 import { parseEveryDays, reviewDaysInput, reviewScheduleText } from './reviewCycle.ts';
 import type { AppData, TreatmentPlan, Wound } from './types';
 

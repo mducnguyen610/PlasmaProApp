@@ -1,10 +1,6 @@
-// @ts-ignore TS5097: kiểm thử trực tiếp bằng Node
 import { traceOutline, type Point } from '../imageLabel.ts';
-// @ts-ignore TS5097
 import { pointInPolygon } from '../captureSteps.ts';
-// @ts-ignore TS5097
 import { polygonArea, selfIntersects } from '../tissueRegions.ts';
-// @ts-ignore TS5097
 import { woundMap } from './woundDetect.ts';
 
 const linear = Float32Array.from({ length: 256 }, (_, i) =>

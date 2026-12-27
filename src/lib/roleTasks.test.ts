@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 
-// @ts-ignore TS5097: chạy trực tiếp bằng node.
 import { adminTasks } from './adminTasks.ts';
-// @ts-ignore TS5097
 import { patientTasks } from './patientTasks.ts';
 
 const plan = (o: object) => ({ id: 'pl', patientId: 'A', woundId: 'w1', version: 1, status: 'active', confirmed: true, ...o });

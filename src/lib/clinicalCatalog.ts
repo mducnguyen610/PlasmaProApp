@@ -9,7 +9,6 @@
  * (không tính mức độ từ diện tích, không chẩn đoán nhiễm trùng, không suy nguyên nhân từ ảnh).
  */
 
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { buildPwat, PWAT_FIELDS, pwatItem, pwatLevel, pwatProblems, pwatTotalText, SKIN_EXCLUSIVE, SKIN_FACTORS, SKIN_NONE, SKIN_NOT_ASSESSED, skinFactorsText, type PwatAssessment, type PwatDirectField, type PwatField, type PwatScore, type SkinChoice } from './pwat.ts';
 
 /** Nhóm Tình trạng vết thương thay bằng revPWAT 2013 (8 tiêu chí). Phiên bản cũ vẫn đọc được, không chuyển đổi. */

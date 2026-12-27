@@ -1,9 +1,6 @@
 import type { RecognitionResult } from './result';
-// @ts-ignore TS5097: chạy kiểm thử trực tiếp bằng Node
 import { traceMask } from '../capture/seedContour.ts';
-// @ts-ignore TS5097
 import { pointInPolygon, type Point } from '../captureSteps.ts';
-// @ts-ignore TS5097
 import { polygonArea, selfIntersects } from '../tissueRegions.ts';
 
 export const V5_ID = 'plasma_seg_v5';

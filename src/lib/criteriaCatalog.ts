@@ -15,7 +15,6 @@
  * Lựa chọn của các tiêu chí danh mục (tình trạng bờ, loại mô hoại tử, tính chất dịch...) là DANH MỤC CẤU HÌNH chờ nhóm chuyên môn thống nhất,
  * ưu tiên dùng lại mã đã có trong clinicalCatalog.ts (lượng dịch tiết, tiến triển, nguồn triệu chứng).
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import type { Account } from './types.ts';
 
 export type GroupCode = 'size' | 'bed' | 'exudate' | 'periwound' | 'symptom' | 'course';

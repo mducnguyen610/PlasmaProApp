@@ -3,11 +3,8 @@
  * Mọi bản ghi vào hàng đợi trên máy trước rồi mới gửi (syncQueue.ts), nên mất mạng giữa phiên điều trị không làm mất phiên.
  * Chạy được bằng node để kiểm thử.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { buildDeviceLink, buildDeviceSession, type LinkEntry, type SessionEntry } from './patientDeviceRecords.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { createSyncQueue, problemText, type ChangeType, type PushResult, type QueueStorage, type SyncProblem } from './syncQueue.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { reportTarget } from './patientFlow.ts';
 import type { createServerWorkspace, ServerRecord } from './serverWorkspace';
 import type { ServerUser } from './serverApi';

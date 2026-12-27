@@ -1,7 +1,5 @@
 import type { AppData, WoundImage } from './types';
-// @ts-ignore TS5097: dùng chung với bài kiểm thử node
 import { dayDiff, localDay, VN_OFFSET_MIN } from './course.ts';
-// @ts-ignore TS5097: dùng chung với bài kiểm thử node
 import { fmtDate, fmtDateTime } from './format.ts';
 
 export const periods = ['Vừa thực hiện', '3 ngày qua', '7 ngày qua', 'Gần đây'] as const;

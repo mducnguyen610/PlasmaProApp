@@ -7,23 +7,14 @@
  * - waiting: phác đồ đang chờ bệnh nhân xác nhận. Bác sĩ không phải làm gì nên không tính vào số việc.
  * Nhóm chỉ có một mục thì mở thẳng mục đó, nhiều mục thì mở danh sách của nhóm.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { doctorTasks } from './doctorTasks.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { heldTitle } from './heldView.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { evaluationList } from './evaluationList.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { doctorInProgress, type InProgressItem } from './inProgress.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { lastExams, woundCareStatus } from './woundStatus.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { recordLabel } from './patientMatch.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { patientTitle } from './patientIdentity.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { REPORT_HIGH_PAIN } from './reportView.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { doctorWoundName } from './woundIdentity.ts';
 import type { AppData } from './types.ts';
 

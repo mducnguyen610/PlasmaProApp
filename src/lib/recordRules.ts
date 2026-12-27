@@ -3,13 +3,9 @@
  * nên bộ ảnh và phiếu mà ứng dụng không cho lưu thì gọi API trực tiếp cũng không lưu được.
  * Mỗi hàm trả câu báo lỗi, hoặc null khi hợp lệ. Hàm thuần, không phụ thuộc React.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { protocolProblem } from './capture/protocol.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { BODY_REGIONS, CAUSE_GROUPS, PROGRESS_TO_TREND, SIDES } from './clinicalCatalog.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { STATUS_LABEL, valueProblem, type CriteriaAssessment, type CriterionResult } from './criteriaAssessment.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { catalogAt, onAssessmentForm, type CatalogCriterion } from './criteriaCatalog.ts';
 import type { CaptureMetadata } from './capture/types';
 

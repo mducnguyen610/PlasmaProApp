@@ -10,9 +10,7 @@
  * - Khôi phục hồ sơ chỉ xóa dấu lưu trữ: vết nào đã kết thúc vẫn kết thúc, vết đang theo dõi vẫn đang theo dõi; không giao lại máy,
  *   không khởi động lại điều trị.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { isOpenStatus } from './planLifecycle.ts';
 import type { Account, AppData, TrackingEvent, TreatmentPlan, Wound } from './types.ts';
 

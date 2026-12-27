@@ -1,10 +1,7 @@
 /** Viết docs/tu-dien-du-lieu.md từ mã nguồn. Chạy: node scripts/cong-cu/tao-tu-dien.ts. Thêm --check để chỉ kiểm tệp đã mới chưa. */
 import { readFileSync, writeFileSync } from 'node:fs';
-// @ts-ignore TS5097: chạy trực tiếp bằng node
 import { currentCatalog, GROUP_TITLE, KIND_LABEL, onAssessmentForm, type CatalogCriterion } from '../../src/lib/criteriaCatalog.ts';
-// @ts-ignore TS5097: chạy trực tiếp bằng node
 import { dataTables, LABEL_JSON, type Field } from '../../src/lib/dataDictionary.ts';
-// @ts-ignore TS5097: chạy trực tiếp bằng node
 import { DATASET_CODES } from '../../src/lib/datasetNames.ts';
 
 const FILE = new URL('../../docs/tu-dien-du-lieu.md', import.meta.url);

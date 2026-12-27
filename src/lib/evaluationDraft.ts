@@ -10,13 +10,9 @@
  *   khi giá trị còn thuộc danh mục hiện hành. Điểm revPWAT, dịch tiết, nhiễm trùng, đau, tiến triển, ngày tái đánh giá,
  *   ảnh, số đo, ngày khám, người xác nhận luôn thuộc lần hiện tại.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { assessmentSourceProblem } from './captureSet.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { applyLabeledEvaluation } from './captureRecord.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { CATALOG_VERSION, FOLLOW_UP_PLANS, isPwatLabels, SYMPTOM_SOURCES, type AssessmentDraft, type AssessmentField, type AssessmentLabels } from './clinicalCatalog.ts';
 import type { Account, AppData, Evaluation, EvaluationDraftRecord } from './types.ts';
 

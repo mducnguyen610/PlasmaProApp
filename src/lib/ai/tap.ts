@@ -1,10 +1,7 @@
 // Chọn viền gợi ý khi bác sĩ đã chỉ vết bằng một lần chạm.
 import type { RecognitionResult } from './result';
-// @ts-ignore TS5097: chạy kiểm thử trực tiếp bằng Node
 import { pointInPolygon, type Point } from '../captureSteps.ts';
-// @ts-ignore TS5097
 import { polygonArea } from '../tissueRegions.ts';
-// @ts-ignore TS5097
 import { V5_ID } from './v5.ts';
 
 export const TAP_ID = 'tap_lab_v1';

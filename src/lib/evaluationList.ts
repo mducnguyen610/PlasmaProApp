@@ -1,11 +1,7 @@
 import type { AppData, Patient, Wound } from './types';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { isHistoricalSource, assessmentSourceProblem, reconfirmReasons, setAssessmentState, setDraft } from './captureSet.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { localDay } from './course.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { areaChange, previousOf } from './criteriaAssessment.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { methodOfArea, methodWarning } from './visits.ts';
 
 export type EvaluationRow = {

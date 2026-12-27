@@ -1,14 +1,9 @@
 import assert from 'node:assert/strict';
 
-// @ts-ignore TS5097: chạy trực tiếp bằng node.
 import * as admin from './adminHelp.ts';
-// @ts-ignore TS5097
 import { recentAdminActivity } from './adminView.ts';
-// @ts-ignore TS5097
 import { longDay } from './format.ts';
-// @ts-ignore TS5097
 import { searchBook, type HelpBook } from './helpBook.ts';
-// @ts-ignore TS5097
 import * as patient from './patientHelp.ts';
 
 // Sách hướng dẫn của bệnh nhân và quản trị viên: cùng khuôn với bác sĩ, không có liên kết hỏng, nội dung đúng quyền của từng vai trò.

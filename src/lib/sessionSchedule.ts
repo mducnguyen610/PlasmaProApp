@@ -8,9 +8,7 @@
  * Quy tắc M25: không coi là Đang thực hiện chỉ vì đã gửi lệnh (chỉ khi máy báo STA running); không coi là Hoàn thành khi máy chưa
  * báo done; phiên Thất bại, Bị gián đoạn, Đã hủy vẫn giữ; không tự gửi lại lệnh, không tự khởi động lại phiên (tệp này chỉ đọc).
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { addDays, isScheduled, localDay } from './course.ts';
-// @ts-ignore TS5097
 import { planEndTime, protocolsOfWound, versionStart } from './planLifecycle.ts';
 import type { DeviceSession, LiveSession, SessionChange, TreatmentPlan } from './types.ts';
 

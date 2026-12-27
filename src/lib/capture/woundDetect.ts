@@ -1,6 +1,5 @@
 // Dò vùng vết thương trên khung xem trực tiếp và làm dự phòng khi không có V5.
 // Bộ phân loại nhỏ theo màu của từng điểm so với da xung quanh. Chỉ gợi ý vị trí, bác sĩ khoanh hoặc xác nhận viền.
-// @ts-ignore TS5097: chạy kiểm thử trực tiếp bằng Node
 import { HIDDEN, HIDDEN_BIAS, OUTPUT, OUTPUT_BIAS } from './woundWeights.ts';
 
 export const DETECTOR_ID = 'color_mlp_v2';

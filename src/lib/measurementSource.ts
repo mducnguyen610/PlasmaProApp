@@ -3,7 +3,6 @@
  * Quy tắc chuyển nguyên từ B11 (P0 DS-02): ưu tiên người xác nhận trong capture.manualReference khi số trùng số hiện tại,
  * nếu không thì lần sửa nhãn gần nhất có toArea bằng số hiện tại. Chỉ đọc dữ liệu đã lưu; không có thì trả null, không đoán.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { stampArea, STAMP_METHOD, withStampAreas } from './stampArea.ts';
 
 export interface MeasurementSource { by: string; at: string | null; method: string | null }

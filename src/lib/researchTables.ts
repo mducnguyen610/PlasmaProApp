@@ -5,15 +5,10 @@
  * Chỉ lấy bệnh nhân đã đồng ý và có ảnh trong gói. Không có tên, điện thoại, năm sinh, ngày tuyệt đối, mã máy, mã tài khoản hay chữ tự do.
  * Mọi mốc là số ngày so với ngày bắt đầu theo dõi vết. Ô trống là chưa ghi, "unable" là bác sĩ không đánh giá được.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { confirmedArea } from './assessmentMeasurement.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ALL_QUESTIONS, dateColumn, latestForm, sessionEnding, type Answers, type QuestionSet } from './clinicalQuestions.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { localDay } from './course.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { sessionsOfPatient } from './patientSessions.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ageGroup, csvCell, dayIndex } from './research.ts';
 import type { AppData, Wound, WoundImage } from './types';
 

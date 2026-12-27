@@ -8,18 +8,11 @@
  * - Gán nhãn ảnh đang làm dở (labelDrafts, by): mở lại buồng gán nhãn của đúng ảnh; màn đó hỏi Tiếp tục hoặc Bắt đầu lại.
  * Không có mục nào thì trả mảng rỗng (Trang chủ ẩn cả khối).
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { STEP_LABEL, type StepName } from './captureSteps.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { woundShortName, woundLocationText } from './woundLocation.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { doctorWoundName } from './woundIdentity.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { assessmentPages, catalogAt, currentCatalog } from './criteriaCatalog.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { assessmentSourceProblem, markSourceProblem } from './captureSet.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { patientTitle } from './patientIdentity.ts';
 import type { AppData } from './types.ts';
 

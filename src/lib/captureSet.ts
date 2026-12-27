@@ -7,9 +7,7 @@
  * - Bộ chưa xác nhận lưu vẫn là nháp, không vào hồ sơ, biểu đồ, phiếu đánh giá. Nháp tự lưu sau mỗi ảnh hợp lệ, mở lại đúng ngữ cảnh.
  * - Đổi ảnh đại diện sau khi đã đo: kết quả cũ ở lại với ảnh cũ (lịch sử), ảnh mới không thừa kế; phải xác nhận lại.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { canManagePatient } from './access.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { confirmedArea, indepArea } from './visits.ts';
 import type { Account, AppData, CaptureSet, CaptureSetDraft, CaptureShot, ShotEvent, WoundImage } from './types.ts';
 

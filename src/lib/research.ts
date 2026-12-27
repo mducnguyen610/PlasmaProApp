@@ -1,22 +1,13 @@
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { catalogAt } from './criteriaCatalog.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { activeCriteria, datasetNames, referenceArea, selectedName, type DatasetMode } from './datasetNames.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { areaMethodCode, captureDevice } from './datasetPackage.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { IMAGE_TYPE_LABEL, labelState, TRAITS } from './imageLabel.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { PWAT_FIELDS, type PwatAssessment } from './pwat.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { formatAreaForName, splitForPatient } from './naming.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { angleName } from './photoShape.ts';
-// @ts-ignore TS5097
 import { tissueExport, TISSUE_LABEL } from './tissueRegions.ts';
 import type { AppData, WoundImage } from './types';
 import type { Framing } from './capture/types';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { STAMP_SRGB } from './capture/stampColor.ts';
 
 // Bản xuất vẫn là ảnh gốc. Chỉ chuyển các tham số số học để tái lập màu, không xuất ghi chú.

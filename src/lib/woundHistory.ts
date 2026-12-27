@@ -10,7 +10,6 @@
  * - "record_id" của màn chi tiết là cặp (loại, id) với id là Evaluation.id, WoundImage.id, TreatmentPlan.id hoặc DeviceSession.sessionId.
  */
 import type { DeviceSession, Evaluation, TreatmentPlan, Wound, WoundImage } from './types';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { withStampAreas } from './stampArea.ts';
 
 export type RecordKind = 'danh-gia' | 'anh' | 'dot' | 'buoi';

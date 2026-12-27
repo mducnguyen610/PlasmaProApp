@@ -5,17 +5,11 @@
  */
 import type JSZip from 'jszip';
 import type { AppData, WoundImage } from './types';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { isStampMethod } from './areaLabel.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { activeCriteria, referenceArea, selectedName, type DatasetMode } from './datasetNames.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { exportBlockers, researchSourceValid, type ExportBlocker } from './imageLabel.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { MEASURE_METHODS } from './measureMethod.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { measurementSource } from './measurementSource.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { tissueState } from './tissueRegions.ts';
 
 /** Tăng khi đổi nghĩa hoặc bỏ một trường. Thêm trường mới thì giữ nguyên. */

@@ -9,7 +9,6 @@
  * - Chỉ thống kê mô tả: không đặt ngưỡng, không tự loại tiêu chí, không tự đổi nhóm, không tính điểm phù hợp tổng hợp.
  * - Dữ liệu nằm trên máy này (chưa có máy chủ): kết quả là tổng hợp dữ liệu trên thiết bị, không phải toàn bệnh viện.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { catalogAt, catalogList, catalogName, CRITERIA_GROUPS, onAssessmentForm, TRIAL_LABEL, tierOf, type CatalogCriterion, type CriteriaCatalog, type GroupCode } from './criteriaCatalog.ts';
 import type { Account, AppData } from './types.ts';
 

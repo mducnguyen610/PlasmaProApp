@@ -1,5 +1,4 @@
 import type { WoundImage } from './types.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { withStampAreas } from './stampArea.ts';
 
 /**

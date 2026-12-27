@@ -7,7 +7,6 @@
  *   Không có ảnh nào biết thời điểm chụp thì lấy ảnh gửi mới nhất. Vuốt xem ảnh khác không đổi ảnh bìa.
  * - Dải ảnh: mới nhất trước.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { visitTime } from './visits.ts';
 
 type WImg = {
