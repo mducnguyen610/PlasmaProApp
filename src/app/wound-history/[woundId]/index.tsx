@@ -53,7 +53,7 @@ export default function WoundHistory() {
   const dev = data.devices.find((x) => x.id === p.deviceId);
   // Giai đoạn B (AU-05): phiên bản cũ đã được gán vết thương khi đọc dữ liệu, không suy theo vết đầu tiên trong mảng.
   // Buổi điều trị: cùng bộ lọc sessionsForWound với B05 và tiến độ đợt. Chỉ bác sĩ.
-  // 27/11/2026 (FR11): theo bệnh nhân, không theo máy đang giữ; đổi máy vẫn thấy buổi cũ.
+  // FR11: theo bệnh nhân, không theo máy đang giữ; đổi máy vẫn thấy buổi cũ.
   const woundSessions = isDoctor ? sessionsForWound(sessionsOfPatient(p.id), w.id) : [];
   const timeline = buildTimeline({ wound: w, firstWoundId: undefined, images, evaluations: data.evaluations, plans: data.plans, sessions: woundSessions, isDoctor }).filter((t) => t.kind !== 'dot' || features.plan);
   const shown = timeline.filter((t) => (filter === 'kham' ? t.kind !== 'buoi' : filter === 'danh-gia' ? t.kind === 'danh-gia' : t.kind === 'buoi'));
@@ -179,7 +179,7 @@ export default function WoundHistory() {
         testID={entry.kind === 'danh-gia' ? 'danh-gia-lich-su' : entry.kind === 'buoi' ? 'buoi-dieu-tri' : `lich-su-${entry.kind}`}
         accessibilityLabel={`${title}, ${sub}. Mở chi tiết`}
         onPress={() => openRecord(entry)}
-        // 02/12/2026 (tối ưu 22 màn, màn 06): một dòng tiêu đề, một dòng nội dung. Trạng thái lưu thường (đã lưu, đã đo, đã xác nhận)
+        // Một dòng tiêu đề, một dòng nội dung. Trạng thái lưu thường (đã lưu, đã đo, đã xác nhận)
         // nằm trong dòng nội dung; chỉ trạng thái cần chú ý (nháp, không sử dụng, chưa xác nhận) còn nhãn riêng.
         below={showState(entry) ? <SaveStateChip kind={entry.kind} state={entry.state} /> : undefined}
       />

@@ -1,5 +1,5 @@
 /**
- * Logic sử dụng vai trò bệnh nhân (27/11/2026, FR14, UR18): bệnh nhân xem gì trong hồ sơ của mình. Hàm thuần, chạy được bằng node.
+ * Logic sử dụng vai trò bệnh nhân (FR14, UR18): bệnh nhân xem gì trong hồ sơ của mình. Hàm thuần, chạy được bằng node.
  *
  * Ba điều kiện khác nhau, không gộp:
  * - Ảnh được duyệt cho bệnh nhân xem: bác sĩ phụ trách bấm duyệt (WoundImage.sharedWithPatientAt) và ảnh không bị "Không sử dụng".

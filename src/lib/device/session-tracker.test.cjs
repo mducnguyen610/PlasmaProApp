@@ -50,7 +50,7 @@ const at = (s) => new Date(t0 + s * 1000);
   tr.reset();
   assert.equal(tr.push({ state: 'done', remainingSec: 0 }, at(40)), null);
 }
-// 25/12/2026: theo dõi lại khi máy còn chạy đúng phiên cũ thì tính tiếp từ lúc bắt đầu đầu tiên (cắm lại cáp: reset; mở lại màn: tracker mới).
+// Theo dõi lại khi máy còn chạy đúng phiên cũ thì tính tiếp từ lúc bắt đầu đầu tiên (cắm lại cáp: reset; mở lại màn: tracker mới).
 for (const resume of ['cable', 'screen']) {
   const memory = { running: null };
   let tr = createSessionTracker(memory);

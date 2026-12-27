@@ -24,7 +24,7 @@ async function run() {
       const boxes = await footer.getByRole('button').evaluateAll(xs => xs.map(x => x.getBoundingClientRect().toJSON()));
       assert.equal(boxes.length, 2);
       const [left, right] = boxes;
-      // 27/12/2026: nhãn không vừa một dòng thì xếp dọc, nút chính ở dưới.
+      // Nhãn không vừa một dòng thì xếp dọc, nút chính ở dưới.
       const stacked = Math.abs(right.x - left.x) < 1 && Math.abs(right.y - left.bottom - 12) < 1 && Math.abs(right.width - left.width) < 1;
       assert.ok(stacked || Math.abs(right.x - left.right - 12) < 1 && Math.abs(left.width * 1.5 - right.width) < 2);
       assert.ok(boxes.every(b => b.height >= 52));

@@ -30,7 +30,7 @@ import { recordDay } from '@/lib/activityGroups';
 import { localDay } from '@/lib/course';
 import { angleName, photoName } from '@/lib/photoShape';
 
-/** 26/12/2026: màn so sánh nền tối như trình xem ảnh. */
+/** Màn so sánh nền tối như trình xem ảnh. */
 const K = inkFor('stage');
 
 // B08 So sánh ảnh trước và sau của cùng một vết thương (đặc tả mục 8). Giai đoạn 4 giao diện theo tác vụ: tác vụ toàn màn.
@@ -38,7 +38,7 @@ const K = inkFor('stage');
 //   quay lại từ trình xem ảnh hoặc B11 vẫn giữ cặp, và Back hệ thống rời B08 về màn trước (không đi lùi qua từng lần đổi).
 // - Chọn ảnh: nội dung màn đổi thành danh sách ảnh của vết, nhóm theo ngày (không modal, không lớp chồng).
 // - Chỉ nhận ảnh của đúng woundId; id lạ hoặc của vết khác bị bỏ và báo rõ.
-// - 08/12/2026: chỉ xoay khi hiển thị theo hướng đầu bác sĩ xác nhận (alignRotation); không biến đổi ảnh gốc, không suy luận tiến triển từ ảnh. Chênh lệch chỉ là phép trừ hai số bác sĩ đã nhập (như trước).
+// - Chỉ xoay khi hiển thị theo hướng đầu bác sĩ xác nhận (alignRotation); không biến đổi ảnh gốc, không suy luận tiến triển từ ảnh. Chênh lệch chỉ là phép trừ hai số bác sĩ đã nhập (như trước).
 export default function Compare() {
   const { woundId, truoc, sau, chon, kieu, lanKham } = useLocalSearchParams<{ woundId: string; truoc?: string; sau?: string; chon?: string; kieu?: string; lanKham?: string }>();
   const { wound, patient, imagesOf, account } = useLookups();
@@ -59,7 +59,7 @@ export default function Compare() {
   if (!w || !p) return <NoAccess notFound />;
   if (!canView) return <NoAccess />;
 
-  // 08/12/2026: hai kiểu so sánh. "lan-kham": hai lượt khác nhau của cùng vết (chọn theo mã lượt, ngày, giờ, rồi ảnh);
+  // Hai kiểu so sánh. "lan-kham": hai lượt khác nhau của cùng vết (chọn theo mã lượt, ngày, giờ, rồi ảnh);
   // "anh" kèm lanKham: hai ảnh (hai góc chụp) của cùng một lượt. Không có kiểu: như trước (mọi ảnh của vết).
   const allImages = imagesOf(w.id).filter(i => i.patientId === p.id);
   const visits = woundVisits(w.id, allImages, data.evaluations, data.visits ?? []);
@@ -106,7 +106,7 @@ export default function Compare() {
         footer={<Button label="Hủy chọn" variant="secondary" onPress={() => router.setParams({ chon: undefined })} />}>
         <Muted>{me?.role === 'doctor' ? `Đang so ảnh ${photoName(A)} với ảnh ${photoName(B)}.` : `Đang so ảnh ${dayText(A)} với ảnh ${dayText(B)}.`}</Muted>
         {/* P1-07e: mới trước, như album. Nhóm theo ngày chụp; ảnh ngày chưa rõ ở cuối. */}
-        {/* 08/12/2026: so sánh bộ ảnh nhóm ảnh theo lượt (mã lượt, ngày, giờ), mới trước; các kiểu khác nhóm theo ngày chụp. */}
+        {/* So sánh bộ ảnh nhóm ảnh theo lượt (mã lượt, ngày, giờ), mới trước; các kiểu khác nhóm theo ngày chụp. */}
         {(byVisit ? [...withVisit].reverse().map((v) => ({ key: v.key, label: vLabel(v.imageIds[0]) ?? '', images: images.filter((i) => v.imageIds.includes(i.id)) }))
           : groupImagesByDay(images, w.id).map((g) => ({ key: g.key, label: g.date ? `Chụp ${fmtDate(g.date)}` : 'Ngày chụp chưa rõ', images: g.images }))).map((g) => (
           <View key={g.key} testID={`nhom-chon-${g.key}`} style={{ gap: space.s }}>
@@ -128,7 +128,7 @@ export default function Compare() {
   const same = A.id === B.id;
   // Lớp nhãn, hướng đầu và phương pháp đo là thông tin chuyên môn, chỉ hiện với bác sĩ.
   const doctor = me?.role === 'doctor';
-  // 15/12/2026: chỉ số đo bác sĩ đã xác nhận (confirmedArea); số AI/AR chưa xác nhận không dùng để so.
+  // Chỉ số đo bác sĩ đã xác nhận (confirmedArea); số AI/AR chưa xác nhận không dùng để so.
   const areaOf = (im: typeof A) => im.unavailableAreaReason || im.status === 'excluded' || im.setRole === 'supporting' || im.replacedBy
     ? null : im.frameFit === 'beyond' ? indepArea(im) : confirmedArea(im);
   const areaA = areaOf(A), areaB = areaOf(B);
@@ -146,7 +146,7 @@ export default function Compare() {
       ? { by: i.independentArea.confirmedBy, at: i.independentArea.confirmedAt } : measurementSource(i);
     return src ? `Nhập bởi ${account(src.by)?.name ?? 'tài khoản không còn trong danh sách'}${src.at ? ` lúc ${fmtDateTime(src.at)}` : ''}` : 'Chưa có thông tin người nhập';
   };
-  // 08/12/2026: hai ảnh cùng có hướng đầu bác sĩ xác nhận thì xoay ảnh "Sau" cho cùng chiều với ảnh "Trước" (chỉ khi hiển thị, ảnh gốc không đổi).
+  // Hai ảnh cùng có hướng đầu bác sĩ xác nhận thì xoay ảnh "Sau" cho cùng chiều với ảnh "Trước" (chỉ khi hiển thị, ảnh gốc không đổi).
   const rot = !same ? alignRotation(A.head, B.head) : null;
   const rotation = align && rot ? rot : 0;
   // Cùng góc: chỉ đổi ảnh đang xem sang ảnh cùng vị trí trong hai bộ. Số đo vẫn là của ảnh đại diện.
@@ -189,7 +189,7 @@ export default function Compare() {
       </View> : null}
       {!same && angleA && angleB && angleA !== angleB && <Notice icon="camera-outline">{`Hai ảnh khác góc chụp: ${angleA.toLowerCase()} và ${angleB.toLowerCase()}.`}</Notice>}
       {doctor && (hasOverlay(photoA) || hasOverlay(photoB)) ? <SwitchRow label="Hiện lớp nhãn (đường viền, vùng mô)" value={overlay} onChange={setOverlay} /> : null}
-      {/* 15/12/2026: hai ảnh cạnh nhau (máy hẹp dưới 360: xếp dọc), nhãn Trước/Sau rõ, ngày chụp, nguồn ảnh, diện tích đã xác nhận;
+      {/* Hai ảnh cạnh nhau (máy hẹp dưới 360: xếp dọc), nhãn Trước/Sau rõ, ngày chụp, nguồn ảnh, diện tích đã xác nhận;
           ảnh giữ tỉ lệ gốc, chạm ảnh mở trình xem phóng to. Mã ảnh chỉ ở nhãn đọc màn hình và màn chi tiết ảnh. */}
       <View style={{ flexDirection: stacked ? 'column' : 'row', gap: stacked ? 16 : 10 }}>
         {[A, B].map((im, i) => (

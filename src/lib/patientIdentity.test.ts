@@ -102,7 +102,7 @@ assert.equal(log[0].at, '2026-11-23T10:00:00Z');
 assert.deepEqual(patientEditEntries(legacy, { ...(legacy as object), birthDate: '1965-06-05' } as never, 'u', 't', String).map((x) => [x.from, x.to]), [['—', '05/06/1965']]);
 assert.deepEqual(patientEditEntries(p1, p1, 'u', 't', String), []);
 
-// 05/12/2026 (Quản lý bệnh nhân theo mã): giao diện bác sĩ ẩn mã, kể cả hồ sơ cũ có họ tên; dữ liệu cũ không bị xóa.
+// Quản lý bệnh nhân theo mã: giao diện bác sĩ ẩn mã, kể cả hồ sơ cũ có họ tên; dữ liệu cũ không bị xóa.
 {
   const old = P({ code: 'BN001' });
   assert.doesNotMatch(patientTitle(old, '2026-12-27'), /BN001|Nguyễn|Hồ sơ tạo/, 'không lộ mã, tên hoặc ngày tạo hồ sơ');

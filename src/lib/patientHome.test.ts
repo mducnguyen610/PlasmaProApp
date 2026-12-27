@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { patientHomeCourses } from './patientHome.ts';
 
 const c = (id: string, code: string, ws: string, ps?: string) => ({ w: { id, code, status: ws }, plan: ps ? { id: 'pl-' + id, status: ps } : undefined });
-// 27/11/2026 (FR6, UR1): nhiều vết đang điều trị thì liệt kê tất cả theo mã vết, không tự chọn vết "đầu tiên".
+// FR6, UR1: nhiều vết đang điều trị thì liệt kê tất cả theo mã vết, không tự chọn vết "đầu tiên".
 const list = [c('1', 'VT-05', 'active', 'paused'), c('2', 'VT-04', 'follow_up'), c('3', 'VT-03', 'active', 'active'), c('4', 'VT-01', 'active', 'active'), c('5', 'VT-02', 'awaiting_closure', 'paused'), c('6', 'VT-06', 'follow_up')];
 const r = patientHomeCourses(list);
 assert.deepEqual(r.treatingAll.map((x) => x.w.id), ['4', '3'], 'mọi vết đang điều trị, theo mã vết');

@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: biểu đồ tròn tỷ lệ mô, chỉ hiện với bác sĩ. Mỗi lát luôn có tên và số bên cạnh, không chỉ dựa vào màu.
+ * Biểu đồ tròn tỷ lệ mô, chỉ hiện với bác sĩ. Mỗi lát luôn có tên và số bên cạnh, không chỉ dựa vào màu.
  * Biểu đồ mô tả vùng đã khoanh, không kèm nhận định tốt lên hay xấu đi.
  */
 import { useWindowDimensions, View } from 'react-native';

@@ -1,5 +1,5 @@
 /**
- * Danh mục đánh giá và phân loại vết thương dùng cho bản demo trao đổi với Đại học Y Hà Nội (01/12/2026).
+ * Danh mục đánh giá và phân loại vết thương dùng cho bản demo trao đổi với Đại học Y Hà Nội.
  *
  * ĐÂY LÀ DANH MỤC ĐỀ XUẤT, CHƯA ĐƯỢC BỆNH VIỆN PHÊ DUYỆT. Không trình bày như tiêu chuẩn của bệnh viện.
  * Mọi mã là cố định: dữ liệu lưu mã, giao diện hiển thị nhãn. Đổi nhãn tiếng Việt không làm đổi dữ liệu đã lưu;
@@ -12,7 +12,7 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { buildPwat, PWAT_FIELDS, pwatItem, pwatLevel, pwatProblems, pwatTotalText, SKIN_EXCLUSIVE, SKIN_FACTORS, SKIN_NONE, SKIN_NOT_ASSESSED, skinFactorsText, type PwatAssessment, type PwatDirectField, type PwatField, type PwatScore, type SkinChoice } from './pwat.ts';
 
-/** 02/12/2026: nhóm Tình trạng vết thương thay bằng revPWAT 2013 (8 tiêu chí). Phiên bản cũ vẫn đọc được, không chuyển đổi. */
+/** Nhóm Tình trạng vết thương thay bằng revPWAT 2013 (8 tiêu chí). Phiên bản cũ vẫn đọc được, không chuyển đổi. */
 export const CATALOG_VERSION = 'dhyhn-pwat-2026-12-02';
 export const LEGACY_CATALOG_VERSION = 'dhyhn-demo-2026-12-01';
 export const CATALOG_DISCLAIMER = 'Danh mục đề xuất để trao đổi, chưa được bệnh viện phê duyệt.';
@@ -21,7 +21,7 @@ export interface Option<C extends string = string> { code: C; label: string }
 
 // ---- 9.1 Vị trí giải phẫu: vùng lớn, vị trí cụ thể, bên ----
 
-// 15/12/2026 (chọn vị trí trước khi chụp): chỉ THÊM mã vị trí (bàn tay, bàn chân, lưng, mông, "Vị trí khác" từng vùng *_other); không xóa, không đổi nghĩa mã cũ.
+// Chọn vị trí trước khi chụp: chỉ THÊM mã vị trí (bàn tay, bàn chân, lưng, mông, "Vị trí khác" từng vùng *_other); không xóa, không đổi nghĩa mã cũ.
 // Cách nhóm để hiển thị (Đầu và cổ, Bàn tay, Bàn chân...) nằm ở woundSites.ts; danh mục này giữ mã lưu trữ.
 export const BODY_REGIONS = [
   { code: 'head_neck', label: 'Đầu và cổ', sites: [{ code: 'head', label: 'Đầu' }, { code: 'face', label: 'Mặt' }, { code: 'neck', label: 'Cổ' }, { code: 'head_neck_other', label: 'Vị trí khác' }] },
@@ -58,7 +58,7 @@ export type SideCode = (typeof SIDES)[number]['code'];
 
 export interface LocationCode {
   region: RegionCode; site: SiteCode; side: SideCode;
-  /** 15/12/2026: nhóm hiển thị đã chọn ở màn "Chọn vùng cơ thể" (woundSites.ts, ví dụ 'ban_chan'). Vết cũ để trống, suy từ vị trí. */
+  /** Nhóm hiển thị đã chọn ở màn "Chọn vùng cơ thể" (woundSites.ts, ví dụ 'ban_chan'). Vết cũ để trống, suy từ vị trí. */
   area?: string;
 }
 
@@ -174,7 +174,7 @@ export interface WoundCause {
 
 export interface AssessmentLabels {
   catalogVersion: string;
-  /** 02/12/2026: kết quả revPWAT do bác sĩ chấm (bản ghi mới). Không có ở bản ghi theo danh mục cũ. */
+  /** Kết quả revPWAT do bác sĩ chấm (bản ghi mới). Không có ở bản ghi theo danh mục cũ. */
   pwat?: PwatAssessment;
   /** Chỉ có ở bản ghi cũ (dhyhn-demo-2026-12-01): mức độ Nhẹ/Trung bình/Nặng. Bản ghi mới không ghi. */
   severity?: SeverityCode;

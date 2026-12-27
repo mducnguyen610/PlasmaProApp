@@ -1,5 +1,5 @@
 /**
- * 09/12/2026: gán nhãn TỪNG VÙNG MÔ trên một ảnh (mô hạt, mô hoại tử...), để huấn luyện mô-đun phân đoạn mô.
+ * Gán nhãn TỪNG VÙNG MÔ trên một ảnh (mô hạt, mô hoại tử...), để huấn luyện mô-đun phân đoạn mô.
  * Hàm thuần, không phụ thuộc React, chạy được bằng node để kiểm thử (src/lib/tissueRegions.test.ts).
  *
  * Quy ước:

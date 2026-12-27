@@ -1,6 +1,6 @@
 import type { IssueEntry } from './errorCatalog';
 
-/** 22/12/2026: khuôn chung của sách hướng dẫn. Ba vai trò dùng cùng cách trình bày (HelpGuide), nội dung tách theo quyền của từng vai trò. */
+/** Khuôn chung của sách hướng dẫn. Ba vai trò dùng cùng cách trình bày (HelpGuide), nội dung tách theo quyền của từng vai trò. */
 export type Lesson = {
   title: string;
   /** Ba bước ngắn của hướng dẫn theo màn. */

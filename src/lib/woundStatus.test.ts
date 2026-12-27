@@ -28,7 +28,7 @@ assert.equal(patientCareStatus([W({ id: 'a', status: 'closed' }), W({ id: 'c' })
 assert.equal(patientCareStatus([W({ id: 'a', status: 'closed' })], [], none), 'ended');
 assert.equal(patientCareStatus([], [], none), 'not_treated');
 
-// 26/12/2026: lần khám mới làm hết "Cần tái khám".
+// Lần khám mới làm hết "Cần tái khám".
 {
   const T = (s: string) => new Map([['w-1', Date.parse(s)]]);
   const flagged = W({ revisitAt: '2026-12-10T03:00:00.000Z' });

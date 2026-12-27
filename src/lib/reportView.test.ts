@@ -1,5 +1,5 @@
 // Chạy: node src/lib/reportView.test.ts
-// 09/12/2026 (tab Quản lý): tên báo cáo ở Thông báo và báo cáo chưa xử lý của bác sĩ phụ trách.
+// Tab Quản lý: tên báo cáo ở Thông báo và báo cáo chưa xử lý của bác sĩ phụ trách.
 import assert from 'node:assert/strict';
 import { doctorReportText, occurredInput, openReportsFor, reportTimeLines, reportTitle } from './reportView.ts';
 import type { SymptomReport } from './types.ts';

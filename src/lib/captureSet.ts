@@ -133,7 +133,7 @@ export function applyDropCaptureDraft(d: AppData, id: string, actor?: Account | 
   const list = d.captureDrafts ?? [];
   const dr = list.find((x) => x.id === id);
   if (!dr) return d;
-  // 16/12/2026 (review PR 101, VII): chỉ bác sĩ tạo nháp được bỏ nháp (khi có người thực hiện; dọn sau khi lưu bộ ảnh do chính luồng chụp gọi).
+  // Chỉ bác sĩ tạo nháp được bỏ nháp (khi có người thực hiện; dọn sau khi lưu bộ ảnh do chính luồng chụp gọi).
   if (actor !== undefined && !canAccessCaptureDraft(d, dr, actor)) fail('Chỉ bác sĩ tạo nháp được bỏ nháp bộ ảnh này.');
   return { ...d, captureDrafts: list.filter((x) => x.id !== id) };
 }
@@ -167,7 +167,7 @@ export function hasGeometry(im: WoundImage): boolean {
 /**
  * Đổi ảnh đại diện của bộ đã lưu. Kết quả đo, gán nhãn của ảnh cũ ở lại với ảnh cũ (lịch sử); ảnh mới không thừa kế hình học.
  * Thông tin lâm sàng không phụ thuộc ảnh (phiếu đánh giá) giữ nguyên nhưng bộ được đánh dấu cần xác nhận lại.
- * Không mất ảnh nào. 16/12/2026 (review PR 101, VII): chỉ bác sĩ phụ trách hồ sơ (không khóa, không chờ duyệt) được đổi.
+ * Không mất ảnh nào. Chỉ bác sĩ phụ trách hồ sơ (không khóa, không chờ duyệt) được đổi.
  */
 function editableSet(d: AppData, setId: string, imageId: string, actor: Account | null) {
   const set = setOf(d, setId) ?? fail('Không tìm thấy bộ ảnh.');
@@ -224,7 +224,7 @@ const usable = (im: Pick<WoundImage, 'status' | 'replacedBy'>) => im.status !== 
 export const hasConfirmedMeasure = (im: WoundImage | undefined) => !!im && (confirmedArea(im) !== null || indepArea(im) !== null);
 
 /**
- * 16/12/2026 (review PR 101, P0-01): những gì còn phải xác nhận lại sau khi đổi ảnh đại diện.
+ * Những gì còn phải xác nhận lại sau khi đổi ảnh đại diện.
  * - 'measure': ảnh đại diện trước đó có số đo hợp lệ mà ảnh đại diện hiện hành chưa có (tem, đường viền, hướng ảnh chưa đủ);
  *   hoặc ảnh trước đó đã đánh dấu (đường viền, vùng mô, chưa có số đo) mà ảnh hiện hành chưa đánh dấu.
  * - 'assessment': bộ có phiếu chính thức mà phiếu còn gắn ảnh khác ảnh đại diện hiện hành.
@@ -253,7 +253,7 @@ export function applyRefreshReconfirm(d: AppData, setId: string, now: string): A
 }
 
 /**
- * 16/12/2026 (review PR 101, P0-02): kiểm tra tập trung nguồn ảnh của phiếu đánh giá (nháp, lưu nháp, hoàn tất).
+ * Kiểm tra tập trung nguồn ảnh của phiếu đánh giá (nháp, lưu nháp, hoàn tất).
  * Ảnh thuộc bộ ảnh phải là ảnh đại diện HIỆN HÀNH của bộ đang dùng, đúng bệnh nhân, vết thương, lần khám, bộ đủ 1 đến 5 ảnh hợp lệ.
  * Ảnh bổ sung chỉ để xem tham khảo. Ảnh cũ chưa có bộ ảnh (dữ liệu trước 16/12/2026) giữ logic cũ.
  * Trả về lý do từ chối, hoặc null.
@@ -308,7 +308,7 @@ export const setDraft = (d: Pick<AppData, 'evaluationDrafts' | 'images'>, set: C
   (d.evaluationDrafts ?? []).find((x) => !!x.criteria && (x.captureSetId === set.id || (!!x.imageId && set.imageIds.includes(x.imageId))));
 
 export type SetAssessmentState = 'none' | 'draft' | 'done' | 'reconfirm';
-/** 16/12/2026 (review PR 101, P0-03): nút của bộ ảnh: Điền phiếu, Điền tiếp phiếu, Xem/Chỉnh sửa đánh giá, Cần xác nhận lại. */
+/** Nút của bộ ảnh: Điền phiếu, Điền tiếp phiếu, Xem/Chỉnh sửa đánh giá, Cần xác nhận lại. */
 export function setAssessmentState(d: Pick<AppData, 'evaluations' | 'evaluationDrafts' | 'images'>, set: CaptureSet, doctorId?: string): SetAssessmentState {
   if (set.needsReconfirm && set.assessmentId) return 'reconfirm';
   const dr = setDraft(d, set);

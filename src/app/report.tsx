@@ -27,15 +27,15 @@ export default function Report() {
   const { me, data, server, addReport } = useStore();
   const { wound, patient, device } = useLookups();
   const today = useActivityDay();
-  // 30/11/2026 (FR10): mở từ Thiết bị thì là sự cố thiết bị; mở từ hồ sơ vết thì là bất thường của đúng vết đó. Cùng một biểu mẫu,
+  // FR10: mở từ Thiết bị thì là sự cố thiết bị; mở từ hồ sơ vết thì là bất thường của đúng vết đó. Cùng một biểu mẫu,
   // loại báo cáo cố định theo nơi mở. Mở không kèm loại (lối cũ) thì vẫn cho chọn.
-  // 27/12/2026: mở từ câu hỏi "Đây có phải vết thương của bạn?" thì là báo phác đồ sai vết, gắn đúng phác đồ đang hỏi.
+  // Mở từ câu hỏi "Đây có phải vết thương của bạn?" thì là báo phác đồ sai vết, gắn đúng phác đồ đang hỏi.
   const wrongPlan = params.kind === 'wrong_wound' ? data.plans.find((x) => x.id === params.planId && x.patientId === me?.patientId) : undefined;
   const fixedKind = wrongPlan ? 'wrong_wound' : params.kind === 'device' || params.kind === 'symptom' ? params.kind : null;
   const [kind, setKind] = useState<SymptomReport['kind']>(fixedKind ?? 'symptom');
   const [content, setContent] = useState(wrongPlan ? WRONG_WOUND_CONTENT : '');
   const [pain, setPain] = useState<number | null>(null);
-  // 27/12/2026: bệnh nhân hay báo sau khi đã xảy ra, nên hỏi giờ thay vì lấy giờ lưu.
+  // Bệnh nhân hay báo sau khi đã xảy ra, nên hỏi giờ thay vì lấy giờ lưu.
   const [when, setWhen] = useState<'now' | 'other'>('now');
   const [day, setDay] = useState(() => fmtDate(localDay()));
   const [time, setTime] = useState('');

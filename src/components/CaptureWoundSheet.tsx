@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: "Chụp lần khám mới" có một tên và một cách chạy ở mọi nơi. Một vết thì vào thẳng buồng chụp, từ hai vết thì hỏi
+ * "Chụp lần khám mới" có một tên và một cách chạy ở mọi nơi. Một vết thì vào thẳng buồng chụp, từ hai vết thì hỏi
  * "Chụp vết nào?" bằng bảng chọn từ đáy: ảnh, vị trí, lần khám gần nhất; chạm một vết là bắt đầu chụp vết đó. Không chọn sẵn, để tránh chụp nhầm.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';

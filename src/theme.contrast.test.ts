@@ -29,7 +29,7 @@ const pairs: [string, string, string][] = [
   ['primary/primarySoft', C.primary, C.primarySoft],
   ['textSoft/primarySoft', C.textSoft, C.primarySoft],
   ['textFaint/primarySoft', C.textFaint, C.primarySoft],
-  // SectionHeader (02/12/2026): tiêu đề navy, liên kết primary, ngày cập nhật textSoft trên nền thanh tiêu đề khối.
+  // SectionHeader: tiêu đề navy, liên kết primary, ngày cập nhật textSoft trên nền thanh tiêu đề khối.
   ['text/sectionHeaderBg', C.text, C.sectionHeaderBg],
   ['primary/sectionHeaderBg', C.primary, C.sectionHeaderBg],
   ['textSoft/sectionHeaderBg', C.textSoft, C.sectionHeaderBg],
@@ -75,12 +75,12 @@ for (const [name, stops] of Object.entries(G)) {
     assert.ok(r >= AA, `gradient ${name} ${stop}: ${r.toFixed(2)}:1 < ${AA}:1`);
   }
 }
-// 14/12/2026: vòng đếm ngược "Đang điều trị": chữ trắng ở giữa (mid, deep) đạt 4,5:1; rìa sáng (light) chỉ có chữ số cỡ lớn, cần 3:1.
+// Vòng đếm ngược "Đang điều trị": chữ trắng ở giữa (mid, deep) đạt 4,5:1; rìa sáng (light) chỉ có chữ số cỡ lớn, cần 3:1.
 for (const stop of [orb.mid, orb.deep]) assert.ok(contrast(C.onPrimary, stop) >= AA, `orb ${stop}: ${contrast(C.onPrimary, stop).toFixed(2)}:1`);
 assert.ok(contrast(C.onPrimary, orb.light) >= 3, `orb light: ${contrast(C.onPrimary, orb.light).toFixed(2)}:1`);
 console.log('theme: mọi cặp màu chữ/nền đạt WCAG AA (4,5:1)');
 
-// 14/12/2026: nền tối buồng chụp (stage). Chữ trắng, chữ thân, chữ phụ, màu nhấn và tông trạng thái trên nền và khối tối.
+// Nền tối buồng chụp (stage). Chữ trắng, chữ thân, chữ phụ, màu nhấn và tông trạng thái trên nền và khối tối.
 {
   const dark: [string, string, string][] = [];
   for (const [bgName, bgc] of [['bg', stage.bg], ['surface', stage.surface], ['surfaceHi', stage.surfaceHi]] as const) {

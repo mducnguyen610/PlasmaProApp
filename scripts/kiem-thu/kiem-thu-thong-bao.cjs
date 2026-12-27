@@ -9,7 +9,7 @@ async function check(browser,width,height,role) {
   p.on('pageerror',e=>errors.push(e.message));
   p.on('dialog',d=>{errors.push('Native '+d.type());void d.dismiss();});
   const button=(label,scope=p)=>scope.getByRole('button',{name:label,exact:true}).last().click();
-  // 22/12/2026: thao tác ít dùng của ba vai trò nằm trong menu ba chấm.
+  // Thao tác ít dùng của ba vai trò nằm trong menu ba chấm.
   const menu=async(item,trigger='menu-tai-khoan')=>{
     await p.getByTestId(trigger).last().click();
     await p.getByTestId(item).last().click();

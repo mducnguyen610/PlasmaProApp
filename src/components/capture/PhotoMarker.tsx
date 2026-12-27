@@ -25,7 +25,7 @@ function arrow(deg: number, ratio: number) {
 }
 
 /**
- * 08/12/2026: đánh dấu trên ảnh vừa chụp: hướng đầu bệnh nhân ("Đầu") và hai đường đo "Dài", "Rộng".
+ * Đánh dấu trên ảnh vừa chụp: hướng đầu bệnh nhân ("Đầu") và hai đường đo "Dài", "Rộng".
  * - Hướng đầu: chạm vào ảnh để chỉ hướng (góc từ tâm ảnh tới điểm chạm), xoay từng 15°, xóa. Gợi ý từ ảnh trước chỉ dùng khi bác sĩ bấm xác nhận.
  * - Đường đo: kéo bốn đầu mút độc lập; chỉ lưu khi bấm "Áp dụng". Phóng to 2 lần để đặt đầu mút chính xác.
  * Tọa độ chuẩn hóa 0..1 theo ảnh gốc, nên vẽ lại đúng chỗ khi xoay màn hình. Không đổi đường đo sang cm khi chưa có hiệu chuẩn hợp lệ.

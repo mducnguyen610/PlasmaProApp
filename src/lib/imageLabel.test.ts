@@ -85,7 +85,7 @@ assert.equal(suggestImageType({ id: 'A', woundId: 'w', captureDate: '2026-10-01'
 assert.equal(suggestImageType({ id: 'B', woundId: 'w', captureDate: '2026-10-10', source: 'doctor' }, imgs), 'follow_up');
 assert.equal(suggestImageType({ id: 'C', woundId: 'w', captureDate: '2026-10-11', source: 'patient', sessionId: 's' }, imgs), 'post_session');
 
-// 07/12/2026 (FR17): lịch sử viền giữ hình trước và sau, kể cả khi chỉ dời một điểm (số điểm không đổi).
+// FR17: lịch sử viền giữ hình trước và sau, kể cả khi chỉ dời một điểm (số điểm không đổi).
 {
   const before: ImageLabel = { outline: [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]], outlineSource: 'ai_edited' };
   const moved = applyLabelPatch(before, { outline: [[0.1, 0.1], [0.55, 0.12], [0.5, 0.5]], outlineSource: 'ai_edited' }, 'u-bs1', 't9');
@@ -100,7 +100,7 @@ assert.equal(suggestImageType({ id: 'C', woundId: 'w', captureDate: '2026-10-11'
   assert.deepEqual(labelDiff({ outline: [[0, 0], [1, 0], [1, 1]] }, { outline: [[0, 0], [1, 0], [1, 1], [0, 1]], outlineSource: 'manual' }), ['Vùng vết: 3 → 4 điểm (khoanh thủ công)']);
 }
 
-// 07/12/2026 (FR15, FR16, FR18): một quy tắc điều kiện xuất; quyền tài khoản xét riêng.
+// FR15, FR16, FR18: một quy tắc điều kiện xuất; quyền tài khoản xét riêng.
 {
   const P = { id: 'p-1', researchConsent: true };
   const ok = I({ status: 'labeled', label: { ...full, confirmedAt: 't', confirmedBy: 'u' } });

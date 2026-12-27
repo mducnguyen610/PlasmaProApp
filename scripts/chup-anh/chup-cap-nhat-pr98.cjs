@@ -1,4 +1,4 @@
-// 15/12/2026: ảnh TRƯỚC (PR 98 bản 76002ed) và SAU (PR 98 cập nhật theo yêu cầu 12:01, 12:03) cùng dữ liệu, cùng giờ, cùng thao tác.
+// Ảnh TRƯỚC (PR 98 bản 76002ed) và SAU (PR 98 cập nhật theo yêu cầu 12:01, 12:03) cùng dữ liệu, cùng giờ, cùng thao tác.
 // Bác sĩ: dữ liệu du-lieu-danh-gia-6-buoc.cjs + lần khám LK04 hôm nay chưa đo + hướng đầu hai ảnh lệch 90° + ảnh IMG9303 dọc (kt-anh/doc.png).
 // Bệnh nhân, quản trị: dữ liệu mẫu mặc định. Ảnh chụp từ bản web đang chạy (Chromium), deviceScaleFactor 2.
 // node scripts/chup-anh/chup-cap-nhat-pr98.cjs <baseURL> <thư mục ảnh>   (bản web phải có kt-anh/ từ scripts/cong-cu/tao-anh-kiem-thu-tem.py)

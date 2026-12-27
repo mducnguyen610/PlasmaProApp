@@ -37,7 +37,7 @@ type Part = 'anh' | 'nhan-xet';
 const AREA_NOTE = 'Diện tích nhỏ đi chưa có nghĩa là vết thương tốt hơn. Hãy hỏi bác sĩ để được giải thích.';
 
 /**
- * Hồ sơ một vết thương của bệnh nhân, chỉ đọc. 26/12/2026: một trang, xếp theo điều bệnh nhân cần: lời bác sĩ, buổi tiếp theo,
+ * Hồ sơ một vết thương của bệnh nhân, chỉ đọc. Một trang, xếp theo điều bệnh nhân cần: lời bác sĩ, buổi tiếp theo,
  * ảnh lần đầu cạnh ảnh gần nhất, rồi lối vào ảnh, số đo và lịch sử. "Báo bất thường" cố định ở chân màn.
  * Chỉ dùng ảnh gốc, nhận xét bác sĩ đã chia sẻ và phiên gắn đúng vết. Không hiện đường viền hay nhãn chuyên môn trên ảnh.
  */
@@ -132,7 +132,7 @@ function PairCard({ wound: w, photos, evaluations, today, onOpen, onMeasure }: {
         <Text style={[{ color: C.text, fontWeight: '700' }, numeric]}>{`Diện tích ${formatAreaDisplay(area.areaCm2)}`}</Text>
         {!text.headline && text.detail ? <Text style={{ color: C.textBody, fontSize: T.small }}>{text.detail}</Text> : null}
         <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{`${isStampMethod(area.method) ? 'Số ước tính' : 'Lần đo gần nhất'}, ${dayPast(area.date, today)}`}</Text>
-        {/* 26/12/2026: đường diện tích qua các lần đo, chỉ số và ngày; không ghi tăng giảm, tốt hay xấu hơn. */}
+        {/* Đường diện tích qua các lần đo, chỉ số và ngày; không ghi tăng giảm, tốt hay xấu hơn. */}
         {main.length >= 2 ? <View testID="bieu-do-dien-tich" style={{ gap: space.xs, paddingTop: space.s }}>
           <Text style={{ color: C.textSoft, fontSize: T.small }}>Diện tích qua các lần đo (cm²)</Text>
           <AreaLineChart code={woundShortName(w)} groups={[{ key: mainKey!, label: mainLabel!, shape: 'circle', points: main }]} from={main[0].date} to={today} unmeasuredDates={[]} selectedId={null} onSelect={onMeasure} height={180} />

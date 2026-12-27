@@ -1,5 +1,5 @@
 /**
- * 30/11/2026 (FR7, FR8): điều kiện bắt đầu một phiên trên máy giả lập (thay cho thao tác bấm trên máy). Hàm thuần, chạy được bằng node.
+ * FR7, FR8: điều kiện bắt đầu một phiên trên máy giả lập (thay cho thao tác bấm trên máy). Hàm thuần, chạy được bằng node.
  * Kiểm lại ngay trước lúc bắt đầu, kể cả khi máy còn giữ cấu hình của lần nạp trước:
  * - Cấu hình máy đang giữ phải là lần nạp đã ACK gần nhất trên chính máy này, của chính hồ sơ này, không có lần gửi mới hơn chưa xác nhận
  *   (resolveSessionLink).
@@ -40,7 +40,7 @@ export function startBlocker(
 }
 
 /**
- * 30/11/2026 (FR10, FR15, FR18): trường gắn kèm một báo cáo lúc gửi. Sự cố thiết bị lưu mã máy bệnh nhân đang giữ lúc báo; đã bị thu
+ * FR10, FR15, FR18: trường gắn kèm một báo cáo lúc gửi. Sự cố thiết bị lưu mã máy bệnh nhân đang giữ lúc báo; đã bị thu
  * hồi máy (không giữ máy nào) thì để trống, hiện là "chưa xác định", không gán cho máy đã giao người khác. Bất thường vết chỉ nhận vết
  * thuộc hồ sơ. Báo cáo cũ không có mã máy vẫn đọc được (chưa xác định).
  */

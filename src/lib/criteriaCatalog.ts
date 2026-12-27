@@ -1,5 +1,5 @@
 /**
- * 14/12/2026: danh mục tiêu chí đánh giá vết thương DÙNG CHUNG cho mọi khoa, có phiên bản, chỉ quản trị viên cấu hình.
+ * Danh mục tiêu chí đánh giá vết thương DÙNG CHUNG cho mọi khoa, có phiên bản, chỉ quản trị viên cấu hình.
  * Hàm thuần, không phụ thuộc React, chạy được bằng node (src/lib/criteriaCatalog.test.ts).
  *
  * - Danh mục mặc định (phiên bản 1): 25 tiêu chí trong 6 nhóm, mỗi nhóm là một màn của phiếu đánh giá từng bước.
@@ -72,7 +72,7 @@ export interface CatalogCriterion {
   firstVisit?: string;
   active: boolean;
   /**
-   * 16/12/2026 (bộ tiêu chí thử nghiệm V1.0): 'core' tiêu chí cốt lõi (hiện mặc định), 'extra' tiêu chí bổ sung (mục "Đánh giá bổ sung",
+   * Bộ tiêu chí thử nghiệm V1.0: 'core' tiêu chí cốt lõi (hiện mặc định), 'extra' tiêu chí bổ sung (mục "Đánh giá bổ sung",
    * thu gọn, không bắt buộc). Danh mục cũ không có trường này: mọi tiêu chí hiện như trước.
    */
   tier?: 'core' | 'extra';
@@ -80,10 +80,10 @@ export interface CatalogCriterion {
 export interface CriteriaCatalog {
   /** Phiên bản kỹ thuật (số tăng dần, không cấp lại). */
   version: number;
-  /** 16/12/2026: tên hiển thị của bộ tiêu chí, ví dụ "V1.0" (bộ thử nghiệm dùng chung trong đợt khảo sát). Trống: "Phiên bản {version}". */
+  /** Tên hiển thị của bộ tiêu chí, ví dụ "V1.0" (bộ thử nghiệm dùng chung trong đợt khảo sát). Trống: "Phiên bản {version}". */
   label?: string;
   /**
-   * 16/12/2026: phiên bản quản trị viên đang chuẩn bị khi phiên bản hiện hành đang được khảo sát. Chưa áp dụng cho phiếu mới
+   * Phiên bản quản trị viên đang chuẩn bị khi phiên bản hiện hành đang được khảo sát. Chưa áp dụng cho phiếu mới
    * (currentCatalog bỏ qua), không sửa phiên bản đang khảo sát. Phát hành thì bỏ cờ này.
    */
   prepared?: boolean;
@@ -150,7 +150,7 @@ export const DEFAULT_CATALOG: CriteriaCatalog = {
   ],
 };
 
-// ---- 16/12/2026: bộ tiêu chí thử nghiệm V1.0 (12 cốt lõi, 13 bổ sung) ----
+// ---- Bộ tiêu chí thử nghiệm V1.0 (12 cốt lõi, 13 bổ sung) ----
 /** Mã 12 tiêu chí cốt lõi theo thứ tự hiển thị (giữ nguyên mã của danh mục 25 tiêu chí). */
 export const CORE_IDS = ['size-length', 'size-width', 'size-area', 'size-edge', 'bed-necrotic-pct', 'bed-gran-pct', 'exu-amount', 'exu-type', 'peri-skin', 'sym-pain', 'sym-infection', 'course-progress'] as const;
 /** Mã 13 tiêu chí bổ sung. */
@@ -179,7 +179,7 @@ export function buildTrialCatalog(base: CriteriaCatalog, version: number, now: s
 /** Bản đầu của V1.0 (phiên bản kỹ thuật 2). Chỉ giữ để đọc phiếu và nháp đã lưu bằng bản này. */
 export const FIRST_TRIAL_CATALOG: CriteriaCatalog = { ...buildTrialCatalog(DEFAULT_CATALOG, 2, '2026-12-16T00:00:00.000Z'), label: `${TRIAL_LABEL} (bản đầu)` };
 
-// ---- 26/12/2026: V1.0 được ghi đè (11 mục cốt lõi, 4 mục bổ sung) ----
+// ---- V1.0 được ghi đè (11 mục cốt lõi, 4 mục bổ sung) ----
 /** Mục hỏi trên phiếu. Tỷ lệ mô không hỏi riêng: lấy từ vùng mô, đi kèm mục "Loại mô thấy được". */
 export const V1_CORE = ['size-area', 'bed-tissue', 'size-edge', 'size-undermining', 'size-depth-class', 'exu-amount', 'exu-type', 'peri-skin', 'sym-pain', 'sym-infection', 'course-progress'] as const;
 export const V1_EXTRA = ['size-depth', 'size-closure', 'bed-necrotic-type', 'bed-gran-quality'] as const;
@@ -256,7 +256,7 @@ export const catalogName = (c: Pick<CriteriaCatalog, 'version' | 'label'>) => (c
 export const isTiered = (c: CriteriaCatalog) => c.criteria.some((x) => x.tier);
 export const tierOf = (c: CatalogCriterion): 'core' | 'extra' => c.tier ?? 'core';
 /**
- * 16/12/2026: các màn của phiếu đánh giá. Danh mục có phân tầng (V1.0): 3 màn gộp nhóm (ít chuyển màn hơn), mỗi màn hiện tiêu chí cốt lõi,
+ * Các màn của phiếu đánh giá. Danh mục có phân tầng (V1.0): 3 màn gộp nhóm (ít chuyển màn hơn), mỗi màn hiện tiêu chí cốt lõi,
  * tiêu chí bổ sung nằm trong "Đánh giá bổ sung" thu gọn theo nhóm. Danh mục cũ: 6 màn, mỗi màn một nhóm (giữ nguyên).
  */
 export function assessmentPages(c: CriteriaCatalog): { title: string; groups: GroupCode[] }[] {
@@ -392,7 +392,7 @@ export function newCriterionId(d: CData, group: GroupCode): string {
 /** Áp một thay đổi của quản trị viên. Không đổi gì thì trả lại dữ liệu cũ (không tăng phiên bản). */
 export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: CatalogEdit, ctx: { actor: Account | null; now: string; lockedVersions?: number[] }): { data: D; version: number } {
   if (!canConfigureCatalog(ctx.actor)) fail('Chỉ quản trị viên được cấu hình danh mục tiêu chí đánh giá.');
-  // 16/12/2026: phiên bản đang được khảo sát không sửa trực tiếp: thay đổi đi vào bản chuẩn bị (chưa áp dụng cho phiếu mới).
+  // Phiên bản đang được khảo sát không sửa trực tiếp: thay đổi đi vào bản chuẩn bị (chưa áp dụng cho phiếu mới).
   const prep = preparedCatalog(d);
   const cur = prep ?? currentCatalog(d);
   const asPrepared = !!prep || (ctx.lockedVersions ?? []).includes(currentCatalog(d).version);
@@ -405,7 +405,7 @@ export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: Catalo
     if (c.kind === 'linked' || c.link) fail('Không thể thêm tiêu chí có liên kết kỹ thuật với ảnh.');
     const id = c.id && !catalogList(d).some((k) => k.criteria.some((x) => x.id === c.id)) ? c.id : newCriterionId(d, c.group);
     const item: CatalogCriterion = { ...c, id, name: c.name.trim(), active: true } as CatalogCriterion;
-    // 16/12/2026: danh mục có phân tầng: tiêu chí mới mặc định thuộc nhóm bổ sung (không bắt buộc) trừ khi quản trị viên chọn tầng.
+    // Danh mục có phân tầng: tiêu chí mới mặc định thuộc nhóm bổ sung (không bắt buộc) trừ khi quản trị viên chọn tầng.
     if (list.some((x) => x.tier) && !item.tier) { item.tier = 'extra'; item.required = false; }
     if (item.description !== undefined && !item.description.trim()) delete item.description;
     // Thêm vào cuối nhóm.
@@ -474,7 +474,7 @@ export function applyCatalogEdit<D extends CData & UsageData>(d: D, edit: Catalo
   return { data: { ...d, criteriaCatalogs: [...all, next] }, version };
 }
 
-/** 16/12/2026: phát hành bản chuẩn bị thành phiên bản hiện hành. Không phát hành khi phiên bản hiện hành đang được khảo sát. */
+/** Phát hành bản chuẩn bị thành phiên bản hiện hành. Không phát hành khi phiên bản hiện hành đang được khảo sát. */
 export function applyPublishPrepared<D extends CData>(d: D, ctx: { actor: Account | null; now: string; lockedVersions?: number[] }): D {
   if (!canConfigureCatalog(ctx.actor)) fail('Chỉ quản trị viên được cấu hình danh mục tiêu chí đánh giá.');
   const prep = preparedCatalog(d) ?? fail('Không có phiên bản đang chuẩn bị.');

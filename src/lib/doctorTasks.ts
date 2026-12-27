@@ -2,7 +2,7 @@
  * Logic chốt 25/11/2026 (TC-7, TC-10): việc chờ của bác sĩ cho chuông thông báo ở Trang chủ. Chuông luôn báo đủ bốn loại,
  * không tùy chỉnh: ảnh chưa đủ nhãn, ảnh cần chụp lại, phác đồ chờ bệnh nhân xác nhận, máy báo lỗi. Chỉ hồ sơ mình phụ trách,
  * đang theo dõi (không tính hồ sơ đã lưu trữ); máy chưa giao báo lỗi cũng tính.
- * 09/12/2026 (tab Quản lý): thêm loại thứ năm, báo cáo bất thường chưa xử lý (triệu chứng, sự cố máy) của hồ sơ mình phụ trách,
+ * Tab Quản lý: thêm loại thứ năm, báo cáo bất thường chưa xử lý (triệu chứng, sự cố máy) của hồ sơ mình phụ trách,
  * vì nhóm báo cáo đã rời tab Quản lý. Tính cả hồ sơ đã lưu trữ: bệnh nhân của hồ sơ đó vẫn gửi được báo cáo, không để sót.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node

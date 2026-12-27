@@ -1,5 +1,5 @@
 /**
- * 01/12/2026 (demo ĐH Y Hà Nội, mục 4, 5, 6, 11): lưu một lần chụp và đánh giá vào hồ sơ. Hàm thuần, chạy được bằng node.
+ * Lưu một lần chụp và đánh giá vào hồ sơ. Hàm thuần, chạy được bằng node.
  *
  * Mô hình: Bệnh nhân → Vết thương → Ảnh → Đánh giá. Đánh giá giữ woundId và (tùy chọn) imageId; một ảnh có thể có nhiều đánh giá.
  * - Luồng A (new_wound): ảnh chụp trước, chưa thuộc hồ sơ; chỉ khi lưu mới tạo (nếu cần) hồ sơ theo mã, vết thương mới, ảnh, đánh giá,
@@ -134,7 +134,7 @@ export function verificationProblem(v: VerificationInput | undefined, capture: C
 export type PatientChoice = { kind: 'existing'; id: string } | { kind: 'new' };
 export type WoundChoice =
   | { kind: 'existing'; id: string }
-  | { kind: 'new'; locationCode: LocationCode; /** 09/12/2026: mô tả phân biệt (không bắt buộc). */ locationDetail?: string;
+  | { kind: 'new'; locationCode: LocationCode; /** Mô tả phân biệt (không bắt buộc). */ locationDetail?: string;
       /** Nháp có thể để trống. Khi lưu bộ ảnh vết mới, lấy nguyên nhân từ đầu phiếu. */
       cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode };
       /** Ngày xuất hiện theo yyyy-mm-dd hoặc bác sĩ chủ động chọn không rõ. */
@@ -147,56 +147,56 @@ export interface CaptureRecordInput {
   wound: WoundChoice;
   verification: VerificationInput;
   /**
-   * 09/12/2026: luồng B (vết có sẵn) lưu ảnh trước, rồi mới mở phiếu đánh giá của đúng vết và lần khám (labels = null, không tạo đánh giá).
+   * Luồng B (vết có sẵn) lưu ảnh trước, rồi mới mở phiếu đánh giá của đúng vết và lần khám (labels = null, không tạo đánh giá).
    * Luồng A (vết mới) giữ cách làm hiện có: đánh giá bắt buộc.
    */
   labels: AssessmentLabels | null;
   /**
-   * 07/12/2026 (FR16, FR17): đường viền bác sĩ chỉnh hoặc khoanh tay ngay ở bước Kiểm chứng, tọa độ chuẩn hóa 0..1 theo ảnh gốc.
+   * FR16, FR17: đường viền bác sĩ chỉnh hoặc khoanh tay ngay ở bước Kiểm chứng, tọa độ chuẩn hóa 0..1 theo ảnh gốc.
    * start là hình lúc mở công cụ (viền AI rút gọn, hoặc viền mặc định khi khoanh tay) để lịch sử xem được trước và sau.
    * Lưu vào nhãn ảnh (label.outline, chưa xác nhận); viền AI gốc giữ nguyên ở capture.wound.hull.
    */
   outline?: { points: Point[]; source: 'ai_edited' | 'seeded' | 'manual'; start: Point[] | null } | null;
   /**
-   * 08/12/2026: phân loại viền, hướng đầu, hai đường đo, số đo dài rộng nhập tay. Tọa độ 0..1 theo ảnh gốc.
+   * Phân loại viền, hướng đầu, hai đường đo, số đo dài rộng nhập tay. Tọa độ 0..1 theo ảnh gốc.
    * Bản lưu cũ (không có marks) vẫn hợp lệ.
    */
   marks?: { frameFit: FrameFit; target?: Point | null; head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null; lines: { length: Segment | null; width: Segment | null } | null; dims: ManualDims | null };
-  /** 09/12/2026: lượt khám đang mở (Thêm ảnh vào lần khám này). Trống thì bắt đầu lượt mới. */
+  /** Lượt khám đang mở (Thêm ảnh vào lần khám này). Trống thì bắt đầu lượt mới. */
   visitId?: string;
   /**
-   * 09/12/2026: số đo toàn vết đo độc lập, chỉ cho ảnh một phần (quá lớn). Bác sĩ phải chọn phương pháp và xác nhận
+   * Số đo toàn vết đo độc lập, chỉ cho ảnh một phần (quá lớn). Bác sĩ phải chọn phương pháp và xác nhận
    * đây là kết quả đo độc lập; không suy từ ảnh, không ghi 0.
    */
   independentArea?: { areaCm2: number; method: string; confirmed: boolean } | null;
   /**
-   * 09/12/2026: vùng mô bác sĩ gán ở bước "Gán vùng mô" (chỉ ảnh nằm trọn khung). Trống hoặc không có: "Chưa gán vùng mô".
+   * Vùng mô bác sĩ gán ở bước "Gán vùng mô" (chỉ ảnh nằm trọn khung). Trống hoặc không có: "Chưa gán vùng mô".
    * confirm: bác sĩ xác nhận vùng mô ở Xem lại (phiên bản này mới vào tập huấn luyện phân đoạn).
    */
   tissue?: { regions: TissueRegion[]; confirm: boolean } | null;
   /**
-   * 09/12/2026: chụp lại thay ảnh cũ của cùng vết trong cùng lượt khám. Ảnh cũ chuyển "Không sử dụng" (không xóa), ghi replacedBy;
+   * Chụp lại thay ảnh cũ của cùng vết trong cùng lượt khám. Ảnh cũ chuyển "Không sử dụng" (không xóa), ghi replacedBy;
    * nhãn của ảnh cũ ở lại với ảnh cũ, ảnh mới không thừa kế.
    */
   replaces?: string;
-  /** 26/12/2026: bác sĩ trả lời "Ảnh đo có đạt chất lượng không?" lúc lưu. Chưa đạt thì kèm lý do. Trống: chưa đánh giá, không tự suy ra. */
+  /** Bác sĩ trả lời "Ảnh đo có đạt chất lượng không?" lúc lưu. Chưa đạt thì kèm lý do. Trống: chưa đánh giá, không tự suy ra. */
   imageQuality?: 'pass' | 'fail';
   /** Bắt buộc khi chưa đạt (withLabelPatch kiểm). */
   imageQualityReason?: string;
-  /** 15/12/2026: kết quả bước Hiệu chuẩn (tem tham chiếu) của ảnh mới. Trống: ảnh không qua bước này, ghi "Chưa hiệu chuẩn". */
+  /** Kết quả bước Hiệu chuẩn (tem tham chiếu) của ảnh mới. Trống: ảnh không qua bước này, ghi "Chưa hiệu chuẩn". */
   stamp?: StampInput;
   review?: { unavailableReason?: string; accepted: boolean; segment?: Segment; framing?: CaptureMetadata['framing'] };
   /**
-   * 16/12/2026: bộ ảnh 1 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
+   * Bộ ảnh 1 đến 5 ảnh. photo là ảnh đại diện (thứ tự repSeq), supporting là các ảnh hỗ trợ (đã qua kiểm tra chất lượng).
    * Ảnh hỗ trợ lưu ảnh gốc và siêu dữ liệu chụp; không nhận đo, viền, vùng mô, hiệu chuẩn. Trống: lưu một ảnh như cũ.
    */
   set?: { id: string; coverSeq?: number; coverageConfirmed?: boolean; checkedPairs?: string[]; coverage?: {status:'full'|'partial'; reason?:string; captureIds:string[]}; repSeq: number; supporting: { id: string; seq: number; photo: CaptureRecordInput['photo'] }[]; history?: ShotEvent[] };
 }
 
-/** 09/12/2026: mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
+/** Mỗi vết tối đa một ảnh mới trong một lượt khám (ảnh còn dùng). Ảnh lịch sử đã có nhiều ảnh một lượt giữ nguyên. */
 export function visitWoundImage<I extends Pick<WoundImage, 'id' | 'woundId' | 'visitId' | 'status' | 'setRole' | 'replacedBy'>>(images: I[], woundId: string, visitId: string | undefined | null): I | undefined {
   if (!visitId) return undefined;
-  // 16/12/2026: bộ ảnh đại diện bằng ảnh đại diện; ảnh hỗ trợ không đại diện cho lần khám.
+  // Bộ ảnh đại diện bằng ảnh đại diện; ảnh hỗ trợ không đại diện cho lần khám.
   return images.filter((i) => i.woundId === woundId && i.visitId === visitId && !i.replacedBy && i.status !== 'excluded' && i.setRole !== 'supporting').sort((a, b) => b.id.localeCompare(a.id))[0];
 }
 
@@ -335,7 +335,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
   }
 
   const hasPrevious = d.evaluations.some((e) => e.woundId === wound.id);
-  // 14/12/2026: cả hai luồng lưu ảnh trước rồi mở phiếu đánh giá 6 bước (labels = null); vẫn nhận labels cũ cho dữ liệu, kiểm thử cũ.
+  // Cả hai luồng lưu ảnh trước rồi mở phiếu đánh giá 6 bước (labels = null); vẫn nhận labels cũ cho dữ liệu, kiểm thử cũ.
   if (input.labels !== null) {
     const problems = labelsProblems(input.labels, today, { hasPrevious });
     if (problems.length) fail(problems.join(' '));
@@ -387,7 +387,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
     if (!visitRecords.some((v) => v.id === visitId)) newVisit = { id: visitId, patientId: patient.id, code: nextVisitCode(visitRecords, patient.id), startedAt: now, startedBy: actor!.id };
   }
   if (visitId) image.visitId = visitId;
-  // 09/12/2026: một vết, một lượt khám, một ảnh mới. Đã có ảnh thì chỉ lưu khi là "Chụp lại" thay đúng ảnh đó.
+  // Một vết, một lượt khám, một ảnh mới. Đã có ảnh thì chỉ lưu khi là "Chụp lại" thay đúng ảnh đó.
   const existing = visitWoundImage(d.images, wound.id, visitId);
   let replaced: WoundImage | undefined;
   if (input.replaces) {
@@ -396,7 +396,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
     if (replaced.status === 'excluded') fail('Ảnh cần thay đã ở trạng thái Không sử dụng.');
     image.replaces = replaced.id;
   } else if (existing) fail(`Lần khám này đã có ảnh ${existing.id} của ${woundShortName(wound)}. Dùng Chụp lại để thay ảnh.`);
-  // 16/12/2026: thay một ảnh thuộc bộ là thay cả bộ (mỗi vết mỗi lần khám một bộ đang dùng); ảnh cũ giữ, chuyển Không sử dụng.
+  // Thay một ảnh thuộc bộ là thay cả bộ (mỗi vết mỗi lần khám một bộ đang dùng); ảnh cũ giữ, chuyển Không sử dụng.
   const oldSet = replaced?.captureSetId ? (d.captureSets ?? []).find((x) => x.id === replaced!.captureSetId && x.status === 'complete') : undefined;
   const replacedIds = new Set<string>(replaced ? [replaced.id, ...(oldSet ? oldSet.imageIds : [])] : []);
   let supporting: WoundImage[] = [];
@@ -468,7 +468,7 @@ function buildRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext,
   };
 }
 
-/** 16/12/2026: kiểm bộ ảnh gửi kèm: 1 đến 5 ảnh, thứ tự 1..5 không trùng, mã ảnh mới, mỗi ảnh hỗ trợ đã qua kiểm tra chất lượng. */
+/** Kiểm bộ ảnh gửi kèm: 1 đến 5 ảnh, thứ tự 1..5 không trùng, mã ảnh mới, mỗi ảnh hỗ trợ đã qua kiểm tra chất lượng. */
 export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, input: Pick<CaptureRecordInput, 'set' | 'photo'>, repId: string, preview = false): string | null {
   const st = input.set;
   if (input.photo.capture.framing || st?.supporting.some(s => s.photo.capture.framing)) {
@@ -502,7 +502,7 @@ export function setInputProblem(d: Pick<AppData, 'images' | 'captureSets'>, inpu
 }
 
 /**
- * 15/12/2026: gắn bản ghi tem và tính lại số đo ước tính từ tem theo dấu hiện tại của ảnh (đường đo, đường viền đã chỉnh, hoặc viền AI
+ * Gắn bản ghi tem và tính lại số đo ước tính từ tem theo dấu hiện tại của ảnh (đường đo, đường viền đã chỉnh, hoặc viền AI
  * bác sĩ đã xác nhận đúng).
  * Ước tính lưu riêng ở stampEstimate; không chạm areaCm2, dims, verification, capture. Không có tem dùng được: bỏ ước tính (không ghi 0).
  */
@@ -558,7 +558,7 @@ function applyStamp(im: WoundImage, input: StampInput | undefined, by: string, n
 }
 
 /**
- * 09/12/2026: lưu nhãn của MỘT ẢNH ĐÃ CÓ (ảnh lượt khám hoặc ảnh bệnh nhân gửi), mở từ tab Ảnh bằng "Gán nhãn" / "Chỉnh sửa nhãn".
+ * Lưu nhãn của MỘT ẢNH ĐÃ CÓ (ảnh lượt khám hoặc ảnh bệnh nhân gửi), mở từ tab Ảnh bằng "Gán nhãn" / "Chỉnh sửa nhãn".
  * Cùng dữ liệu đánh dấu với luồng chụp mới: phân loại, điểm chọn vết, hướng đầu, đường viền, vùng mô, hai đường đo, số đo tay, kiểm chứng.
  * Giữ mã ảnh, nguồn ảnh (bác sĩ hay bệnh nhân), người tải lên, thời điểm chụp, lượt khám, phiên điều trị; không tạo lượt khám,
  * không tạo phiếu đánh giá. Người gán nhãn ghi riêng (label.updatedBy, tissue.updatedBy, verification.by), không đổi nguồn ảnh.
@@ -575,7 +575,7 @@ export interface ImageMarksInput {
   dims: ManualDims | null;
   independentArea?: { areaCm2: number; method: string; confirmed: boolean } | null;
   tissue: { regions: TissueRegion[]; confirm: boolean };
-  /** 15/12/2026: kết quả bước Hiệu chuẩn. undefined: giữ bản ghi tem hiện có (chỉ tính lại ước tính theo dấu mới). */
+  /** Kết quả bước Hiệu chuẩn. undefined: giữ bản ghi tem hiện có (chỉ tính lại ước tính theo dấu mới). */
   stamp?: StampInput;
   review?: { unavailableReason?: string; accepted: boolean; segment?: Segment; framing?: CaptureMetadata['framing'] };
 }
@@ -619,7 +619,7 @@ export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor
   if (!actor || actor.role !== 'doctor' || !canManagePatient(actor, patient)) fail('Chỉ bác sĩ phụ trách được gán nhãn ảnh này.');
   if (patient?.archivedAt) fail('Hồ sơ đã lưu trữ, chỉ xem được.');
   if (im.status === 'excluded') fail('Ảnh đã đánh dấu Không sử dụng.');
-  // 16/12/2026 (review PR 101, P0-02): chỉ ảnh đại diện hiện hành của bộ được đo, hiệu chuẩn, gán nhãn (không chỉ lọc ở giao diện).
+  // Chỉ ảnh đại diện hiện hành của bộ được đo, hiệu chuẩn, gán nhãn (không chỉ lọc ở giao diện).
   const srcErr = markSourceProblem(d, im.id);
   if (srcErr) fail(srcErr);
   const ref = input.verification?.referenceAreaCm2 ?? null;
@@ -677,7 +677,7 @@ export function applyImageMarks(d: AppData, input: ImageMarksInput, ctx: { actor
     delete next.capture.tissueUnavailableReason;
   }
   set('tissue', applyTissue(im.tissue, regions, by, now, input.tissue.confirm && regions.length > 0));
-  // 15/12/2026: tem đổi (vị trí, kích thước, không có tem) hoặc dấu đổi thì tính lại ước tính từ tem.
+  // Tem đổi (vị trí, kích thước, không có tem) hoặc dấu đổi thì tính lại ước tính từ tem.
   const stamped = applyStamp(next, input.stamp, by, now, fail, input.review);
   const out = { ...d, images: d.images.map((i) => (i.id === im.id ? stamped : i)) };
   // Ảnh đại diện mới vừa có số đo: tính lại những gì còn cần xác nhận lại (không tự xóa cờ chỉ vì có hình học).
@@ -693,20 +693,20 @@ export function applyLabeledEvaluation(d: AppData, input: { woundId: string; ima
   if (patient?.archivedAt) fail('Hồ sơ đã lưu trữ, chỉ xem được.');
   const image = input.imageId ? d.images.find((i) => i.id === input.imageId) : undefined;
   if (input.imageId && image?.woundId !== wound.id) fail('Ảnh được chọn không thuộc vết thương này.');
-  // 16/12/2026 (review PR 101, P0-02): kiểm tra nguồn ảnh tập trung (ảnh bổ sung, ảnh đại diện cũ không làm nguồn đánh giá).
+  // Kiểm tra nguồn ảnh tập trung (ảnh bổ sung, ảnh đại diện cũ không làm nguồn đánh giá).
   const srcErr = input.imageId ? assessmentSourceProblem(d, { woundId: wound.id, imageId: input.imageId, visitId: input.visitId }) : null;
   if (srcErr) fail(srcErr);
   const problems = labelsProblems(input.labels, ctx.today, { hasPrevious: d.evaluations.some((e) => e.woundId === wound.id) });
   if (problems.length) fail(problems.join(' '));
   const ev = evaluationFromLabels({ id: ctx.id, wound, image, labels: input.labels, doctorId: ctx.actor!.id, now: ctx.now, today: ctx.today });
-  if (image?.visitId) ev.visitId = image.visitId; // 09/12/2026: đánh giá gắn ảnh thì cùng lượt khám với ảnh.
-  // 08/12/2026: phiếu mở từ một lượt khám mà không gắn ảnh có lượt: giữ lượt đã chọn (phải thuộc hồ sơ).
+  if (image?.visitId) ev.visitId = image.visitId; // Đánh giá gắn ảnh thì cùng lượt khám với ảnh.
+  // Phiếu mở từ một lượt khám mà không gắn ảnh có lượt: giữ lượt đã chọn (phải thuộc hồ sơ).
   else if (input.visitId && (d.visits ?? []).some((v) => v.id === input.visitId && v.patientId === wound.patientId)) ev.visitId = input.visitId;
   return { ...d, evaluations: [...d.evaluations, ev] };
 }
 
 /**
- * 08/12/2026: lưu một lần đánh giá theo mẫu của khoa. Bản ghi giữ mã, phiên bản mẫu và tiêu chí áp dụng lúc mở phiếu (do phiếu gửi lên),
+ * Lưu một lần đánh giá theo mẫu của khoa. Bản ghi giữ mã, phiên bản mẫu và tiêu chí áp dụng lúc mở phiếu (do phiếu gửi lên),
  * không đọc lại mẫu hiện tại, nên mẫu đổi phiên bản giữa chừng không làm đổi phiếu đang nhập.
  * Không có tổng điểm, không có mức độ: severity để trống, trend 'insufficient' (Chưa đủ thông tin) để màn cũ đọc được mà không suy diễn.
  * Không hiện cho bệnh nhân (bệnh nhân chỉ thấy đánh giá bác sĩ chủ động chia sẻ qua revPWAT).
@@ -756,7 +756,7 @@ export function applyWoundCause(d: AppData, woundId: string, cause: { group: Cau
 // ---- Trạng thái dữ liệu (màn Hình ảnh của bác sĩ) ----
 
 /**
- * 07/12/2026 (FR15, FR16, FR18): trạng thái dữ liệu của ảnh dùng CHUNG quy tắc với màn xuất của quản trị và tệp xuất thực tế
+ * FR15, FR16, FR18: trạng thái dữ liệu của ảnh dùng CHUNG quy tắc với màn xuất của quản trị và tệp xuất thực tế
  * (imageLabel.exportBlockers, trainingEligible). Trước đây màn bác sĩ tính "Đủ điều kiện" theo đánh giá, kiểm chứng và cổng chụp,
  * còn màn xuất chọn ảnh theo nhãn đã xác nhận, nên hai bên có thể lệch nhau. Nay "Đủ điều kiện xuất" khi và chỉ khi ảnh có trong tệp xuất
  * (với tài khoản quản trị có quyền). Trạng thái là lý do đầu tiên còn chặn; mọi lý do lấy bằng exportReasons.

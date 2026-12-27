@@ -1,4 +1,4 @@
-// Phiếu đánh giá V1.0 (26/12/2026): mỗi câu một thẻ, câu độ sâu hiện theo điều kiện, tỷ lệ mô lấy từ vùng đã vẽ, lần trước chỉ để tham khảo, nháp danh mục cũ.
+// Phiếu đánh giá V1.0: mỗi câu một thẻ, câu độ sâu hiện theo điều kiện, tỷ lệ mô lấy từ vùng đã vẽ, lần trước chỉ để tham khảo, nháp danh mục cũ.
 // node scripts/kiem-thu/kiem-thu-phieu-danh-gia.cjs <thư mục web> [nhóm: dien,bo-cuc,nhap-cu] [thư mục ảnh]
 const { wait, id, btn, store, body, seed, vis, chay } = require('../chung/lib-kiem-thu.cjs');
 const [web, only, out] = process.argv.slice(2);

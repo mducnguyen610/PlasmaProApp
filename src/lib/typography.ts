@@ -19,7 +19,7 @@ export function displayText(text: string): string {
     /(^|[\s(“])([Pp]hiên bản|[Đđ]iều|[Bb]ước|[Mm]ục|[Pp]hần|[Cc]âu|[Tt]rang) (\d{1,3}(?:\/\d{1,3})?)(?=$|[\s,;:!?)”]|\.(?!\d))/gu,
     (_, prefix: string, label: string, n: string) => prefix + label.replace(' ', '\u00a0') + '\u00a0' + n,
   );
-  // 27/12/2026 (DESIGN_SYSTEM.md 3.1): bên của cơ thể, mặt của chi, ngày kèm thứ đọc như một từ.
+  // DESIGN_SYSTEM.md 3.1: bên của cơ thể, mặt của chi, ngày kèm thứ đọc như một từ.
   const bound = references
     .replace(/(?<![\p{L}\p{M}])(chân|tay|đùi|gối|mông|hông|vai|gót|khuỷu|bên|mặt|phía|gan|mu) (trái|phải|trước|sau|trong|ngoài|trên|dưới)(?![\p{L}\p{M}])/giu, '$1\u00a0$2')
     .replace(/(?<![\p{L}\p{M}])(hôm nay,|(?:thứ (?:hai|ba|tư|năm|sáu|bảy)|chủ nhật),?) (?=\d{1,2}\/\d{1,2})/giu,

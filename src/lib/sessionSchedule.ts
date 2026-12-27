@@ -15,7 +15,7 @@ import { planEndTime, protocolsOfWound, versionStart } from './planLifecycle.ts'
 import type { DeviceSession, LiveSession, SessionChange, TreatmentPlan } from './types.ts';
 
 /**
- * no_data (27/11/2026, FR12, UR7): "Chưa đủ dữ liệu". Ngày đã qua mà chưa có bản ghi, hoặc phiên không nhận được trạng thái kết thúc.
+ * no_data (FR12, UR7): "Chưa đủ dữ liệu". Ngày đã qua mà chưa có bản ghi, hoặc phiên không nhận được trạng thái kết thúc.
  * missed chỉ dùng khi ngày đó đã được đối soát với nguồn dữ liệu đầy đủ (reconciledThrough); hiện chưa có nguồn nên không xuất hiện.
  */
 export type SlotStatus = 'upcoming' | 'due_today' | 'running' | 'completed' | 'missed' | 'no_data' | 'postponed' | 'cancelled' | 'failed' | 'interrupted';
@@ -103,7 +103,7 @@ export function protocolSlots(input: {
   const changes = input.changes.filter((c) => c.protocolId === protocolId).sort((a, b) => a.at.localeCompare(b.at));
   const lastChange = (d: string) => changes.filter((c) => c.date === d).pop();
   const ids = new Set(versions.map((v) => v.id));
-  // 27/11/2026: phiên chỉ thuộc phác đồ khi bản ghi gắn phác đồ, phiên bản hoặc đúng vết. Phiên thiếu woundId không được cộng vào vết
+  // Phiên chỉ thuộc phác đồ khi bản ghi gắn phác đồ, phiên bản hoặc đúng vết. Phiên thiếu woundId không được cộng vào vết
   // nào (trước đây tính cho mọi vết); chúng nằm trong danh sách đối soát (patientSessions.unlinkedSessions).
   const mine = input.sessions.filter((s) =>
     s.protocolId ? s.protocolId === protocolId : s.planId ? ids.has(s.planId) : !!woundId && s.woundId === woundId && localDay(s.start) >= first && localDay(s.start) <= last);
@@ -181,7 +181,7 @@ export function sessionEndedAt(s: Pick<DeviceSession, 'start' | 'durationMin' | 
 }
 
 /**
- * 27/11/2026 (FR6, UR1, NFR1): một mục lịch của bệnh nhân là một phiên dự kiến của một phác đồ trong một ngày, định danh bằng cặp
+ * FR6, UR1, NFR1: một mục lịch của bệnh nhân là một phiên dự kiến của một phác đồ trong một ngày, định danh bằng cặp
  * (mã phác đồ, ngày) như phía bác sĩ dùng khi hoãn, hủy phiên (changeSessionSlot). Không sinh mã phiên thiết bị cho lượt chưa diễn ra.
  */
 export interface ScheduleItem {

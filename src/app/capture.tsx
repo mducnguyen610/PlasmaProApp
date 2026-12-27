@@ -4,7 +4,7 @@ import { NoAccess } from '@/components/Guard';
 import { canScanPatient } from '@/lib/barcodeVault';
 import { useStore } from '@/lib/store';
 
-/** 26/12/2026: chọn vết để chụp nằm ngay trong hồ sơ (CaptureWoundSheet). Đường dẫn cũ mở hồ sơ kèm bảng chọn, chưa có bệnh nhân thì quét hoặc chọn trước. */
+/** Chọn vết để chụp nằm ngay trong hồ sơ (CaptureWoundSheet). Đường dẫn cũ mở hồ sơ kèm bảng chọn, chưa có bệnh nhân thì quét hoặc chọn trước. */
 export default function PickCaptureTarget() {
   const { bn } = useLocalSearchParams<{ bn?: string }>();
   const { data, me } = useStore();

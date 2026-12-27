@@ -101,7 +101,7 @@ export function AccountScreen() {
       </View>}
       </ListCard>
       <Button label="Đăng xuất" variant="danger" icon="log-out-outline" onPress={() => setAskLogout(true)} />
-      {/* 02/12/2026: Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
+      {/* Cài đặt nay có thanh dưới (cao hơn TAB_BAR_HEIGHT khi nhãn hai dòng); chừa thêm để nút Đăng xuất không nằm sát dưới thanh. */}
       <View style={{ height: 12 }} />
       <Sheet centered visible={askLogout} title="Đăng xuất?" onClose={() => setAskLogout(false)} testID="hoi-dang-xuat">
         {logoutWarning && <Notice tone="amber">{logoutWarning}</Notice>}

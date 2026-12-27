@@ -1,5 +1,5 @@
 /**
- * 01/12/2026 (demo ĐH Y Hà Nội, mục 12.2): dòng hiển thị của một ảnh ở màn Hình ảnh. Hàm thuần.
+ * Dòng hiển thị của một ảnh ở màn Hình ảnh. Hàm thuần.
  * Không có dữ liệu thì ghi rõ, không đổi thành 0 và không bịa kết quả AI.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node

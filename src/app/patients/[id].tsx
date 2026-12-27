@@ -87,7 +87,7 @@ export default function PatientDetail() {
   const wounds = [...woundsOf(p.id)].sort((a, b) => updatedOf(b.id).localeCompare(updatedOf(a.id)) || b.code.localeCompare(a.code));
   // CN1 H7 (XN-12): trạng thái chung theo ưu tiên đang điều trị > cần tái khám > chưa điều trị > đã kết thúc.
   const overall = CARE_STATUS[patientCareStatus(wounds, data.plans, lastExams(data))];
-  // 26/12/2026: báo cáo chưa xử lý hiện một dòng ở đầu hồ sơ (thay quyết định 09/12); mở màn /reports/[id], quyền vẫn theo openReportsFor.
+  // Báo cáo chưa xử lý hiện một dòng ở đầu hồ sơ (thay quyết định 09/12); mở màn /reports/[id], quyền vẫn theo openReportsFor.
   const reports = isOwner ? openReportsFor(data, me?.id).filter((r) => r.patientId === p.id) : [];
   const held = isOwner ? heldFor(data, me?.id).filter((h) => h.patientId === p.id) : [];
   // UX-09 a (Đợt 11): ghi chú sau buổi điều trị có đau từ 7, đỏ da hoặc sưng hiện cùng khối báo cáo. Chỉ hiển thị;
@@ -104,7 +104,7 @@ export default function PatientDetail() {
   const freeDevices = data.devices.filter((d) => !d.patientId && deviceStatus(d) === 'ready');
   // CN4 D2: chỉ giao khi bệnh nhân có phác đồ đang hoạt động; store kiểm lại (assignBlocker).
   const noActivePlan = !hasActivePlan(data.plans, p.id);
-  // UX-07 (Đợt 8): giao máy cần xác nhận vì giao nhầm thì thu hồi kéo theo khử khuẩn. 27/12/2026: xác nhận bằng ảnh vết đang có phác đồ và mã máy.
+  // UX-07 (Đợt 8): giao máy cần xác nhận vì giao nhầm thì thu hồi kéo theo khử khuẩn. Xác nhận bằng ảnh vết đang có phác đồ và mã máy.
   const giveDevice = async (deviceId: string, code: string) => {
     setGiving(null);
     try {
@@ -122,7 +122,7 @@ export default function PatientDetail() {
         notify('Chưa thu hồi được', e instanceof Error ? e.message : String(e));
       }
     }, 'Thu hồi');
-  // 08/12/2026: lưu trữ có lý do, ngày hiệu lực, ô xác nhận hệ quả; khôi phục có lý do; cả hai ghi lịch sử (tracking.ts).
+  // Lưu trữ có lý do, ngày hiệu lực, ô xác nhận hệ quả; khôi phục có lý do; cả hai ghi lịch sử (tracking.ts).
   const archiveWhy = archiveBlockerOf(data, p.id);
   const openPlans = openPlansOf(data, p.id).map((pl) => `${protocolsOfWound(data.plans, p.id, pl.woundId ?? '').find((x) => x.current.id === pl.id)?.title ?? 'Phác đồ'} (${PLAN_STATUS[pl.status].label})`);
   const historyWound = (id: string) => {
@@ -150,7 +150,7 @@ export default function PatientDetail() {
   ].filter(Boolean).join(' · ');
   const pVisits = patientVisits(wounds.map((w) => w.id), woundImages, data.evaluations, data.visits ?? [], p.id);
 
-  // 26/12/2026: bảy câu hỏi một lần mỗi bệnh nhân, luôn mở từ một dòng của hồ sơ; dòng ghi rõ còn thiếu mấy câu.
+  // Bảy câu hỏi một lần mỗi bệnh nhân, luôn mở từ một dòng của hồ sơ; dòng ghi rõ còn thiếu mấy câu.
   const openFactors = () => router.push({ pathname: '/clinical-form', params: { kind: 'patient', id: p.id } });
   const factorsLeft = canEdit ? missingCount(patientQuestions(), latestForm(data, { kind: 'patient', patientId: p.id })?.answers) : 0;
   // Hồ sơ dễ nhầm: bác sĩ so ảnh và đặt ghi chú để lần sau nhận ra ngay. Máy chủ chưa có chỗ lưu ghi chú nên chỉ so ảnh.
@@ -299,7 +299,7 @@ export default function PatientDetail() {
               ? <Button label="Khôi phục hồ sơ" icon="arrow-undo-outline" variant="secondary" loading={archiving} onPress={() => { closePanel(); setRestoreOpen(true); }} />
               : <Button label="Lưu trữ hồ sơ" icon="archive-outline" variant="danger" loading={archiving} disabled={!!archiveWhy} reason={archiveWhy ?? undefined} onPress={() => { closePanel(); setArchiveOpen(true); }} />)
               : <Muted>Chỉ bác sĩ phụ trách lưu trữ hoặc khôi phục được hồ sơ.</Muted>}
-            {/* 08/12/2026: lịch sử kết thúc theo dõi, mở lại, lưu trữ, khôi phục (kể cả hoàn tác), mới trước. */}
+            {/* Lịch sử kết thúc theo dõi, mở lại, lưu trữ, khôi phục (kể cả hoàn tác), mới trước. */}
             {isDoctor && (
               <Disclosure title="Lịch sử theo dõi và lưu trữ" summary={history.length ? `${history.length} thao tác` : 'Chưa có thao tác'}>
                 <View testID="lich-su-theo-doi">
@@ -322,7 +322,7 @@ export default function PatientDetail() {
                   {edits.map((x) => (
                     <View key={x.id} style={{ gap: space.xxs, paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.border }}>
                       <Text style={{ color: C.text, fontWeight: '600', fontSize: T.small }}>{`${fmtDateTime(x.at)} · ${account(x.by)?.name ?? x.by}`}</Text>
-                      {/* 05/12/2026: giá trị cũ, mới của trường định danh không hiện ở giao diện bác sĩ; nhật ký vẫn lưu đủ. */}
+                      {/* Giá trị cũ, mới của trường định danh không hiện ở giao diện bác sĩ; nhật ký vẫn lưu đủ. */}
                       <Muted>{IDENTITY_FIELDS.includes(x.field) ? `${x.field}: đã sửa (thông tin định danh không hiển thị)` : `${x.field}: ${x.from} → ${x.to}`}</Muted>
                     </View>
                   ))}

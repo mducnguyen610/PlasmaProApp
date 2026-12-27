@@ -83,7 +83,7 @@ export const todayIso = () => localDay();
 async function persistImageFile(uri: string, imageId: string, ext: string): Promise<string> {
   if (Platform.OS === 'web') {
     if (uri.startsWith('data:')) return uri;
-    // 16/12/2026: ảnh nháp lưu trong IndexedDB (idb:nhap-...): đọc lại để chép thành ảnh chính thức.
+    // Ảnh nháp lưu trong IndexedDB (idb:nhap-...): đọc lại để chép thành ảnh chính thức.
     if (uri.startsWith('idb:')) {
       const shown = await draftImageBackend.get(uri);
       if (!shown) throw new Error('Không còn ảnh nháp trên trình duyệt. Chụp lại ảnh này.');
@@ -184,8 +184,8 @@ interface Store {
   updatePatient: (id: string, patch: Partial<Patient>) => Promise<void>;
   /** Lưu trữ (xóa mềm) hoặc khôi phục hồ sơ; chỉ bác sĩ phụ trách. Không xóa dữ liệu nào. */
   setPatientArchived: (id: string, archived: boolean) => Promise<void>;
-  /** 09/12/2026: locationCode khi chọn bằng sơ đồ cơ thể, danh mục (location là câu đã ghép, kèm mô tả). */
-  /** 16/12/2026: extra.cause, extra.onsetDate khai báo khi tạo vết (không bắt buộc). */
+  /** locationCode khi chọn bằng sơ đồ cơ thể, danh mục (location là câu đã ghép, kèm mô tả). */
+  /** extra.cause, extra.onsetDate khai báo khi tạo vết (không bắt buộc). */
   addWound: (patientId: string, location: string, group?: string, locationCode?: LocationCode, extra?: { cause?: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode }; onsetDate?: string; onsetUnknown?:boolean }) => Promise<Wound>;
   /** Sửa vị trí (và nhóm tổn thương) của vết thương; giữ woundId, patientId, mã vết. Trạng thái chỉ đổi qua recordClosure. */
   updateWound: (id: string, patch: Partial<Wound>) => Promise<void>;
@@ -202,68 +202,68 @@ interface Store {
   setExcluded: (imageId: string, reason: string | null) => Promise<void>;
   requestRetake: (imageId: string, note: string | null) => Promise<void>;
   addEvaluation: (e: Omit<Evaluation, 'id' | 'doctorId'>) => Promise<void>;
-  /** 01/12/2026 (demo ĐH Y Hà Nội): lưu ảnh đã qua cổng điều kiện cùng kiểm chứng và đánh giá theo danh mục, một lần ghi (captureRecord.ts). */
-  /** 09/12/2026: lưu nhãn của ảnh đã có (luồng gán nhãn dùng chung). Không tạo lượt khám, phiếu; giữ nguồn và thời điểm ảnh. */
+  /** Lưu ảnh đã qua cổng điều kiện cùng kiểm chứng và đánh giá theo danh mục, một lần ghi (captureRecord.ts). */
+  /** Lưu nhãn của ảnh đã có (luồng gán nhãn dùng chung). Không tạo lượt khám, phiếu; giữ nguồn và thời điểm ảnh. */
   saveImageMarks: (input: ImageMarksInput) => Promise<void>;
-  /** 09/12/2026: giữ hoặc xóa (null) phần gán nhãn đang làm dở của một ảnh. */
+  /** Giữ hoặc xóa (null) phần gán nhãn đang làm dở của một ảnh. */
   setLabelDraft: (imageId: string, draft: { step: string; state: string } | null) => Promise<void>;
-  /** 16/12/2026: input.set (nếu có) để mã bộ, mã ảnh hỗ trợ trống: kho cấp mã. */
+  /** input.set (nếu có) để mã bộ, mã ảnh hỗ trợ trống: kho cấp mã. */
   saveCaptureRecord: (input: CaptureRecordInput, ref: DraftRef) => Promise<{ patientId: string; woundId: string; imageId: string; evaluationId: string; duplicate: boolean; captureSetId?: string }>;
-  /** 16/12/2026: tự lưu nháp bộ ảnh sau mỗi ảnh hợp lệ (chép tệp ảnh vào bộ nhớ ứng dụng để mở lại được). Trả nháp đã lưu. */
+  /** Tự lưu nháp bộ ảnh sau mỗi ảnh hợp lệ (chép tệp ảnh vào bộ nhớ ứng dụng để mở lại được). Trả nháp đã lưu. */
   saveCaptureDraft: (draft: CaptureSetDraft) => Promise<CaptureSetDraft>;
   restoreCaptureDraft: (draft: CaptureSetDraft) => Promise<{ draft: CaptureSetDraft; missing: number[] }>;
-  /** 16/12/2026: bỏ nháp bộ ảnh (giao diện hỏi xác nhận trước). */
+  /** Bỏ nháp bộ ảnh (giao diện hỏi xác nhận trước). */
   dropCaptureDraft: (id: string) => Promise<void>;
-  /** 16/12/2026: đổi ảnh đại diện của bộ đã lưu (kết quả cũ ở lại với ảnh cũ). */
+  /** Đổi ảnh đại diện của bộ đã lưu (kết quả cũ ở lại với ảnh cũ). */
   changeCover: (setId: string, imageId: string) => Promise<void>;
   changeRepresentative: (setId: string, imageId: string) => Promise<void>;
-  /** 16/12/2026: khảo sát bộ tiêu chí. */
+  /** Khảo sát bộ tiêu chí. */
   recordExperience: (form: Experience, submit: boolean) => Promise<void>;
   saveSurveyResponse: (r: SurveyResponse) => Promise<void>;
   submitSurveyResponse: (r: SurveyResponse) => Promise<void>;
-  /** 16/12/2026 (review PR 101, P1-01): hủy thay đổi chưa gửi của phản hồi đã gửi. */
+  /** Hủy thay đổi chưa gửi của phản hồi đã gửi. */
   discardSurveyEdit: (campaignId: string) => Promise<void>;
   createSurveyCampaign: (input: { name: string; catalogVersion: number; minEvaluations: number }) => Promise<string>;
   setSurveyCampaignStatus: (id: string, status: 'open' | 'closed') => Promise<void>;
   setSurveyCampaignMin: (id: string, min: number) => Promise<void>;
-  /** 16/12/2026: phát hành phiên bản danh mục đang chuẩn bị (bị chặn khi phiên bản hiện hành đang được khảo sát). */
+  /** Phát hành phiên bản danh mục đang chuẩn bị (bị chặn khi phiên bản hiện hành đang được khảo sát). */
   publishPreparedCatalog: () => Promise<number>;
   /** Đánh giá theo danh mục cho vết có sẵn (màn Đánh giá). */
   addLabeledEvaluation: (input: { woundId: string; imageId?: string; labels: AssessmentLabels }) => Promise<void>;
-  /** 08/12/2026: tạo (không có id) hoặc sửa mẫu của khoa; sửa thì tăng phiên bản. Trả mã mẫu. */
+  /** Tạo (không có id) hoặc sửa mẫu của khoa; sửa thì tăng phiên bản. Trả mã mẫu. */
   saveDeptTemplate: (input: { id?: string; departmentCode: string; name: string; criteriaIds: string[] }) => Promise<string>;
-  /** 08/12/2026: lưu một lần đánh giá theo mẫu của khoa. Trả mã đánh giá. */
+  /** Lưu một lần đánh giá theo mẫu của khoa. Trả mã đánh giá. */
   addCustomEvaluation: (input: { woundId: string; custom: Omit<CustomAssessment, 'recordedBy' | 'recordedAt'> }) => Promise<string>;
-  /** 08/12/2026: lưu phiếu nháp (cho phép thiếu trường). Có nháp của mình cho vết này thì cập nhật nháp đó. Trả mã nháp. */
+  /** Lưu phiếu nháp (cho phép thiếu trường). Có nháp của mình cho vết này thì cập nhật nháp đó. Trả mã nháp. */
   saveEvaluationDraft: (input: { woundId: string; draft: AssessmentDraft; imageId?: string | null; visitId?: string | null; prefill: Prefill | null }) => Promise<string>;
-  /** 09/12/2026: lưu nháp biểu mẫu phác đồ của một vết (không tạo phiên bản). Trả mã nháp. */
+  /** Lưu nháp biểu mẫu phác đồ của một vết (không tạo phiên bản). Trả mã nháp. */
   savePlanDraft: (input: { patientId: string; woundId: string; form: Record<string, unknown> }) => Promise<string>;
-  /** 09/12/2026: bỏ nháp phác đồ của mình cho một vết. */
+  /** Bỏ nháp phác đồ của mình cho một vết. */
   discardPlanDraft: (woundId: string) => Promise<void>;
-  /** 08/12/2026: bỏ nháp (giao diện hỏi xác nhận trước). */
+  /** Bỏ nháp (giao diện hỏi xác nhận trước). */
   discardEvaluationDraft: (draftId: string) => Promise<void>;
-  /** 08/12/2026: hoàn tất nháp thành đúng một phiếu chính thức (bấm lặp không tạo bản trùng). */
+  /** Hoàn tất nháp thành đúng một phiếu chính thức (bấm lặp không tạo bản trùng). */
   finalizeEvaluationDraft: (draftId: string, input: { labels: AssessmentLabels; imageId?: string }) => Promise<{ evaluationId: string; duplicate: boolean }>;
-  /** 14/12/2026: phiếu 6 bước theo danh mục tiêu chí dùng chung. */
+  /** Phiếu 6 bước theo danh mục tiêu chí dùng chung. */
   saveCriteriaDraft: (input: { woundId: string; criteria: CriteriaDraft; imageId: string | null; visitId: string | null; draftId?: string | null }) => Promise<string>;
   finalizeCriteria: (draftId: string) => Promise<{ evaluationId: string; duplicate: boolean }>;
-  /** 14/12/2026: quản trị viên đổi danh mục tiêu chí (mỗi lần một phiên bản). Trả số phiên bản hiện hành. */
+  /** Quản trị viên đổi danh mục tiêu chí (mỗi lần một phiên bản). Trả số phiên bản hiện hành. */
   editCriteriaCatalog: (edit: CatalogEdit) => Promise<number>;
-  /** 08/12/2026: kết thúc theo dõi một vết (lý do bắt buộc). Trả mã sự kiện để hoàn tác. */
+  /** Kết thúc theo dõi một vết (lý do bắt buộc). Trả mã sự kiện để hoàn tác. */
   endWoundTracking: (input: { woundId: string; reason: string; note?: string }) => Promise<string>;
-  /** 08/12/2026: mở lại theo dõi (cũng là hoàn tác): vết về đúng trạng thái trước khi kết thúc. */
+  /** Mở lại theo dõi (cũng là hoàn tác): vết về đúng trạng thái trước khi kết thúc. */
   reopenWoundTracking: (input: { woundId: string; reason: string }) => Promise<void>;
-  /** 08/12/2026: lưu trữ hồ sơ có lý do, ngày hiệu lực, xác nhận hệ quả. Trả mã sự kiện. */
+  /** Lưu trữ hồ sơ có lý do, ngày hiệu lực, xác nhận hệ quả. Trả mã sự kiện. */
   archivePatient: (input: { patientId: string; reason: string; effectiveDate: string; confirmed: boolean }) => Promise<string>;
-  /** 08/12/2026: khôi phục hồ sơ (cũng là hoàn tác). Không giao lại máy, không khởi động lại điều trị. */
+  /** Khôi phục hồ sơ (cũng là hoàn tác). Không giao lại máy, không khởi động lại điều trị. */
   restorePatient: (input: { patientId: string; reason: string }) => Promise<void>;
-  /** 08/12/2026: gửi (hoặc gửi lại) ảnh bệnh nhân chụp tại nhà; trả trạng thái sau lần gửi. */
+  /** Gửi (hoặc gửi lại) ảnh bệnh nhân chụp tại nhà; trả trạng thái sau lần gửi. */
   sendPatientImage: (imageId: string) => Promise<SendState>;
   /** Sửa nguyên nhân vết thương; nguyên nhân cũ giữ trong causeHistory. */
   /** Ghi chú nhận diện hồ sơ (chuỗi trống là xóa). Chỉ hồ sơ trên máy; máy chủ chưa có chỗ lưu. */
   setPatientCue: (id: string, text: string) => Promise<void>;
   recordDemographics: (id: string, age: number, sex: NonNullable<Patient['demographics']>[number]['sex']) => Promise<void>;
-  /** 26/12/2026: lưu câu trả lời một lần, sau phiên hoặc kết cục. Máy chủ chưa có chỗ lưu, giao diện ẩn lối vào. */
+  /** Lưu câu trả lời một lần, sau phiên hoặc kết cục. Máy chủ chưa có chỗ lưu, giao diện ẩn lối vào. */
   saveClinicalForm: (input: FormTarget & { answers: Answers }) => Promise<void>;
   setWoundCause: (woundId: string, cause: { group: CauseGroupCode; subtype: CauseSubtypeCode | null; confirmation?: CauseConfirmationCode }, onset?: string | null) => Promise<void>;
   /** Tạo hồ sơ chỉ có mã (BN-xxx). Không thu họ tên, điện thoại, ngày sinh. */
@@ -316,11 +316,11 @@ interface Store {
   setLifecycle: (deviceId: string, next: DeviceLifecycle) => Promise<void>;
   /** Ghi một lần gửi cấu hình xuống máy; chỉ bệnh nhân của hồ sơ. Trả bản ghi để màn theo dõi gắn phiên với đúng lần nạp. */
   recordDeviceLink: (entry: Omit<DeviceLinkLog, 'id' | 'at' | 'by'>) => Promise<DeviceLinkLog>;
-  /** 27/11/2026 (FR7): kiểm lại điều kiện nạp trên dữ liệu mới nhất ngay trước khi gửi. Trả lý do chặn hoặc null. */
+  /** FR7: kiểm lại điều kiện nạp trên dữ liệu mới nhất ngay trước khi gửi. Trả lý do chặn hoặc null. */
   loadBlockerNow: (input: { patientId: string; woundId: string; planId: string; deviceId: string }) => string | null;
-  /** 30/11/2026 (FR7, FR8): lý do chưa bắt đầu được phiên trên máy giả lập, kiểm theo cấu hình máy đang giữ; null khi được. */
+  /** FR7, FR8: lý do chưa bắt đầu được phiên trên máy giả lập, kiểm theo cấu hình máy đang giữ; null khi được. */
   startBlockerNow: (input: { patientId: string; woundId?: string; deviceId: string }) => string | null;
-  /** 27/11/2026 (FR14): bác sĩ phụ trách duyệt hoặc bỏ duyệt cho bệnh nhân xem một ảnh trong hồ sơ. */
+  /** FR14: bác sĩ phụ trách duyệt hoặc bỏ duyệt cho bệnh nhân xem một ảnh trong hồ sơ. */
   setImageSharedWithPatient: (imageId: string, shared: boolean) => Promise<void>;
   /** Công bố hoặc thu lại lời dặn và ảnh chính diện của một phiếu (thẻ "Cho bệnh nhân xem"). */
   shareEvaluation: (evaluationId: string, share: EvaluationShare) => Promise<void>;
@@ -518,11 +518,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const saved: AppData = { ...original };
           saved.sessionNotes ??= [];
           saved.deviceLinks ??= [];
-          // 08/12/2026 (mẫu theo khoa): dữ liệu cũ chưa có khoa, danh mục minh họa; thêm vào, không đổi bản ghi nào khác.
+          // Dữ liệu cũ chưa có khoa, danh mục minh họa; thêm vào, không đổi bản ghi nào khác.
           saved.departments ??= DEMO_DEPARTMENTS;
           saved.deptCriteria ??= DEMO_CRITERIA;
           saved.deptTemplates ??= [];
-          // 16/12/2026: bộ ảnh, nháp bộ ảnh, khảo sát; thêm bộ tiêu chí thử nghiệm V1.0 thành phiên bản kỹ thuật mới (phiếu cũ giữ phiên bản),
+          // Bộ ảnh, nháp bộ ảnh, khảo sát; thêm bộ tiêu chí thử nghiệm V1.0 thành phiên bản kỹ thuật mới (phiếu cũ giữ phiên bản),
           // đợt khảo sát mặc định chỉ tạo khi dữ liệu chưa từng có danh sách đợt. Không đổi bản ghi cũ.
           saved.captureSets ??= [];
           saved.captureDrafts ??= [];
@@ -535,7 +535,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           saved.images = saved.images.map(reconcileReference);
           const migrated = saved.images.some((im, i) => im !== original.images[i]) || plans.some((x, i) => x !== saved.plans[i]);
           saved.plans = plans;
-          // 27/11/2026 (NFR3): phiên cũ chưa ghi bệnh nhân: gán khi lịch sử giao máy xác định được duy nhất; còn lại để trống (cần đối soát).
+          // NFR3: phiên cũ chưa ghi bệnh nhân: gán khi lịch sử giao máy xác định được duy nhất; còn lại để trống (cần đối soát).
           // Không suy theo người đang giữ máy. Chỉ thêm trường, không xóa bản ghi; ghi lại cùng lần ghi nền kế tiếp.
           saved.sessions = saved.sessions.map((x) => {
             if (x.patientId) return x;
@@ -857,7 +857,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const d0 = dataRef.current;
     const wound = d0.wounds.find((w) => w.id === woundId);
     if (!wound) throw new Error('Không tìm thấy vết thương.');
-    // 08/12/2026: vết đã kết thúc theo dõi không nhận lần ghi nhận mới cho tới khi được mở lại.
+    // Vết đã kết thúc theo dõi không nhận lần ghi nhận mới cho tới khi được mở lại.
     if (wound.status === 'closed') throw new Error('Vết thương đã kết thúc theo dõi nên không nhận ảnh mới.');
     // Giai đoạn B (A9): bệnh nhân gửi ảnh sau điều trị cho vết của chính mình, gắn một phiên đã ghi của máy mình.
     const me0 = meRef.current;
@@ -865,7 +865,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (byPatient) {
       if (!me0 || me0.locked || me0.role !== 'patient' || me0.patientId !== wound.patientId) throw new Error('Bệnh nhân chỉ gửi ảnh cho vết thương của mình.');
       const ses = d0.sessions.find((x) => x.sessionId === sessionId);
-      // 30/11/2026 (FR9, FR14): kiểm theo chủ phiên (không theo máy đang giữ, nên đổi máy vẫn gửi được) và đúng vết của phiên.
+      // FR9, FR14: kiểm theo chủ phiên (không theo máy đang giữ, nên đổi máy vẫn gửi được) và đúng vết của phiên.
       // Phiên chưa xác định vết thì giữ để đối soát, chưa nhận ảnh.
       if (!ses || sessionOwner(ses, { devices: d0.devices, deviceEvents: d0.deviceEvents }) !== wound.patientId) throw new Error('Hãy chọn lần điều trị của bạn để lưu ảnh.');
       if (!ses.woundId) throw new Error('Chưa rõ lần điều trị này của vết thương nào nên chưa lưu được ảnh. Hãy gọi bác sĩ.');
@@ -874,7 +874,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     const actor = byPatient ? me0! : requireDoctor(wound.patientId);
     if (!byPatient && source !== 'doctor') throw new Error('Chỉ bác sĩ được chụp và tải ảnh.');
-    // 01/12/2026 (mục 7): ảnh bác sĩ phải qua cổng điều kiện chụp; không còn đường lưu ảnh bỏ qua kiểm tra.
+    // Ảnh bác sĩ phải qua cổng điều kiện chụp; không còn đường lưu ảnh bỏ qua kiểm tra.
     if (!byPatient && !gateRecordValid(capture?.gate)) throw new Error('Ảnh chưa qua đủ điều kiện chụp bắt buộc nên không lưu được.');
     if (capture && (capture.geometry !== null || (capture.automaticMeasurement.areaCm2 !== null && !capture.ar))) throw new Error('Diện tích tự động chỉ được lưu khi có dữ liệu phiên AR.');
     if (capture && capture.distance.valueM !== null && !capture.ar) throw new Error('Khoảng cách chỉ được lưu khi có dữ liệu phiên AR.');
@@ -993,7 +993,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const saveImageMarks: Store['saveImageMarks'] = async (input) => {
     applyImageMarks(dataRef.current, input, { actor: actorNow(), now: nowIso() });
     await commit((d) => {
-      // 16/12/2026 (review PR 101): applyImageMarks tự tính lại cờ cần xác nhận lại của bộ ảnh theo đúng lý do còn lại.
+      // applyImageMarks tự tính lại cờ cần xác nhận lại của bộ ảnh theo đúng lý do còn lại.
       const next = applyImageMarks(d, input, { actor: actorNow(), now: nowIso() });
       return { ...next, labelDrafts: (next.labelDrafts ?? []).filter((x) => x.imageId !== input.imageId) };
     });
@@ -1020,7 +1020,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const ids = { patientId: 'p-' + Crypto.randomUUID(), researchCode: 'RS-' + Crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(), woundId: 'w-' + Crypto.randomUUID(), imageId: '', evaluationId: 'e-' + Crypto.randomUUID() };
     const n = Math.max(d0.counters.image, ...d0.images.map((i) => Number(i.id.replace(/\D/g, '')) || 0)) + 1;
     ids.imageId = `IMG${String(n).padStart(4, '0')}`;
-    // 16/12/2026: bộ ảnh: kho cấp mã bộ và mã ảnh hỗ trợ kế tiếp ảnh đại diện.
+    // Bộ ảnh: kho cấp mã bộ và mã ảnh hỗ trợ kế tiếp ảnh đại diện.
     const setIn = input.set ? { ...input.set, id: 'cs-' + Crypto.randomUUID(), supporting: input.set.supporting.map((sp, k) => ({ ...sp, id: `IMG${String(n + k + 1).padStart(4, '0')}` })) } : undefined;
     const last = n + (setIn?.supporting.length ?? 0);
     const now = nowIso(), today = todayIso();
@@ -1092,7 +1092,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await commit((d) => {
       const r = applyFinalizeCriteria(d, draftId, { actor: actorNow(), now, today });
       out = { evaluationId: r.evaluationId, duplicate: r.duplicate };
-      // 16/12/2026 (review PR 101, P0-03): lưu phiếu, gắn bộ ảnh, tính lại cờ xác nhận lại trong cùng một lần ghi (applyFinalizeCriteria).
+      // Lưu phiếu, gắn bộ ảnh, tính lại cờ xác nhận lại trong cùng một lần ghi (applyFinalizeCriteria).
       return r.data;
     });
     return out;
@@ -1112,7 +1112,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const saveCaptureDraft: Store['saveCaptureDraft'] = async (draft) => {
     const actor = actorNow();
     if (!canAccessCaptureDraft(dataRef.current, draft, actor)) throw new Error('Không có quyền lưu nháp bộ ảnh.');
-    // 16/12/2026 (review PR 101, P1-03): chép ảnh mới vào nơi lưu bền (IndexedDB trên web, tệp trong bộ nhớ ứng dụng trên máy),
+    // Chép ảnh mới vào nơi lưu bền (IndexedDB trên web, tệp trong bộ nhớ ứng dụng trên máy),
     // ghi nháp chỉ với đường dẫn bền; tệp cũ (ảnh bị thay, bị xóa) chỉ bỏ sau khi ghi nháp thành công.
     const prev = (dataRef.current.captureDrafts ?? []).find((x) => x.id === draft.id || x.scope === draft.scope);
     const r = await persistDraftShots(draftImageBackend, draft);
@@ -1213,7 +1213,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await commit((d) => ({ ...d, images: d.images.map((x) => { if (x.id !== imageId) return x; const send = afterSend(im.send, r, at); state = send.state; return { ...x, send }; }) }));
     return state;
   };
-  // 14/12/2026: bỏ tạo, sửa mẫu của khoa và ghi phiếu mới theo mẫu (kể cả bác sĩ có cờ templateEditor). Phiếu cũ vẫn đọc được.
+  // Bỏ tạo, sửa mẫu của khoa và ghi phiếu mới theo mẫu (kể cả bác sĩ có cờ templateEditor). Phiếu cũ vẫn đọc được.
   // Từ chối ở tầng dữ liệu, không chỉ ẩn nút. Hàm thuần applySaveTemplate, applyCustomEvaluation giữ lại để đọc, kiểm thử dữ liệu cũ.
   const saveDeptTemplate: Store['saveDeptTemplate'] = async () => { throw new TemplateError(DEPT_TEMPLATES_RETIRED); };
   const addCustomEvaluation: Store['addCustomEvaluation'] = async () => { throw new TemplateError(DEPT_TEMPLATES_RETIRED); };
@@ -1479,7 +1479,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const dev = dataRef.current.devices.find((x) => x.id === dataRef.current.patients.find((p) => p.id === actor.patientId)?.deviceId);
     if (!dev) return;
     if (input && input.patientId !== actor.patientId) return;
-    // 27/11/2026: mốc "Đang thực hiện" chỉ gắn vết khi vết thuộc hồ sơ; không có vết thì không hiện Đang thực hiện cho vết nào.
+    // Mốc "Đang thực hiện" chỉ gắn vết khi vết thuộc hồ sơ; không có vết thì không hiện Đang thực hiện cho vết nào.
     if (input?.woundId && dataRef.current.wounds.find((w) => w.id === input.woundId)?.patientId !== actor.patientId) return;
     update((d) => ({
       ...d,
@@ -1737,7 +1737,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const actor = dataRef.current.accounts.find((a) => a.id === meRef.current?.id);
     if (!canAddReport(actor, r.patientId)) throw new Error('Chỉ bệnh nhân gửi được báo cáo cho hồ sơ của mình.');
     // Mã và giờ tạo ngoài hàm commit: commit có thể chạy lại hàm trên bản mới nhất, kết quả phải như nhau.
-    // 30/11/2026 (FR10, FR15, FR18): sự cố thiết bị lưu mã máy bệnh nhân đang giữ lúc báo; chưa giữ máy (đã thu hồi) thì để trống
+    // FR10, FR15, FR18: sự cố thiết bị lưu mã máy bệnh nhân đang giữ lúc báo; chưa giữ máy (đã thu hồi) thì để trống
     // (máy chưa xác định), không gán cho máy đã giao người khác. Báo bất thường vết chỉ nhận vết thuộc hồ sơ.
     const date = nowIso();
     const report: SymptomReport = { ...r, ...reportTarget(dataRef.current, r), id: `r-${Date.now()}`, date, occurredAt: r.occurredAt ?? date, recordedAt: date, handled: false };
@@ -1925,7 +1925,7 @@ export function useLookups() {
     };
     const device = (id?: string) => data.devices.find((x) => x.id === id);
     const woundsOf = (patientId: string) => data.wounds.filter((w) => w.patientId === patientId);
-    // 27/11/2026 (FR14): bệnh nhân chỉ thấy ảnh bác sĩ đã duyệt cho xem. Lọc ở đây để danh sách, ảnh gần nhất, số ảnh, so sánh và
+    // FR14: bệnh nhân chỉ thấy ảnh bác sĩ đã duyệt cho xem. Lọc ở đây để danh sách, ảnh gần nhất, số ảnh, so sánh và
     // trình xem ảnh của bệnh nhân dùng cùng một điều kiện (patientView.patientCanSeeImage).
     const imagesOf = (woundId: string) =>
       data.images.filter((i) => i.woundId === woundId && (!viewerIsPatient || patientCanSeeImage(i))).sort((a, b) => a.captureDate.localeCompare(b.captureDate));
@@ -1943,7 +1943,7 @@ export function useLookups() {
         .filter((s) => (seen.has(s.sessionId) ? false : (seen.add(s.sessionId), true)))
         .sort((a, b) => b.start.localeCompare(a.start));
     };
-    /** 27/11/2026 (NFR3): phiên của một bệnh nhân trên mọi máy bệnh nhân từng giữ, theo bản ghi (không theo người đang giữ máy). */
+    /** NFR3: phiên của một bệnh nhân trên mọi máy bệnh nhân từng giữ, theo bản ghi (không theo người đang giữ máy). */
     const sessionsOfPatient = (patientId: string) => patientSessionsOf(data.sessions, patientId, { devices: data.devices, deviceEvents: data.deviceEvents });
     /** Bệnh nhân sở hữu một phiên (undefined khi chưa xác định được, cần đối soát). */
     const ownerOf = (s: DeviceSession) => sessionOwner(s, { devices: data.devices, deviceEvents: data.deviceEvents });

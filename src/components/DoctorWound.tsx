@@ -50,7 +50,7 @@ const byCapture = (a: WoundImage, b: WoundImage) => (a.captureDate || a.uploadDa
 export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound: Wound }) {
   const { data, me, server, setWoundRevisit, deleteWound, endWoundTracking, reopenWoundTracking } = useStore();
   const { imagesOf, account } = useLookups();
-  // 08/12/2026: kết thúc theo dõi, mở lại (lý do bắt buộc) và thông báo Hoàn tác ngay sau khi kết thúc.
+  // Kết thúc theo dõi, mở lại (lý do bắt buộc) và thông báo Hoàn tác ngay sau khi kết thúc.
   const [endOpen, setEndOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
   // Mở sẵn khi có từ hai lần đo; một điểm thì biểu đồ không nói thêm gì.
@@ -82,7 +82,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
     finally { setUndoBusy(false); }
   };
 
-  // 26/12/2026: câu hỏi một lần của vết và kết cục.
+  // Câu hỏi một lần của vết và kết cục.
   const profile = latestForm(data, { kind: 'wound', patientId: p.id, woundId: w.id })?.answers;
   const outcome = latestForm(data, { kind: 'outcome', patientId: p.id, woundId: w.id })?.answers;
   const openForm = (kind: 'wound' | 'outcome') => router.push({ pathname: '/clinical-form', params: { kind, id: w.id } });
@@ -90,7 +90,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
 
   const menu: MenuItem[] = canEdit ? [
     { label: 'Sửa vị trí', icon: 'create-outline', testID: 'menu-sua-vi-tri', onPress: () => router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } }) },
-    // 01/12/2026 (mục 10): sửa nguyên nhân sau; nguyên nhân cũ vào lịch sử, đánh giá cũ không đổi.
+    // Sửa nguyên nhân sau; nguyên nhân cũ vào lịch sử, đánh giá cũ không đổi.
     { label: w.cause ? 'Sửa nguyên nhân' : 'Ghi nguyên nhân', icon: 'git-branch-outline', testID: 'menu-sua-nguyen-nhan', onPress: () => router.push({ pathname: '/wound-cause/[id]', params: { id: w.id } }) },
     { label: 'Phân loại vết', icon: 'clipboard-outline', testID: 'menu-phan-loai', onPress: () => openForm('wound') },
     { label: 'Ghi kết cục', icon: 'checkmark-done-outline', testID: 'menu-ket-cuc', onPress: () => openForm('outcome') },

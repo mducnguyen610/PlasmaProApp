@@ -35,7 +35,7 @@ export function AreaLineChart({ code, groups, from, to, unmeasuredDates = [], ma
   /** Chiều cao vùng vẽ; mặc định 200 như cũ. Biểu đồ thu gọn ở N05 dùng thấp hơn. */
   height?: number;
 }) {
-  // 02/12/2026: nhãn biểu đồ theo cùng thang chữ với Text (13 → 15).
+  // Nhãn biểu đồ theo cùng thang chữ với Text (13 → 15).
   const LABEL = useScaledSize(13);
   const [w, setW] = useState(0);
   const all = groups.flatMap((g) => g.points).sort((a, b) => a.date.localeCompare(b.date));

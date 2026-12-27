@@ -43,7 +43,7 @@ export const TRAIT_LEVEL_LABEL = Object.fromEntries(TRAIT_LEVELS.map((x) => [x.v
 export const QUALITY_REASONS = ['Mờ', 'Thiếu sáng', 'Lệch khung', 'Thiếu thước'] as const;
 
 /**
- * 30/11/2026 (FR9, FR14): yêu cầu chụp lại chỉ gửi khi bác sĩ đã chọn một lý do Không đạt theo tiêu chí đã thống nhất
+ * FR9, FR14: yêu cầu chụp lại chỉ gửi khi bác sĩ đã chọn một lý do Không đạt theo tiêu chí đã thống nhất
  * (TONG-HOP-LOGIC-BAC-SI.md: mờ, thiếu sáng, lệch khung, thiếu thước). note null là hủy yêu cầu, luôn được.
  */
 export function retakeBlocker(note: string | null): string | null {
@@ -74,7 +74,7 @@ export interface ImageLabel {
 }
 
 /**
- * Một lần thay đổi nhãn (N6). 07/12/2026 (FR16, FR17): lần đổi đường viền ghi kèm hình dạng trước và sau (tọa độ chuẩn hóa theo ảnh gốc),
+ * Một lần thay đổi nhãn (N6). Lần đổi đường viền ghi kèm hình dạng trước và sau (tọa độ chuẩn hóa theo ảnh gốc),
  * để xem lại được cả khi bác sĩ chỉ dời một điểm và số điểm không đổi. outlineBefore null là trước đó chưa có viền bác sĩ.
  */
 export interface LabelEvent { at: string; by: string; action: 'save' | 'confirm' | 'unconfirm'; detail: string; outlineBefore?: Point[] | null; outlineAfter?: Point[] | null }
@@ -130,7 +130,7 @@ export function labelState(im: Img): LabelState {
 export const needsLabel = (im: Img) => im.setRole !== 'supporting' && ['unlabeled', 'draft'].includes(labelState(im));
 
 /**
- * 07/12/2026 (FR15, FR16, FR18): MỘT quy tắc điều kiện xuất của ảnh, dùng chung cho màn Hình ảnh của bác sĩ, màn Dữ liệu của quản trị
+ * FR15, FR16, FR18: MỘT quy tắc điều kiện xuất của ảnh, dùng chung cho màn Hình ảnh của bác sĩ, màn Dữ liệu của quản trị
  * và tệp xuất thực tế (export.ts). Đây là điều kiện của ẢNH; quyền xuất của TÀI KHOẢN quản trị (researchAccess) xét riêng ở trainingImages.
  * Thứ tự lý do theo việc cần làm trước: ảnh được phép dùng, ảnh đạt chất lượng, nhãn được xác nhận, bệnh nhân còn đồng ý.
  */
@@ -147,9 +147,9 @@ export const EXPORT_BLOCKER_LABEL: Record<ExportBlocker, string> = {
 export function exportBlockers(im: Img & Pick<WoundImage, 'patientId'>, patient: Pick<Patient, 'id' | 'researchConsent'> | undefined): ExportBlocker[] {
   const out: ExportBlocker[] = [];
   if (im.demoAsset != null || isUnused(im)) out.push('excluded');
-  // 16/12/2026: ảnh hỗ trợ (kể cả ảnh đại diện cũ sau khi đổi) không vào tập có nhãn và không được coi là mẫu âm.
+  // Ảnh hỗ trợ (kể cả ảnh đại diện cũ sau khi đổi) không vào tập có nhãn và không được coi là mẫu âm.
   if (im.setRole === 'supporting') out.push('supporting');
-  // 08/12/2026: vết quá lớn thì viền trên ảnh không trọn vết, nhãn phân vùng sai: không vào tập huấn luyện (bác sĩ phân loại khi chụp).
+  // Vết quá lớn thì viền trên ảnh không trọn vết, nhãn phân vùng sai: không vào tập huấn luyện (bác sĩ phân loại khi chụp).
   if (im.frameFit === 'beyond') out.push('frame_partial');
   if (im.label?.quality === 'fail') out.push('quality_fail');
   else if (!im.label?.confirmedAt || im.label.quality !== 'pass') out.push('awaiting_label');

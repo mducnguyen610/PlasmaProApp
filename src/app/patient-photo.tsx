@@ -32,7 +32,7 @@ import { C, radius, space, stage, T } from '@/theme';
  * Giai đoạn B (CN2 A9): bệnh nhân chụp ảnh vết sau một phiên điều trị tại nhà. Ảnh gắn đúng phiên (DeviceSession.sessionId)
  * và vết của phiên, mang sẵn loại "Ảnh sau điều trị"; bác sĩ thấy trong dòng thời gian và gán nhãn như ảnh khác.
  * Bệnh nhân không đo, không gán nhãn. Store kiểm lại: chỉ vết của chính mình, phiên từ máy của mình.
- * 30/11/2026 (FR9, FR14): quyền theo chủ phiên (đổi máy vẫn gửi được ảnh cho phiên cũ của mình; người nhận lại máy không mở được phiên
+ * FR9, FR14: quyền theo chủ phiên (đổi máy vẫn gửi được ảnh cho phiên cũ của mình; người nhận lại máy không mở được phiên
  * của người trước). Phiên chưa xác định vết thì giữ để đối soát, không cho bệnh nhân tự chọn vết.
  */
 export default function PatientPhoto() {
@@ -54,12 +54,12 @@ export default function PatientPhoto() {
   const { width, height } = useWindowDimensions();
   useFocusEffect(useCallback(() => () => { setLive(false); setReady(false); }, []));
   const lock = useRef(false);
-  // 08/12/2026: ảnh đã lưu trên máy (mã ảnh); màn ở lại để hiện trạng thái gửi thật, không quay về ngay.
+  // Ảnh đã lưu trên máy (mã ảnh); màn ở lại để hiện trạng thái gửi thật, không quay về ngay.
   const [savedId, setSavedId] = useState<string | null>(null);
   const [device, setDevice] = useState<DeviceReading | null>(null);
   useEffect(() => { let alive = true; void readDevice().then((r) => { if (alive) setDevice(r); }); return () => { alive = false; }; }, []);
   const allowLeave = useDiscardGuard(photo !== null && !savedId);
-  // 22/12/2026: quay lại khi camera đang mở chỉ đóng camera, giống nút "Hủy". Đang chụp thì chờ chụp xong.
+  // Quay lại khi camera đang mở chỉ đóng camera, giống nút "Hủy". Đang chụp thì chờ chụp xong.
   usePreventRemove(live && focused, () => { if (!lock.current) setLive(false); });
   // Ảnh tạm được xóa khi chọn lại hoặc rời màn (ảnh đã lưu là bản chép riêng). Đang lưu dở thì không xóa.
   const tempUri = photo?.uri;
@@ -191,7 +191,7 @@ export default function PatientPhoto() {
       {photo
         ? <PhotoPreview source={{ uri: photo.uri }} title="Ảnh vừa chọn" label="Phóng to ảnh vừa chọn" />
         : <Notice tone="blue" icon="camera-outline">{`Lau ống kính. Chụp thẳng, đủ sáng, cách vết thương ${CAPTURE_DISTANCE}.`}</Notice>}
-      {/* 08/12/2026: hướng dẫn an toàn ngắn khi chụp tại nhà (tham khảo tài liệu Minuteful for Wound tr. 6). Không đổi quy trình dùng máy plasma. */}
+      {/* Hướng dẫn an toàn ngắn khi chụp tại nhà (tham khảo tài liệu Minuteful for Wound tr. 6). Không đổi quy trình dùng máy plasma. */}
       <Section title="Lưu ý khi chụp tại nhà" testID="huong-dan-tai-nha">
         <Card flat>
           {!saved && <Text style={{ color: C.textBody }}>Ảnh mới lưu trên điện thoại này. Muốn bác sĩ xem, hãy mang theo khi tái khám hoặc gọi trực tiếp.</Text>}

@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: năm bảng đi kèm ảnh trong gói nghiên cứu, nối với labels.csv bằng subject_code và wound_code:
+ * Năm bảng đi kèm ảnh trong gói nghiên cứu, nối với labels.csv bằng subject_code và wound_code:
  * patients.csv, wounds.csv, plans.csv (đầu vào và liều bác sĩ kê), sessions.csv (liều đã chiếu, dung nạp),
  * reports.csv (báo cáo triệu chứng, sự cố máy do bệnh nhân gửi; không kèm nội dung chữ).
  * Chỉ lấy bệnh nhân đã đồng ý và có ảnh trong gói. Không có tên, điện thoại, năm sinh, ngày tuyệt đối, mã máy, mã tài khoản hay chữ tự do.

@@ -20,15 +20,15 @@ export interface PhotoMarks {
   width?: Segment | null;
   /** Đường đang đặt (màn Chiều dài, Chiều rộng): vẽ đậm, có đầu mút. */
   active?: 'length' | 'width' | null;
-  /** 14/12/2026: mũi tên hướng đầu đi từ điểm chọn vết (luồng chụp). Ảnh cũ không có điểm chọn vết thì từ tâm ảnh. */
+  /** Mũi tên hướng đầu đi từ điểm chọn vết (luồng chụp). Ảnh cũ không có điểm chọn vết thì từ tâm ảnh. */
   headFromTarget?: boolean;
-  /** 14/12/2026: vùng mô đã khoanh (Kiểm chứng, Xem lại): tô màu theo loại mô, khác đường viền toàn vết. */
+  /** Vùng mô đã khoanh (Kiểm chứng, Xem lại): tô màu theo loại mô, khác đường viền toàn vết. */
   regions?: { id: string; path: string; color: string }[] | null;
 }
 
 /**
  * Mũi tên hướng đầu theo góc deg (0 là phía trên ảnh gốc, chiều kim đồng hồ), có bù tỉ lệ khung.
- * 14/12/2026: gốc mũi tên là điểm chọn vết khi có (mũi tên đi từ vết theo hướng đã chọn), không thì tâm ảnh.
+ * Gốc mũi tên là điểm chọn vết khi có (mũi tên đi từ vết theo hướng đã chọn), không thì tâm ảnh.
  * Độ dài rút ngắn để đầu mũi tên không ra ngoài ảnh.
  */
 export function headArrow(deg: number, ratio: number, origin: Point = [0.5, 0.5]) {
@@ -47,7 +47,7 @@ export function headArrow(deg: number, ratio: number, origin: Point = [0.5, 0.5]
 const pts = (arr: Point[]) => arr.map(([x, y]) => `${x},${y}`).join(' ');
 
 /**
- * 14/12/2026: màu nét vẽ trên ảnh. Buồng chụp nền tối dùng màu sáng hơn và nét lót tối bên dưới, để viền gợi ý (nét đứt cam),
+ * Màu nét vẽ trên ảnh. Buồng chụp nền tối dùng màu sáng hơn và nét lót tối bên dưới, để viền gợi ý (nét đứt cam),
  * viền đã chỉnh (nét liền xanh) và điểm đang chọn (vòng cam) phân biệt được trên cả ảnh sáng lẫn ảnh tối.
  */
 export function useMarkInk() {
@@ -58,7 +58,7 @@ export function useMarkInk() {
 }
 
 /**
- * 09/12/2026: khung ảnh dùng chung cho các màn đánh dấu. Giữ đúng tỉ lệ ảnh gốc nên tọa độ chạm đổi thẳng sang 0..1 của ảnh gốc;
+ * Khung ảnh dùng chung cho các màn đánh dấu. Giữ đúng tỉ lệ ảnh gốc nên tọa độ chạm đổi thẳng sang 0..1 của ảnh gốc;
  * mở lại hoặc xoay màn hình vẫn vẽ đúng chỗ. onTap nhận điểm chạm; children là các tay nắm (đầu mút đường đo).
  */
 export function MarkedPhoto({ uri, width, height, compact, marks, onTap, children, testID, label, prompt }: {
@@ -135,7 +135,7 @@ function Tag({ x, y, text, color }: { x: number; y: number; text: string; color:
 
 /**
  * Tay nắm đầu mút: kéo để chỉnh (hệ responder của View, chạy cả cảm ứng và chuột trên web).
- * 14/12/2026: active = đầu mút đang chỉnh hoặc vừa đặt: to hơn, viền nổi bật (cả hình và màu, không chỉ màu). onGrab gọi lúc bắt đầu kéo.
+ * Active = đầu mút đang chỉnh hoặc vừa đặt: to hơn, viền nổi bật (cả hình và màu, không chỉ màu). onGrab gọi lúc bắt đầu kéo.
  */
 export function EndHandle({ label, point, size, color, onMove, testID, active, onGrab, transparent }: { transparent?: boolean; label: string; point: Point; size: { w: number; h: number }; color: string; onMove: (p: Point) => void; testID?: string; active?: boolean; onGrab?: () => void }) {
   const start = useRef<{ pt: Point; x: number; y: number } | null>(null);

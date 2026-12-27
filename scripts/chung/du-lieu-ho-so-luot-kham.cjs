@@ -1,4 +1,4 @@
-// 09/12/2026: bộ dữ liệu giả lập cho "hồ sơ và lượt khám" (ảnh trước/sau, kiểm thử), ngày giờ cố định theo yêu cầu.
+// Bộ dữ liệu giả lập cho "hồ sơ và lượt khám" (ảnh trước/sau, kiểm thử), ngày giờ cố định theo yêu cầu.
 // BN003 (p-3) có ba vết: VT01 cẳng chân phải (phác đồ nháp, chưa có lượt khám), VT02 gót chân trái (phác đồ đang áp dụng), VT03 cổ chân phải (chưa có phác đồ).
 // Lượt khám: LK01 01/12/2026 09:10 (VT03 1 ảnh), LK02 08/12/2026 08:30 (VT02 2 ảnh), LK03 08/12/2026 15:00 (VT02 2 ảnh, VT03 1 ảnh;
 // mỗi vết một phiếu revPWAT đã hoàn tất). Thêm một phiếu nháp VT02 gắn LK03, ảnh bệnh nhân gửi (VT03), ảnh cũ không có mã lượt ngày 08/12 (cùng ngày với hai lượt nên chưa xác định lượt, VT02), một báo cáo.

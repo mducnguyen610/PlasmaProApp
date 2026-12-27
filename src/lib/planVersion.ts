@@ -146,7 +146,7 @@ export function planDeleteBlocker(
 }
 
 /**
- * 27/11/2026 (FR7, UR2): kiểm lại ngay trước khi gửi liệu trình xuống máy, trên dữ liệu mới nhất (không dựa vào lúc vẽ màn).
+ * FR7, UR2: kiểm lại ngay trước khi gửi liệu trình xuống máy, trên dữ liệu mới nhất (không dựa vào lúc vẽ màn).
  * Đủ cả: bệnh nhân đang đăng nhập là chủ hồ sơ; vết thuộc hồ sơ; phiên bản thuộc đúng vết và là phiên bản đang áp dụng của vết đó;
  * bác sĩ đã xác nhận và bệnh nhân đã xác nhận đọc CHÍNH phiên bản này; máy gửi tới đang được giao cho đúng hồ sơ.
  * Trả câu lý do chặn (tiếng Việt, cho bệnh nhân) hoặc null.
@@ -172,7 +172,7 @@ export function loadBlocker(
   if (current.id !== plan.id) return `Bác sĩ đã đổi phác đồ. Hãy đọc và xác nhận phác đồ mới trước khi nạp.`;
   if (awaitsWrongWoundAnswer(d.reports, plan)) return WRONG_WOUND_WAITING;
   if (!canLoadPlan(plan)) return `Bạn chưa xác nhận đã đọc phác đồ này.`;
-  // 30/11/2026 (FR7, M32): gia hạn chưa xác nhận đọc thì chặn sau ngày kết thúc cũ; phiên bác sĩ đã hủy, hoãn hôm nay thì chặn.
+  // FR7, M32: gia hạn chưa xác nhận đọc thì chặn sau ngày kết thúc cũ; phiên bác sĩ đã hủy, hoãn hôm nay thì chặn.
   const today = input.today ?? localDay();
   const ext = pendingExtension(plan);
   if (ext && today > ext.fromEnd) return `Bác sĩ đã gia hạn đến ${ext.toEnd.split('-').reverse().join('/')}. Hãy xác nhận đã đọc ngày kết thúc mới trước khi nạp.`;

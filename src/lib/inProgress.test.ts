@@ -1,5 +1,5 @@
 // Chạy: node src/lib/inProgress.test.ts
-// 15/12/2026: mục "Đang thực hiện" ở Trang chủ bác sĩ.
+// Mục "Đang thực hiện" ở Trang chủ bác sĩ.
 import assert from 'node:assert/strict';
 import { doctorInProgress } from './inProgress.ts';
 

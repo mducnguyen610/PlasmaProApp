@@ -1,4 +1,4 @@
-// 15/12/2026: kiểm thử THUẬT TOÁN hiệu chuẩn bằng tem (dữ liệu hình học biết trước). Không phải kiểm chứng độ chính xác trên ảnh chụp thật.
+// Kiểm thử THUẬT TOÁN hiệu chuẩn bằng tem (dữ liệu hình học biết trước). Không phải kiểm chứng độ chính xác trên ảnh chụp thật.
 import assert from 'node:assert/strict';
 // @ts-ignore TS5097
 import { FIXED_STAMP, stampFromInput, stampStateText, applyHomography, buildStampCalibration, homographyFrom, invalidateStamp, noStampCalibration, orderCorners, polygonCm2ByStamp, quadProblem, sameStamp, segmentCmByStamp, selfIntersects, sizeProblem, stampEstimate, stampHomography, usableStamp, type Quad } from './stampCalibration.ts';

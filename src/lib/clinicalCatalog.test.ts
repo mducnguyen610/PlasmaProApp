@@ -1,5 +1,5 @@
 // Chạy: node src/lib/clinicalCatalog.test.ts
-// 01/12/2026 (demo ĐH Y Hà Nội, mục 9, 10): danh mục mã cố định, chọn một, chọn nhiều, nhãn loại trừ, không ép kết luận.
+// Danh mục mã cố định, chọn một, chọn nhiều, nhãn loại trừ, không ép kết luận.
 import assert from 'node:assert/strict';
 import {
   ASSESSMENT_FIELD_LABEL, assessmentProblems, BODY_REGIONS, CATALOG_VERSION, CAUSE_GROUPS, causeProblem, causeText, draftFromLabels, evaluationBadge, evaluationLine, EXCLUSIVE, hasConflict, INFECTION_SIGNS,

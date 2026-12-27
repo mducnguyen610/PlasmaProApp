@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: màn Phác đồ của một vết (chỉ bản đầy đủ), mở từ thẻ phác đồ ở trang vết thương. Mọi thao tác phác đồ nằm ở ProtocolTab:
+ * Màn Phác đồ của một vết (chỉ bản đầy đủ), mở từ thẻ phác đồ ở trang vết thương. Mọi thao tác phác đồ nằm ở ProtocolTab:
  * đổi thông số, gia hạn, tạm dừng, kết thúc, tạo mới, hoãn hoặc hủy buổi, phác đồ cũ.
  * Hàng ảnh trên cùng là căn cứ để giữ hoặc đổi thông số.
  */

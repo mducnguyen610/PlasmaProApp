@@ -1,4 +1,4 @@
-/** 26/12/2026: các câu của clinicalQuestions.ts dưới dạng thẻ, dùng ở màn câu hỏi riêng và bước Trước khi kê của phác đồ. */
+/** Các câu của clinicalQuestions.ts dưới dạng thẻ, dùng ở màn câu hỏi riêng và bước Trước khi kê của phác đồ. */
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 

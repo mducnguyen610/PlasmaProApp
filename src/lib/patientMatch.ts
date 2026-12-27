@@ -1,5 +1,5 @@
 /**
- * 27/12/2026: nhận ra bệnh nhân bằng giới tính, tuổi và chính vết thương, không dùng mã nội bộ. Hàm thuần, chạy được bằng node.
+ * Nhận ra bệnh nhân bằng giới tính, tuổi và chính vết thương, không dùng mã nội bộ. Hàm thuần, chạy được bằng node.
  *
  * - similarRecords: các hồ sơ dễ nhầm với một hồ sơ, để nhắc bác sĩ so ảnh. Chỉ nhắc, không gộp và không tự kết luận trùng người.
  * - recordLabel: một dòng cho chỗ không có sẵn vị trí vết (danh sách máy, nhật ký).

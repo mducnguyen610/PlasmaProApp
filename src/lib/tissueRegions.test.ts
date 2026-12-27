@@ -1,5 +1,5 @@
 // Chạy: node src/lib/tissueRegions.test.ts
-// 09/12/2026: vùng mô theo ảnh: kiểm tra đa giác, phiên bản, xác nhận lại sau khi sửa, chỉ dùng phiên bản đã xác nhận, dựng lại lớp vùng.
+// Vùng mô theo ảnh: kiểm tra đa giác, phiên bản, xác nhận lại sau khi sửa, chỉ dùng phiên bản đã xác nhận, dựng lại lớp vùng.
 import assert from 'node:assert/strict';
 import {
   applyTissue, newRegionId, polygonProblem, rasterize, regionProblems, REGION_TISSUES, segmentationRegions, selfIntersects, starterPolygon,

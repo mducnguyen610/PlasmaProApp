@@ -33,7 +33,7 @@ import { woundShortName } from '@/lib/woundLocation';
 const STALE_AFTER_SEC = 5;
 
 export default function SessionMonitor() {
-  // linkId (27/11/2026): lần nạp màn Chuẩn bị phiên vừa thực hiện; phiên gắn với đúng lần nạp đó nếu máy chưa nhận lần nạp nào khác.
+  // linkId: lần nạp màn Chuẩn bị phiên vừa thực hiện; phiên gắn với đúng lần nạp đó nếu máy chưa nhận lần nạp nào khác.
   const params = useLocalSearchParams<{ patientId?: string; woundId?: string; linkId?: string }>();
   const { data, me, server, recordDeviceSession, setSessionLive, startBlockerNow } = useStore();
   const { patient, wound, device, coursePlan } = useLookups();
@@ -41,7 +41,7 @@ export default function SessionMonitor() {
   const canView = useCanView(p);
   // kind: 'done' buổi đủ thời gian, 'interrupted' buổi dừng giữa chừng hoặc lỗi, 'fail' chưa ghi được (V03: mỗi sự kiện một thông báo).
   const [saved, setSaved] = useState<{ kind: 'done' | 'interrupted' | 'fail'; text: string; startedAt?: string } | null>(null);
-  // 30/11/2026 (FR8): máy của phiên là máy đang giữ lúc máy báo bắt đầu; bác sĩ đổi máy giữa chừng không đổi máy của phiên.
+  // FR8: máy của phiên là máy đang giữ lúc máy báo bắt đầu; bác sĩ đổi máy giữa chừng không đổi máy của phiên.
   const liveDevice = useRef<string | undefined>(undefined);
   const link = useDeviceLink({
     onSessionEnd: async (done) => {
@@ -84,7 +84,7 @@ export default function SessionMonitor() {
   // Logic chốt 25/11 (M27): máy báo STA running thì ghi mốc "Đang thực hiện" (bác sĩ thấy khi demo trên cùng máy);
   // hết running mà không có bản tin kết thúc (mất kết nối) thì bỏ mốc. Chỉ ghi dữ liệu, không gửi lệnh nào xuống máy.
   const liveStart = useRef<string | null>(null);
-  // 27/11/2026 (FR8, T07): máy đã báo đang chạy mà không nhận được bản tin kết thúc (mất cáp, rời màn) thì vẫn ghi một phiên
+  // FR8, T07: máy đã báo đang chạy mà không nhận được bản tin kết thúc (mất cáp, rời màn) thì vẫn ghi một phiên
   // "Chưa đủ dữ liệu": không coi là hoàn thành, không coi là bỏ lỡ. Thời lượng là khoảng đã quan sát, không phải thời lượng máy chạy.
   const recordUnknown = useCallback(() => {
     const startedAt = liveStart.current;
@@ -137,7 +137,7 @@ export default function SessionMonitor() {
   // Yêu cầu dừng: ghi thời điểm bấm để phân biệt "đã gửi yêu cầu" với "máy đã xác nhận dừng". Không đổi cách dừng.
   const [stopAt, setStopAt] = useState<number | null>(null);
   const stopAtRef = useRef<number | null>(null);
-  // 14/12/2026 (màn "Đang điều trị"): số giây còn lại lớn nhất đã thấy, dùng làm thời lượng của cung tiến độ khi đợt chưa có thời lượng.
+  // Màn "Đang điều trị": số giây còn lại lớn nhất đã thấy, dùng làm thời lượng của cung tiến độ khi đợt chưa có thời lượng.
   const remainingNow = link.lastStatus?.state === 'running' ? link.lastStatus.remainingSec ?? null : null;
   const [maxRemaining, setMaxRemaining] = useState(0);
   // Cập nhật trong lúc vẽ (mẫu "trạng thái suy ra" của React), không dùng hiệu ứng.
@@ -175,7 +175,7 @@ export default function SessionMonitor() {
   const startGate = simStartGate({ simControls: !!link.startSession && !!link.stopSession, connected: link.state === 'connected', running: st?.state === 'running', configLoaded: link.simConfigLoaded });
   // Giai đoạn B (AU-04): phiên bản mới chưa được xác nhận đọc thì không bắt đầu phiên trên máy giả lập.
   const ackMissing = needsPatientAck(plan);
-  // 30/11/2026 (FR7, FR8): kiểm lại ngay trước khi bắt đầu theo cấu hình máy đang giữ (kể cả cấu hình cũ còn trong máy):
+  // FR7, FR8: kiểm lại ngay trước khi bắt đầu theo cấu hình máy đang giữ (kể cả cấu hình cũ còn trong máy):
   // đúng hồ sơ, đúng vết, phiên bản đang áp dụng đã đọc, gia hạn đã đọc, phiên không bị hủy hoặc hoãn hôm nay.
   const startWhy = startGate.show && p.deviceId ? startBlockerNow({ patientId: p.id, woundId: params.woundId, deviceId: p.deviceId }) : null;
   const canStart = startGate.show && !ackMissing && !startWhy;
@@ -227,7 +227,7 @@ export default function SessionMonitor() {
   ) : null;
   const connectButton = linkLost ? <Button label="Kết nối" icon="link-outline" onPress={link.connect} loading={link.state === 'connecting'} variant={running ? 'secondary' : 'primary'} /> : null;
 
-  // 14/12/2026 (ảnh mẫu Plasma Pro): bệnh nhân thấy màn "Đang điều trị" khi bản tin cuối của máy là running
+  // Ảnh mẫu Plasma Pro: bệnh nhân thấy màn "Đang điều trị" khi bản tin cuối của máy là running
   // (kể cả bản tin đã cũ hoặc mất kết nối giữa phiên: dòng trạng thái đổi theo). Máy báo kết thúc thì về bố cục kết quả bên dưới.
   // Chỉ đổi cách trình bày: cùng bản tin, cùng hàm dừng, cùng hỏi lại khi rời màn, cùng phản hồi yêu cầu dừng.
   const live = liveSessionView({ state: st?.state ?? null, view: shown.view, remainingSec: st?.remainingSec ?? null, totalSec: plan?.durationSec ?? (maxRemaining || null), stopWaitSec, stopWarnAfterSec: STALE_AFTER_SEC, ageSec: shown.ageSec ?? null });
@@ -270,7 +270,7 @@ export default function SessionMonitor() {
     );
   }
 
-  // 26/12/2026: trước khi máy chạy, bệnh nhân chỉ cần biết một việc là bấm nút trên máy. Màn này đã theo dõi phiên, máy báo chạy thì
+  // Trước khi máy chạy, bệnh nhân chỉ cần biết một việc là bấm nút trên máy. Màn này đã theo dõi phiên, máy báo chạy thì
   // tự chuyển sang đồng hồ. Chỉ nói "Máy đã nhận" khi có bản ghi lần nạp được máy xác nhận, đúng bệnh nhân.
   if (isPatient && (!st || st.state === 'idle')) {
     const woundOk = w && w.patientId === p.id ? w : null;
@@ -391,7 +391,7 @@ export default function SessionMonitor() {
         <View style={{ padding: space.l, gap: space.s }}>
         {!isPatient && <InfoRow label="Nhận lần cuối" value={link.lastStatusAt ? fmtDateTime(link.lastStatusAt) : '–'} />}
         {/* P0 DV-06: tách điều máy báo với việc ứng dụng đã ghi phiên hay chưa; máy xong không có nghĩa là đã ghi. */}
-        {/* 26/12/2026: xong đủ thời gian thì một thông báo nói cả hai điều (máy đã xong, phiên đã ghi hay chưa), không lặp thêm dòng nào. */}
+        {/* Xong đủ thời gian thì một thông báo nói cả hai điều (máy đã xong, phiên đã ghi hay chưa), không lặp thêm dòng nào. */}
         {doneForPatient && (
           <Notice tone={semantic[!saved ? 'info' : saved.kind === 'done' ? 'success' : saved.kind === 'fail' ? 'danger' : 'warning'].tone}
             icon={!saved ? 'information-circle-outline' : saved.kind === 'done' ? 'checkmark-circle-outline' : 'alert-circle-outline'}>

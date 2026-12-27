@@ -315,7 +315,7 @@ export function TissueRegionEditor({ source, width, height, outline, value: save
 }
 
 /**
- * Chú giải ngắn (15/12/2026): mỗi loại mô có trên ảnh một chấm màu và tên; đường viền toàn vết (nét đứt) phân biệt bằng hình.
+ * Chú giải ngắn: mỗi loại mô có trên ảnh một chấm màu và tên; đường viền toàn vết (nét đứt) phân biệt bằng hình.
  * Chưa có vùng nào thì chỉ hiện chú giải đường viền (nếu có).
  */
 function Legend({ regions, outline }: { regions: TissueRegion[]; outline: boolean }) {

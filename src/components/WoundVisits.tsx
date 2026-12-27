@@ -1,5 +1,5 @@
 /**
- * 09/12/2026 (hồ sơ vết): biểu đồ "Diễn biến diện tích" theo lần ghi nhận, lịch sử lần ghi nhận và ảnh ngoài lần ghi nhận.
+ * Hồ sơ vết: biểu đồ "Diễn biến diện tích" theo lần ghi nhận, lịch sử lần ghi nhận và ảnh ngoài lần ghi nhận.
  * Cùng nguồn lần ghi nhận (visits.ts) cho biểu đồ, lịch sử, album lần ghi nhận và thẻ vết:
  * - Mỗi lần ghi nhận là một vị trí trên trục ngang (hai lần cùng ngày là hai điểm, ghi giờ).
  * - Chỉ diện tích bác sĩ đã xác nhận (cm²); lần chưa đo ghi "Chưa có số đo", không vẽ điểm, không thành 0.
@@ -165,7 +165,7 @@ export function VisitAreaChart({ visits, patientId, selectedKey }: { visits: Vis
 }
 
 /**
- * 26/12/2026: danh sách lần khám của màn vết thương, mới trước. Mỗi dòng: ảnh, số đo và thay đổi so với lần liền trước, ngày giờ,
+ * Danh sách lần khám của màn vết thương, mới trước. Mỗi dòng: ảnh, số đo và thay đổi so với lần liền trước, ngày giờ,
  * trạng thái phiếu. Dòng phụ chỉ hiện khi cần chú ý (chưa phủ đủ, cần chụp lại, nhiều phiếu). Chạm mở màn lần khám đó.
  */
 export function VisitHistory({ patient: p, wound: w, visits, loose, limit = 5 }: { patient: Patient; wound: Wound; visits: Visit[]; loose: { patientSent: WoundImage[]; unassigned: WoundImage[] }; limit?: number }) {

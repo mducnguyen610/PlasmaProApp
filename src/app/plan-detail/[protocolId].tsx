@@ -61,7 +61,7 @@ export default function PlanDetail() {
     [sum.missed, 'bỏ lỡ'], [sum.failedOrInterrupted, 'không thành công hoặc gián đoạn'], [sum.noData, 'chưa đủ dữ liệu'],
   ].filter(([n]) => n).map(([n, label]) => `${n} ${label}`);
 
-  // 26/12/2026: cùng bố cục với màn Phác đồ của bệnh nhân (buổi tiếp theo, tuần này, tiến độ, rồi mục mở rộng);
+  // Cùng bố cục với màn Phác đồ của bệnh nhân (buổi tiếp theo, tuần này, tiến độ, rồi mục mở rộng);
   // chỉ để đọc, đổi thông số và quản lý phác đồ nằm ở màn Phác đồ (wound-plan). Bác sĩ có thêm trạng thái đã đọc, kết quả từng phiên và lịch sử thay đổi.
   return (
     <Screen header={<Header back title={view.title} identity={{ patient: p, location: doctorWoundName(w, data) }} />}>

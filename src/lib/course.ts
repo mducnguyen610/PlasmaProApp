@@ -94,7 +94,7 @@ export interface CourseProgress {
   done: number;
   /** Buổi theo lịch đã qua, đã đối soát với nguồn đầy đủ, mà không có phiên hoàn tất. Chưa có nguồn đối soát thì luôn 0 (FR12). */
   missed: number;
-  /** 27/11/2026: buổi theo lịch đã qua, chưa có phiên hoàn tất và chưa đối soát được: "Chưa đủ dữ liệu". */
+  /** Buổi theo lịch đã qua, chưa có phiên hoàn tất và chưa đối soát được: "Chưa đủ dữ liệu". */
   noData: number;
   /** Phiên hoàn tất vào ngày nghỉ theo lịch hoặc vượt số lần mỗi buổi. */
   extra: number;
@@ -112,7 +112,7 @@ export interface CourseProgress {
 const dayOf = (s: DeviceSession) => localDay(s.start);
 
 /** UX-18 (Đợt 12): phiên tính tiến độ cho một vết thương. B04 và B05 dùng chung để cùng một đợt cho cùng một con số.
- *  27/11/2026 (FR8): chỉ phiên ghi đúng vết. Phiên không ghi vết thương (bản ghi cũ) không còn được cộng vào vết đang mở; chúng nằm
+ * FR8: chỉ phiên ghi đúng vết. Phiên không ghi vết thương (bản ghi cũ) không còn được cộng vào vết đang mở; chúng nằm
  *  trong danh sách đối soát (patientSessions.unlinkedSessions). Không có woundId thì không có phiên nào. */
 export function sessionsForWound<T extends Pick<DeviceSession, 'woundId'>>(sessions: T[], woundId: string | undefined): T[] {
   return woundId ? sessions.filter((s) => s.woundId === woundId) : [];

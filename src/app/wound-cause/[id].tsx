@@ -15,7 +15,7 @@ import { fmtDateTime } from '@/lib/format';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { C, space } from '@/theme';
 
-/** 01/12/2026 (mục 10): ghi hoặc sửa nguyên nhân của vết thương. Nguyên nhân cũ giữ trong lịch sử; phiếu cũ vẫn ghi nguyên nhân tại thời điểm đánh giá. */
+/** Ghi hoặc sửa nguyên nhân của vết thương. Nguyên nhân cũ giữ trong lịch sử; phiếu cũ vẫn ghi nguyên nhân tại thời điểm đánh giá. */
 export default function WoundCauseEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, me, setWoundCause } = useStore();

@@ -37,9 +37,9 @@ export default function DeviceScreen() {
       {doctor
         ? <Segmented<DeviceTab> value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Tổng quan' }, { value: 'log', label: 'Nhật ký' }]} />
         : <Segmented<DeviceTab> value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Tổng quan' }, { value: 'care', label: 'Bảo trì' }, { value: 'log', label: 'Nhật ký' }]} />}
-      {/* 27/11/2026 (FR15): báo cáo sự cố thiết bị của người đang giữ máy; quản trị và bác sĩ phụ trách thấy, bác sĩ khác không thấy. */}
+      {/* FR15: báo cáo sự cố thiết bị của người đang giữ máy; quản trị và bác sĩ phụ trách thấy, bác sĩ khác không thấy. */}
       {tab === 'overview' && (() => {
-        // 30/11/2026: theo mã máy lưu lúc báo, không theo người đang giữ máy (máy giao lại không kéo theo báo cáo của người trước).
+        // Theo mã máy lưu lúc báo, không theo người đang giữ máy (máy giao lại không kéo theo báo cáo của người trước).
         const list = reportsVisibleTo(me, data).filter((r) => r.kind === 'device' && r.deviceId === d.id)
           .sort((a, b) => Number(!!a.handled) - Number(!!b.handled) || b.date.localeCompare(a.date));
         if (!list.length) return null;

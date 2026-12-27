@@ -55,7 +55,7 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
         accessibilityRole="tab"
         accessibilityLabel={x.def.badge ? `${x.def.title}, ${x.def.badge} mục mới` : x.def.title}
         accessibilityState={{ selected: on }}
-        // 02/12/2026: react-native-web không chuyển accessibilityState.selected thành aria-selected; ghi thẳng để trình đọc màn hình báo mục đang mở.
+        // react-native-web không chuyển accessibilityState.selected thành aria-selected; ghi thẳng để trình đọc màn hình báo mục đang mở.
         aria-selected={on}
         onPress={() => {
           const ev = emitter.emit({ type: 'tabPress', target: x.route.key, canPreventDefault: true });

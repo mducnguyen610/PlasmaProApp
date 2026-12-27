@@ -1,5 +1,5 @@
 /**
- * 27/12/2026: bệnh nhân báo phác đồ không phải cho vết thương của mình. Chưa có câu trả lời của bác sĩ thì không xác nhận đã đọc,
+ * Bệnh nhân báo phác đồ không phải cho vết thương của mình. Chưa có câu trả lời của bác sĩ thì không xác nhận đã đọc,
  * không nạp máy và không bắt đầu được, kể cả với phiên bản mới của cùng phác đồ. Trạng thái phác đồ không đổi.
  * Máy chủ giữ cùng quy tắc ở server/src/care/service.ts. Máy đã nạp từ trước thì ứng dụng không dừng từ xa được.
  */

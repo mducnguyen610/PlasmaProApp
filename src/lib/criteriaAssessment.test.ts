@@ -1,5 +1,5 @@
 // Chạy: node src/lib/criteriaAssessment.test.ts
-// 14/12/2026: phiếu 6 bước đồng bộ Scan & Marking: tỷ lệ vùng mô hình học (hợp, trong đường bao, không chuẩn hóa),
+// Phiếu 6 bước đồng bộ Scan & Marking: tỷ lệ vùng mô hình học (hợp, trong đường bao, không chuẩn hóa),
 // giá trị liên kết một nguồn, trạng thái tách bạch, nháp giữ phiên bản danh mục, xác nhận lại khi đường bao đổi, chống lưu trùng.
 import assert from 'node:assert/strict';
 import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG, TRIAL_CATALOG } from './criteriaCatalog.ts';
@@ -69,7 +69,7 @@ assert.equal(linkedValue('measure.area', img({ capture: undefined })).value, 4.2
 // Tỷ lệ mô: mô hạt 50% từ vùng; mô hoại tử chưa gán.
 near(linkedValue('tissue.granulation', im).value, 50);
 assert.equal(linkedValue('tissue.necrotic', im).value, null);
-// 15/12/2026: vùng mô chưa xác nhận chỉ cho tỷ lệ tạm tính, không phải kết quả; tiêu chí vẫn "Chưa nhập".
+// Vùng mô chưa xác nhận chỉ cho tỷ lệ tạm tính, không phải kết quả; tiêu chí vẫn "Chưa nhập".
 const draftTissue = img({ tissue: { ...im.tissue!, confirmedVersion: undefined } });
 assert.equal(linkedValue('tissue.granulation', draftTissue).value, null);
 near(linkedValue('tissue.granulation', draftTissue).provisional ?? null, 50);
@@ -122,7 +122,7 @@ const other = { id: 'u-bs2', role: 'doctor', locked: false, name: 'BS2' } as nev
 const now = '2026-12-14T03:00:00.000Z', today = '2026-12-14';
 const base = {
   accounts: [], patients: [{ id: 'p-1', code: 'BN001', doctorId: 'u-bs1' }], wounds: [{ id: 'w-1', patientId: 'p-1', code: 'VT01', location: 'Gót chân', status: 'active' }],
-  // 16/12/2026: ghim danh mục gốc (phiếu 6 bước); dữ liệu mới mặc định có thêm V1.0.
+  // Ghim danh mục gốc (phiếu 6 bước); dữ liệu mới mặc định có thêm V1.0.
   criteriaCatalogs: [DEFAULT_CATALOG],
   images: [im], evaluations: [], evaluationDrafts: [], visits: [{ id: 'V-1', patientId: 'p-1', code: 'LK01', startedAt: now, startedBy: 'u-bs1' }],
 } as unknown as AppData;
@@ -145,7 +145,7 @@ assert.equal(r.data.evaluations.length, 0, 'nháp không phải lần khám');
 r = applySaveCriteriaDraft(r.data, { woundId: 'w-1', criteria: full, imageId: 'IMG1', visitId: 'V-1', draftId: 'D1' }, { actor: doctor, now, ids: { draftId: 'D2', evaluationId: 'E2' } });
 assert.equal(r.data.evaluationDrafts!.length, 1);
 assert.equal(r.draftId, 'D1');
-// 15/12/2026: không có mã nháp (đánh giá ảnh khác): tạo nháp mới, nháp cũ giữ nguyên ảnh và lần khám.
+// Không có mã nháp (đánh giá ảnh khác): tạo nháp mới, nháp cũ giữ nguyên ảnh và lần khám.
 const replaced = { ...r.data, images: r.data.images.map(im => im.id === 'IMG1' ? { ...im, replacedBy: 'IMG2' } : im) };
 assert.throws(() => applySaveCriteriaDraft(replaced, { woundId: 'w-1', criteria: full, imageId: null, visitId: 'V-1', draftId: 'D1' },
   { actor: doctor, now, ids: { draftId: 'D3', evaluationId: 'E3' } }), /Chỉ có thể xem lại/);
@@ -225,7 +225,7 @@ assert.equal(pf.data.evaluations[0].criteria!.results.find((x) => x.criterionId 
 const unconf = { ...r2.data, images: [img({ tissue: { ...im.tissue!, confirmedVersion: undefined } })] };
 assert.throws(() => applyFinalizeCriteria(unconf, 'D1', { actor: doctor, now, today }), /Tỷ lệ mô hạt: vùng mô chưa xác nhận/);
 
-// ---- 14/12/2026: mốc lần trước theo thời điểm ảnh ----
+// ---- Mốc lần trước theo thời điểm ảnh ----
 const at = (d: string) => `${d}T03:00:00.000Z`;
 const pic = (id: string, day: string, visitId: string | undefined, area: number) => img({ id, captureDate: day, capturedAt: at(day), visitId, areaCm2: area, verification: { status: 'match', referenceAreaCm2: area, referenceMethod: 'Thước giấy', by: 'u-bs1', at: at(day) } });
 const ev0 = (id: string, imageId: string, day: string, area: number, visitId?: string) => ({ id, woundId: 'w-1', patientId: 'p-1', imageId, visitId, date: day, evaluatedAt: at(day), capturedAt: at(day), areaCm2: area } as never);
@@ -345,7 +345,7 @@ console.log('criteriaAssessment: đạt');
   assert.equal(final.results.find(r=>r.criterionId==='exu-type')?.status,'not_applicable');
 }
 
-// ---- 26/12/2026: V1.0 mới. Độ sâu cm theo điều kiện, tỷ lệ mô đi theo loại mô bác sĩ chọn, tiến triển "Đã liền" ----
+// ---- V1.0 mới. Độ sâu cm theo điều kiện, tỷ lệ mô đi theo loại mô bác sĩ chọn, tiến triển "Đã liền" ----
 {
   const v1 = (id: string) => TRIAL_CATALOG.criteria.find((x) => x.id === id)!;
   const one = (value: string) => ({ status: 'assessed' as const, value, source: 'manual' as const });

@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: các lát của biểu đồ tròn tỷ lệ mô. Hàm thuần, chạy được bằng node.
+ * Các lát của biểu đồ tròn tỷ lệ mô. Hàm thuần, chạy được bằng node.
  * Phần chưa khoanh là một lát riêng, không quy các loại đã khoanh thành 100%.
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node

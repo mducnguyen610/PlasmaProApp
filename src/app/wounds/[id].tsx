@@ -7,7 +7,7 @@ import { useLookups, useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
 import { woundVisits } from '@/lib/visits';
 
-// BS04 Chi tiết vết thương. Bệnh nhân: tổng quan theo tác vụ (N05). Bác sĩ: một trang (26/12/2026).
+// BS04 Chi tiết vết thương. Bệnh nhân: tổng quan theo tác vụ (N05). Bác sĩ: một trang.
 export default function WoundDetail() {
   const { id, the, anh, moi } = useLocalSearchParams<{ id: string; the?: string; anh?: string; moi?: string }>();
   const { data, me } = useStore();
@@ -23,7 +23,7 @@ export default function WoundDetail() {
   if (!isDoctor) {
     return <PatientWoundDashboard patient={p} wound={w} />;
   }
-  // 26/12/2026: trang vết thương của bác sĩ là một trang (DoctorWound). Đường dẫn cũ vẫn mở đúng chỗ: ?the=phac-do sang màn Phác đồ,
+  // Trang vết thương của bác sĩ là một trang (DoctorWound). Đường dẫn cũ vẫn mở đúng chỗ: ?the=phac-do sang màn Phác đồ,
   // ?anh= hoặc ?moi= sang lần khám có ảnh đó; giá trị khác thì mở trang vết thương.
   if (the === 'phac-do' && features.plan) return <Redirect href={{ pathname: '/wound-plan/[woundId]', params: { woundId: w.id } }} />;
   const photo = anh ?? moi;

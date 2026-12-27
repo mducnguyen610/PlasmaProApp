@@ -21,7 +21,7 @@ async function run() {
     await page.goto(base);
     await require('../chung/chon-vai-tro.cjs')(page, 'bacsi');
     await visible('menu-trang-chu').waitFor();
-    // 26/12/2026: việc của bác sĩ nằm trọn trong "Hôm nay", các tab không còn chuông.
+    // Việc của bác sĩ nằm trọn trong "Hôm nay", các tab không còn chuông.
     assert.equal(await page.getByTestId('chuong-thong-bao').count(), 0);
     for (const [width, height] of [[320,568],[390,844]]) {
       await page.setViewportSize({ width, height });

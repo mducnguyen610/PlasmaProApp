@@ -1,5 +1,5 @@
 // Chạy: node src/lib/woundSites.test.ts
-// 15/12/2026 (chọn vị trí trước khi chụp): danh mục hiển thị hai bước, tên vị trí tự nhiên, bên cơ thể, vị trí "Khác", trùng vị trí, dữ liệu cũ.
+// Chọn vị trí trước khi chụp: danh mục hiển thị hai bước, tên vị trí tự nhiên, bên cơ thể, vị trí "Khác", trùng vị trí, dữ liệu cũ.
 import assert from 'node:assert/strict';
 import { BODY_REGIONS, locationProblem, type LocationCode } from './clinicalCatalog.ts';
 import { sameLocationWounds, trackedSameLocation, woundDisplayName, woundLocationProblem, woundLocationText, woundShortName } from './woundLocation.ts';
@@ -83,7 +83,7 @@ t('WS-07 dữ liệu cũ: chỉ có chữ, có mô tả phân biệt, mã cũ kh
 
 console.log(`woundSites: ${n}/${n} đạt`);
 
-// 16/12/2026: thời điểm khởi phát.
+// Thời điểm khởi phát.
 {
   const { parseOnset, onsetText } = await import('./woundSites.ts');
   const today = '2026-12-16';

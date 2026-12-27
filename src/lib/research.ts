@@ -95,7 +95,7 @@ function sessionLink(data: AppData, im: WoundImage) {
 }
 
 /**
- * 02/12/2026 (revPWAT): điểm PWAT do bác sĩ chấm của lần đánh giá mới nhất gắn với ảnh. Bản ghi danh mục cũ ghi scale 'legacy_catalog',
+ * revPWAT: điểm PWAT do bác sĩ chấm của lần đánh giá mới nhất gắn với ảnh. Bản ghi danh mục cũ ghi scale 'legacy_catalog',
  * không có điểm (không chuyển đổi). Không xuất chữ tự do, không xuất mã bác sĩ.
  */
 function pwatOfImage(data: AppData, im: WoundImage): { scale: string | null; pwat: PwatAssessment | null } {
@@ -117,10 +117,10 @@ export type FileNames = ReadonlyMap<string, { filename: string; split: string }>
 export const LABEL_COLUMNS = ['image_id', 'filename', 'subject_code', 'wound_code', 'split', 'age_group', 'image_type', 'label_state', 'confidence', 'quality',
     ...TRAITS.map(t => t.key), 'area_cm2', 'days_since_start', 'capture_order', 'after_session', 'plan_version',
     'assessment_scale', 'pwat_status', 'pwat_total', ...PWAT_FIELDS.map(f => `pwat_${f}`), 'pwat_skin_factors',
-    // 16/12/2026: liên kết bộ ảnh (cột thêm cuối, không đổi thứ tự cột cũ). Trống: ảnh lưu đơn lẻ.
+    // Liên kết bộ ảnh (cột thêm cuối, không đổi thứ tự cột cũ). Trống: ảnh lưu đơn lẻ.
     'capture_set_id', 'set_seq', 'image_role', 'criteria_version',
     'capture_mode', 'stamp_count', 'stamp_estimate_cm2', 'stamp_confirmed', 'stamp_comparison_cm2', 'check_distance_cm',
-    // 25/12/2026: cách đo của area_cm2 (mã cố định), dòng máy và hệ điều hành lúc chụp trực tiếp.
+    // Cách đo của area_cm2 (mã cố định), dòng máy và hệ điều hành lúc chụp trực tiếp.
     'area_method', 'device_platform', 'device_model', 'device_os_version', 'shot_view'];
 
 export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetMode, names?: FileNames) {
@@ -179,8 +179,8 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
       age_group: ageGroup(p, im.captureDate),
       image_type: l.imageType ?? null,
       image_type_label: l.imageType ? IMAGE_TYPE_LABEL[l.imageType] : null,
-      // 09/12/2026: kích thước ảnh gốc (điểm ảnh); mọi tọa độ là 0..1 theo ảnh này. exportDataset ghi lại theo tệp ảnh thật trong ZIP.
-      // 16/12/2026: bộ ảnh. Nhãn chỉ thuộc ảnh được gán (ảnh đại diện); ảnh hỗ trợ không vào tập có nhãn.
+      // Kích thước ảnh gốc (điểm ảnh); mọi tọa độ là 0..1 theo ảnh này. exportDataset ghi lại theo tệp ảnh thật trong ZIP.
+      // Bộ ảnh. Nhãn chỉ thuộc ảnh được gán (ảnh đại diện); ảnh hỗ trợ không vào tập có nhãn.
       capture_set_id: im.captureSetId ?? null,
       set_seq: im.setSeq ?? null,
       // Từ 26/12/2026 ảnh chính diện là ảnh 3, bộ cũ là ảnh 1: đọc góc ở đây, không suy từ set_seq.
@@ -191,7 +191,7 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
       image_height: im.capture?.height ?? null,
       outline: (l.outline ?? []).map(pt => [...pt]),
       outline_source: l.outlineSource ?? null,
-      // 09/12/2026: vùng mô theo ảnh. tissue_regions chỉ có khi phiên bản hiện tại đã xác nhận (tập phân đoạn); nháp, chưa gán: null.
+      // Vùng mô theo ảnh. tissue_regions chỉ có khi phiên bản hiện tại đã xác nhận (tập phân đoạn); nháp, chưa gán: null.
       ...tissueExport(im.tissue),
       traits: Object.fromEntries(TRAITS.map(tr => [tr.key, l.traits?.[tr.key]?.level ?? null])),
       confidence: l.confidence ?? null,
@@ -214,7 +214,7 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
         stamp_comparison_cm2: im.stampReview?.secondaryCm2 ?? [],
         check_distance_cm: im.stampReview?.distanceCm ?? null,
       } : {}),
-      // 08/12/2026: phân loại viền, hướng đầu (độ, theo ảnh gốc), hai đường đo (tọa độ 0..1 theo ảnh gốc), số đo tay (cm).
+      // Phân loại viền, hướng đầu (độ, theo ảnh gốc), hai đường đo (tọa độ 0..1 theo ảnh gốc), số đo tay (cm).
       frame_fit: im.frameFit ?? null,
       head_angle_deg: im.head?.deg ?? null,
       measure_lines: im.lines ? { length: im.lines.length ? [[...im.lines.length.a], [...im.lines.length.b]] : null, width: im.lines.width ? [[...im.lines.width.a], [...im.lines.width.b]] : null } : null,
@@ -280,10 +280,10 @@ export function researchCaptureMetadata(images: WoundImage[]) {
   }));
 }
 
-/** 09/12/2026: bảng mã mô của tissue_regions (tissue_code → tên), ghi vào labels.json của tệp xuất. */
+/** Bảng mã mô của tissue_regions (tissue_code → tên), ghi vào labels.json của tệp xuất. */
 export const TISSUE_CODES = TISSUE_LABEL;
 
-/** 09/12/2026: kích thước ảnh từ phần đầu tệp PNG, JPEG hoặc WebP; null nếu không đọc được. */
+/** Kích thước ảnh từ phần đầu tệp PNG, JPEG hoặc WebP; null nếu không đọc được. */
 export function imageSize(b: Uint8Array): { width: number; height: number } | null {
   if (b.length > 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
     const v = (i: number) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];

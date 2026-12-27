@@ -1,5 +1,5 @@
 /**
- * 08/12/2026: bảng tra cứu sự cố dùng chung (tham khảo cách trình bày của tài liệu Minuteful for Wound tr. 60: sự cố, ý nghĩa, cách xử lý).
+ * Bảng tra cứu sự cố dùng chung (tham khảo cách trình bày của tài liệu Minuteful for Wound tr. 60: sự cố, ý nghĩa, cách xử lý).
  * Màn xảy ra lỗi dùng đúng thông điệp ở đây và nút hành động tương ứng (IssueNotice); màn Trợ giúp hiện cả bảng.
  */
 export type IssueCode = 'camera_denied' | 'camera_unavailable' | 'ai_failed' | 'battery_low' | 'storage_low' | 'save_failed' | 'send_failed' | 'send_no_server';

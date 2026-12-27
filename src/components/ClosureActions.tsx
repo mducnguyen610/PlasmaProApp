@@ -14,7 +14,7 @@ type Step = Parameters<ReturnType<typeof useStore>['recordClosure']>[1];
 /**
  * Liền thương được xác nhận ở hai lần khám cách nhau 2 tuần (FDA 2006), sau đó chuyển sang theo dõi. Trạng thái đã liền chỉ do bác sĩ
  * ghi ở lần 2; ứng dụng không tự suy ra từ diện tích, so sánh ảnh hay thời gian.
- * 26/12/2026: dùng chung hai bản ứng dụng. Câu nói về đợt điều trị và thiết bị chỉ có ở bản có phác đồ (features.plan).
+ * Dùng chung hai bản ứng dụng. Câu nói về đợt điều trị và thiết bị chỉ có ở bản có phác đồ (features.plan).
  */
 export function useClosure(woundId: string) {
   const { recordClosure } = useStore();

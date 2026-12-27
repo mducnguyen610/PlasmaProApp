@@ -17,7 +17,7 @@ import { useStore } from '@/lib/store';
 import { C, radius, space, T } from '@/theme';
 
 /**
- * 14/12/2026: thêm hoặc sửa một tiêu chí của danh mục chung (chỉ quản trị viên). Tên, mô tả, kiểu dữ liệu, đơn vị, lựa chọn, bắt buộc,
+ * Thêm hoặc sửa một tiêu chí của danh mục chung (chỉ quản trị viên). Tên, mô tả, kiểu dữ liệu, đơn vị, lựa chọn, bắt buộc,
  * "Không áp dụng", điều kiện áp dụng, đang dùng hay ngừng. Tiêu chí liên kết chụp ảnh và gán nhãn khóa kiểu, đơn vị, nhóm, nguồn liên kết.
  * Tiêu chí đã có dữ liệu không đổi được kiểu, đơn vị; lựa chọn đã có dữ liệu chỉ ngừng, không xóa. Lưu là một phiên bản mới.
  */
@@ -26,7 +26,7 @@ const KINDS: CriterionKind[] = ['single', 'multi', 'yes_no', 'number', 'percent'
 export default function AdminCriterion() {
   const { id, nhom } = useLocalSearchParams<{ id: string; nhom?: string }>();
   const { data, me, editCriteriaCatalog } = useStore();
-  // 16/12/2026: có bản chuẩn bị (phiên bản hiện hành đang khảo sát) thì sửa trên bản chuẩn bị.
+  // Có bản chuẩn bị (phiên bản hiện hành đang khảo sát) thì sửa trên bản chuẩn bị.
   const cat = preparedCatalog(data) ?? currentCatalog(data);
   const isNew = id === 'moi';
   const orig = isNew ? undefined : cat.criteria.find((c) => c.id === id);

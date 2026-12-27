@@ -49,7 +49,7 @@ function scaled(style: TextStyle, k: number, compact: boolean, reading = false):
 export function Text({ style, children, ...props }: TextProps) {
   const k = useContext(FontScaleContext);
   const compact = useContext(CompactTextContext);
-  // 14/12/2026: màu chữ mặc định theo bề mặt (chữ sáng trong buồng chụp nền tối).
+  // Màu chữ mặc định theo bề mặt (chữ sáng trong buồng chụp nền tối).
   const ink = useInk();
   const face = withAppFont(style, { color: ink.textBody });
   // Giữ nguyên mã kỹ thuật, nội dung có thể sao chép và cây Text lồng nhau.

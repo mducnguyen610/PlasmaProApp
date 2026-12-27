@@ -1,5 +1,5 @@
 /**
- * 08/12/2026: trạng thái gửi ảnh bệnh nhân chụp tại nhà. Ảnh luôn được lưu trên máy trước rồi mới gửi.
+ * Trạng thái gửi ảnh bệnh nhân chụp tại nhà. Ảnh luôn được lưu trên máy trước rồi mới gửi.
  * "Đã gửi" chỉ hiện khi nơi nhận xác nhận thành công (SendResult.ok). Dự án chưa có máy chủ (backend chỉ ở mức đề xuất), nên
  * đường gửi mặc định trả 'not_configured': ảnh ở trạng thái "Đã lưu trên điện thoại" và ghi rõ là chưa gửi đi.
  * Kiểm thử web: localStorage 'plasmapro.test.sendMode' = 'offline' | 'server' | 'ok' để giả mất mạng, máy chủ lỗi, gửi thành công.

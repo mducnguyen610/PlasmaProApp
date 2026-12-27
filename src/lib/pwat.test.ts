@@ -1,5 +1,5 @@
 // Chạy: node src/lib/pwat.test.ts
-// 02/12/2026 (revPWAT 2013, © Houghton): danh mục 8 tiêu chí, điểm nguyên 0..4, tổng 0..32, null không thành 0, da quanh vết theo số yếu tố.
+// revPWAT 2013, © Houghton: danh mục 8 tiêu chí, điểm nguyên 0..4, tổng 0..32, null không thành 0, da quanh vết theo số yếu tố.
 import assert from 'node:assert/strict';
 import {
   buildPwat, isPwatScore, PWAT_FIELDS, PWAT_ITEMS, PWAT_MAX, PWAT_VERSION, pwatProblems, pwatSeries, pwatTotal, pwatTotalText, signedDelta, SKIN_FACTORS, skinScore,

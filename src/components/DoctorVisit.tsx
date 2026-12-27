@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: một lần khám của một vết, phía bác sĩ: ảnh lớn, dải góc chụp, số đo, phiếu, nguồn đo.
+ * Một lần khám của một vết, phía bác sĩ: ảnh lớn, dải góc chụp, số đo, phiếu, nguồn đo.
  * Thay phần "bộ ảnh" của tab Ảnh cũ. Thao tác với bộ ảnh nằm trong menu ba chấm; nút chính theo việc còn thiếu (visitFooter).
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -82,7 +82,7 @@ export function DoctorVisit({ patient: p, wound: w, visit, initial, canEdit, eva
     if (set) menu.push({ label: 'Đổi ảnh đại diện', icon: 'swap-horizontal', testID: 'doi-dai-dien', onPress: () => setSwap(true) });
     if (im && (!work.evaluation || work.capture || work.draft)) menu.push({ label: 'Chụp lần khám mới', icon: 'add', onPress: work.start });
   }
-  // 26/12/2026: phiếu hiện hành nằm ngay dưới ảnh. Ảnh đại diện vừa đổi thì phiếu cũ chỉ là một dòng, không trình bày như kết quả của ảnh mới.
+  // Phiếu hiện hành nằm ngay dưới ảnh. Ảnh đại diện vừa đổi thì phiếu cũ chỉ là một dòng, không trình bày như kết quả của ảnh mới.
   const inline = work.evaluation?.criteria && !set?.needsReconfirm ? work.evaluation : undefined;
   const rows = evaluations.filter(e => e.id !== inline?.id);
   return <Screen footer={visitFooter(work, canCapture)}

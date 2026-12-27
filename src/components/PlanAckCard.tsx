@@ -31,7 +31,7 @@ export function useAckPlan(plan: TreatmentPlan | undefined) {
     setBusy(true);
     try { await acknowledgePlan(plan.id); } catch (e) { notify('Chưa ghi được xác nhận', e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
-  // 27/12/2026: phác đồ mới phải được bệnh nhân nhận đúng vết của mình rồi mới xác nhận đã đọc. Chưa xác nhận thì không nạp được vào máy.
+  // Phác đồ mới phải được bệnh nhân nhận đúng vết của mình rồi mới xác nhận đã đọc. Chưa xác nhận thì không nạp được vào máy.
   const own = answer && answer.planId === plan?.id ? answer.own : null;
   const waiting = awaitsWrongWoundAnswer(data.reports, plan);
   const setOwn = (v: boolean) => setAnswer({ planId: plan?.id, own: v });
@@ -41,7 +41,7 @@ export function useAckPlan(plan: TreatmentPlan | undefined) {
 /**
  * Giai đoạn B (AU-04): bệnh nhân đọc và xác nhận phiên bản đợt điều trị bác sĩ vừa áp dụng. Chưa xác nhận thì không nạp
  * phác đồ xuống máy được. Chỉ hiển thị giá trị bác sĩ đã lưu; không đổi nội dung phác đồ.
- * 26/12/2026: không hiện "Lý do thay đổi" hay "Lý do gia hạn" cho bệnh nhân: chữ bác sĩ ghi có thể chứa nhận định vết tốt lên hay xấu đi.
+ * Không hiện "Lý do thay đổi" hay "Lý do gia hạn" cho bệnh nhân: chữ bác sĩ ghi có thể chứa nhận định vết tốt lên hay xấu đi.
  * `footerAction`: màn gọi đã đặt nút xác nhận ở chân màn, thẻ chỉ trình bày hai ô liều và lịch.
  */
 export function PlanAckCard({ plan, wound, showDetailLink = true, footerAction = false }: { plan: TreatmentPlan; wound?: Wound; showDetailLink?: boolean; footerAction?: boolean }) {

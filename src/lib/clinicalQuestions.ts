@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: câu hỏi ngoài phiếu đánh giá, phục vụ bác sĩ kê liệu trình và bộ dữ liệu nghiên cứu.
+ * Câu hỏi ngoài phiếu đánh giá, phục vụ bác sĩ kê liệu trình và bộ dữ liệu nghiên cứu.
  * - patient: một lần mỗi bệnh nhân. wound: một lần mỗi vết, câu thêm theo nguyên nhân.
  * - plan: mỗi lần kê hoặc đổi liệu trình, lưu trong phiên bản phác đồ (TreatmentPlan.checks).
  * - session: bác sĩ ghi sau phiên. outcome: kết cục của vết.

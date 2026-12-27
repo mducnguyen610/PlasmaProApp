@@ -1,5 +1,5 @@
 /**
- * 16/12/2026: khảo sát bác sĩ sau khi dùng bộ tiêu chí đánh giá (bộ thử nghiệm V1.0: 12 cốt lõi, 13 bổ sung).
+ * Khảo sát bác sĩ sau khi dùng bộ tiêu chí đánh giá (bộ thử nghiệm V1.0: 12 cốt lõi, 13 bổ sung).
  * Hàm thuần, chạy được bằng node (src/lib/criteriaSurvey.test.ts).
  *
  * - Mỗi lượt mới trên tài khoản chung có mã riêng. Giữ khả năng đọc lịch sử của phản hồi cũ.
@@ -31,7 +31,7 @@ export interface SurveyCampaign {
   /** Lịch sử mở, đóng (chỉ thêm). */
   history?: { at: string; by: string; action: 'create' | 'open' | 'close' | 'set_min' | 'update'; note?: string }[];
   /**
-   * 16/12/2026 (review PR 101, P1-02): ảnh chụp tập bác sĩ của đợt lúc đóng (đủ điều kiện, đã gửi, khoa), để kết quả lịch sử
+   * Ảnh chụp tập bác sĩ của đợt lúc đóng (đủ điều kiện, đã gửi, khoa), để kết quả lịch sử
    * không đổi theo phiếu, tài khoản, khoa phát sinh sau đó. Mở lại đợt thì bỏ ảnh chụp, tính lại theo dữ liệu hiện tại.
    */
   snapshot?: { at: string; rows: RateRow[]; usage?: UsageStats; byDepartment?: { code: string; usage: UsageStats }[] };
@@ -120,7 +120,7 @@ export interface SurveyResponse {
   submittedAt?: string;
   revision: number;
   /**
-   * 16/12/2026 (review PR 101, P1-01): bản đang chỉnh sửa sau khi đã gửi. Tự lưu vào đây; bản chính thức (các trường trên), revision,
+   * Bản đang chỉnh sửa sau khi đã gửi. Tự lưu vào đây; bản chính thức (các trường trên), revision,
    * submittedAt, thống kê và CSV chỉ đổi khi bác sĩ bấm "Gửi lại khảo sát" thành công. Hủy thay đổi thì bỏ bản này.
    */
   edit?: ResponseBody & { startedAt: string; updatedAt: string };
@@ -196,7 +196,7 @@ export function applyCampaignStatus<D extends SData>(d: D, id: string, status: '
   return { ...d, surveyCampaigns: campaignsOf(d).map((x) => (x.id === id ? next : x)) };
 }
 /**
- * 16/12/2026 (review PR 101, P1-02): điều kiện tối thiểu khóa khi đợt đã đóng hoặc đã có phản hồi chính thức đầu tiên
+ * Điều kiện tối thiểu khóa khi đợt đã đóng hoặc đã có phản hồi chính thức đầu tiên
  * (đổi lúc đó làm tử số, mẫu số không cùng quy tắc). Muốn đổi điều kiện thì tạo đợt khảo sát mới. null là còn sửa được.
  */
 export function minLockReason(d: Pick<SData, 'surveyResponses'>, c: SurveyCampaign): string | null {
@@ -245,7 +245,7 @@ export function ensureDefaultCampaign<D extends SData>(d: D, now: string): D {
 export function completedWithVersion(d: Pick<SData, 'evaluations' | 'images'>, doctorId: string, version: number, asOf?: string) {
   return d.evaluations.filter((e) => e.doctorId === doctorId && e.criteria?.catalogVersion === version && !isSample(d, e) && (!asOf || (e.createdAt ?? e.criteria.confirmedAt ?? e.evaluatedAt ?? e.date) <= asOf));
 }
-/** 16/12/2026 (review PR 101): phiếu trên ảnh mô phỏng (dữ liệu mẫu) không tính vào điều kiện, tỷ lệ, thống kê sử dụng thực tế. */
+/** Phiếu trên ảnh mô phỏng (dữ liệu mẫu) không tính vào điều kiện, tỷ lệ, thống kê sử dụng thực tế. */
 const isSample = (d: Pick<SData, 'images'>, e: { imageId?: string }) => !!e.imageId && (d.images ?? []).some((i) => i.id === e.imageId && i.source === 'demo');
 export function responseOf(d: Pick<SData, 'surveyResponses'>, campaignId: string, doctorId: string): SurveyResponse | undefined {
   return (d.surveyResponses ?? []).filter(r => r.campaignId === campaignId && r.respondentId === doctorId)
@@ -284,7 +284,7 @@ export function newResponse(input: { id: string; campaign: SurveyCampaign; docto
 const surveyCatalog = (d: SData, r: Pick<SurveyResponse, 'catalogVersion'>) => catalogAt(d, r.catalogVersion) ?? fail('Không tìm thấy phiên bản danh mục của đợt khảo sát.');
 /** Tiêu chí được khảo sát (đang dùng trong phiên bản), theo tầng. */
 export function surveyCriteria(cat: CriteriaCatalog, tier: 'core' | 'extra'): CatalogCriterion[] {
-  // 19/12/2026: chỉ hỏi về tiêu chí bác sĩ thấy trên phiếu (chiều dài, chiều rộng đã bỏ khỏi phiếu, xem onAssessmentForm).
+  // Chỉ hỏi về tiêu chí bác sĩ thấy trên phiếu (chiều dài, chiều rộng đã bỏ khỏi phiếu, xem onAssessmentForm).
   return CRITERIA_GROUPS.flatMap((g) => cat.criteria.filter((c) => c.group === g.code && onAssessmentForm(c) && tierOf(c) === tier));
 }
 export const placementsFor = (c: CatalogCriterion) => (tierOf(c) === 'core' ? CORE_PLACEMENTS : EXTRA_PLACEMENTS);
@@ -336,7 +336,7 @@ export function applySaveResponse<D extends SData>(d: D, r: SurveyResponse, ctx:
   const existing = priorResponse(d, r);
   if (existing && existing.id !== r.id) fail('Bác sĩ đã có phản hồi cho đợt này.');
   const body = bodyOf({ ...clean(r), departmentId: r.partA.departmentId ?? r.departmentId });
-  // 16/12/2026 (review PR 101, P1-01): đã gửi thì tự lưu vào bản đang sửa; bản chính thức, revision, submittedAt giữ nguyên.
+  // Đã gửi thì tự lưu vào bản đang sửa; bản chính thức, revision, submittedAt giữ nguyên.
   if (existing?.status === 'submitted') {
     const edit = { ...body, startedAt: existing.edit?.startedAt ?? ctx.now, updatedAt: ctx.now };
     return { ...d, surveyResponses: list.map((x) => (x.id === existing.id ? { ...existing, edit } : x)) };
@@ -492,7 +492,7 @@ export const pct = (num: number, den: number) => (den > 0 ? Math.round((num / de
 
 // ---- Tỷ lệ phản hồi ----
 /**
- * 16/12/2026 (review PR 101, P1-02): tập bác sĩ của đợt. Mỗi bác sĩ một dòng. Đã gửi phản hồi chính thức: luôn trong mẫu số, khoa là khoa
+ * Tập bác sĩ của đợt. Mỗi bác sĩ một dòng. Đã gửi phản hồi chính thức: luôn trong mẫu số, khoa là khoa
  * lúc gửi. Chưa gửi: trong mẫu số khi tài khoản còn hoạt động và đủ số phiếu tối thiểu bằng đúng phiên bản (phiếu mẫu, nháp không tính);
  * khoa là khoa hiện tại. Nhờ vậy tử số luôn là tập con của mẫu số.
  */

@@ -1,4 +1,4 @@
-// 09/12/2026: dữ liệu mẫu cho kiểm thử và ảnh trước/sau "hồ sơ vết, phác đồ một chạm, biểu đồ diện tích".
+// Dữ liệu mẫu cho kiểm thử và ảnh trước/sau "hồ sơ vết, phác đồ một chạm, biểu đồ diện tích".
 // BN003 (p-3) có hai vết: VT01 (w-3, mu bàn tay trái) có phác đồ đang áp dụng (phiên bản 2), VT02 (w-4) chưa có phác đồ.
 // Hôm nay: lượt sáng LK01 (09:00) khám cả hai vết; lượt chiều LK02 (15:10) khám lại VT01.
 // Thêm: một lần cũ theo ngày chụp (VT01, 7 ngày trước, 9 cm²), một đánh giá cũ không số đo (từ dữ liệu mẫu), ảnh bệnh nhân gửi,

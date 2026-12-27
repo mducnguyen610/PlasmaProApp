@@ -1,5 +1,5 @@
 /**
- * Logic sử dụng vai trò bệnh nhân (27/11/2026): phiên điều trị thuộc về ai, gắn vết nào, theo phiên bản phác đồ nào.
+ * Logic sử dụng vai trò bệnh nhân: phiên điều trị thuộc về ai, gắn vết nào, theo phiên bản phác đồ nào.
  * Hàm thuần, không phụ thuộc React, chạy được bằng node (patientSessions.test.ts).
  *
  * Quy tắc (FR8, FR11, FR14; NFR3, NFR4):
@@ -50,7 +50,7 @@ export function dedupeSessions<T extends Pick<DeviceSession, 'sessionId'>>(list:
 }
 
 /**
- * 25/12/2026: ghi một phiên nhận từ máy. Phiên từng ghi "chưa đủ dữ liệu" vì mất cáp hoặc rời màn, rồi theo dõi lại được, thì bản mới
+ * Ghi một phiên nhận từ máy. Phiên từng ghi "chưa đủ dữ liệu" vì mất cáp hoặc rời màn, rồi theo dõi lại được, thì bản mới
  * thay bản cũ. `next.start` là lúc bắt đầu thật (session-tracker), nên bản "chưa đủ dữ liệu" cùng máy, cùng bệnh nhân nằm trong khoảng
  * của `next` là cùng một phiên: một máy chỉ chạy một phiên một lúc. Giữ mã phiên cũ để ghi chú đau, ảnh sau phiên không mất liên kết,
  * và giữ liên kết phác đồ đã xác định trước đó. Trả lại chính `sessions` khi bản ghi gửi trùng.
@@ -104,7 +104,7 @@ export interface ResolvedLink {
 }
 
 /**
- * Liệu trình máy thực sự chạy trong phiên (30/11/2026, FR8). Xét toàn bộ lịch sử nạp của CHÍNH máy này trước lúc bắt đầu, không lọc theo
+ * Liệu trình máy thực sự chạy trong phiên (FR8). Xét toàn bộ lịch sử nạp của CHÍNH máy này trước lúc bắt đầu, không lọc theo
  * bệnh nhân trước: máy chỉ giữ một cấu hình, nên lần ACK gần nhất trên máy là cấu hình đang chạy, dù lần đó của ai.
  * - Lần ACK gần nhất của bệnh nhân khác (máy P nhận rồi giao cho Q mà Q chưa nạp): không gắn, "patient_mismatch".
  * - Sau lần ACK còn lần gửi mới hơn chưa có xác nhận (hết thời gian, khung lỗi, NAK): chưa biết máy giữ cấu hình nào, "uncertain_load".

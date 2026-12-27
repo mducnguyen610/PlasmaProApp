@@ -43,7 +43,7 @@ export function canResolveSyncError(actor: Account | null | undefined) {
 }
 
 /**
- * 27/11/2026 (FR10, UR17): ai nhận báo cáo bất thường của bệnh nhân.
+ * FR10, UR17: ai nhận báo cáo bất thường của bệnh nhân.
  * - Báo cáo về vết thương (symptom): bác sĩ phụ trách hồ sơ.
  * - Sự cố thiết bị (device): bác sĩ phụ trách và quản trị viên.
  * - Bệnh nhân: báo cáo của chính mình.
