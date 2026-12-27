@@ -19,7 +19,10 @@ export function scaleOf(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>): 
 }
 
 /** Tên thang hoặc mẫu, ghi rõ trên phiếu và biểu đồ. */
-export function scaleName(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>, data?: Pick<AppData, 'criteriaCatalogs'>): string {
+export function scaleName(
+  e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>,
+  data?: Pick<AppData, 'criteriaCatalogs'>,
+): string {
   const k = scaleOf(e);
   if (e.criteria) {
     const label = data && catalogAt(data, e.criteria.catalogVersion)?.label;
@@ -30,13 +33,19 @@ export function scaleName(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>,
 
 /** Tổng điểm nếu mẫu có tính điểm và phiếu đủ tiêu chí; còn lại null (không quy thành 0). */
 export function totalOf(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>): number | null {
-  return scaleOf(e) === 'pwat' ? e.labels!.pwat!.totalScore ?? null : null;
+  return scaleOf(e) === 'pwat' ? (e.labels!.pwat!.totalScore ?? null) : null;
 }
 
 /** Một dòng tóm tắt: "revPWAT 8/32", "revPWAT · chưa đủ tiêu chí", tên mẫu của khoa, hoặc "Danh mục cũ". */
-export function evaluationHeadline(e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>, data?: Pick<AppData, 'criteriaCatalogs'>): string {
+export function evaluationHeadline(
+  e: Pick<Evaluation, 'labels' | 'custom' | 'criteria'>,
+  data?: Pick<AppData, 'criteriaCatalogs'>,
+): string {
   const k = scaleOf(e);
-  if (k === 'pwat') { const t = totalOf(e); return t !== null ? `revPWAT ${t}/32` : 'revPWAT · chưa đủ tiêu chí'; }
+  if (k === 'pwat') {
+    const t = totalOf(e);
+    return t !== null ? `revPWAT ${t}/32` : 'revPWAT · chưa đủ tiêu chí';
+  }
   return scaleName(e, data);
 }
 
@@ -44,14 +53,21 @@ type EvaluationTime = Pick<Evaluation, 'date' | 'visitId' | 'evaluatedAt'> & Par
 
 /** Khi có lượt, ngày và giờ phải cùng lấy từ thời điểm bắt đầu khám. */
 export function evaluationWhen(d: Pick<AppData, 'visits'>, e: EvaluationTime, today = localDay()): string {
-  const v = e.visitId ? d.visits?.find(x => x.id === e.visitId && (!e.patientId || x.patientId === e.patientId)) : undefined;
+  const v = e.visitId
+    ? d.visits?.find((x) => x.id === e.visitId && (!e.patientId || x.patientId === e.patientId))
+    : undefined;
   return recordMoment(e.evaluatedAt || v?.startedAt || e.date, today);
 }
 
 /** Phiếu đã hoàn tất của một vết, mới trước (theo thời điểm đánh giá, rồi ngày). */
 export function evaluationsOf(d: Pick<AppData, 'evaluations'>, woundId: string): Evaluation[] {
-  return d.evaluations.filter((e) => e.woundId === woundId)
-    .sort((a, b) => (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date) || d.evaluations.indexOf(b) - d.evaluations.indexOf(a));
+  return d.evaluations
+    .filter((e) => e.woundId === woundId)
+    .sort(
+      (a, b) =>
+        (b.evaluatedAt ?? b.date).localeCompare(a.evaluatedAt ?? a.date) ||
+        d.evaluations.indexOf(b) - d.evaluations.indexOf(a),
+    );
 }
 
 export function latestEvaluation(d: Pick<AppData, 'evaluations'>, woundId: string): Evaluation | undefined {
@@ -68,20 +84,52 @@ export function clinicalTags(e: Pick<Evaluation, 'labels'> & { criteria?: Evalua
     const r = (id: string) => e.criteria!.results.find((x) => x.criterionId === id && x.status === 'assessed');
     const out: string[] = [];
     const pr = r('course-progress');
-    if (typeof pr?.value === 'string' && pr.value !== 'insufficient') out.push(({ improving: 'Cải thiện', little_change: 'Ổn định', deteriorating: 'Xấu đi', healed: 'Đã liền' } as Record<string, string>)[pr.value] ?? pr.value);
+    if (typeof pr?.value === 'string' && pr.value !== 'insufficient')
+      out.push(
+        (
+          { improving: 'Cải thiện', little_change: 'Ổn định', deteriorating: 'Xấu đi', healed: 'Đã liền' } as Record<
+            string,
+            string
+          >
+        )[pr.value] ?? pr.value,
+      );
     const ex = r('exu-amount');
-    if (typeof ex?.value === 'string') out.push(`Dịch tiết ${(({ low: 'ít', medium: 'vừa', high: 'nhiều' } as Record<string, string>)[ex.value] ?? ex.value)}`);
+    if (typeof ex?.value === 'string')
+      out.push(
+        `Dịch tiết ${({ low: 'ít', medium: 'vừa', high: 'nhiều' } as Record<string, string>)[ex.value] ?? ex.value}`,
+      );
     const inf = r('sym-infection');
-    if (Array.isArray(inf?.value)) out.push(...inf.value.map((c) => ({ purulent: 'Chảy mủ', spreading: 'Đỏ lan rộng', fever: 'Sốt', friable: 'Mô hạt dễ chảy máu', breakdown: 'Vết rộng ra',
-      erythema: 'Đỏ da', warmth: 'Nóng', edema: 'Sưng', pain_up: 'Đau tăng', odor: 'Mùi hôi', erythema_2cm: 'Đỏ lan trên 2 cm' } as Record<string, string>)[c] ?? c));
+    if (Array.isArray(inf?.value))
+      out.push(
+        ...inf.value.map(
+          (c) =>
+            (
+              ({
+                purulent: 'Chảy mủ',
+                spreading: 'Đỏ lan rộng',
+                fever: 'Sốt',
+                friable: 'Mô hạt dễ chảy máu',
+                breakdown: 'Vết rộng ra',
+                erythema: 'Đỏ da',
+                warmth: 'Nóng',
+                edema: 'Sưng',
+                pain_up: 'Đau tăng',
+                odor: 'Mùi hôi',
+                erythema_2cm: 'Đỏ lan trên 2 cm',
+              }) as Record<string, string>
+            )[c] ?? c,
+        ),
+      );
     return out;
   }
   const l = e.labels;
   if (!l) return [];
   const out: string[] = [];
   if (l.progress && l.progress !== 'insufficient') out.push(labelOf(PROGRESS_LEVELS, l.progress));
-  if (l.exudate && l.exudate !== 'none' && l.exudate !== 'not_assessed') out.push(`Dịch tiết ${labelOf(EXUDATE_LEVELS, l.exudate).toLowerCase()}`);
-  for (const c of l.infection ?? []) if (c !== 'none_observed' && c !== 'not_assessed') out.push(labelOf(INFECTION_SIGNS, c));
+  if (l.exudate && l.exudate !== 'none' && l.exudate !== 'not_assessed')
+    out.push(`Dịch tiết ${labelOf(EXUDATE_LEVELS, l.exudate).toLowerCase()}`);
+  for (const c of l.infection ?? [])
+    if (c !== 'none_observed' && c !== 'not_assessed') out.push(labelOf(INFECTION_SIGNS, c));
   return out;
 }
 

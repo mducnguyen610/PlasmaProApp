@@ -21,7 +21,11 @@ export interface TreatmentConfigCheck {
   wire: WireValues | null;
 }
 
-export function checkTreatmentConfig(prepared: PreparedConfig, caps: DeviceCapabilities | null, spec: ProtocolSpec): TreatmentConfigCheck {
+export function checkTreatmentConfig(
+  prepared: PreparedConfig,
+  caps: DeviceCapabilities | null,
+  spec: ProtocolSpec,
+): TreatmentConfigCheck {
   const cfg = prepared && !('missing' in prepared) ? prepared : null;
   const missing = prepared && 'missing' in prepared ? prepared.missing : null;
   const errors = cfg ? validateConfig(cfg, caps, spec) : [];

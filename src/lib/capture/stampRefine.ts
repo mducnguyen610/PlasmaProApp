@@ -57,7 +57,8 @@ function design(lattice: number[], sigma: number) {
 export function refineCorners(image: Raster, corners: Quad): Quad | null {
   const { data, width: w, height: h } = image;
   const start = corners.map(([x, y]): Point => [x * w, y * h]);
-  const side = start.reduce((s, [x, y], i) => s + Math.hypot(start[(i + 1) % 4][0] - x, start[(i + 1) % 4][1] - y), 0) / 4;
+  const side =
+    start.reduce((s, [x, y], i) => s + Math.hypot(start[(i + 1) % 4][0] - x, start[(i + 1) % 4][1] - y), 0) / 4;
   const pixel = 15 / side;
   // Không lấy sát mép ngoài vì màu nền quanh tem chưa biết.
   const margin = Math.min(0.75, Math.max(0.3, 1.6 * pixel));
@@ -153,7 +154,8 @@ export function refineCorners(image: Raster, corners: Quad): Quad | null {
       }
       const level = solve(model.gram, rhs);
       if (level)
-        for (let k = 0; k < total; k++) for (let i = 0; i < BASES; i++) column[k] -= model.basis[k * BASES + i] * level[i];
+        for (let k = 0; k < total; k++)
+          for (let i = 0; i < BASES; i++) column[k] -= model.basis[k * BASES + i] * level[i];
       return column;
     });
     for (let g = 0; g < GEOMETRY; g++)

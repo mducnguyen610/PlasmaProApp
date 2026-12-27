@@ -4,15 +4,29 @@
 import type { ProtocolSpec, UartSettings, UsbChip, UsbSpec } from './spec';
 import type { DeviceTransport, LinkState } from './transport';
 
-export interface UsbDeviceInfo { deviceId: number; vendorId: number; productId: number; name: string; hasPermission: boolean }
+export interface UsbDeviceInfo {
+  deviceId: number;
+  vendorId: number;
+  productId: number;
+  name: string;
+  hasPermission: boolean;
+}
 
-export interface Subscription { remove(): void }
+export interface Subscription {
+  remove(): void;
+}
 
 /** Hàm của mô-đun gốc `PlasmaUsb` (modules/plasma-usb). */
 export interface UsbNative {
   listDevices(): Promise<UsbDeviceInfo[]>;
   requestPermission(deviceId: number): Promise<boolean>;
-  open(deviceId: number, baudRate: number, dataBits: number, parity: UartSettings['parity'], stopBits: number): Promise<void>;
+  open(
+    deviceId: number,
+    baudRate: number,
+    dataBits: number,
+    parity: UartSettings['parity'],
+    stopBits: number,
+  ): Promise<void>;
   write(data: Uint8Array): Promise<void>;
   close(): Promise<void>;
   addListener(event: 'onData', cb: (e: { bytes: number[] }) => void): Subscription;
@@ -20,7 +34,10 @@ export interface UsbNative {
   addListener(event: 'onError', cb: (e: { message: string }) => void): Subscription;
 }
 
-export type UsbMatch = { kind: 'found'; device: UsbDeviceInfo; chip: UsbChip } | { kind: 'none' } | { kind: 'unknown'; seen: UsbDeviceInfo[] };
+export type UsbMatch =
+  | { kind: 'found'; device: UsbDeviceInfo; chip: UsbChip }
+  | { kind: 'none' }
+  | { kind: 'unknown'; seen: UsbDeviceInfo[] };
 
 const hex4 = (n: number) => n.toString(16).toUpperCase().padStart(4, '0');
 
@@ -104,9 +121,10 @@ export function createUsbAndroidTransport(native: UsbNative, spec: ProtocolSpec,
     model,
     open() {
       if (state === 'connected') return Promise.resolve();
-      if (!opening) opening = doOpen().finally(() => {
-        opening = null;
-      });
+      if (!opening)
+        opening = doOpen().finally(() => {
+          opening = null;
+        });
       return opening;
     },
     async close() {

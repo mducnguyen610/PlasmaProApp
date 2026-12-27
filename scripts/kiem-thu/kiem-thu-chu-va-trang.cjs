@@ -10,12 +10,14 @@ const camera = path.resolve(process.argv[3] || '.', 'wound.y4m');
 async function checkText(p) {
   const issues = await p.evaluate(async () => {
     await document.fonts.ready;
-    return [...document.querySelectorAll('div,span,input,textarea')].filter(el => {
-      if (el.childElementCount || !el.clientWidth || !(el.innerText || el.placeholder)) return false;
-      const css = getComputedStyle(el);
-      if (/icon|material/i.test(css.fontFamily)) return false;
-      return parseFloat(css.fontSize) < 14 || el.scrollWidth > el.clientWidth + 1;
-    }).map(el => el.innerText || el.placeholder);
+    return [...document.querySelectorAll('div,span,input,textarea')]
+      .filter((el) => {
+        if (el.childElementCount || !el.clientWidth || !(el.innerText || el.placeholder)) return false;
+        const css = getComputedStyle(el);
+        if (/icon|material/i.test(css.fontFamily)) return false;
+        return parseFloat(css.fontSize) < 14 || el.scrollWidth > el.clientWidth + 1;
+      })
+      .map((el) => el.innerText || el.placeholder);
   });
   assert.deepEqual(issues, [], p.url() + ': chữ dưới 14 hoặc tràn ngang ' + issues.join(', '));
 }
@@ -23,23 +25,25 @@ async function checkText(p) {
 async function checkFlatHeader(p) {
   const header = p.getByTestId('khung-tieu-de').filter({ visible: true }).last();
   await header.waitFor();
-  const top = await header.evaluate(h => {
+  const top = await header.evaluate((h) => {
     const view = h.nextElementSibling;
     view.scrollTop = 80;
     return view.scrollTop;
   });
   assert.ok(top > 1, 'Phải cuộn được nội dung để kiểm tra tiêu đề ' + p.url());
   await p.waitForTimeout(200);
-  assert.equal(await header.evaluate(h => getComputedStyle(h).boxShadow), 'none');
-  await header.evaluate(h => { h.nextElementSibling.scrollTop = 0; });
+  assert.equal(await header.evaluate((h) => getComputedStyle(h).boxShadow), 'none');
+  await header.evaluate((h) => {
+    h.nextElementSibling.scrollTop = 0;
+  });
 }
 
 async function checkRole(browser, role, viewport) {
   const p = await browser.newPage({ viewport, permissions: ['camera'], locale: 'vi-VN' });
   const errors = [];
-  p.on('pageerror', e => errors.push(e.message));
+  p.on('pageerror', (e) => errors.push(e.message));
   p.setDefaultTimeout(12000);
-  const text = name => p.getByText(name, { exact: true }).last();
+  const text = (name) => p.getByText(name, { exact: true }).last();
   await p.goto(base);
   await login(p, role);
   // Lớp hướng dẫn lần đầu có kịch bản riêng (kiem-thu-dong-tac), tắt ở đây để kiểm khung ngắm.
@@ -81,7 +85,10 @@ async function checkRole(browser, role, viewport) {
     await text('Xem trước').click();
     const preview = p.getByTestId('xem-truoc-1');
     await preview.getByRole('button').first().click();
-    await preview.getByText(/Diện tích/).first().waitFor();
+    await preview
+      .getByText(/Diện tích/)
+      .first()
+      .waitFor();
     await checkText(p);
   } else {
     await p.goto(base + '/images/IMG0003');
@@ -108,10 +115,24 @@ async function checkRole(browser, role, viewport) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + camera] });
+  const browser = await chromium.launch({
+    args: [
+      '--use-fake-ui-for-media-stream',
+      '--use-fake-device-for-media-stream',
+      '--use-file-for-fake-video-capture=' + camera,
+    ],
+  });
   try {
-    for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    for (const viewport of [
+      { width: 320, height: 568 },
+      { width: 390, height: 844 },
+    ]) {
       for (const role of ['benhnhan', 'quantri', 'bacsi']) await checkRole(browser, role, viewport);
     }
-  } finally { await browser.close(); }
-})().catch(e => { console.error(e); process.exitCode = 1; });
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

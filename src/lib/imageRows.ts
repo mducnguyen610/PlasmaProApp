@@ -6,11 +6,24 @@ import { VERIFICATION_LABEL } from './captureRecord.ts';
 import type { Patient, Wound, WoundImage } from './types.ts';
 
 export interface ImageRow {
-  id: string; capturedAt: string; patientCode: string; woundCode: string;
-  detection: string; aiArea: number | null; aiAreaText: string; referenceArea: number | null; verification: string; source: string;
+  id: string;
+  capturedAt: string;
+  patientCode: string;
+  woundCode: string;
+  detection: string;
+  aiArea: number | null;
+  aiAreaText: string;
+  referenceArea: number | null;
+  verification: string;
+  source: string;
 }
 
-export function imageRow(im: WoundImage, patients: Pick<Patient, 'id' | 'code'>[], wounds: Pick<Wound, 'id' | 'code'>[], fmtArea: (n: number) => string): ImageRow {
+export function imageRow(
+  im: WoundImage,
+  patients: Pick<Patient, 'id' | 'code'>[],
+  wounds: Pick<Wound, 'id' | 'code'>[],
+  fmtArea: (n: number) => string,
+): ImageRow {
   const cap = im.capture;
   const ai = cap?.automaticMeasurement.areaCm2 ?? null;
   const ref = im.verification ? im.verification.referenceAreaCm2 : im.areaCm2;
@@ -24,7 +37,15 @@ export function imageRow(im: WoundImage, patients: Pick<Patient, 'id' | 'code'>[
     aiAreaText: ai !== null ? `${fmtArea(ai)} (chưa kiểm chứng)` : 'Không có',
     referenceArea: ref ?? null,
     verification: im.verification ? VERIFICATION_LABEL[im.verification.status] : 'Chưa kiểm chứng',
-    source: !cap ? (im.source === 'patient' ? 'Bệnh nhân gửi' : 'Ảnh cũ') : cap.imageSource === 'gallery' ? 'Ảnh thư viện' : cap.ar ? 'Camera AR' : 'Camera thường',
+    source: !cap
+      ? im.source === 'patient'
+        ? 'Bệnh nhân gửi'
+        : 'Ảnh cũ'
+      : cap.imageSource === 'gallery'
+        ? 'Ảnh thư viện'
+        : cap.ar
+          ? 'Camera AR'
+          : 'Camera thường',
   };
 }
 

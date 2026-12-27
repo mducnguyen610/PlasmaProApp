@@ -8,10 +8,10 @@ async function check(browser, width, height) {
   const p = await browser.newPage({ viewport: { width, height }, baseURL: process.argv[2] });
   p.setDefaultTimeout(10000);
   const errors = [];
-  p.on('pageerror', e => errors.push(e.message));
-  const id = key => p.getByTestId(key);
-  const read = async locator => (await locator.innerText()).replace(/\s+/g, ' ');
-  const close = async panel => {
+  p.on('pageerror', (e) => errors.push(e.message));
+  const id = (key) => p.getByTestId(key);
+  const read = async (locator) => (await locator.innerText()).replace(/\s+/g, ' ');
+  const close = async (panel) => {
     await panel.getByRole('button', { name: 'Đóng', exact: true }).click();
     await panel.waitFor({ state: 'hidden' });
   };
@@ -21,18 +21,21 @@ async function check(browser, width, height) {
     const ids = await p.evaluate(() => {
       const key = 'plasmapro.demo.v2';
       const d = JSON.parse(localStorage.getItem(key));
-      const patient = d.patients.find(x => x.code === 'BN001');
-      delete patient.birthYear; delete patient.birthDate;
+      const patient = d.patients.find((x) => x.code === 'BN001');
+      delete patient.birthYear;
+      delete patient.birthDate;
       patient.demographics = [{ age: 65, sex: 'Nam', date: '2026-12-01', by: patient.doctorId }];
-      const device = d.devices.find(x => x.id === patient.deviceId);
+      const device = d.devices.find((x) => x.id === patient.deviceId);
       device.fault = { at: '2026-12-23T01:00:00Z', message: 'Lỗi máy mô phỏng' };
-      const plan = d.plans.find(x => x.patientId === patient.id);
+      const plan = d.plans.find((x) => x.patientId === patient.id);
       plan.confirmed = true;
       plan.status = 'active';
       delete plan.patientAckAt;
-      const image = d.images.find(x => d.patients.some(y => y.id === x.patientId && y.doctorId === patient.doctorId && !y.archivedAt));
+      const image = d.images.find((x) =>
+        d.patients.some((y) => y.id === x.patientId && y.doctorId === patient.doctorId && !y.archivedAt),
+      );
       image.retakeRequested = 'Mờ';
-      const report = d.reports.find(r => r.kind === 'symptom' && !r.handled);
+      const report = d.reports.find((r) => r.kind === 'symptom' && !r.handled);
       report.painLevel = 8;
       localStorage.setItem(key, JSON.stringify(d));
       return { patient: patient.id, device: device.id, image: image.id, report: report.id };
@@ -58,7 +61,7 @@ async function check(browser, width, height) {
     for (const group of ['chua-nhan', 'cho-xac-nhan']) {
       await id('nhom-' + group).click();
       await sheet.waitFor();
-      assert.ok(await sheet.getByRole('button').count() > 1);
+      assert.ok((await sheet.getByRole('button').count()) > 1);
       await close(sheet);
     }
     await fault.click();
@@ -81,8 +84,15 @@ async function check(browser, width, height) {
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
-    for (const [w, h] of [[320, 568], [390, 844]]) await check(browser, w, h);
+    for (const [w, h] of [
+      [320, 568],
+      [390, 844],
+    ])
+      await check(browser, w, h);
   } finally {
     await browser.close();
   }
-})().catch(e => { console.error(e); process.exitCode = 1; });
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

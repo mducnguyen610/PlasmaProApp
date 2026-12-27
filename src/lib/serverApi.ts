@@ -5,10 +5,33 @@
  * Phác đồ, phiên, báo cáo: serverCare.ts. Hàng đợi gửi lại khi mất mạng: syncQueue.ts.
  */
 export type ServerRole = 'doctor' | 'patient' | 'admin';
-export interface ServerUser { id: string; name: string; username: string; role: ServerRole }
-export interface ServerPatient { id: string; code: string; name?: string | null; canEdit?: boolean; archivedAt?: string | null }
-export interface ServerWound { id: string; code: string; location: string }
-export interface NewServerPatient { id: string; name: string; birthDate: string; sex: 'male' | 'female'; phone: string; woundLocation?: string; allowPhoneDuplicate?: boolean }
+export interface ServerUser {
+  id: string;
+  name: string;
+  username: string;
+  role: ServerRole;
+}
+export interface ServerPatient {
+  id: string;
+  code: string;
+  name?: string | null;
+  canEdit?: boolean;
+  archivedAt?: string | null;
+}
+export interface ServerWound {
+  id: string;
+  code: string;
+  location: string;
+}
+export interface NewServerPatient {
+  id: string;
+  name: string;
+  birthDate: string;
+  sex: 'male' | 'female';
+  phone: string;
+  woundLocation?: string;
+  allowPhoneDuplicate?: boolean;
+}
 
 export class ServerError extends Error {
   readonly status: number;
@@ -45,8 +68,12 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
     try {
       // x-client-time: máy chủ so với giờ của mình để biết điện thoại lệch giờ bao nhiêu.
       response = await fetchImpl(`${url}/api/v1${path}`, {
-        method, signal: abort.signal,
-        headers: { ...(body && !form ? { 'content-type': 'application/json', 'x-client-time': new Date().toISOString() } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        method,
+        signal: abort.signal,
+        headers: {
+          ...(body && !form ? { 'content-type': 'application/json', 'x-client-time': new Date().toISOString() } : {}),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
         body: form ? body : body ? JSON.stringify(body) : undefined,
       });
       text = await response.text();
@@ -56,14 +83,27 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
       clearTimeout(timer);
     }
     let data: any = null;
-    try { data = text ? JSON.parse(text) : null; } catch {
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
       // Đường hầm hoặc proxy vẫn trả trang lỗi HTML khi máy chủ phía sau đã tắt.
-      throw new ServerError(response.status >= 500 ? 'Máy chủ đang tắt hoặc chưa sẵn sàng. Thử lại sau.' : 'Địa chỉ này không phải máy chủ Plasma Pro.', response.status);
+      throw new ServerError(
+        response.status >= 500
+          ? 'Máy chủ đang tắt hoặc chưa sẵn sàng. Thử lại sau.'
+          : 'Địa chỉ này không phải máy chủ Plasma Pro.',
+        response.status,
+      );
     }
     if (!response.ok) {
       const message = Array.isArray(data?.message) ? 'Thông tin nhập chưa đúng định dạng.' : data?.message;
       // Khóa tạm do sai mật khẩu có câu riêng nêu số phút. Giới hạn tần suất chung trả câu tiếng Anh của thư viện.
-      throw new ServerError(response.status === 429 && data?.code !== 'login_locked' ? 'Đã thử quá nhiều lần. Đợi một phút rồi thử lại.' : message || `Máy chủ báo lỗi ${response.status}.`, response.status, data?.code);
+      throw new ServerError(
+        response.status === 429 && data?.code !== 'login_locked'
+          ? 'Đã thử quá nhiều lần. Đợi một phút rồi thử lại.'
+          : message || `Máy chủ báo lỗi ${response.status}.`,
+        response.status,
+        data?.code,
+      );
     }
     return data;
   }
@@ -72,9 +112,17 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
   function refresh(): Promise<void> {
     const current = session!;
     refreshing ??= send(current.url, '/auth/refresh', 'POST', { refreshToken: current.refreshToken })
-      .then((tokens: Tokens) => { if (session === current) Object.assign(current, { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }); })
-      .catch((e) => { if (e.status === 401 && session === current) session = null; throw e; })
-      .finally(() => { refreshing = null; });
+      .then((tokens: Tokens) => {
+        if (session === current)
+          Object.assign(current, { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+      })
+      .catch((e) => {
+        if (e.status === 401 && session === current) session = null;
+        throw e;
+      })
+      .finally(() => {
+        refreshing = null;
+      });
     return refreshing;
   }
 
@@ -94,9 +142,13 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
   async function file(path: string): Promise<string | null> {
     const current = session;
     if (!current) return null;
-    const get = () => fetchImpl(`${current.url}/api/v1${path}`, { headers: { authorization: `Bearer ${current.accessToken}` } });
+    const get = () =>
+      fetchImpl(`${current.url}/api/v1${path}`, { headers: { authorization: `Bearer ${current.accessToken}` } });
     let response = await get();
-    if (response.status === 401 && session === current) { await refresh(); response = await get(); }
+    if (response.status === 401 && session === current) {
+      await refresh();
+      response = await get();
+    }
     if (response.status === 404) return null;
     if (!response.ok) throw new ServerError(`Máy chủ báo lỗi ${response.status}.`, response.status);
     const blob = await response.blob();
@@ -129,11 +181,16 @@ export function createServerClient(fetchImpl: typeof fetch = (...args) => fetch(
     async changePassword(currentPassword: string, newPassword: string): Promise<void> {
       const current = session;
       const tokens: Tokens = await request('/auth/password', 'POST', { currentPassword, newPassword });
-      if (session === current && current) Object.assign(current, { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+      if (session === current && current)
+        Object.assign(current, { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
     },
     async logout() {
       const leaving = session;
-      try { await request('/auth/logout', 'POST'); } catch { /* Mất mạng: phiên trên máy chủ tự hết hạn. */ }
+      try {
+        await request('/auth/logout', 'POST');
+      } catch {
+        /* Mất mạng: phiên trên máy chủ tự hết hạn. */
+      }
       // Đã đăng nhập lại trong lúc chờ thì giữ phiên mới.
       if (session === leaving) session = null;
     },

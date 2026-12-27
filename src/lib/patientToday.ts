@@ -39,25 +39,62 @@ export function timeWindowText(tw?: { from: string; to: string }): string {
 }
 
 export function todayTasks(
-  d: Omit<StartCheckData, 'wounds'> & { sessionChanges?: SessionChange[]; liveSessions?: LiveSession[]; wounds: Pick<Wound, 'id' | 'patientId' | 'code' | 'location'>[] },
-  input: { patientId: string; deviceId?: string; sessions: DeviceSession[]; today: string; now: string; reconciledThrough: string | null; actor: { role: string; locked: boolean; patientId?: string } | null | undefined },
+  d: Omit<StartCheckData, 'wounds'> & {
+    sessionChanges?: SessionChange[];
+    liveSessions?: LiveSession[];
+    wounds: Pick<Wound, 'id' | 'patientId' | 'code' | 'location'>[];
+  },
+  input: {
+    patientId: string;
+    deviceId?: string;
+    sessions: DeviceSession[];
+    today: string;
+    now: string;
+    reconciledThrough: string | null;
+    actor: { role: string; locked: boolean; patientId?: string } | null | undefined;
+  },
 ): TodayTask[] {
   const wounds = d.wounds.filter((w) => w.patientId === input.patientId);
   const items = scheduleItems({
-    plans: d.plans, wounds, patientId: input.patientId, sessions: input.sessions, changes: d.sessionChanges ?? [], live: d.liveSessions,
-    today: input.today, from: input.today, to: input.today, confirmedOnly: true, reconciledThrough: input.reconciledThrough,
+    plans: d.plans,
+    wounds,
+    patientId: input.patientId,
+    sessions: input.sessions,
+    changes: d.sessionChanges ?? [],
+    live: d.liveSessions,
+    today: input.today,
+    from: input.today,
+    to: input.today,
+    confirmedOnly: true,
+    reconciledThrough: input.reconciledThrough,
   });
   return items.map((item) => {
     const w = wounds.find((x) => x.id === item.woundId);
     const plan = d.plans.find((p) => p.id === item.versionId);
     const base = { item, location: w ? woundDisplayName(w, d.wounds) : '' };
-    if (item.status === 'running') return { ...base, step: 'running' as const, stepLabel: STEP_LABEL.running, reason: null };
-    if (item.status === 'completed') return { ...base, step: 'done' as const, stepLabel: STEP_LABEL.done, reason: null };
-    if (item.status !== 'due_today' && item.status !== 'upcoming') return { ...base, step: 'closed' as const, stepLabel: STEP_LABEL.closed, reason: null };
-    if (awaitsWrongWoundAnswer(d.reports, plan)) return { ...base, step: 'read' as const, stepLabel: STEP_LABEL.read, reason: WRONG_WOUND_WAITING };
-    if (plan && needsPatientAck(plan)) return { ...base, step: 'read' as const, stepLabel: STEP_LABEL.read, reason: null };
-    if (!input.deviceId) return { ...base, step: 'load' as const, stepLabel: STEP_LABEL.load, reason: 'Chưa được giao máy điều trị. Hãy gọi bác sĩ phụ trách.' };
-    const why = startBlocker(d, input.actor, { patientId: input.patientId, woundId: item.woundId, deviceId: input.deviceId, now: input.now });
+    if (item.status === 'running')
+      return { ...base, step: 'running' as const, stepLabel: STEP_LABEL.running, reason: null };
+    if (item.status === 'completed')
+      return { ...base, step: 'done' as const, stepLabel: STEP_LABEL.done, reason: null };
+    if (item.status !== 'due_today' && item.status !== 'upcoming')
+      return { ...base, step: 'closed' as const, stepLabel: STEP_LABEL.closed, reason: null };
+    if (awaitsWrongWoundAnswer(d.reports, plan))
+      return { ...base, step: 'read' as const, stepLabel: STEP_LABEL.read, reason: WRONG_WOUND_WAITING };
+    if (plan && needsPatientAck(plan))
+      return { ...base, step: 'read' as const, stepLabel: STEP_LABEL.read, reason: null };
+    if (!input.deviceId)
+      return {
+        ...base,
+        step: 'load' as const,
+        stepLabel: STEP_LABEL.load,
+        reason: 'Chưa được giao máy điều trị. Hãy gọi bác sĩ phụ trách.',
+      };
+    const why = startBlocker(d, input.actor, {
+      patientId: input.patientId,
+      woundId: item.woundId,
+      deviceId: input.deviceId,
+      now: input.now,
+    });
     // Máy giữ đúng phiên bản của dòng này và còn đủ điều kiện: bắt đầu trên máy. Không thì nạp lại (màn nạp sẽ nêu lý do nếu chưa nạp được).
     const linked = !why && plan ? true : false;
     return linked

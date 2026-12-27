@@ -17,7 +17,8 @@ export function hasWoundLocation(w: Located): boolean {
 }
 
 const dmy = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
-export const startText = (w: Pick<W, 'startDate'>) => (w.startDate ? 'Bắt đầu ' + dmy(w.startDate) : 'Chưa ghi ngày bắt đầu');
+export const startText = (w: Pick<W, 'startDate'>) =>
+  w.startDate ? 'Bắt đầu ' + dmy(w.startDate) : 'Chưa ghi ngày bắt đầu';
 
 type Photo = { woundId: string; captureDate: string; status?: string; replacedBy?: string };
 export type WoundSource<T extends W = W> = { wounds: T[]; images?: Photo[] };
@@ -31,8 +32,12 @@ export interface WoundIdentity {
   twins: string[];
 }
 
-const lastPhotoDate = (images: Photo[], id: string) => images.reduce((last, im) =>
-  im.woundId === id && im.status !== 'excluded' && !im.replacedBy && im.captureDate > last ? im.captureDate : last, '');
+const lastPhotoDate = (images: Photo[], id: string) =>
+  images.reduce(
+    (last, im) =>
+      im.woundId === id && im.status !== 'excluded' && !im.replacedBy && im.captureDate > last ? im.captureDate : last,
+    '',
+  );
 
 /** So tên: hồ sơ nhập tay cũ có thể thừa khoảng trắng hoặc khác hoa thường. Chỉ dùng để so, không đổi chữ hiển thị. */
 const sameKey = (name: string) => name.normalize('NFC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('vi');

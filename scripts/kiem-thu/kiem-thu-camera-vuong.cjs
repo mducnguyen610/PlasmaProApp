@@ -4,7 +4,9 @@ const { pw, serve, open } = require('../chung/lib-ba-vai-tro.cjs');
 
 async function run() {
   const srv = await serve(require('node:path').resolve(process.argv[2]));
-  const browser = await pw.chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  const browser = await pw.chromium.launch({
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+  });
   try {
     for (const role of ['doctor', 'patient']) {
       const doctor = role === 'doctor';
@@ -23,7 +25,10 @@ async function run() {
         const h = Math.min(v.videoHeight, v.videoWidth / r);
         return [Math.round(h * r), Math.round(h)];
       }, 0.75);
-      for (const [width, height] of [[320, 568], [390, 844]]) {
+      for (const [width, height] of [
+        [320, 568],
+        [390, 844],
+      ]) {
         await page.setViewportSize({ width, height });
         await page.waitForTimeout(500);
         const box = await video.boundingBox();
@@ -35,7 +40,10 @@ async function run() {
           assert.ok(guide.width <= box.width + 1);
         }
       }
-      const hasPhoto = ([w, h]) => [...document.images].some(i => Math.abs(i.naturalWidth - w) <= 1 && Math.abs(i.naturalHeight - h) <= 1 && i.checkVisibility());
+      const hasPhoto = ([w, h]) =>
+        [...document.images].some(
+          (i) => Math.abs(i.naturalWidth - w) <= 1 && Math.abs(i.naturalHeight - h) <= 1 && i.checkVisibility(),
+        );
       assert.equal(await page.evaluate(hasPhoto, size), false);
       await button.click();
       await page.waitForFunction(hasPhoto, size);
@@ -43,6 +51,12 @@ async function run() {
       console.log(role, size.join('×'), 'đạt');
       await ctx.close();
     }
-  } finally { await browser.close(); srv.close(); }
+  } finally {
+    await browser.close();
+    srv.close();
+  }
 }
-run().catch(e => { console.error(e); process.exit(1); });
+run().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

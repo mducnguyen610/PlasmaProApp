@@ -5,7 +5,7 @@
  * Giao diện hỏi theo tên chức năng (features), không so tên bản. Chi tiết: docs/huong-dan/hai-ban-ung-dung.md.
  */
 export type Variant = 'day-du' | 'thu-thap';
-export const variantOf = (value: string | undefined): Variant => value === 'thu-thap' ? 'thu-thap' : 'day-du';
+export const variantOf = (value: string | undefined): Variant => (value === 'thu-thap' ? 'thu-thap' : 'day-du');
 export const VARIANT = variantOf(process.env.EXPO_PUBLIC_APP_VARIANT);
 
 export const featuresOf = (variant: Variant) => {
@@ -32,11 +32,32 @@ export const HOME_TITLE = features.roles ? APP_NAME : 'Thu thập ảnh';
 
 /** Màn được mở ở bản thu thập, theo tên tuyến gốc của Expo Router. Màn mới không có trong danh sách thì chỉ thuộc bản đầy đủ. */
 const COLLECT_ROUTES = new Set([
-  'index', '+not-found', 'doctor', 'patients/[id]', 'patients/new', 'patient-info',
-  'capture', 'guided-capture', 'images/[id]', 'compare/[woundId]',
-  'wounds/[id]', 'wound-new/[patientId]', 'wound-edit/[id]', 'wound-cause/[id]', 'clinical-form',
-  'wound-history/[woundId]/index', 'visits/[visitKey]',
-  'evaluate/[woundId]', 'evaluations/[id]', 'new-evaluation/[woundId]',
-  'notifications', 'help', 'terms', 'compliance', 'criteria-survey', 'experience-survey',
+  'index',
+  '+not-found',
+  'doctor',
+  'patients/[id]',
+  'patients/new',
+  'patient-info',
+  'capture',
+  'guided-capture',
+  'images/[id]',
+  'compare/[woundId]',
+  'wounds/[id]',
+  'wound-new/[patientId]',
+  'wound-edit/[id]',
+  'wound-cause/[id]',
+  'clinical-form',
+  'wound-history/[woundId]/index',
+  'visits/[visitKey]',
+  'evaluate/[woundId]',
+  'evaluations/[id]',
+  'new-evaluation/[woundId]',
+  'notifications',
+  'help',
+  'terms',
+  'compliance',
+  'criteria-survey',
+  'experience-survey',
 ]);
-export const routeAllowed = (name: string, variant: Variant = VARIANT) => variant === 'day-du' || COLLECT_ROUTES.has(name);
+export const routeAllowed = (name: string, variant: Variant = VARIANT) =>
+  variant === 'day-du' || COLLECT_ROUTES.has(name);

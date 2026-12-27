@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { accountDisplayName, accountStatus, filterAccounts, groupErrorsByDay, ROLE_PERMISSIONS } from './adminView.ts';
 
 const data = {
-  patients: [{ id: 'p-1', code: 'BN001' }, { id: 'p-2', code: 'BN002' }],
+  patients: [
+    { id: 'p-1', code: 'BN001' },
+    { id: 'p-2', code: 'BN002' },
+  ],
   accounts: [
     { id: 'u-1', role: 'doctor', name: 'Nguyễn Đức An', username: 'bacsi', locked: false },
     { id: 'u-2', role: 'doctor', name: 'Lê Bình', username: 'bacsi2', locked: true },
@@ -42,10 +45,26 @@ const errs = [
   { id: 'e4', at: '2026-11-13T09:00:00Z', message: 'd', resolved: true },
 ];
 const g = groupErrorsByDay(errs, 'all');
-assert.deepEqual(g.map((x) => [x.day, x.items.map((e) => e.id).join(',')]), [['2026-11-14', 'e3,e2'], ['2026-11-13', 'e4'], ['2026-11-12', 'e1']]);
-assert.equal(g.reduce((n, x) => n + x.items.length, 0), errs.length);
-assert.deepEqual(groupErrorsByDay(errs, 'open').flatMap((x) => x.items.map((e) => e.id)), ['e3', 'e2']);
-assert.deepEqual(groupErrorsByDay(errs, 'resolved').flatMap((x) => x.items.map((e) => e.id)), ['e4', 'e1']);
+assert.deepEqual(
+  g.map((x) => [x.day, x.items.map((e) => e.id).join(',')]),
+  [
+    ['2026-11-14', 'e3,e2'],
+    ['2026-11-13', 'e4'],
+    ['2026-11-12', 'e1'],
+  ],
+);
+assert.equal(
+  g.reduce((n, x) => n + x.items.length, 0),
+  errs.length,
+);
+assert.deepEqual(
+  groupErrorsByDay(errs, 'open').flatMap((x) => x.items.map((e) => e.id)),
+  ['e3', 'e2'],
+);
+assert.deepEqual(
+  groupErrorsByDay(errs, 'resolved').flatMap((x) => x.items.map((e) => e.id)),
+  ['e4', 'e1'],
+);
 assert.deepEqual(groupErrorsByDay([], 'all'), []);
 // Không đổi mảng gốc.
 assert.equal(errs[0].id, 'e1');

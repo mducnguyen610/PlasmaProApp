@@ -26,8 +26,17 @@ assert.equal(deviceStatusView({ ...base, sessionState: 'done', sessionView: 'liv
 // Quá ngưỡng không có STA khi đang điều trị: không rõ, không giả định còn chạy
 assert.equal(deviceStatusView({ ...base, sessionState: 'running', sessionView: 'stale' }), 'unknown');
 // Mất kết nối khi phiên chưa kết thúc: không rõ, không hiện "Đã kết nối" hay "Chưa kết nối"
-assert.equal(deviceStatusView({ ...base, linkState: 'disconnected', sessionState: 'running', sessionView: 'lost' }), 'unknown');
-assert.equal(deviceStatusView({ ...base, linkState: 'connecting', sessionState: 'running', sessionView: 'lost' }), 'unknown');
+assert.equal(
+  deviceStatusView({ ...base, linkState: 'disconnected', sessionState: 'running', sessionView: 'lost' }),
+  'unknown',
+);
+assert.equal(
+  deviceStatusView({ ...base, linkState: 'connecting', sessionState: 'running', sessionView: 'lost' }),
+  'unknown',
+);
 // Mất kết nối sau khi máy đã báo kết thúc: là sự kiện đã nhận, hiện đúng trạng thái cáp
-assert.equal(deviceStatusView({ ...base, linkState: 'disconnected', sessionState: 'stopped', sessionView: 'live' }), 'disconnected');
+assert.equal(
+  deviceStatusView({ ...base, linkState: 'disconnected', sessionState: 'stopped', sessionView: 'live' }),
+  'disconnected',
+);
 console.log('deviceStatusView: đạt');

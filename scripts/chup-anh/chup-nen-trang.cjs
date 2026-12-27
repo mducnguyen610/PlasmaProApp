@@ -1,7 +1,12 @@
 // Chụp ảnh trước/sau "nền trắng, bóng thẻ nhẹ, rút gọn chữ" toàn ứng dụng, cùng dữ liệu (du-lieu-vung-mo.cjs),
 // cùng vai trò, cùng vị trí cuộn, khung 390 x 844, giờ cố định 10/12/2026 09:00 giờ VN. Ảnh chỉ để duyệt giao diện, không thay máy thật.
 // node scripts/chup-anh/chup-nen-trang.cjs <baseURL> <thư mục ảnh> [lọc tên]
-let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+let pw;
+try {
+  pw = require('playwright');
+} catch {
+  pw = require('/opt/node22/lib/node_modules/playwright');
+}
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
@@ -87,34 +92,69 @@ const PUBLIC = [
 (async () => {
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const run = async (role, user, list) => {
-    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'vi-VN', permissions: ['camera'] });
+    const ctx = await b.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      locale: 'vi-VN',
+      permissions: ['camera'],
+    });
     const p = await ctx.newPage();
     await p.clock.setFixedTime(NOW);
     p.on('dialog', (d) => d.accept());
-    const go = async (url, t = 1700) => { await p.goto(BASE + url); await p.waitForTimeout(t); };
-    const shot = async (name) => {
-      await p.screenshot({ path: path.join(OUT, `${name}.png`) }); console.log('ảnh', name);
-      // Chữ hiển thị của cả màn (để rà chữ thừa), chỉ ghi ở ảnh đầu mỗi màn.
-      if (!name.includes('-cuon')) fs.writeFileSync(path.join(OUT, `${name}.txt`), await p.evaluate(() => document.body.innerText));
+    const go = async (url, t = 1700) => {
+      await p.goto(BASE + url);
+      await p.waitForTimeout(t);
     };
-    const scroll = async (dy) => { await p.mouse.move(195, 480); await p.mouse.wheel(0, dy); await p.waitForTimeout(500); };
+    const shot = async (name) => {
+      await p.screenshot({ path: path.join(OUT, `${name}.png`) });
+      console.log('ảnh', name);
+      // Chữ hiển thị của cả màn (để rà chữ thừa), chỉ ghi ở ảnh đầu mỗi màn.
+      if (!name.includes('-cuon'))
+        fs.writeFileSync(path.join(OUT, `${name}.txt`), await p.evaluate(() => document.body.innerText));
+    };
+    const scroll = async (dy) => {
+      await p.mouse.move(195, 480);
+      await p.mouse.wheel(0, dy);
+      await p.waitForTimeout(500);
+    };
     await go('/', 800);
     await p.evaluate(() => localStorage.clear());
     await go('/', 1000);
     if (!user) {
       for (const [name, url, scrolls] of list) {
         if (ONLY && !ONLY.test(name)) continue;
-        await go(url); await shot(name);
-        for (let i = 0; i < scrolls.length; i++) { await scroll(scrolls[i]); await shot(`${name}-cuon${i + 1}`); }
+        await go(url);
+        await shot(name);
+        for (let i = 0; i < scrolls.length; i++) {
+          await scroll(scrolls[i]);
+          await shot(`${name}-cuon${i + 1}`);
+        }
       }
-      await ctx.close(); return;
+      await ctx.close();
+      return;
     }
     await p.getByPlaceholder('Nhập tên đăng nhập').fill(user);
     await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-    await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-    const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
-    const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
-    await p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', s)(d))); }, [KEY, seed()]);
+    await p.getByText('Đăng nhập', { exact: true }).last().click();
+    await p.waitForTimeout(1300);
+    const cb = p.getByRole('checkbox');
+    if (await cb.count()) {
+      await cb.first().click();
+      await p.getByText('Đăng nhập', { exact: true }).last().click();
+      await p.waitForTimeout(1200);
+    }
+    const skip = p.getByText('Bỏ qua');
+    if (await skip.count()) {
+      await skip.first().click();
+      await p.waitForTimeout(500);
+    }
+    await p.evaluate(
+      ([k, s]) => {
+        const d = JSON.parse(localStorage.getItem(k));
+        localStorage.setItem(k, JSON.stringify(new Function('d', s)(d)));
+      },
+      [KEY, seed()],
+    );
     const ids = await p.evaluate((k) => {
       const d = JSON.parse(localStorage.getItem(k));
       const me = d.accounts.find((a) => a.username === 'benhnhan');
@@ -134,9 +174,15 @@ const PUBLIC = [
     for (const [name, url, scrolls] of list(ids)) {
       if (ONLY && !ONLY.test(name)) continue;
       try {
-        await go(url, 2000); await shot(name);
-        for (let i = 0; i < scrolls.length; i++) { await scroll(scrolls[i]); await shot(`${name}-cuon${i + 1}`); }
-      } catch (e) { console.log('lỗi', name, e.message.split('\n')[0]); }
+        await go(url, 2000);
+        await shot(name);
+        for (let i = 0; i < scrolls.length; i++) {
+          await scroll(scrolls[i]);
+          await shot(`${name}-cuon${i + 1}`);
+        }
+      } catch (e) {
+        console.log('lỗi', name, e.message.split('\n')[0]);
+      }
     }
     await ctx.close();
   };
@@ -145,4 +191,7 @@ const PUBLIC = [
   await run('benh-nhan', 'benhnhan', PATIENT);
   await run('quan-tri', 'quantri', ADMIN);
   await b.close();
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

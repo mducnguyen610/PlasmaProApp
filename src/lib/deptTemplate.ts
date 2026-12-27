@@ -26,9 +26,18 @@ export interface DeptCriterion {
   /** Cho phép chọn "Không ghi nhận dấu hiệu". */
   allowNoSign: boolean;
 }
-export interface Department { code: string; name: string }
+export interface Department {
+  code: string;
+  name: string;
+}
 
-export interface DeptTemplateVersion { version: number; name: string; criteriaIds: string[]; at: string; by: string }
+export interface DeptTemplateVersion {
+  version: number;
+  name: string;
+  criteriaIds: string[];
+  at: string;
+  by: string;
+}
 export interface DeptTemplate {
   id: string;
   departmentCode: string;
@@ -43,10 +52,7 @@ export interface DeptTemplate {
   history: DeptTemplateVersion[];
 }
 
-export type ItemResult =
-  | { state: 'not_assessed' }
-  | { state: 'no_sign' }
-  | { state: 'value'; value: string | number };
+export type ItemResult = { state: 'not_assessed' } | { state: 'no_sign' } | { state: 'value'; value: string | number };
 
 /** Bản ghi đánh giá theo mẫu của khoa (Evaluation.custom). */
 export interface CustomAssessment {
@@ -81,19 +87,35 @@ export const DEMO_ACCOUNT_DEPARTMENT: Record<string, { departmentCode: string; t
   'u-bs2': { departmentCode: 'K-CTCH', templateEditor: false },
 };
 export const DEMO_CRITERIA: DeptCriterion[] = [
-  { id: 'ngth-mep-mo', departmentCode: 'K-NGTH', label: 'Tình trạng mép mổ', kind: 'choice', options: ['Khép kín', 'Hở một phần', 'Hở hoàn toàn'], allowNoSign: false },
+  {
+    id: 'ngth-mep-mo',
+    departmentCode: 'K-NGTH',
+    label: 'Tình trạng mép mổ',
+    kind: 'choice',
+    options: ['Khép kín', 'Hở một phần', 'Hở hoàn toàn'],
+    allowNoSign: false,
+  },
   { id: 'ngth-do', departmentCode: 'K-NGTH', label: 'Đỏ quanh vết mổ', kind: 'presence', allowNoSign: true },
   { id: 'ngth-sung', departmentCode: 'K-NGTH', label: 'Sưng', kind: 'presence', allowNoSign: true },
   { id: 'ngth-dau', departmentCode: 'K-NGTH', label: 'Mức đau', kind: 'nrs', allowNoSign: false },
   { id: 'ngth-nong', departmentCode: 'K-NGTH', label: 'Nóng tại chỗ', kind: 'presence', allowNoSign: true },
-  { id: 'ngth-dich', departmentCode: 'K-NGTH', label: 'Dịch tiết', kind: 'choice', options: ['Ít', 'Vừa', 'Nhiều'], allowNoSign: true },
+  {
+    id: 'ngth-dich',
+    departmentCode: 'K-NGTH',
+    label: 'Dịch tiết',
+    kind: 'choice',
+    options: ['Ít', 'Vừa', 'Nhiều'],
+    allowNoSign: true,
+  },
 ];
 
 /** Thông báo khi gọi chức năng mẫu của khoa đã bỏ. */
-export const DEPT_TEMPLATES_RETIRED = 'Chức năng mẫu của khoa đã bỏ: phiếu mới dùng danh mục tiêu chí chung do quản trị viên cấu hình. Phiếu cũ vẫn đọc được.';
+export const DEPT_TEMPLATES_RETIRED =
+  'Chức năng mẫu của khoa đã bỏ: phiếu mới dùng danh mục tiêu chí chung do quản trị viên cấu hình. Phiếu cũ vẫn đọc được.';
 
 // ---- Quyền ----
-const activeDoctor = (a: Account | null | undefined): a is Account => !!a && !a.locked && !a.pendingApproval && a.role === 'doctor';
+const activeDoctor = (a: Account | null | undefined): a is Account =>
+  !!a && !a.locked && !a.pendingApproval && a.role === 'doctor';
 export function canUseTemplates(actor: Account | null | undefined, departmentCode: string): boolean {
   return activeDoctor(actor) && !!actor.departmentCode && actor.departmentCode === departmentCode;
 }
@@ -116,13 +138,18 @@ export function resultText(c: Pick<DeptCriterion, 'kind'>, r: ItemResult | undef
 }
 
 // ---- Kiểm tra ----
-export function templateProblems(input: { name: string; criteriaIds: string[] }, catalog: DeptCriterion[], others: Pick<DeptTemplate, 'name'>[]): string[] {
+export function templateProblems(
+  input: { name: string; criteriaIds: string[] },
+  catalog: DeptCriterion[],
+  others: Pick<DeptTemplate, 'name'>[],
+): string[] {
   const out: string[] = [];
   const name = input.name.trim();
   if (!name) out.push('Nhập tên mẫu.');
   else if (others.some((t) => t.name.trim().toLowerCase() === name.toLowerCase())) out.push('Khoa đã có mẫu cùng tên.');
   if (input.criteriaIds.length === 0) out.push('Chọn ít nhất một tiêu chí.');
-  if (input.criteriaIds.some((id) => !catalog.some((c) => c.id === id))) out.push('Có tiêu chí không thuộc danh mục của khoa.');
+  if (input.criteriaIds.some((id) => !catalog.some((c) => c.id === id)))
+    out.push('Có tiêu chí không thuộc danh mục của khoa.');
   if (new Set(input.criteriaIds).size !== input.criteriaIds.length) out.push('Tiêu chí bị lặp.');
   return out;
 }
@@ -139,12 +166,19 @@ export const assessedCount = (a: Pick<CustomAssessment, 'applied' | 'results'>) 
 /** Kiểm một bản ghi trước khi lưu (tầng lưu gọi lại, không tin giao diện). */
 export function customProblems(a: CustomAssessment, catalog: DeptCriterion[]): string[] {
   const out: string[] = [];
-  for (const id of Object.keys(a.results)) if (!a.applied.some((c) => c.id === id)) out.push('Có kết quả cho tiêu chí không thuộc mẫu.');
+  for (const id of Object.keys(a.results))
+    if (!a.applied.some((c) => c.id === id)) out.push('Có kết quả cho tiêu chí không thuộc mẫu.');
   for (const ap of a.applied) {
     const c = catalog.find((x) => x.id === ap.id);
-    if (!c) { out.push(`${ap.label}: không còn trong danh mục.`); continue; }
+    if (!c) {
+      out.push(`${ap.label}: không còn trong danh mục.`);
+      continue;
+    }
     const r = a.results[ap.id];
-    if (!r) { out.push(`${ap.label}: thiếu trạng thái.`); continue; }
+    if (!r) {
+      out.push(`${ap.label}: thiếu trạng thái.`);
+      continue;
+    }
     const p = resultProblem(c, r);
     if (p) out.push(p);
   }
@@ -155,10 +189,17 @@ export function customProblems(a: CustomAssessment, catalog: DeptCriterion[]): s
 // ---- Thao tác (thuần, nhận bản dữ liệu cũ, trả bản mới) ----
 type TData = { deptTemplates?: DeptTemplate[]; deptCriteria?: DeptCriterion[] };
 export class TemplateError extends Error {}
-const fail = (m: string): never => { throw new TemplateError(m); };
+const fail = (m: string): never => {
+  throw new TemplateError(m);
+};
 
-export function applySaveTemplate<D extends TData>(d: D, input: { id?: string; departmentCode: string; name: string; criteriaIds: string[] }, ctx: { actor: Account | null; now: string; newId: string }): D {
-  if (!canEditTemplates(ctx.actor, input.departmentCode)) fail('Chỉ bác sĩ của khoa có quyền cấu hình được tạo hoặc sửa mẫu.');
+export function applySaveTemplate<D extends TData>(
+  d: D,
+  input: { id?: string; departmentCode: string; name: string; criteriaIds: string[] },
+  ctx: { actor: Account | null; now: string; newId: string },
+): D {
+  if (!canEditTemplates(ctx.actor, input.departmentCode))
+    fail('Chỉ bác sĩ của khoa có quyền cấu hình được tạo hoặc sửa mẫu.');
   const catalog = (d.deptCriteria ?? []).filter((c) => c.departmentCode === input.departmentCode);
   const all = d.deptTemplates ?? [];
   const others = all.filter((t) => t.departmentCode === input.departmentCode && t.id !== input.id);
@@ -166,26 +207,56 @@ export function applySaveTemplate<D extends TData>(d: D, input: { id?: string; d
   const ids = catalog.map((c) => c.id).filter((id) => input.criteriaIds.includes(id));
   const problems = templateProblems({ name: input.name, criteriaIds: input.criteriaIds }, catalog, others);
   if (problems.length) fail(problems.join(' '));
-  const by = ctx.actor!.id, name = input.name.trim();
+  const by = ctx.actor!.id,
+    name = input.name.trim();
   if (!input.id) {
-    const t: DeptTemplate = { id: ctx.newId, departmentCode: input.departmentCode, name, version: 1, criteriaIds: ids, createdAt: ctx.now, createdBy: by, updatedAt: ctx.now, updatedBy: by, history: [{ version: 1, name, criteriaIds: ids, at: ctx.now, by }] };
+    const t: DeptTemplate = {
+      id: ctx.newId,
+      departmentCode: input.departmentCode,
+      name,
+      version: 1,
+      criteriaIds: ids,
+      createdAt: ctx.now,
+      createdBy: by,
+      updatedAt: ctx.now,
+      updatedBy: by,
+      history: [{ version: 1, name, criteriaIds: ids, at: ctx.now, by }],
+    };
     return { ...d, deptTemplates: [...all, t] };
   }
   const cur = all.find((t) => t.id === input.id) ?? fail('Không tìm thấy mẫu.');
   if (cur.departmentCode !== input.departmentCode) fail('Mẫu thuộc khoa khác.');
-  const same = cur.name === name && cur.criteriaIds.length === ids.length && cur.criteriaIds.every((x, i) => x === ids[i]);
+  const same =
+    cur.name === name && cur.criteriaIds.length === ids.length && cur.criteriaIds.every((x, i) => x === ids[i]);
   if (same) return d;
   const version = cur.version + 1;
-  const next: DeptTemplate = { ...cur, name, criteriaIds: ids, version, updatedAt: ctx.now, updatedBy: by, history: [...cur.history, { version, name, criteriaIds: ids, at: ctx.now, by }] };
+  const next: DeptTemplate = {
+    ...cur,
+    name,
+    criteriaIds: ids,
+    version,
+    updatedAt: ctx.now,
+    updatedBy: by,
+    history: [...cur.history, { version, name, criteriaIds: ids, at: ctx.now, by }],
+  };
   return { ...d, deptTemplates: all.map((t) => (t.id === cur.id ? next : t)) };
 }
 
 /** Phiếu mới theo đúng phiên bản hiện tại của mẫu; mọi tiêu chí được chọn bắt đầu ở "Chưa đánh giá". */
-export function openForm(t: DeptTemplate, catalog: DeptCriterion[]): Omit<CustomAssessment, 'recordedBy' | 'recordedAt'> {
+export function openForm(
+  t: DeptTemplate,
+  catalog: DeptCriterion[],
+): Omit<CustomAssessment, 'recordedBy' | 'recordedAt'> {
   const mine = catalog.filter((c) => c.departmentCode === t.departmentCode);
-  const applied = mine.filter((c) => t.criteriaIds.includes(c.id)).map((c) => ({ id: c.id, label: c.label, kind: c.kind }));
+  const applied = mine
+    .filter((c) => t.criteriaIds.includes(c.id))
+    .map((c) => ({ id: c.id, label: c.label, kind: c.kind }));
   return {
-    kind: 'dept-template', templateId: t.id, templateVersion: t.version, templateName: t.name, departmentCode: t.departmentCode,
+    kind: 'dept-template',
+    templateId: t.id,
+    templateVersion: t.version,
+    templateName: t.name,
+    departmentCode: t.departmentCode,
     applied,
     notInTemplate: mine.filter((c) => !t.criteriaIds.includes(c.id)).map((c) => ({ id: c.id, label: c.label })),
     results: Object.fromEntries(applied.map((c) => [c.id, { state: 'not_assessed' } as ItemResult])),
@@ -193,9 +264,13 @@ export function openForm(t: DeptTemplate, catalog: DeptCriterion[]): Omit<Custom
 }
 
 /** Trạng thái một tiêu chí trong bản ghi đã lưu (gồm "Không thuộc mẫu"). */
-export function itemState(a: Pick<CustomAssessment, 'applied' | 'results'>, criterionId: string): 'not_in_template' | ItemResult['state'] {
+export function itemState(
+  a: Pick<CustomAssessment, 'applied' | 'results'>,
+  criterionId: string,
+): 'not_in_template' | ItemResult['state'] {
   if (!a.applied.some((c) => c.id === criterionId)) return 'not_in_template';
   return a.results[criterionId]?.state ?? 'not_assessed';
 }
 
-export const customSummary = (a: CustomAssessment) => `${a.templateName} (phiên bản ${a.templateVersion}) · ${assessedCount(a)}/${a.applied.length} tiêu chí đã ghi`;
+export const customSummary = (a: CustomAssessment) =>
+  `${a.templateName} (phiên bản ${a.templateVersion}) · ${assessedCount(a)}/${a.applied.length} tiêu chí đã ghi`;

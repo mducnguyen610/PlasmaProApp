@@ -9,8 +9,14 @@ function load(file) {
   const full = path.resolve(__dirname, file + '.ts');
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
-  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)(name => load(path.relative(__dirname, path.resolve(path.dirname(full), name))), mod, mod.exports);
+  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('require', 'module', 'exports', code)(
+    (name) => load(path.relative(__dirname, path.resolve(path.dirname(full), name))),
+    mod,
+    mod.exports,
+  );
   cache[full] = mod.exports;
   return mod.exports;
 }

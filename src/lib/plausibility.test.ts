@@ -24,7 +24,13 @@ const imgs = [
   { id: 'd', woundId: 'w2', areaCm2: 50, captureDate: '2026-09-25', status: 'labeled' },
   { id: 'e', woundId: 'w1', areaCm2: 3, captureDate: '2026-10-10', status: 'labeled' },
 ];
-assert.deepEqual(previousArea(imgs, { id: 'c', woundId: 'w1', captureDate: '2026-09-20' }), { areaCm2: 8, captureDate: '2026-09-15' });
-assert.deepEqual(previousArea(imgs, { id: 'b', woundId: 'w1', captureDate: '2026-09-15' }), { areaCm2: 10, captureDate: '2026-09-01' });
+assert.deepEqual(previousArea(imgs, { id: 'c', woundId: 'w1', captureDate: '2026-09-20' }), {
+  areaCm2: 8,
+  captureDate: '2026-09-15',
+});
+assert.deepEqual(previousArea(imgs, { id: 'b', woundId: 'w1', captureDate: '2026-09-15' }), {
+  areaCm2: 10,
+  captureDate: '2026-09-01',
+});
 assert.equal(previousArea(imgs, { id: 'a', woundId: 'w1', captureDate: '2026-09-01' }), null);
 console.log('plausibility: tất cả kiểm thử đạt');

@@ -8,10 +8,7 @@ import type { TreatmentPlan } from './types';
  * - Từ hai vết trở lên: mở T01 để bệnh nhân chọn rõ vết thương (không lấy phần tử đầu mảng).
  * - Không có vết nào: giữ hành vi cũ (mở T02 không kèm vết thương; T02 ghi rõ "chưa chọn vết thương").
  */
-export type MonitorTarget =
-  | { kind: 'monitor'; woundId: string }
-  | { kind: 'choose' }
-  | { kind: 'none' };
+export type MonitorTarget = { kind: 'monitor'; woundId: string } | { kind: 'choose' } | { kind: 'none' };
 
 export function eligibleCourseWounds(courses: { woundId: string; plan: TreatmentPlan | undefined }[]): string[] {
   return courses.filter((c) => c.plan && c.plan.status === 'active' && c.plan.confirmed).map((c) => c.woundId);

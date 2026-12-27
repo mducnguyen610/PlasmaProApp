@@ -21,28 +21,42 @@ export function accountStatus(a: Account): AccountStatus {
 
 /** Tên hiển thị như Q01 cũ: bệnh nhân hiện mã hồ sơ, không hiện họ tên. */
 export function accountDisplayName(data: AppData, a: Account): string {
-  return a.role === 'patient' ? data.patients.find((p) => p.id === a.patientId)?.code ?? a.name : a.name;
+  return a.role === 'patient' ? (data.patients.find((p) => p.id === a.patientId)?.code ?? a.name) : a.name;
 }
 
-const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+const fold = (s: string) =>
+  s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
 
 /** Tìm theo tên hiển thị hoặc tên đăng nhập, không phân biệt dấu và hoa thường; lọc theo trạng thái và vai trò. Giữ thứ tự dữ liệu. */
-export function filterAccounts(data: AppData, query: string, status: AccountStatus | 'all', role: Role | 'all'): Account[] {
+export function filterAccounts(
+  data: AppData,
+  query: string,
+  status: AccountStatus | 'all',
+  role: Role | 'all',
+): Account[] {
   const q = fold(query.replace(/^@/, ''));
-  return data.accounts.filter((a) =>
-    (status === 'all' || accountStatus(a) === status) &&
-    (role === 'all' || a.role === role) &&
-    (!q || fold(accountDisplayName(data, a)).includes(q) || fold(a.username).includes(q)));
+  return data.accounts.filter(
+    (a) =>
+      (status === 'all' || accountStatus(a) === status) &&
+      (role === 'all' || a.role === role) &&
+      (!q || fold(accountDisplayName(data, a)).includes(q) || fold(a.username).includes(q)),
+  );
 }
 
 /** Nhật ký lỗi: mới nhất trước (như Q04 cũ), nhóm theo ngày giờ Việt Nam. Không bỏ bản ghi nào. */
-export function groupErrorsByDay(list: SyncError[], status: 'open' | 'resolved' | 'all'): { day: string; items: SyncError[] }[] {
-  const shown = [...list].filter((e) => status === 'all' || (status === 'open' ? !e.resolved : e.resolved)).sort((a, b) => b.at.localeCompare(a.at));
+export function groupErrorsByDay(
+  list: SyncError[],
+  status: 'open' | 'resolved' | 'all',
+): { day: string; items: SyncError[] }[] {
+  const shown = [...list]
+    .filter((e) => status === 'all' || (status === 'open' ? !e.resolved : e.resolved))
+    .sort((a, b) => b.at.localeCompare(a.at));
   const groups: { day: string; items: SyncError[] }[] = [];
   for (const e of shown) {
     const day = vnDay(e.at);
     const last = groups[groups.length - 1];
-    if (last && last.day === day) last.items.push(e); else groups.push({ day, items: [e] });
+    if (last && last.day === day) last.items.push(e);
+    else groups.push({ day, items: [e] });
   }
   return groups;
 }
@@ -68,16 +82,29 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   ],
 };
 
-export interface AdminActivity { key: string; at: string; deviceId?: string; kind: DeviceHistoryRow['kind'] | 'sync'; }
+export interface AdminActivity {
+  key: string;
+  at: string;
+  deviceId?: string;
+  kind: DeviceHistoryRow['kind'] | 'sync';
+}
 
 /**
  * Hoạt động gần đây ở Trang chủ quản trị: sự kiện máy và lỗi đồng bộ, mới trước.
  * Chỉ lấy nguồn mà quản trị viên đã xem được ở nhật ký máy và danh sách lỗi; không lấy nhật ký thao tác lâm sàng.
  */
-export function recentAdminActivity(data: Pick<AppData, 'devices' | 'deviceEvents' | 'sessions' | 'deviceLinks' | 'syncErrors'>, limit: number): AdminActivity[] {
+export function recentAdminActivity(
+  data: Pick<AppData, 'devices' | 'deviceEvents' | 'sessions' | 'deviceLinks' | 'syncErrors'>,
+  limit: number,
+): AdminActivity[] {
   return [
-    ...data.devices.flatMap((d) => deviceHistory(d.id, data.deviceEvents ?? [], data.sessions, data.deviceLinks ?? []).slice(0, limit)
-      .map((r) => ({ key: r.key, at: r.at, deviceId: d.id, kind: r.kind }))),
+    ...data.devices.flatMap((d) =>
+      deviceHistory(d.id, data.deviceEvents ?? [], data.sessions, data.deviceLinks ?? [])
+        .slice(0, limit)
+        .map((r) => ({ key: r.key, at: r.at, deviceId: d.id, kind: r.kind })),
+    ),
     ...data.syncErrors.map((e) => ({ key: `e-${e.id}`, at: e.at, deviceId: e.deviceId, kind: 'sync' as const })),
-  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+  ]
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, limit);
 }

@@ -16,13 +16,27 @@ import { C as LIGHT } from '@/theme';
 export function InfoTip({ title, text, testID }: { title: string; text: string; testID?: string }) {
   const [open, setOpen] = useState(false);
   const K = useInk();
-  return <>
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`Giải thích: ${title}`} onPress={() => setOpen(true)} hitSlop={4}
-      style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name="information-circle-outline" size={22} color={K.textSoft} />
-    </Pressable>
-    <Sheet centered visible={open} title={title} onClose={() => setOpen(false)} testID={testID ? `${testID}-bang` : undefined}>
-      <Text style={{ ...boxText.body, color: LIGHT.textBody }}>{text}</Text>
-    </Sheet>
-  </>;
+  return (
+    <>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={`Giải thích: ${title}`}
+        onPress={() => setOpen(true)}
+        hitSlop={4}
+        style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Ionicons name="information-circle-outline" size={22} color={K.textSoft} />
+      </Pressable>
+      <Sheet
+        centered
+        visible={open}
+        title={title}
+        onClose={() => setOpen(false)}
+        testID={testID ? `${testID}-bang` : undefined}
+      >
+        <Text style={{ ...boxText.body, color: LIGHT.textBody }}>{text}</Text>
+      </Sheet>
+    </>
+  );
 }

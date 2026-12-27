@@ -9,8 +9,14 @@ function load(file) {
   const full = path.resolve(__dirname, file + '.ts');
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
-  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)(name => load(path.relative(__dirname, path.resolve(path.dirname(full), name))), mod, mod.exports);
+  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('require', 'module', 'exports', code)(
+    (name) => load(path.relative(__dirname, path.resolve(path.dirname(full), name))),
+    mod,
+    mod.exports,
+  );
   cache[full] = mod.exports;
   return mod.exports;
 }
@@ -19,8 +25,15 @@ function fakeTimer() {
   let seq = 0;
   const q = [];
   return {
-    set(fn, ms) { const id = ++seq; q.push({ id, fn, at: now + ms }); return id; },
-    clear(id) { const i = q.findIndex((x) => x.id === id); if (i >= 0) q.splice(i, 1); },
+    set(fn, ms) {
+      const id = ++seq;
+      q.push({ id, fn, at: now + ms });
+      return id;
+    },
+    clear(id) {
+      const i = q.findIndex((x) => x.id === id);
+      if (i >= 0) q.splice(i, 1);
+    },
     advance(ms) {
       const end = now + ms;
       for (;;) {
@@ -49,11 +62,20 @@ const { CAPABILITIES, SIM_MODEL } = load('capabilities');
   const seen = [];
   t.onTrace((e) => seen.push(e.dir));
   await t.open();
-  const cfg = { patientId: 'BN001', minTreatmentTimeSec: 120, energyLevel: 3, treatmentMode: 'cold', at: new Date('2026-11-10T23:30:05Z') };
+  const cfg = {
+    patientId: 'BN001',
+    minTreatmentTimeSec: 120,
+    energyLevel: 3,
+    treatmentMode: 'cold',
+    at: new Date('2026-11-10T23:30:05Z'),
+  };
   const r = await sendConfig(t, cfg, CAPABILITIES[SIM_MODEL], PROTOCOL, { timer });
   assert.equal(r.kind, 'acked');
   const tr = t.trace();
-  assert.deepEqual(tr.map((e) => e.dir), ['tx', 'rx']);
+  assert.deepEqual(
+    tr.map((e) => e.dir),
+    ['tx', 'rx'],
+  );
   assert.equal(tr[0].hex, toHex(encodeConfig(cfg, PROTOCOL)));
   assert.equal(tr[1].ascii, '$ACK,CFG*27..');
   assert.deepEqual(seen, ['tx', 'rx']);
@@ -64,4 +86,7 @@ const { CAPABILITIES, SIM_MODEL } = load('capabilities');
   assert.equal(t.trace().length, 0);
   assert.equal(t.kind, 'simulated');
   console.log('trace.test: ok');
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

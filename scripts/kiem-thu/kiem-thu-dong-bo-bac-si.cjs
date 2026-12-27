@@ -8,37 +8,54 @@ async function run() {
   try {
     const page = await browser.newPage({ hasTouch: true, viewport: { width: 320, height: 568 } });
     page.setDefaultTimeout(10000);
-    const errors = [], problems = [];
-    page.on('pageerror', e => errors.push(e.message));
-    const go = path => page.goto(base + path);
-    const tid = id => page.getByTestId(id);
-    const btn = name => page.getByRole('button', { name, exact: typeof name === 'string' }).last();
+    const errors = [],
+      problems = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const go = (path) => page.goto(base + path);
+    const tid = (id) => page.getByTestId(id);
+    const btn = (name) => page.getByRole('button', { name, exact: typeof name === 'string' }).last();
     const footer = tid('screen-footer').last();
-    const shot = async name => {
+    const shot = async (name) => {
       if (!out) return;
       await page.waitForTimeout(280);
       await page.screenshot({ path: out + '/' + name + '.png' });
     };
     const bar = async () => {
       await footer.waitFor();
-      const boxes = await footer.getByRole('button').evaluateAll(xs => xs.map(x => x.getBoundingClientRect().toJSON()));
+      const boxes = await footer
+        .getByRole('button')
+        .evaluateAll((xs) => xs.map((x) => x.getBoundingClientRect().toJSON()));
       assert.equal(boxes.length, 2);
       const [left, right] = boxes;
       // Nhãn không vừa một dòng thì xếp dọc, nút chính ở dưới.
-      const stacked = Math.abs(right.x - left.x) < 1 && Math.abs(right.y - left.bottom - 12) < 1 && Math.abs(right.width - left.width) < 1;
-      assert.ok(stacked || Math.abs(right.x - left.right - 12) < 1 && Math.abs(left.width * 1.5 - right.width) < 2);
-      assert.ok(boxes.every(b => b.height >= 52));
+      const stacked =
+        Math.abs(right.x - left.x) < 1 &&
+        Math.abs(right.y - left.bottom - 12) < 1 &&
+        Math.abs(right.width - left.width) < 1;
+      assert.ok(stacked || (Math.abs(right.x - left.right - 12) < 1 && Math.abs(left.width * 1.5 - right.width) < 2));
+      assert.ok(boxes.every((b) => b.height >= 52));
     };
-    const primary = async name => {
+    const primary = async (name) => {
       await btn(name).waitFor();
-      const labels = await page.getByRole('button').evaluateAll(nodes => nodes
-        .filter(n => [...n.querySelectorAll('div')].some(x => x.innerText.trim() && getComputedStyle(x).backgroundColor === 'rgb(23, 50, 77)'))
-        .map(n => n.getAttribute('aria-label').replace(/\s+/g, ' ')));
+      const labels = await page
+        .getByRole('button')
+        .evaluateAll((nodes) =>
+          nodes
+            .filter((n) =>
+              [...n.querySelectorAll('div')].some(
+                (x) => x.innerText.trim() && getComputedStyle(x).backgroundColor === 'rgb(23, 50, 77)',
+              ),
+            )
+            .map((n) => n.getAttribute('aria-label').replace(/\s+/g, ' ')),
+        );
       assert.deepEqual(labels, [name]);
     };
     const identity = async (patient = 'BN003') => {
       const header = tid('thanh-tieu-de').last().locator('..');
-      await header.getByText(/^(Nam|Nữ),\s\d+\stuổi/).first().waitFor();
+      await header
+        .getByText(/^(Nam|Nữ),\s\d+\stuổi/)
+        .first()
+        .waitFor();
       assert.doesNotMatch(await header.innerText(), /Hồ\ssơ\stạo/);
       assert.doesNotMatch(await header.innerText(), /BN-?\d+/);
       const site = patient === 'BN003' ? 'Bàn tay trái · mu bàn tay' : 'Cẳng chân trái, mặt trước';
@@ -49,20 +66,31 @@ async function run() {
     };
     await go('/');
     await require('../chung/chon-vai-tro.cjs')(page, 'bacsi');
-    const session = await page.evaluate(src => {
-      const key = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(key));
+    const session = await page.evaluate((src) => {
+      const key = 'plasmapro.demo.v2',
+        d = JSON.parse(localStorage.getItem(key));
       new Function('d', src)(d);
-      const a = d.images.find(i => i.id === 'IMG9101');
+      const a = d.images.find((i) => i.id === 'IMG9101');
       a.capturedAt = '2026-12-10T02:12:00Z';
-      const b = d.images.find(i => i.id === 'IMG9103');
+      const b = d.images.find((i) => i.id === 'IMG9103');
       delete b.capturedAt;
-      Object.assign(d.images.find(i => i.id === 'IMG9104'), { frameFit: 'beyond',
-        independentArea: { areaCm2: 15.5, method: 'Đo thủ công', confirmedBy: 'u-bs1', confirmedAt: a.capturedAt } });
+      Object.assign(
+        d.images.find((i) => i.id === 'IMG9104'),
+        {
+          frameFit: 'beyond',
+          independentArea: { areaCm2: 15.5, method: 'Đo thủ công', confirmedBy: 'u-bs1', confirmedAt: a.capturedAt },
+        },
+      );
       localStorage.setItem(key, JSON.stringify(d));
-      return d.sessions.find(s => s.woundId === 'w-1').sessionId;
+      return d.sessions.find((s) => s.woundId === 'w-1').sessionId;
     }, require('../chung/du-lieu-ho-so-vet.cjs')('2026-12-10'));
 
-    for (const [width, height] of [[320,568],[360,780],[390,844],[430,932]]) {
+    for (const [width, height] of [
+      [320, 568],
+      [360, 780],
+      [390, 844],
+      [430, 932],
+    ]) {
       await page.setViewportSize({ width, height });
       await go('/compare/w-3?truoc=IMG9101&sau=IMG9103&chon=truoc');
       const first = page.getByRole('radio', { name: /IMG9101/ });
@@ -81,8 +109,9 @@ async function run() {
       const search = page.locator('input').first();
       await search.waitFor();
       await page.evaluate(() => document.fonts.ready);
-      const fits = await search.evaluate(e => {
-        const ctx = document.createElement('canvas').getContext('2d'), style = getComputedStyle(e);
+      const fits = await search.evaluate((e) => {
+        const ctx = document.createElement('canvas').getContext('2d'),
+          style = getComputedStyle(e);
         ctx.font = parseFloat(style.fontSize) * 1.3 + 'px ' + style.fontFamily;
         return !!e.placeholder && ctx.measureText(e.placeholder).width <= e.clientWidth;
       });
@@ -91,7 +120,10 @@ async function run() {
       console.log('Đạt chọn ảnh, ngày giờ, thanh nút và tìm máy', width);
     }
 
-    for (const [width, height] of [[320,568],[390,844]]) {
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+    ]) {
       await page.setViewportSize({ width, height });
       await go('/wound-history/w-3');
       await identity();
@@ -159,6 +191,11 @@ async function run() {
     assert.deepEqual(errors, []);
     console.log('Đạt khảo sát và trạng thái lựa chọn');
     assert.deepEqual(problems, []);
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+  }
 }
-run().catch(e => { console.error(e); process.exitCode = 1; });
+run().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

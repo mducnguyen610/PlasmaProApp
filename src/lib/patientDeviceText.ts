@@ -7,7 +7,11 @@ import type { ConfigMissing } from './device';
 import type { ConfigError } from './device/protocol';
 import type { SendResult } from './device/sender';
 
-export const PATIENT_MISSING_LABEL: Record<ConfigMissing, string> = { duration: 'thời gian điều trị', energy: 'mức năng lượng', mode: 'chế độ điều trị' };
+export const PATIENT_MISSING_LABEL: Record<ConfigMissing, string> = {
+  duration: 'thời gian điều trị',
+  energy: 'mức năng lượng',
+  mode: 'chế độ điều trị',
+};
 
 export const PATIENT_CONFIG_ERROR: Record<ConfigError, string> = {
   patient_id_empty: 'Hồ sơ của bạn chưa có mã. Hãy báo bác sĩ.',

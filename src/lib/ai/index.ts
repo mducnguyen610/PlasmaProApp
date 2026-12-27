@@ -19,21 +19,32 @@ const colorRecognizer: WoundRecognizer = {
   id: DETECTOR_ID,
   version: '2',
   kind: 'on_device',
-  recognize: async (uri, opts) => fromColorDetection(await detectInPhoto(uri, opts?.framing),
-    DETECTOR_ID, opts?.framing?.color?.status === 'estimated' ? '2+' + opts.framing.color.version : '2', opts?.pixelAreaCm2),
+  recognize: async (uri, opts) =>
+    fromColorDetection(
+      await detectInPhoto(uri, opts?.framing),
+      DETECTOR_ID,
+      opts?.framing?.color?.status === 'estimated' ? '2+' + opts.framing.color.version : '2',
+      opts?.pixelAreaCm2,
+    ),
   trackFrame: (data, width, height, channels, stamps) => detectWound(data, width, height, channels, stamps),
 };
 
-const native = Platform.OS === 'android'
-  ? requireOptionalNativeModule<{ segment(uri: string): Promise<string> }>('PlasmaSeg')
-  : null;
+const native =
+  Platform.OS === 'android'
+    ? requireOptionalNativeModule<{ segment(uri: string): Promise<string> }>('PlasmaSeg')
+    : null;
 
 // Camera trực tiếp vẫn dùng bộ dò màu nhẹ. V5 chỉ xử lý ảnh tĩnh trên Android.
 const v5Recognizer: WoundRecognizer | null = native && {
   ...colorRecognizer,
   id: V5_ID,
   version: V5_VERSION,
-  recognize: (uri, opts) => recognizeV5(() => native.segment(uri), () => colorRecognizer.recognize(uri, opts), opts?.framing?.mode === 'sections'),
+  recognize: (uri, opts) =>
+    recognizeV5(
+      () => native.segment(uri),
+      () => colorRecognizer.recognize(uri, opts),
+      opts?.framing?.mode === 'sections',
+    ),
 };
 
 export function getRecognizer(): WoundRecognizer {
@@ -41,18 +52,27 @@ export function getRecognizer(): WoundRecognizer {
 }
 
 /** Tìm viền quanh điểm bác sĩ chạm trên ảnh đã chụp. null: không có bờ đủ rõ ở điểm đó. */
-export async function recognizeAt(base: RecognitionResult | null, photo: { uri: string; width: number; height: number },
-  target: [number, number], stamps: import('@/lib/stampCalibration').Quad[] = [], cancelled = () => false) {
+export async function recognizeAt(
+  base: RecognitionResult | null,
+  photo: { uri: string; width: number; height: number },
+  target: [number, number],
+  stamps: import('@/lib/stampCalibration').Quad[] = [],
+  cancelled = () => false,
+) {
   if (onStamp(target, stamps)) return null;
   const poly = await refineInPhoto(photo, target, cancelled).catch(() => null);
   return chooseAtTap(base, poly, target);
 }
 
 /** Nhận diện ảnh. Có điểm chạm trên màn chụp thì chỉ nhận viền tại điểm đó. */
-export async function recognizePhoto(photo: { uri: string; width: number; height: number; target?: [number, number] },
-  framing?: import('@/lib/capture/types').Framing) {
+export async function recognizePhoto(
+  photo: { uri: string; width: number; height: number; target?: [number, number] },
+  framing?: import('@/lib/capture/types').Framing,
+) {
   const base = await getRecognizer().recognize(photo.uri, { framing });
-  const found = photo.target ? await recognizeAt(base, photo, photo.target, framing?.stamps) ?? nothingAtTap(base) : base;
+  const found = photo.target
+    ? ((await recognizeAt(base, photo, photo.target, framing?.stamps)) ?? nothingAtTap(base))
+    : base;
   return { base, found };
 }
 
@@ -64,6 +84,11 @@ export async function recognizePhoto(photo: { uri: string; width: number; height
  */
 export function aiOffAfterCaptureForTest(): boolean {
   try {
-    return typeof globalThis !== 'undefined' && (globalThis as { localStorage?: Storage }).localStorage?.getItem('plasmapro.test.aiOffAfterCapture') === '1';
-  } catch { return false; }
+    return (
+      typeof globalThis !== 'undefined' &&
+      (globalThis as { localStorage?: Storage }).localStorage?.getItem('plasmapro.test.aiOffAfterCapture') === '1'
+    );
+  } catch {
+    return false;
+  }
 }

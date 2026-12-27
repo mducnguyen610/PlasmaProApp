@@ -2,7 +2,12 @@
 // Cùng dữ liệu (du-lieu-danh-gia-6-buoc.cjs, thêm một phiếu nháp và một lượt khám mở hôm nay), cùng giờ cố định, cùng thao tác.
 // Mỗi màn: một ảnh khung nhìn và một ảnh toàn trang (-toan-trang). Ảnh chụp từ bản web đang chạy (Chromium), không dựng tay.
 // node scripts/chup-anh/chup-giao-dien-bac-si.cjs <baseURL> <thư mục ảnh> <thư mục media có wound.y4m> [rộngxcao,...] [lọc tên]
-let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+let pw;
+try {
+  pw = require('playwright');
+} catch {
+  pw = require('/opt/node22/lib/node_modules/playwright');
+}
 const { chromium } = pw;
 const fs = require('fs');
 const path = require('path');
@@ -54,30 +59,81 @@ const SCREENS = [
 async function run(W, H) {
   const dir = path.join(OUT, `${W}x${H}`);
   fs.mkdirSync(dir, { recursive: true });
-  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${path.join(MEDIA, 'wound.y4m')}`] });
-  const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, locale: 'vi-VN', permissions: ['camera'] });
+  const b = await chromium.launch({
+    args: [
+      '--use-fake-ui-for-media-stream',
+      '--use-fake-device-for-media-stream',
+      `--use-file-for-fake-video-capture=${path.join(MEDIA, 'wound.y4m')}`,
+    ],
+  });
+  const ctx = await b.newContext({
+    viewport: { width: W, height: H },
+    deviceScaleFactor: 2,
+    locale: 'vi-VN',
+    permissions: ['camera'],
+  });
   const p = await ctx.newPage();
   await p.clock.setFixedTime(NOW);
   p.on('dialog', (d) => d.accept());
   const vis = (l) => l.locator('visible=true');
-  const go = async (u, t = 1900) => { await p.goto(BASE + u); await p.waitForTimeout(t); };
-  const patch = (src) => p.evaluate(([k, s]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function('d', s)(d))); }, [KEY, src]);
-  await go('/', 800); await p.evaluate(() => localStorage.clear()); await go('/', 1000);
-  await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi'); await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
-  await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1300);
-  const cb = p.getByRole('checkbox'); if (await cb.count()) { await cb.first().click(); await p.getByText('Đăng nhập', { exact: true }).last().click(); await p.waitForTimeout(1200); }
-  const skip = p.getByText('Bỏ qua'); if (await skip.count()) { await skip.first().click(); await p.waitForTimeout(500); }
+  const go = async (u, t = 1900) => {
+    await p.goto(BASE + u);
+    await p.waitForTimeout(t);
+  };
+  const patch = (src) =>
+    p.evaluate(
+      ([k, s]) => {
+        const d = JSON.parse(localStorage.getItem(k));
+        localStorage.setItem(k, JSON.stringify(new Function('d', s)(d)));
+      },
+      [KEY, src],
+    );
+  await go('/', 800);
+  await p.evaluate(() => localStorage.clear());
+  await go('/', 1000);
+  await p.getByPlaceholder('Nhập tên đăng nhập').fill('bacsi');
+  await p.getByPlaceholder('Nhập mật khẩu').fill('Demo@123');
+  await p.getByText('Đăng nhập', { exact: true }).last().click();
+  await p.waitForTimeout(1300);
+  const cb = p.getByRole('checkbox');
+  if (await cb.count()) {
+    await cb.first().click();
+    await p.getByText('Đăng nhập', { exact: true }).last().click();
+    await p.waitForTimeout(1200);
+  }
+  const skip = p.getByText('Bỏ qua');
+  if (await skip.count()) {
+    await skip.first().click();
+    await p.waitForTimeout(500);
+  }
   await patch(seed().replace(/return d;\s*$/, EXTRA));
-  const top = async () => { await p.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('*').forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }); }); await p.waitForTimeout(250); };
+  const top = async () => {
+    await p.evaluate(() => {
+      window.scrollTo(0, 0);
+      document.querySelectorAll('*').forEach((e) => {
+        if (e.scrollTop) e.scrollTop = 0;
+      });
+    });
+    await p.waitForTimeout(250);
+  };
   const shot = async (name) => {
     await top();
     await p.screenshot({ path: path.join(dir, `${name}.png`) });
     fs.writeFileSync(path.join(dir, `${name}.txt`), await p.evaluate(() => document.body.innerText));
-    const extra = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('*')].map((e) => e.scrollHeight - e.clientHeight).filter((x) => x > 0 && x < 20000)));
+    const extra = await p.evaluate(() =>
+      Math.max(
+        0,
+        ...[...document.querySelectorAll('*')]
+          .map((e) => e.scrollHeight - e.clientHeight)
+          .filter((x) => x > 0 && x < 20000),
+      ),
+    );
     if (extra > 8) {
-      await p.setViewportSize({ width: W, height: Math.min(H + extra, 7000) }); await p.waitForTimeout(500);
+      await p.setViewportSize({ width: W, height: Math.min(H + extra, 7000) });
+      await p.waitForTimeout(500);
       await p.screenshot({ path: path.join(dir, `${name}-toan-trang.png`) });
-      await p.setViewportSize({ width: W, height: H }); await p.waitForTimeout(300);
+      await p.setViewportSize({ width: W, height: H });
+      await p.waitForTimeout(300);
     }
     console.log(`${W}x${H}`, name);
   };
@@ -88,13 +144,21 @@ async function run(W, H) {
       if (mode === 'camera') {
         const open = vis(p.getByRole('button', { name: 'Mở camera', exact: true })).last();
         if (await open.count()) await open.click({ timeout: 2500 }).catch(() => {});
-        for (let k = 0; k < 30 && !(await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()); k++) await p.waitForTimeout(500);
+        for (let k = 0; k < 30 && !(await vis(p.getByRole('button', { name: 'Chụp ảnh', exact: true })).count()); k++)
+          await p.waitForTimeout(500);
         await p.waitForTimeout(600);
       }
       await shot(name);
-    } catch (e) { console.log('lỗi', name, e.message.split('\n')[0]); }
+    } catch (e) {
+      console.log('lỗi', name, e.message.split('\n')[0]);
+    }
   }
   await b.close();
 }
 
-(async () => { for (const [W, H] of SIZES) await run(W, H); })().catch((e) => { console.error(e); process.exit(1); });
+(async () => {
+  for (const [W, H] of SIZES) await run(W, H);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

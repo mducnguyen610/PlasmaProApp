@@ -16,12 +16,21 @@ export const WRONG_WOUND_OUTCOME: Record<WrongWoundOutcome, string> = {
 };
 
 /** Báo cáo sai vết của phác đồ này, tính mọi phiên bản, mới trước. */
-export function wrongWoundReports(reports: readonly SymptomReport[] | undefined, plan: PlanRef | undefined | null): SymptomReport[] {
+export function wrongWoundReports(
+  reports: readonly SymptomReport[] | undefined,
+  plan: PlanRef | undefined | null,
+): SymptomReport[] {
   if (!plan) return [];
-  return (reports ?? []).filter((r) => r.kind === 'wrong_wound' && (r.planId === plan.id || (!!r.protocolId && r.protocolId === plan.protocolId)))
+  return (reports ?? [])
+    .filter(
+      (r) => r.kind === 'wrong_wound' && (r.planId === plan.id || (!!r.protocolId && r.protocolId === plan.protocolId)),
+    )
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export function awaitsWrongWoundAnswer(reports: readonly SymptomReport[] | undefined, plan: PlanRef | undefined | null): boolean {
+export function awaitsWrongWoundAnswer(
+  reports: readonly SymptomReport[] | undefined,
+  plan: PlanRef | undefined | null,
+): boolean {
   return wrongWoundReports(reports, plan).some((r) => !r.handled);
 }

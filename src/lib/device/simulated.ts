@@ -8,7 +8,13 @@ import type { Timer } from './sender';
 import type { ProtocolSpec, SessionState, WireValues } from './spec';
 import type { DeviceTransport, LinkState } from './transport';
 
-export interface SimCaps { energyMin: number; energyMax: number; modes: string[]; timeMinSec: number; timeMaxSec: number }
+export interface SimCaps {
+  energyMin: number;
+  energyMax: number;
+  modes: string[];
+  timeMinSec: number;
+  timeMaxSec: number;
+}
 
 export interface SimOptions {
   model?: string;
@@ -27,9 +33,20 @@ export interface SimOptions {
   caps?: SimCaps;
 }
 
-export type SimulatedTransport = DeviceTransport & { lastConfig(): WireValues | null; received(): number; startSession(): void; stopSession(): void };
+export type SimulatedTransport = DeviceTransport & {
+  lastConfig(): WireValues | null;
+  received(): number;
+  startSession(): void;
+  stopSession(): void;
+};
 
-const DEFAULT_CAPS: SimCaps = { energyMin: 1, energyMax: 5, modes: ['cold', 'hybrid', 'thermal'], timeMinSec: 60, timeMaxSec: 1800 };
+const DEFAULT_CAPS: SimCaps = {
+  energyMin: 1,
+  energyMax: 5,
+  modes: ['cold', 'hybrid', 'thermal'],
+  timeMinSec: 60,
+  timeMaxSec: 1800,
+};
 
 export function createSimulatedTransport(spec: ProtocolSpec, opts: SimOptions = {}): SimulatedTransport {
   const codec = createCodec(spec);
@@ -51,7 +68,8 @@ export function createSimulatedTransport(spec: ProtocolSpec, opts: SimOptions = 
   const emit = (b: Uint8Array) => {
     for (const cb of [...dataCbs]) cb(b);
   };
-  const reply = (message: Parameters<typeof codec.encode>[0], values: WireValues) => emit(codec.encode(message, values));
+  const reply = (message: Parameters<typeof codec.encode>[0], values: WireValues) =>
+    emit(codec.encode(message, values));
 
   const nakValue = (code: string): string | number => {
     const f = spec.messages.nak.fields.find((x) => x.name === 'code');
@@ -80,13 +98,24 @@ export function createSimulatedTransport(spec: ProtocolSpec, opts: SimOptions = 
     if (f.kind === 'malformed') return nak('BAD_FIELDS');
     if (f.message === 'query_info' || f.message === 'query_caps') {
       if (opts.answersQueries === false) return;
-      if (f.message === 'query_info') return reply('info', { protocol_version: opts.protocolVersion ?? spec.protocolVersion, firmware_version: 'sim', model: 'SIM-PLASMA' });
+      if (f.message === 'query_info')
+        return reply('info', {
+          protocol_version: opts.protocolVersion ?? spec.protocolVersion,
+          firmware_version: 'sim',
+          model: 'SIM-PLASMA',
+        });
       const c = opts.caps ?? DEFAULT_CAPS;
       const mf = spec.messages.config.fields.find((x) => x.name === 'treatment_mode');
       const map = mf && mf.field.type === 'enum' ? mf.field.map : {};
       let mask = 0;
       for (const m of c.modes) if (map[m] !== undefined) mask |= 1 << map[m];
-      return reply('caps', { energy_min: c.energyMin, energy_max: c.energyMax, mode_mask: mask, time_min_s: c.timeMinSec, time_max_s: c.timeMaxSec });
+      return reply('caps', {
+        energy_min: c.energyMin,
+        energy_max: c.energyMax,
+        mode_mask: mask,
+        time_min_s: c.timeMinSec,
+        time_max_s: c.timeMaxSec,
+      });
     }
     if (f.message !== 'config') return;
     if (opts.nakCode) return nak(opts.nakCode);

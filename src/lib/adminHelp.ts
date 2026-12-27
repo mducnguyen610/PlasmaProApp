@@ -38,11 +38,7 @@ export const lessons = {
   },
   assign: {
     title: 'Phân công bác sĩ',
-    quick: [
-      'Mở “Tài khoản”, chọn “Phân công”.',
-      'Tìm mã hồ sơ rồi chạm “Đổi bác sĩ”.',
-      'Chọn bác sĩ mới và xác nhận.',
-    ],
+    quick: ['Mở “Tài khoản”, chọn “Phân công”.', 'Tìm mã hồ sơ rồi chạm “Đổi bác sĩ”.', 'Chọn bác sĩ mới và xác nhận.'],
     purpose: 'Chuyển hồ sơ sang bác sĩ phụ trách khác.',
     steps: [
       'Tìm hồ sơ theo mã. Danh sách được nhóm theo bác sĩ phụ trách.',
@@ -131,7 +127,8 @@ export const lessons = {
       'Chọn “Chỉnh màu” để lấy đủ 5 ảnh hoặc “Có nhãn” để lấy dữ liệu huấn luyện.',
       'Kiểm tra số ảnh phù hợp rồi tải bộ dữ liệu.',
     ],
-    result: 'Bộ màu có 5 cặp PNG và JSON theo thứ tự chụp. Tệp manifest.json liên kết mỗi ảnh với dữ liệu tem tương ứng.',
+    result:
+      'Bộ màu có 5 cặp PNG và JSON theo thứ tự chụp. Tệp manifest.json liên kết mỗi ảnh với dữ liệu tem tương ứng.',
     note: 'Bộ dữ liệu dùng mã nghiên cứu, không có họ tên hoặc số điện thoại. Chỉ gồm ảnh của bệnh nhân đã đồng ý.',
   },
   criteria: {
@@ -232,6 +229,13 @@ export const groups = [
 ] as const satisfies readonly (readonly [string, string, readonly AdminTopic[]])[] & readonly HelpGroup[];
 
 export const related = {
-  accounts: ['assign'], assign: ['accounts'], devices: ['deviceLog', 'diagnostics'], deviceLog: ['logs', 'devices'],
-  diagnostics: ['devices', 'errors'], logs: ['deviceLog'], dataset: ['accounts'], criteria: ['survey'], survey: ['criteria'],
+  accounts: ['assign'],
+  assign: ['accounts'],
+  devices: ['deviceLog', 'diagnostics'],
+  deviceLog: ['logs', 'devices'],
+  diagnostics: ['devices', 'errors'],
+  logs: ['deviceLog'],
+  dataset: ['accounts'],
+  criteria: ['survey'],
+  survey: ['criteria'],
 } as const satisfies Partial<Record<AdminTopic, readonly AdminTopic[]>>;

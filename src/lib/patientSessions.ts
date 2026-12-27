@@ -20,7 +20,10 @@ type OwnerCtx = {
  * Bệnh nhân sở hữu phiên. undefined khi không xác định duy nhất được (bản ghi cũ, máy không có lịch sử giao): phiên đó cần đối soát,
  * không hiện cho bệnh nhân nào.
  */
-export function sessionOwner(s: Pick<DeviceSession, 'deviceId' | 'start'> & { patientId?: string }, ctx: OwnerCtx): string | undefined {
+export function sessionOwner(
+  s: Pick<DeviceSession, 'deviceId' | 'start'> & { patientId?: string },
+  ctx: OwnerCtx,
+): string | undefined {
   if (s.patientId) return s.patientId;
   const evs = (ctx.deviceEvents ?? [])
     .filter((e) => e.deviceId === s.deviceId && (e.kind === 'assign' || e.kind === 'return'))
@@ -60,21 +63,38 @@ export function recordSession(sessions: DeviceSession[], next: DeviceSession): D
   const end = next.endedAt ? new Date(next.endedAt).getTime() : start + next.durationMin * 60000;
   const i = sessions.findIndex((s) => {
     const t = new Date(s.start).getTime();
-    return s.status === 'unknown' && s.source === 'device' && s.deviceId === next.deviceId && s.patientId === next.patientId && t >= start && t <= end;
+    return (
+      s.status === 'unknown' &&
+      s.source === 'device' &&
+      s.deviceId === next.deviceId &&
+      s.patientId === next.patientId &&
+      t >= start &&
+      t <= end
+    );
   });
   if (i < 0) return sessions.some((s) => s.sessionId === next.sessionId) ? sessions : [...sessions, next];
   const old = sessions[i];
   // Gửi lại bản "chưa đủ dữ liệu" không dài hơn thì không có gì mới.
   if (next.status === 'unknown' && next.start === old.start && next.durationMin <= old.durationMin) return sessions;
-  const link = old.woundId && !old.linkIssue
-    ? { planId: old.planId, planVersion: old.planVersion, protocolId: old.protocolId, woundId: old.woundId, linkId: old.linkId, linkIssue: undefined }
-    : {};
+  const link =
+    old.woundId && !old.linkIssue
+      ? {
+          planId: old.planId,
+          planVersion: old.planVersion,
+          protocolId: old.protocolId,
+          woundId: old.woundId,
+          linkId: old.linkId,
+          linkIssue: undefined,
+        }
+      : {};
   return sessions.map((s, k) => (k === i ? { ...next, ...link, sessionId: old.sessionId } : s));
 }
 
 /** Phiên của một bệnh nhân (mọi máy bệnh nhân từng giữ), đã bỏ bản trùng, mới trước. */
 export function sessionsOfPatient<T extends DeviceSession>(sessions: T[], patientId: string, ctx: OwnerCtx): T[] {
-  return dedupeSessions(sessions.filter((s) => sessionOwner(s, ctx) === patientId)).sort((a, b) => b.start.localeCompare(a.start));
+  return dedupeSessions(sessions.filter((s) => sessionOwner(s, ctx) === patientId)).sort((a, b) =>
+    b.start.localeCompare(a.start),
+  );
 }
 
 /** Phiên thiếu liên kết vết (bản ghi cũ hoặc phiên ghi lúc không xác định được liệu trình máy đang giữ): còn tra được để đối soát. */
@@ -133,7 +153,16 @@ export function resolveSessionLink(input: {
   const plan = input.plans.find((p) => p.id === last.planId && p.patientId === input.patientId);
   if (!plan || !plan.woundId || plan.version !== last.planVersion) return { link: null, issue: 'no_load' };
   if (input.woundId && input.woundId !== plan.woundId) return { link: null, issue: 'wound_mismatch' };
-  return { link: { planId: plan.id, planVersion: plan.version, protocolId: plan.protocolId, woundId: plan.woundId, linkId: last.id }, issue: null };
+  return {
+    link: {
+      planId: plan.id,
+      planVersion: plan.version,
+      protocolId: plan.protocolId,
+      woundId: plan.woundId,
+      linkId: last.id,
+    },
+    issue: null,
+  };
 }
 
 /** Bệnh nhân giữ máy tại một thời điểm (theo nhật ký giao, thu hồi; không có nhật ký thì người đang giữ nếu biết ngày giao). */

@@ -17,7 +17,13 @@ export interface CareItem {
 }
 
 export const CARE_ITEMS: CareItem[] = [
-  { id: 'clean', label: 'Vệ sinh đầu phát', doneBy: 'patient', everySessions: 1, howTo: 'Tắt máy, lau đầu phát theo hướng dẫn đi kèm, để khô rồi đậy nắp. Không dùng chung đầu phát với người khác.' },
+  {
+    id: 'clean',
+    label: 'Vệ sinh đầu phát',
+    doneBy: 'patient',
+    everySessions: 1,
+    howTo: 'Tắt máy, lau đầu phát theo hướng dẫn đi kèm, để khô rồi đậy nắp. Không dùng chung đầu phát với người khác.',
+  },
 ];
 
 /** Còn ≤ mức này thì nhắc bệnh nhân trên màn Thiết bị (0: nhắc ngay sau mỗi phiên). */
@@ -35,7 +41,13 @@ export const LIFECYCLE: Record<string, { label: string; next?: string; action?: 
   ready: { label: 'Sẵn sàng cấp cho bệnh nhân' },
 };
 
-export interface CareStatus { item: CareItem; used: number; remaining: number; due: boolean; lastDone: string | null }
+export interface CareStatus {
+  item: CareItem;
+  used: number;
+  remaining: number;
+  due: boolean;
+  lastDone: string | null;
+}
 
 /** Số phiên hoàn tất kể từ lần làm gần nhất; chưa từng làm thì tính từ phiên đầu tiên. */
 export function careStatus(item: CareItem, sessions: DeviceSession[], lastDone: string | null | undefined): CareStatus {

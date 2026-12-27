@@ -6,10 +6,13 @@ import type { StepName } from './captureSteps';
 import { ISSUES } from './errorCatalog';
 import type { Lesson } from './helpBook';
 
-export const doctorIssues = ISSUES.filter(issue => issue.who !== 'patient')
-  .map(issue => ({ ...issue, actions: issue.actions.filter(action => action !== 'pick_library') }));
+export const doctorIssues = ISSUES.filter((issue) => issue.who !== 'patient').map((issue) => ({
+  ...issue,
+  actions: issue.actions.filter((action) => action !== 'pick_library'),
+}));
 
-const scrollFilters = 'Cuộn xuống để thu gọn bộ lọc. Chạm biểu tượng bộ lọc trên thanh tiêu đề để đổi tiêu chí. Cuộn lên để hiện lại hàng lọc nhanh.';
+const scrollFilters =
+  'Cuộn xuống để thu gọn bộ lọc. Chạm biểu tượng bộ lọc trên thanh tiêu đề để đổi tiêu chí. Cuộn lên để hiện lại hàng lọc nhanh.';
 
 // Trợ giúp nhanh chỉ hiển thị quick. Bài đầy đủ có quy trình và kết quả riêng.
 export const lessons = {
@@ -48,7 +51,11 @@ export const lessons = {
   },
   notifications: {
     title: 'Trang chủ và Việc cần làm',
-    quick: ['Xem khối “Làm trước” trước tiên: báo cáo bất thường, bản ghi chờ xem và máy báo lỗi.', 'Chạm một dòng trong “Việc cần làm” để mở đúng chỗ đang dở.', 'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.'],
+    quick: [
+      'Xem khối “Làm trước” trước tiên: báo cáo bất thường, bản ghi chờ xem và máy báo lỗi.',
+      'Chạm một dòng trong “Việc cần làm” để mở đúng chỗ đang dở.',
+      'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.',
+    ],
     purpose: 'Biết việc nào cần làm trước và mở thẳng tới việc đó.',
     steps: [
       'Mở “Trang chủ”. Khối “Làm trước” chỉ hiện khi có báo cáo bất thường, bản ghi chờ xem hoặc máy báo lỗi.',
@@ -62,7 +69,11 @@ export const lessons = {
   },
   start: {
     title: 'Bắt đầu sử dụng',
-    quick: ['Chọn vai trò “Bác sĩ” trên điện thoại thử nghiệm.', 'Ở “Trang chủ”, quét mã bệnh nhân hoặc chọn hồ sơ trong “Bệnh nhân”.', 'Kiểm tra đúng bệnh nhân và vị trí vết thương trước khi chụp.'],
+    quick: [
+      'Chọn vai trò “Bác sĩ” trên điện thoại thử nghiệm.',
+      'Ở “Trang chủ”, quét mã bệnh nhân hoặc chọn hồ sơ trong “Bệnh nhân”.',
+      'Kiểm tra đúng bệnh nhân và vị trí vết thương trước khi chụp.',
+    ],
     purpose: 'Ghi nhận một vết thương từ lúc chọn hồ sơ đến lúc lưu phiếu.',
     steps: [
       'Trên bản trình diễn, chỉ dùng hồ sơ, mã và ảnh thử nghiệm. Không nhập thông tin nhận diện bệnh nhân thật.',
@@ -71,12 +82,17 @@ export const lessons = {
       'Trong buồng chụp, xem minh họa rồi chạm “Đã hiểu” để thao tác. Mở nút ba chấm để bật hoặc tắt “Hướng dẫn thao tác” hoặc xem lại. “Xem từ đầu” mở các bước minh họa và giữ nguyên ảnh đang làm.',
       'Chạm biểu tượng dấu hỏi để xem hướng dẫn cho bước hiện tại. Để làm tiếp lần khám đang dở, mở “Trang chủ”.',
     ],
-    result: 'Mở lại lần khám trong hồ sơ để xem ảnh và phiếu. Danh sách “Hình ảnh” và “Đánh giá” nằm trong menu ba chấm của “Bệnh nhân”.',
+    result:
+      'Mở lại lần khám trong hồ sơ để xem ảnh và phiếu. Danh sách “Hình ảnh” và “Đánh giá” nằm trong menu ba chấm của “Bệnh nhân”.',
     note: 'Bản trình diễn chỉ lưu dữ liệu trên điện thoại này. Việc chọn vai trò không xác thực danh tính người dùng.',
   },
   visit: {
     title: 'Bộ ảnh theo thời gian',
-    quick: ['Chọn đúng bệnh nhân và vết thương.', 'Chụp đủ 5 ảnh rồi chọn ảnh đại diện.', 'Mở lịch sử để xem từng bộ theo ngày giờ chụp.'],
+    quick: [
+      'Chọn đúng bệnh nhân và vết thương.',
+      'Chụp đủ 5 ảnh rồi chọn ảnh đại diện.',
+      'Mở lịch sử để xem từng bộ theo ngày giờ chụp.',
+    ],
     purpose: 'Phân biệt các bộ ảnh của một vết thương, kể cả khi chụp nhiều lần trong ngày.',
     steps: [
       'Chọn “Chụp lần khám mới” để ghi nhận tại thời điểm khác. Mỗi bộ mới có một phiếu riêng.',
@@ -88,7 +104,11 @@ export const lessons = {
   },
   draft: {
     title: 'Lần khám chưa hoàn tất',
-    quick: ['Ảnh, đường viền, vùng mô và phiếu tự lưu trong lúc làm.', 'Nếu phải dừng, mở menu ba chấm và chọn “Thoát lần khám”.', 'Mở lại từ “Trang chủ” hoặc nút “Làm tiếp lần khám” trong hồ sơ.'],
+    quick: [
+      'Ảnh, đường viền, vùng mô và phiếu tự lưu trong lúc làm.',
+      'Nếu phải dừng, mở menu ba chấm và chọn “Thoát lần khám”.',
+      'Mở lại từ “Trang chủ” hoặc nút “Làm tiếp lần khám” trong hồ sơ.',
+    ],
     purpose: 'Dừng giữa chừng khi có việc gấp mà không mất phần đã làm.',
     steps: [
       'Một lần khám gồm chụp ảnh, kiểm tra viền, gán vùng mô và điền phiếu. Làm liền các bước để phiếu được lưu cùng ảnh.',
@@ -102,7 +122,11 @@ export const lessons = {
   },
   photo: {
     title: 'Chi tiết ảnh và đổi ảnh đại diện',
-    quick: ['Kiểm tra vị trí vết thương, ngày chụp và ảnh đang xem.', 'Trong bộ ảnh đang làm, chọn ảnh rõ nhất ở bước “Chọn ảnh đại diện”.', 'Đọc cảnh báo trước khi chọn “Đổi và đo lại”.'],
+    quick: [
+      'Kiểm tra vị trí vết thương, ngày chụp và ảnh đang xem.',
+      'Trong bộ ảnh đang làm, chọn ảnh rõ nhất ở bước “Chọn ảnh đại diện”.',
+      'Đọc cảnh báo trước khi chọn “Đổi và đo lại”.',
+    ],
     purpose: 'Xác định ảnh dùng để đo và hiểu những dữ liệu cần làm lại khi đổi ảnh.',
     steps: [
       'Mở bộ ảnh trong “Hình ảnh”. Chạm vào từng ảnh để xem chi tiết. Kiểm tra nhãn ảnh đại diện và nguồn số đo.',
@@ -118,57 +142,114 @@ export const lessons = {
   },
   position: {
     title: 'Sửa vị trí vết thương',
-    quick: ['Kiểm tra đúng bệnh nhân và vị trí vết thương.', 'So sánh vị trí đang lưu với vị trí cần sửa, kể cả bên cơ thể.', 'Chọn “Lưu” và kiểm tra lại hồ sơ.'],
+    quick: [
+      'Kiểm tra đúng bệnh nhân và vị trí vết thương.',
+      'So sánh vị trí đang lưu với vị trí cần sửa, kể cả bên cơ thể.',
+      'Chọn “Lưu” và kiểm tra lại hồ sơ.',
+    ],
     purpose: 'Sửa thông tin vị trí của vết thương đã ghi nhận.',
-    steps: ['Mở đúng hồ sơ và đối chiếu “Vị trí đang lưu”.', 'Chọn lại vùng và bên cơ thể nếu có. Kiểm tra nhóm tổn thương nếu cần.', 'Chọn “Lưu” để cập nhật hoặc “Hủy” nếu chưa chắc chắn. Nếu không được phép sửa, quay lại hồ sơ.'],
+    steps: [
+      'Mở đúng hồ sơ và đối chiếu “Vị trí đang lưu”.',
+      'Chọn lại vùng và bên cơ thể nếu có. Kiểm tra nhóm tổn thương nếu cần.',
+      'Chọn “Lưu” để cập nhật hoặc “Hủy” nếu chưa chắc chắn. Nếu không được phép sửa, quay lại hồ sơ.',
+    ],
     result: 'Thông tin vị trí được cập nhật cho vết thương đang chọn sau khi lưu thành công.',
     note: 'Nếu đây là tổn thương khác, hãy thêm vết thương mới để giữ riêng lịch sử theo dõi.',
   },
   tools: {
     title: 'Biểu tượng và thao tác trên ảnh',
-    quick: ['Di một ngón liên tục dọc bờ vết thương để vẽ đường viền.', 'Chạm nút mức phóng để chuyển từ 1× sang 2×, 3× rồi về 1×.', 'Dùng “Hoàn tác” để lùi một thay đổi và “Làm lại” để khôi phục nếu nút có sẵn.'],
+    quick: [
+      'Di một ngón liên tục dọc bờ vết thương để vẽ đường viền.',
+      'Chạm nút mức phóng để chuyển từ 1× sang 2×, 3× rồi về 1×.',
+      'Dùng “Hoàn tác” để lùi một thay đổi và “Làm lại” để khôi phục nếu nút có sẵn.',
+    ],
     purpose: 'Nhận biết biểu tượng trên nút và dấu nhắc bên dưới ảnh.',
-    steps: ['Hình bàn tay minh họa thao tác trên ảnh mẫu. Chạm nút 1× để phóng to. Kéo phần ảnh trống để di chuyển khi đang phóng to. Thu nhỏ về 1× để xem toàn bộ ảnh.', 'Chọn “Chỉnh đường viền” để di ngón tay theo bờ. Dùng mũi tên cong trái để hoàn tác hoặc mũi tên cong phải để làm lại khi có thể.', 'Mũi tên hướng tới vạch đứng dùng để bỏ qua. Đọc tên bước trước khi chọn. Dấu tích cho biết thao tác vừa được ghi nhận.'],
+    steps: [
+      'Hình bàn tay minh họa thao tác trên ảnh mẫu. Chạm nút 1× để phóng to. Kéo phần ảnh trống để di chuyển khi đang phóng to. Thu nhỏ về 1× để xem toàn bộ ảnh.',
+      'Chọn “Chỉnh đường viền” để di ngón tay theo bờ. Dùng mũi tên cong trái để hoàn tác hoặc mũi tên cong phải để làm lại khi có thể.',
+      'Mũi tên hướng tới vạch đứng dùng để bỏ qua. Đọc tên bước trước khi chọn. Dấu tích cho biết thao tác vừa được ghi nhận.',
+    ],
     result: 'Có thể kiểm tra và sửa dấu trước khi chuyển bước.',
     note: 'Dấu tích của một bước không có nghĩa là cả bộ ảnh đã lưu. Chờ thông báo lưu thành công.',
   },
   region: {
     title: 'Chỉnh sửa hoặc xóa vùng mô',
-    quick: ['Chạm nút ba chấm và chọn “Sửa vùng” theo số thứ tự.', 'Kéo điểm, hoặc chạm nút ba chấm để chọn “Đổi loại mô” hay “Xóa vùng”.', 'Chọn “Xác nhận vùng”, kiểm tra lại rồi chọn “Xong”.'],
+    quick: [
+      'Chạm nút ba chấm và chọn “Sửa vùng” theo số thứ tự.',
+      'Kéo điểm, hoặc chạm nút ba chấm để chọn “Đổi loại mô” hay “Xóa vùng”.',
+      'Chọn “Xác nhận vùng”, kiểm tra lại rồi chọn “Xong”.',
+    ],
     purpose: 'Sửa một vùng cụ thể mà vẫn giữ những vùng khác.',
-    steps: ['Chạm nút ba chấm, chọn “Sửa vùng” đúng số thứ tự. Kiểm tra phần được đánh dấu trên ảnh.', 'Để chỉnh đường viền, kéo các điểm rồi xác nhận vùng. Để sửa loại mô, chạm nút ba chấm khi đang chỉnh, chọn “Đổi loại mô” rồi chọn lại loại phù hợp.', 'Để xóa vùng, chạm nút ba chấm, chọn “Xóa vùng”, kiểm tra số thứ tự vùng trong hộp thoại rồi mới xác nhận.'],
+    steps: [
+      'Chạm nút ba chấm, chọn “Sửa vùng” đúng số thứ tự. Kiểm tra phần được đánh dấu trên ảnh.',
+      'Để chỉnh đường viền, kéo các điểm rồi xác nhận vùng. Để sửa loại mô, chạm nút ba chấm khi đang chỉnh, chọn “Đổi loại mô” rồi chọn lại loại phù hợp.',
+      'Để xóa vùng, chạm nút ba chấm, chọn “Xóa vùng”, kiểm tra số thứ tự vùng trong hộp thoại rồi mới xác nhận.',
+    ],
     result: 'Các vùng khác được giữ lại. Đối chiếu danh sách với ảnh trước khi lưu bộ ảnh.',
     note: 'Nếu chỉ cần chỉnh bờ hoặc đổi loại mô, không cần xóa vùng.',
   },
   experience: {
     title: 'Góp ý ứng dụng',
-    quick: ['Trên “Trang chủ”, mở menu ba chấm rồi chọn “Góp ý ứng dụng”.', 'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.', 'Trả lời từng phần rồi chọn “Gửi khảo sát”.'],
+    quick: [
+      'Trên “Trang chủ”, mở menu ba chấm rồi chọn “Góp ý ứng dụng”.',
+      'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.',
+      'Trả lời từng phần rồi chọn “Gửi khảo sát”.',
+    ],
     purpose: 'Ghi nhận mức độ dễ sử dụng và góp ý sau khi dùng ứng dụng.',
-    steps: ['Chọn “Bắt đầu khảo sát” hoặc “Khảo sát lại” cho người mới. Nếu đang làm dở, chỉ mở đúng bản nháp của bạn.', 'Đọc từng nhận định và chọn mức phù hợp. Chọn “Tiếp tục” để sang phần sau.', 'Kiểm tra câu trả lời ở phần cuối rồi chọn “Gửi khảo sát”.'],
+    steps: [
+      'Chọn “Bắt đầu khảo sát” hoặc “Khảo sát lại” cho người mới. Nếu đang làm dở, chỉ mở đúng bản nháp của bạn.',
+      'Đọc từng nhận định và chọn mức phù hợp. Chọn “Tiếp tục” để sang phần sau.',
+      'Kiểm tra câu trả lời ở phần cuối rồi chọn “Gửi khảo sát”.',
+    ],
     result: 'Mỗi lượt gửi được lưu riêng trên điện thoại.',
     note: 'Khi dùng chung tài khoản, không tiếp tục bản nháp của người khác. Không nhập thông tin nhận diện bệnh nhân vào góp ý.',
   },
   criteria: {
     title: 'Khảo sát tiêu chí',
-    quick: ['Trên “Trang chủ”, mở menu ba chấm rồi chọn “Khảo sát tiêu chí”.', 'Kiểm tra đợt khảo sát và điều kiện tham gia.', 'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.'],
+    quick: [
+      'Trên “Trang chủ”, mở menu ba chấm rồi chọn “Khảo sát tiêu chí”.',
+      'Kiểm tra đợt khảo sát và điều kiện tham gia.',
+      'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.',
+    ],
     purpose: 'Góp ý về bộ tiêu chí sau khi đã sử dụng để đánh giá vết thương.',
-    steps: ['Kiểm tra phiên bản và số phiếu cần hoàn thành. Nếu đợt chưa mở, đã đóng hoặc chưa đủ điều kiện, đọc thông báo trên màn hình.', 'Chọn “Bắt đầu khảo sát”, “Bắt đầu lượt mới” hoặc “Khảo sát lại” cho lượt riêng. Chỉ chọn “Tiếp tục khảo sát” nếu đúng bản nháp của bạn.', 'Hoàn thành từng phần. Nếu tạm dừng, chờ thông báo đã lưu nháp. Khi xem lại, bổ sung các mục còn thiếu rồi chọn “Gửi khảo sát”.'],
+    steps: [
+      'Kiểm tra phiên bản và số phiếu cần hoàn thành. Nếu đợt chưa mở, đã đóng hoặc chưa đủ điều kiện, đọc thông báo trên màn hình.',
+      'Chọn “Bắt đầu khảo sát”, “Bắt đầu lượt mới” hoặc “Khảo sát lại” cho lượt riêng. Chỉ chọn “Tiếp tục khảo sát” nếu đúng bản nháp của bạn.',
+      'Hoàn thành từng phần. Nếu tạm dừng, chờ thông báo đã lưu nháp. Khi xem lại, bổ sung các mục còn thiếu rồi chọn “Gửi khảo sát”.',
+    ],
     result: 'Ứng dụng lưu từng lượt riêng trên điện thoại, kể cả khi nhiều bác sĩ dùng chung tài khoản.',
     note: 'Góp ý trong khảo sát không làm thay đổi phiếu đánh giá đã lưu.',
   },
   storage: {
     title: 'Lưu trữ và bảo vệ dữ liệu',
-    quick: ['Dùng dữ liệu thử nghiệm trên bản trình diễn.', 'Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Khi dùng máy chủ, chờ gửi xong trước khi đổi điện thoại.'],
+    quick: [
+      'Dùng dữ liệu thử nghiệm trên bản trình diễn.',
+      'Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.',
+      'Khi dùng máy chủ, chờ gửi xong trước khi đổi điện thoại.',
+    ],
     purpose: 'Biết dữ liệu được lưu ở đâu và tránh mất dữ liệu khi đổi máy.',
-    steps: ['Ở chế độ lưu trên điện thoại, dữ liệu vẫn được giữ lại sau khi đăng xuất.', 'Với hồ sơ trên máy chủ, lần khám, phiếu và phác đồ chưa hoàn tất được lưu trên máy chủ. Phần chưa gửi được giữ trên điện thoại này và gửi tiếp khi đăng nhập lại đúng tài khoản.', 'Nếu báo lỗi lưu, giữ nguyên màn hình, kiểm tra dung lượng trống và thử lưu lại. Lần khám chưa hoàn tất thì chưa vào hồ sơ.', 'Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu, liên hệ người phụ trách để kiểm tra việc sao lưu. Không tự gửi ảnh hoặc mã qua kênh cá nhân.'],
+    steps: [
+      'Ở chế độ lưu trên điện thoại, dữ liệu vẫn được giữ lại sau khi đăng xuất.',
+      'Với hồ sơ trên máy chủ, lần khám, phiếu và phác đồ chưa hoàn tất được lưu trên máy chủ. Phần chưa gửi được giữ trên điện thoại này và gửi tiếp khi đăng nhập lại đúng tài khoản.',
+      'Nếu báo lỗi lưu, giữ nguyên màn hình, kiểm tra dung lượng trống và thử lưu lại. Lần khám chưa hoàn tất thì chưa vào hồ sơ.',
+      'Trước khi đổi máy, gỡ ứng dụng hoặc xóa dữ liệu, liên hệ người phụ trách để kiểm tra việc sao lưu. Không tự gửi ảnh hoặc mã qua kênh cá nhân.',
+    ],
     result: 'Dữ liệu lưu trên điện thoại tách riêng với hồ sơ lưu trên máy chủ.',
     note: 'Dữ liệu trên điện thoại không tự sao lưu lên máy chủ. Gỡ ứng dụng hoặc xóa dữ liệu có thể làm mất bản duy nhất.',
   },
   visitDetail: {
     title: 'Lần khám',
-    quick: ['Đối chiếu hồ sơ bệnh nhân và thời điểm chụp.', 'Chọn ảnh để xem đúng vết thương.', 'Đọc phiếu ngay dưới ảnh. Còn việc chưa xong thì dùng nút ở cuối màn.'],
+    quick: [
+      'Đối chiếu hồ sơ bệnh nhân và thời điểm chụp.',
+      'Chọn ảnh để xem đúng vết thương.',
+      'Đọc phiếu ngay dưới ảnh. Còn việc chưa xong thì dùng nút ở cuối màn.',
+    ],
     purpose: 'Tìm lại ảnh và phiếu của vết thương theo thời điểm chụp.',
-    steps: ['Đối chiếu hồ sơ bệnh nhân, vị trí và bên cơ thể.', 'Chạm ảnh cần xem. Kiểm tra ảnh đại diện và các góc khác.', 'Đọc phiếu ngay dưới ảnh. Chạm “Sửa phiếu và lịch sử sửa” để chỉnh hoặc xem bản cũ. Nếu còn việc chưa xong, dùng nút ở cuối màn.'],
+    steps: [
+      'Đối chiếu hồ sơ bệnh nhân, vị trí và bên cơ thể.',
+      'Chạm ảnh cần xem. Kiểm tra ảnh đại diện và các góc khác.',
+      'Đọc phiếu ngay dưới ảnh. Chạm “Sửa phiếu và lịch sử sửa” để chỉnh hoặc xem bản cũ. Nếu còn việc chưa xong, dùng nút ở cuối màn.',
+    ],
     result: 'Xem được ảnh, nguồn số đo và phiếu của cùng một bộ.',
     note: 'Nếu cùng ngày có nhiều bộ ảnh, đối chiếu giờ chụp và ảnh thu nhỏ.',
   },
@@ -193,39 +274,42 @@ export const lessons = {
     result: 'Hồ sơ hiển thị các vết thương đã ghi nhận cho bệnh nhân vừa chọn.',
     note: 'Nếu không có hồ sơ phù hợp, chọn “Xóa tất cả bộ lọc” để về “Tất cả”. Nếu vẫn không thấy hồ sơ, kiểm tra danh sách đã lưu trữ trước khi quét lại.',
   },
-  barcode: demoBarcodeMode ? {
-    title: 'Quét mã bệnh nhân',
-    quick: [
-      'Chỉ quét mã vạch thử nghiệm.',
-      'Đưa một mã vạch hoặc mã QR vào camera.',
-      'Kiểm tra ảnh vừa chụp có đủ hai đầu mã vạch trước khi lưu.',
-    ],
-    purpose: 'Thử tạo và tìm hồ sơ trên điện thoại bằng mã thử nghiệm.',
-    steps: [
-      'Cho phép dùng camera. Quét một mã mẫu, sau đó chọn “Tạo hồ sơ” hoặc “Mở hồ sơ”.',
-      'Với hồ sơ mới, chọn giới tính và nhập tuổi tại ngày ghi nhận. Chọn “Tiếp tục”.',
-      'Để gắn mã vào hồ sơ có sẵn, mở mục “Mã thử nghiệm” trong hồ sơ và chọn “Liên kết mã thử nghiệm”.',
-      'Trong Hình ảnh và Đánh giá, chỉ quét mã đã liên kết trên điện thoại. Với hồ sơ trên máy chủ, dùng bộ lọc thay cho quét mã.',
-    ],
-    result: 'Quét lại cùng mã trên điện thoại này để tìm hồ sơ đã liên kết.',
-    note: 'Chỉ dùng mã giả. Ảnh được lưu trên điện thoại một lần. Để xem hoặc thay ảnh, mở “Mã thử nghiệm” trong hồ sơ và quét lại đúng mã khi thay.',
-  } : {
-    title: 'Quét mã bệnh nhân',
-    quick: [
-      'Cho phép ứng dụng dùng camera khi được hỏi.',
-      'Đưa trọn một mã thử nghiệm vào giữa khung và giữ yên.',
-      'Kiểm tra hồ sơ vừa mở trước khi tiếp tục.',
-    ],
-    purpose: 'Dùng mã vạch bệnh viện để tìm hồ sơ trong ứng dụng. Khi liên kết mã với hồ sơ đang mở, hãy xác minh đúng bệnh nhân trước khi lưu.',
-    steps: [
-      'Kiểm tra mã vạch thuộc đúng bệnh nhân. Giữ điện thoại ổn định để thấy rõ toàn bộ mã.',
-      'Đợi ứng dụng kiểm tra mã. Với mã mới, kiểm tra ảnh trước khi chọn “Tạo hồ sơ”. Nếu đã có hồ sơ, mở hồ sơ đó và chọn “Liên kết mã bệnh viện”.',
-      'Khi hồ sơ mới mở, chọn giới tính và nhập tuổi tại ngày ghi nhận. Có thể cập nhật trong hồ sơ.',
-      'Kiểm tra hồ sơ được liên kết. Chọn “Quét lại” nếu sai. Chỉ chọn “Thay ảnh mã” khi cần cập nhật ảnh của cùng mã.',
-    ],
-    result: 'Ứng dụng dùng mã đã đọc để nhận diện hồ sơ trong những lần chụp tiếp theo.',
-    note: 'Nếu thiếu sáng, chọn “Bật đèn”. Nếu quét tự động gặp khó khăn, chọn “Chuyển sang chụp mã” rồi “Chụp mã”.',
-  },
+  barcode: demoBarcodeMode
+    ? {
+        title: 'Quét mã bệnh nhân',
+        quick: [
+          'Chỉ quét mã vạch thử nghiệm.',
+          'Đưa một mã vạch hoặc mã QR vào camera.',
+          'Kiểm tra ảnh vừa chụp có đủ hai đầu mã vạch trước khi lưu.',
+        ],
+        purpose: 'Thử tạo và tìm hồ sơ trên điện thoại bằng mã thử nghiệm.',
+        steps: [
+          'Cho phép dùng camera. Quét một mã mẫu, sau đó chọn “Tạo hồ sơ” hoặc “Mở hồ sơ”.',
+          'Với hồ sơ mới, chọn giới tính và nhập tuổi tại ngày ghi nhận. Chọn “Tiếp tục”.',
+          'Để gắn mã vào hồ sơ có sẵn, mở mục “Mã thử nghiệm” trong hồ sơ và chọn “Liên kết mã thử nghiệm”.',
+          'Trong Hình ảnh và Đánh giá, chỉ quét mã đã liên kết trên điện thoại. Với hồ sơ trên máy chủ, dùng bộ lọc thay cho quét mã.',
+        ],
+        result: 'Quét lại cùng mã trên điện thoại này để tìm hồ sơ đã liên kết.',
+        note: 'Chỉ dùng mã giả. Ảnh được lưu trên điện thoại một lần. Để xem hoặc thay ảnh, mở “Mã thử nghiệm” trong hồ sơ và quét lại đúng mã khi thay.',
+      }
+    : {
+        title: 'Quét mã bệnh nhân',
+        quick: [
+          'Cho phép ứng dụng dùng camera khi được hỏi.',
+          'Đưa trọn một mã thử nghiệm vào giữa khung và giữ yên.',
+          'Kiểm tra hồ sơ vừa mở trước khi tiếp tục.',
+        ],
+        purpose:
+          'Dùng mã vạch bệnh viện để tìm hồ sơ trong ứng dụng. Khi liên kết mã với hồ sơ đang mở, hãy xác minh đúng bệnh nhân trước khi lưu.',
+        steps: [
+          'Kiểm tra mã vạch thuộc đúng bệnh nhân. Giữ điện thoại ổn định để thấy rõ toàn bộ mã.',
+          'Đợi ứng dụng kiểm tra mã. Với mã mới, kiểm tra ảnh trước khi chọn “Tạo hồ sơ”. Nếu đã có hồ sơ, mở hồ sơ đó và chọn “Liên kết mã bệnh viện”.',
+          'Khi hồ sơ mới mở, chọn giới tính và nhập tuổi tại ngày ghi nhận. Có thể cập nhật trong hồ sơ.',
+          'Kiểm tra hồ sơ được liên kết. Chọn “Quét lại” nếu sai. Chỉ chọn “Thay ảnh mã” khi cần cập nhật ảnh của cùng mã.',
+        ],
+        result: 'Ứng dụng dùng mã đã đọc để nhận diện hồ sơ trong những lần chụp tiếp theo.',
+        note: 'Nếu thiếu sáng, chọn “Bật đèn”. Nếu quét tự động gặp khó khăn, chọn “Chuyển sang chụp mã” rồi “Chụp mã”.',
+      },
   archive: {
     title: 'Hồ sơ đã lưu trữ',
     quick: [
@@ -233,7 +317,8 @@ export const lessons = {
       'Mở hồ sơ và đối chiếu các vết thương đã ghi nhận.',
       'Nếu bệnh nhân tiếp tục theo dõi, khôi phục hồ sơ trước khi ghi nhận bộ ảnh mới.',
     ],
-    purpose: 'Tra cứu bệnh nhân đã được đưa ra khỏi danh sách đang theo dõi và sử dụng lại hồ sơ khi bệnh nhân quay lại.',
+    purpose:
+      'Tra cứu bệnh nhân đã được đưa ra khỏi danh sách đang theo dõi và sử dụng lại hồ sơ khi bệnh nhân quay lại.',
     steps: [
       'Mở “Hồ sơ đã lưu trữ” từ danh sách bệnh nhân. Trên điện thoại hỗ trợ quét, chọn “Quét mã bệnh nhân” để mở đúng hồ sơ đã lưu trữ.',
       'Kiểm tra đúng bệnh nhân, vị trí vết thương và lịch sử các lần khám. Nếu chỉ cần xem dữ liệu cũ, có thể dừng tại đây.',
@@ -244,7 +329,11 @@ export const lessons = {
   },
   patient: {
     title: 'Hồ sơ bệnh nhân',
-    quick: ['Đối chiếu giới tính, tuổi ở đầu màn và ảnh vết thương.', 'Chạm thẻ vết thương để xem ảnh và diễn biến.', 'Chọn “Chụp lần khám mới” để bắt đầu khám.'],
+    quick: [
+      'Đối chiếu giới tính, tuổi ở đầu màn và ảnh vết thương.',
+      'Chạm thẻ vết thương để xem ảnh và diễn biến.',
+      'Chọn “Chụp lần khám mới” để bắt đầu khám.',
+    ],
     purpose: 'Xem nhanh một bệnh nhân và bắt đầu lần khám cho đúng vết thương.',
     steps: [
       'Đọc dòng màu cam hoặc đỏ ở đầu màn nếu có: báo cáo chưa xử lý, ghi chú cần xem hoặc máy báo lỗi.',
@@ -291,7 +380,11 @@ export const lessons = {
   },
   select: {
     title: 'Chọn vết thương để chụp',
-    quick: ['Quét mã hoặc chọn hồ sơ đã lưu.', 'Chọn “Chụp lần khám mới” ở đầu hồ sơ.', 'Nếu có nhiều vết, chạm đúng vết ở bảng “Chụp vết nào?”.'],
+    quick: [
+      'Quét mã hoặc chọn hồ sơ đã lưu.',
+      'Chọn “Chụp lần khám mới” ở đầu hồ sơ.',
+      'Nếu có nhiều vết, chạm đúng vết ở bảng “Chụp vết nào?”.',
+    ],
     purpose: 'Gắn bộ ảnh sắp chụp với đúng bệnh nhân, vết thương ngay từ đầu.',
     steps: [
       'Quét mã bệnh nhân hoặc mở hồ sơ trong “Bệnh nhân”. Đối chiếu giới tính, tuổi và ảnh vết thương.',
@@ -332,7 +425,8 @@ export const lessons = {
       'Chạm ảnh đã chụp để xem lại hoặc chụp lại. Nút quay lại đưa về bước chuẩn bị nếu chưa chụp ảnh. Khi đang chụp dở, có thể thoát lần khám để làm tiếp sau, hoặc bỏ các ảnh đã chụp sau khi xác nhận.',
       'Cung màu cam kèm mũi tên nằm ở phía cần đưa máy tới. Cung chuyển xanh khi đã đúng góc. Vòng quanh nút chụp cho biết tiến độ tự chụp. Tự kiểm tra góc chụp, độ nét và vùng chung trước khi bấm chụp.',
     ],
-    result: 'Sau ảnh thứ 5, chụp toàn vết chuyển sang đo và gán nhãn. Chụp từng phần mở phiếu đánh giá toàn vết. Không cộng diện tích các phần. Vết hai mặt được đo riêng từng mặt trước khi mở phiếu.',
+    result:
+      'Sau ảnh thứ 5, chụp toàn vết chuyển sang đo và gán nhãn. Chụp từng phần mở phiếu đánh giá toàn vết. Không cộng diện tích các phần. Vết hai mặt được đo riêng từng mặt trước khi mở phiếu.',
     note: 'Khi có cảnh báo, ứng dụng nêu đúng số ảnh và tạm dừng tự chụp. Chọn “Chụp lại” để thay riêng ảnh đó hoặc “Tiếp tục” nếu ảnh đúng yêu cầu.',
   },
   set: {
@@ -379,7 +473,8 @@ export const lessons = {
       'Kiểm tra khung có bao trọn tem và viền trắng.',
       'Khi chụp từng phần, kiểm tra mỗi khung ứng với một tem khác nhau.',
     ],
-    result: 'Ảnh toàn vết dùng tem chính để quy đổi và các tem khác để đối chiếu. Khi chụp từng phần, trả lời câu hỏi về số đo độc lập ngay trong phiếu.',
+    result:
+      'Ảnh toàn vết dùng tem chính để quy đổi và các tem khác để đối chiếu. Khi chụp từng phần, trả lời câu hỏi về số đo độc lập ngay trong phiếu.',
     note: 'Nếu tem bị khuất, sai cỡ hoặc lóa, chụp lại.',
   },
   head: {
@@ -413,7 +508,8 @@ export const lessons = {
       'Chọn “Lưu đường viền” và kiểm tra toàn bộ đường viền.',
       'Sau khi chọn “Đúng”, trả lời “Ảnh đo có đạt chất lượng không?”. Ảnh đạt mới dùng được để lập phác đồ trong ngày. Nếu chọn “Chưa đạt”, chọn lý do hoặc chụp lại ảnh đo.',
     ],
-    result: 'Đường viền được dùng để ước tính diện tích theo tem. Xác nhận bờ và tem không thay cho việc kiểm chứng phương pháp đo.',
+    result:
+      'Đường viền được dùng để ước tính diện tích theo tem. Xác nhận bờ và tem không thay cho việc kiểm chứng phương pháp đo.',
     note: 'Sau khi chỉnh đường viền, cần xác nhận lại diện tích và kiểm tra vùng mô.',
   },
   tissue: {
@@ -525,14 +621,23 @@ export const lessons = {
       'Kiểm tra số đo trên ảnh đại diện rồi điền các mục bắt buộc. Mở “Bổ sung” nếu cần ghi thêm thông tin.',
       'Xem lại nội dung rồi chọn “Lưu ảnh và phiếu” hoặc “Lưu phiếu”.',
     ],
-    result: 'Sau khi lưu, màn “Đã lưu đánh giá” hiện ảnh, thay đổi diện tích và các mục khác phiếu trước. Các phiếu đã lưu nằm trong thẻ “Đã đánh giá”.',
+    result:
+      'Sau khi lưu, màn “Đã lưu đánh giá” hiện ảnh, thay đổi diện tích và các mục khác phiếu trước. Các phiếu đã lưu nằm trong thẻ “Đã đánh giá”.',
     note: 'Ứng dụng ghi nhận đánh giá của bác sĩ. Các số đo trên ảnh không tự xác định tình trạng vết thương.',
   },
   comparison: {
     title: 'So sánh ảnh theo thời điểm chụp',
-    quick: ['Mở đúng vết thương rồi chọn “So sánh hai lần khám”.', 'Chọn góc chụp ở dải ảnh nhỏ. Đổi lần khám ở danh sách bên dưới.', 'Kiểm tra ngày và vị trí vết thương của từng ảnh.'],
+    quick: [
+      'Mở đúng vết thương rồi chọn “So sánh hai lần khám”.',
+      'Chọn góc chụp ở dải ảnh nhỏ. Đổi lần khám ở danh sách bên dưới.',
+      'Kiểm tra ngày và vị trí vết thương của từng ảnh.',
+    ],
     purpose: 'Đối chiếu các ảnh trong cùng bộ ảnh hoặc ở hai thời điểm khác nhau.',
-    steps: ['Trong vết thương, chọn “So sánh hai lần khám”. Kiểm tra vị trí và bên cơ thể.', 'Chạm một góc chụp để đổi cả hai ảnh. Chọn “Đổi lần trước” hoặc “Đổi lần sau” rồi chạm lần khám cần xem.', 'Để đối chiếu các góc của cùng một lần, mở lần khám rồi vuốt dải ảnh. Kiểm tra giờ chụp, ảnh đại diện và phương pháp đo.'],
+    steps: [
+      'Trong vết thương, chọn “So sánh hai lần khám”. Kiểm tra vị trí và bên cơ thể.',
+      'Chạm một góc chụp để đổi cả hai ảnh. Chọn “Đổi lần trước” hoặc “Đổi lần sau” rồi chạm lần khám cần xem.',
+      'Để đối chiếu các góc của cùng một lần, mở lần khám rồi vuốt dải ảnh. Kiểm tra giờ chụp, ảnh đại diện và phương pháp đo.',
+    ],
     result: 'Có thể xem hai ảnh của cùng vết thương khi có đủ dữ liệu.',
     note: 'Hai ảnh có thể khác góc chụp và tỷ lệ. Không suy ra diện tích chỉ từ kích thước hiển thị.',
   },
@@ -641,7 +746,8 @@ export const lessons = {
       'Cần đủ 5 ảnh chụp trực tiếp. Khi chụp từng phần, kiểm tra ít nhất 2 tem mỗi ảnh và xác nhận độ phủ cả bộ.',
       'Nếu chưa lưu được, giữ màn hình đang mở và thử lại sau khi xử lý nguyên nhân.',
     ],
-    purpose: 'Tìm cách xử lý theo thông báo đang hiển thị để có thể tiếp tục công việc mà không bỏ sót dữ liệu chưa lưu.',
+    purpose:
+      'Tìm cách xử lý theo thông báo đang hiển thị để có thể tiếp tục công việc mà không bỏ sót dữ liệu chưa lưu.',
     steps: [
       'Xác định thao tác vừa thực hiện, chẳng hạn mở camera, chọn ảnh, đo hoặc lưu. Đọc thông báo trước khi rời màn hình.',
       'Nếu chưa chuyển được bước, kiểm tra số ảnh hợp lệ, ảnh đại diện hoặc các trường bắt buộc đang được đánh dấu.',
@@ -652,7 +758,17 @@ export const lessons = {
   },
 } as const satisfies Record<StepName, Lesson> & Record<string, Lesson>;
 export type Topic = keyof typeof lessons;
-export const captureTopics = ['capture', 'fit', 'set', 'calib', 'outline', 'verify', 'tissue', 'review', 'edit'] as const;
+export const captureTopics = [
+  'capture',
+  'fit',
+  'set',
+  'calib',
+  'outline',
+  'verify',
+  'tissue',
+  'review',
+  'edit',
+] as const;
 export const groups = [
   ['Bắt đầu sử dụng', 'compass-outline', ['start']],
   ['Bệnh nhân', 'people-outline', ['records', 'barcode', 'patient', 'archive']],
@@ -671,9 +787,21 @@ export const groups = [
 
 /** Bài liên quan, hiện ở cuối hướng dẫn theo màn. */
 export const related: Partial<Record<Topic, readonly Topic[]>> = {
-  devices: ['deviceLog'], deviceLog: ['devices', 'errors'],
-  capture: ['visit', 'draft', 'storage'], select: ['visit'], visit: ['draft'], set: ['photo', 'draft'], photo: ['set', 'edit'],
-  fit: ['calib', 'photo'], calib: ['tools'], head: ['tools'], outline: ['tools', 'draft'],
-  tissue: ['region', 'tools', 'draft'], review: ['draft', 'storage'], edit: ['region', 'draft'],
-  album: ['photo', 'visitDetail'], visitDetail: ['visit', 'photo'], wound: ['position', 'visitDetail'],
+  devices: ['deviceLog'],
+  deviceLog: ['devices', 'errors'],
+  capture: ['visit', 'draft', 'storage'],
+  select: ['visit'],
+  visit: ['draft'],
+  set: ['photo', 'draft'],
+  photo: ['set', 'edit'],
+  fit: ['calib', 'photo'],
+  calib: ['tools'],
+  head: ['tools'],
+  outline: ['tools', 'draft'],
+  tissue: ['region', 'tools', 'draft'],
+  review: ['draft', 'storage'],
+  edit: ['region', 'draft'],
+  album: ['photo', 'visitDetail'],
+  visitDetail: ['visit', 'photo'],
+  wound: ['position', 'visitDetail'],
 };

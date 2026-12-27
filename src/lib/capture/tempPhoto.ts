@@ -15,7 +15,10 @@ export async function discardTempPhoto(uris: (string | null | undefined)[]): Pro
   for (const uri of uris) {
     if (!isAppTempUri(uri)) continue;
     try {
-      if (Platform.OS === 'web') { if (uri!.startsWith('blob:')) URL.revokeObjectURL(uri!); continue; }
+      if (Platform.OS === 'web') {
+        if (uri!.startsWith('blob:')) URL.revokeObjectURL(uri!);
+        continue;
+      }
       const { File } = await import('expo-file-system');
       const f = new File(uri!);
       if (f.exists) f.delete();

@@ -60,12 +60,18 @@ export function createBinaryCodec(spec: ProtocolSpec, fr: BinaryFraming): FrameC
 
   function decode(raw: Uint8Array, direction: Direction): DecodedFrame {
     const body = raw.subarray(header.length, raw.length - width);
-    if (width > 0 && readUint(raw, raw.length - width, width) !== checksumBytes(spec.checksum, body)) return { kind: 'bad_checksum', raw };
+    if (width > 0 && readUint(raw, raw.length - width, width) !== checksumBytes(spec.checksum, body))
+      return { kind: 'bad_checksum', raw };
     const found = findByCode(spec, body[0], direction);
     if (!found) return { kind: 'malformed', raw, reason: `Mã bản tin lạ 0x${body[0].toString(16)}` };
     const [key, m] = found;
     const payload = body.subarray(1 + lenBytes);
-    if (payload.length !== payloadWidth(m)) return { kind: 'malformed', raw, reason: `Bản tin ${m.token} cần ${payloadWidth(m)} byte, nhận ${payload.length}` };
+    if (payload.length !== payloadWidth(m))
+      return {
+        kind: 'malformed',
+        raw,
+        reason: `Bản tin ${m.token} cần ${payloadWidth(m)} byte, nhận ${payload.length}`,
+      };
     const values: WireValues = {};
     let at = 0;
     for (const f of m.fields) {

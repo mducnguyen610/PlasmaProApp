@@ -24,7 +24,9 @@ export function areaWarning(newArea: number, previous: AreaReference | null): st
   if (previous && previous.areaCm2 > 0) {
     const ratio = newArea / previous.areaCm2;
     if (ratio >= CHANGE_RATIO || ratio <= 1 / CHANGE_RATIO) {
-      parts.push(`Lần đo trước (${previous.captureDate}) là ${fmt(previous.areaCm2)} cm², nay ${ratio > 1 ? 'tăng' : 'giảm'} ${fmt(ratio > 1 ? ratio : 1 / ratio)} lần.`);
+      parts.push(
+        `Lần đo trước (${previous.captureDate}) là ${fmt(previous.areaCm2)} cm², nay ${ratio > 1 ? 'tăng' : 'giảm'} ${fmt(ratio > 1 ? ratio : 1 / ratio)} lần.`,
+      );
     }
   }
   if (parts.length === 0) return null;
@@ -35,11 +37,26 @@ const fmt = (n: number) => (Math.round(n * 100) / 100).toString().replace('.', '
 
 /** Lần đo gần nhất trước ngày chụp của ảnh đang sửa, cùng vết thương, đã có diện tích. */
 export function previousArea(
-  images: { id: string; woundId: string; areaCm2: number | null; captureDate: string; status: string; setRole?: 'representative' | 'supporting' }[],
+  images: {
+    id: string;
+    woundId: string;
+    areaCm2: number | null;
+    captureDate: string;
+    status: string;
+    setRole?: 'representative' | 'supporting';
+  }[],
   current: { id: string; woundId: string; captureDate: string },
 ): AreaReference | null {
   const prev = withStampAreas(images)
-    .filter((i) => i.woundId === current.woundId && i.id !== current.id && i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting' && i.captureDate <= current.captureDate)
+    .filter(
+      (i) =>
+        i.woundId === current.woundId &&
+        i.id !== current.id &&
+        i.areaCm2 !== null &&
+        i.status === 'labeled' &&
+        i.setRole !== 'supporting' &&
+        i.captureDate <= current.captureDate,
+    )
     .sort((a, b) => b.captureDate.localeCompare(a.captureDate))[0];
   return prev ? { areaCm2: prev.areaCm2!, captureDate: prev.captureDate } : null;
 }

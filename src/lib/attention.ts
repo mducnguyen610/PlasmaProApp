@@ -20,7 +20,12 @@ export interface AttentionInput {
   severity: 'mild' | 'moderate' | 'severe' | undefined;
 }
 
-export interface Attention { patientId: string; state: TodayState; score: number; reasons: string[] }
+export interface Attention {
+  patientId: string;
+  state: TodayState;
+  score: number;
+  reasons: string[];
+}
 
 export function classifyToday(i: AttentionInput): TodayState {
   if (!i.hasActivePlan) return 'no_plan';

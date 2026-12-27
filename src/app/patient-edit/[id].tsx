@@ -31,7 +31,8 @@ export default function PatientEdit() {
   const dirty = !!p && patientFormDirty({ name, birthDate, phone }, p);
   const allowLeave = useDiscardGuard(dirty && !busy);
   // Mở thẳng bằng đường dẫn (không có màn trước) thì về màn gốc thay vì không đi đâu.
-  const leave = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/patients/[id]', params: { id: (id ?? '') } }));
+  const leave = () =>
+    router.canGoBack() ? router.back() : router.replace({ pathname: '/patients/[id]', params: { id: id ?? '' } });
 
   if (!p) return <NoAccess notFound />;
   // Giai đoạn B (CN1 H8, H9): chỉ bác sĩ phụ trách sửa; bác sĩ khác xem hồ sơ nhưng không vào được màn sửa.
@@ -39,7 +40,9 @@ export default function PatientEdit() {
   if (p.archivedAt) {
     return (
       <Screen header={<Header back title="Sửa hồ sơ" identity={{ patient: p }} />}>
-        <Notice tone="gray" icon="archive-outline">Hồ sơ đã lưu trữ, chỉ xem được. Hãy khôi phục hồ sơ trước khi sửa.</Notice>
+        <Notice tone="gray" icon="archive-outline">
+          Hồ sơ đã lưu trữ, chỉ xem được. Hãy khôi phục hồ sơ trước khi sửa.
+        </Notice>
         <Button label="Quay lại hồ sơ" variant="secondary" onPress={() => leave()} />
       </Screen>
     );
@@ -54,7 +57,15 @@ export default function PatientEdit() {
     if (Object.keys(errs).length) return;
     // CN1 H3: chỉ trùng số điện thoại thì hỏi lại, vẫn cho lưu.
     if (warnings.phone && !force) {
-      confirm(`Lưu số này vào hồ sơ đang mở?`, warnings.phone, () => { void save(true); }, 'Vẫn lưu', 'Sửa lại');
+      confirm(
+        `Lưu số này vào hồ sơ đang mở?`,
+        warnings.phone,
+        () => {
+          void save(true);
+        },
+        'Vẫn lưu',
+        'Sửa lại',
+      );
       return;
     }
     saving.current = true;
@@ -83,31 +94,67 @@ export default function PatientEdit() {
           {failure && <Notice tone="red" icon="alert-circle-outline">{`Chưa lưu được: ${failure}`}</Notice>}
           <View style={{ flexDirection: 'row', gap: space.s }}>
             <Button style={{ flex: 1 }} label="Hủy" variant="secondary" disabled={busy} onPress={() => leave()} />
-            <Button style={{ flex: 1 }} label="Lưu" icon="save-outline" loading={busy} disabled={!dirty} onPress={() => save()} />
+            <Button
+              style={{ flex: 1 }}
+              label="Lưu"
+              icon="save-outline"
+              loading={busy}
+              disabled={!dirty}
+              onPress={() => save()}
+            />
           </View>
         </View>
-      }>
+      }
+    >
       <Section title="Thông tin sửa được">
-      <Card flat style={{ gap: space.m }}>
-        <Field label="Họ và tên" value={name} onChangeText={(v) => { setName(v); setErrors((x) => ({ ...x, name: undefined })); }} error={errors.name} />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
-          <View style={{ flexGrow: 1, flexBasis: 200 }}>
-            <Field label="Ngày sinh" value={birthDate} onChangeText={(v) => { setBirthDate(maskDateInput(v)); setErrors((x) => ({ ...x, birthDate: undefined })); }} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" error={errors.birthDate}
-              hint={p.birthDate ? undefined : `Hồ sơ cũ chỉ có năm sinh ${p.birthYear}. Nhập ngày sinh đầy đủ.`} />
+        <Card flat style={{ gap: space.m }}>
+          <Field
+            label="Họ và tên"
+            value={name}
+            onChangeText={(v) => {
+              setName(v);
+              setErrors((x) => ({ ...x, name: undefined }));
+            }}
+            error={errors.name}
+          />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.m }}>
+            <View style={{ flexGrow: 1, flexBasis: 200 }}>
+              <Field
+                label="Ngày sinh"
+                value={birthDate}
+                onChangeText={(v) => {
+                  setBirthDate(maskDateInput(v));
+                  setErrors((x) => ({ ...x, birthDate: undefined }));
+                }}
+                keyboardType="number-pad"
+                maxLength={10}
+                placeholder="dd/mm/yyyy"
+                error={errors.birthDate}
+                hint={p.birthDate ? undefined : `Hồ sơ cũ chỉ có năm sinh ${p.birthYear}. Nhập ngày sinh đầy đủ.`}
+              />
+            </View>
+            <View style={{ flexGrow: 2, flexBasis: 220 }}>
+              <Field
+                label="Số điện thoại"
+                value={phone}
+                onChangeText={(v) => {
+                  setPhone(v);
+                  setErrors((x) => ({ ...x, phone: undefined }));
+                }}
+                keyboardType="phone-pad"
+                error={errors.phone}
+                hint="10 số bắt đầu bằng 0, hoặc +84 và 9 số"
+              />
+            </View>
           </View>
-          <View style={{ flexGrow: 2, flexBasis: 220 }}>
-            <Field label="Số điện thoại" value={phone} onChangeText={(v) => { setPhone(v); setErrors((x) => ({ ...x, phone: undefined })); }} keyboardType="phone-pad"
-              error={errors.phone} hint="10 số bắt đầu bằng 0, hoặc +84 và 9 số" />
-          </View>
-        </View>
-      </Card>
+        </Card>
       </Section>
       <Section title="Không đổi được ở đây">
-      <Card flat>
-        <InfoRow label="Giới tính" value={p.sex} />
-        <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
-        <Muted>Quản trị viên là người đổi bác sĩ phụ trách.</Muted>
-      </Card>
+        <Card flat>
+          <InfoRow label="Giới tính" value={p.sex} />
+          <InfoRow label="Bác sĩ phụ trách" value={account(p.doctorId)?.name ?? '—'} />
+          <Muted>Quản trị viên là người đổi bác sĩ phụ trách.</Muted>
+        </Card>
       </Section>
     </Screen>
   );

@@ -17,7 +17,9 @@ function harness(initial: D, opts: { delays?: number[]; failAt?: number[] } = {}
       if (opts.failAt?.includes(i)) throw new Error('đầy bộ nhớ');
       h.disk = JSON.stringify(next);
     },
-    apply: (next: D) => { h.mem = next; },
+    apply: (next: D) => {
+      h.mem = next;
+    },
     wrapWriteError: (e: unknown) => Object.assign(new Error('PersistError'), { cause: e }),
   };
   return { h, deps };
@@ -26,7 +28,11 @@ function harness(initial: D, opts: { delays?: number[]; failAt?: number[] } = {}
 // 1. Tái hiện lỗi cũ: commit cũ tính từ dataRef trước khi chờ ghi. Hai lần gọi liền nhau, lần sau đè mất lần trước.
 {
   const { h, deps } = harness({ area: null, kind: 'wound', n: 0 }, { delays: [20, 5] });
-  const oldCommit = async (fn: (d: D) => D) => { const next = fn(deps.read()); await deps.write(next); deps.apply(next); };
+  const oldCommit = async (fn: (d: D) => D) => {
+    const next = fn(deps.read());
+    await deps.write(next);
+    deps.apply(next);
+  };
   await Promise.all([oldCommit((d) => ({ ...d, area: 5.5 })), oldCommit((d) => ({ ...d, kind: 'reference' }))]);
   // Lần ghi số đo xong sau cùng nên đè bản đã đổi loại ảnh: thay đổi loại ảnh bị mất (hành vi được tái hiện, không phải mong muốn).
   assert.equal(h.mem.area, 5.5);
@@ -68,7 +74,9 @@ function harness(initial: D, opts: { delays?: number[]; failAt?: number[] } = {}
 {
   const { h, deps } = harness({ area: null, kind: 'wound', n: 0 });
   const commit = createCommitQueue<D>(deps);
-  const bad = commit(() => { throw new Error('Chỉ bác sĩ phụ trách'); });
+  const bad = commit(() => {
+    throw new Error('Chỉ bác sĩ phụ trách');
+  });
   const ok = commit((d) => ({ ...d, n: 1 }));
   await assert.rejects(bad, /bác sĩ phụ trách/);
   await ok;
@@ -92,7 +100,10 @@ function harness(initial: D, opts: { delays?: number[]; failAt?: number[] } = {}
 {
   const { h, deps } = harness({ area: null, kind: 'wound', n: 0 }, { delays: [20, 5] });
   const commit = createCommitQueue<D>(deps);
-  const p = commit((d) => { if (d.kind === 'excluded') throw new Error('Ảnh đã bị loại'); return { ...d, area: 3 }; });
+  const p = commit((d) => {
+    if (d.kind === 'excluded') throw new Error('Ảnh đã bị loại');
+    return { ...d, area: 3 };
+  });
   await tick(5);
   h.mem = { ...h.mem, kind: 'excluded' };
   await assert.rejects(p, /đã bị loại/);

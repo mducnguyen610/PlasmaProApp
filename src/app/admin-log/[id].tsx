@@ -29,20 +29,41 @@ export default function AdminLogDetail() {
     success('Đã đánh dấu đã xử lý');
   };
   return (
-    <Screen header={<Header back help="logs" title="Chi tiết lỗi" subtitle={dev?.code} />}
-      footer={!e.resolved ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" onPress={resolve} /> : undefined}>
+    <Screen
+      header={<Header back help="logs" title="Chi tiết lỗi" subtitle={dev?.code} />}
+      footer={
+        !e.resolved ? <Button label="Đánh dấu đã xử lý" icon="checkmark-done-outline" onPress={resolve} /> : undefined
+      }
+    >
       <Card testID={`chi-tiet-loi-${e.id}`}>
         <View style={{ flexDirection: 'row' }}>
-          <Chip label={e.resolved ? 'Đã xử lý' : 'Chưa xử lý'} tone={e.resolved ? 'green' : 'red'} icon={e.resolved ? 'checkmark-circle-outline' : 'alert-circle-outline'} />
+          <Chip
+            label={e.resolved ? 'Đã xử lý' : 'Chưa xử lý'}
+            tone={e.resolved ? 'green' : 'red'}
+            icon={e.resolved ? 'checkmark-circle-outline' : 'alert-circle-outline'}
+          />
         </View>
-        <Text selectable style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, lineHeight: 26 }}>{e.message}</Text>
+        <Text selectable style={{ color: C.text, fontWeight: '700', fontSize: T.titleM, lineHeight: 26 }}>
+          {e.message}
+        </Text>
         <InfoRow label="Thời điểm" value={recordMoment(e.at, today)} />
         <InfoRow label="Máy" value={dev ? dev.code : 'Không rõ máy nào'} />
         <Muted>Lỗi vẫn được lưu lại sau khi xử lý.</Muted>
       </Card>
-      {dev && <Section title="Liên quan"><ListCard>
-        <LinkRow testID="mo-thiet-bi" icon="plasma-device" tone="teal" title={dev.code} sub="Xem trạng thái và nhật ký máy" onPress={() => router.push({ pathname: '/devices/[id]', params: { id: dev.id } })} />
-      </ListCard></Section>}
+      {dev && (
+        <Section title="Liên quan">
+          <ListCard>
+            <LinkRow
+              testID="mo-thiet-bi"
+              icon="plasma-device"
+              tone="teal"
+              title={dev.code}
+              sub="Xem trạng thái và nhật ký máy"
+              onPress={() => router.push({ pathname: '/devices/[id]', params: { id: dev.id } })}
+            />
+          </ListCard>
+        </Section>
+      )}
     </Screen>
   );
 }

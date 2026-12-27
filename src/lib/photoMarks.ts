@@ -17,7 +17,8 @@ export const FRAME_FIT_LABEL: Record<FrameFit, string> = {
   closed: 'Vết đã đóng',
   skipped: 'Chỉ ghi nhận ảnh',
 };
-export const isFrameFit = (v: unknown): v is FrameFit => v === 'within' || v === 'beyond' || v === 'closed' || v === 'skipped';
+export const isFrameFit = (v: unknown): v is FrameFit =>
+  v === 'within' || v === 'beyond' || v === 'closed' || v === 'skipped';
 /**
  * Có bước đo toàn vết (viền, đường đo, diện tích) không.
  * Quá lớn là ảnh một phần, bỏ các bước đo toàn vết (trước đây vẫn cho nhập số đo tay).
@@ -25,7 +26,12 @@ export const isFrameFit = (v: unknown): v is FrameFit => v === 'within' || v ===
 export const measurable = (fit: FrameFit | undefined) => fit === undefined || fit === 'within';
 
 /** Góc hướng đầu, độ 0..359 theo ảnh gốc: 0 là phía trên ảnh, tăng theo chiều kim đồng hồ. */
-export interface HeadMark { deg: number; source: 'doctor' | 'previous_confirmed'; at: string; by: string }
+export interface HeadMark {
+  deg: number;
+  source: 'doctor' | 'previous_confirmed';
+  at: string;
+  by: string;
+}
 export const normDeg = (d: number) => ((Math.round(d) % 360) + 360) % 360;
 /** Góc từ tâm ảnh tới điểm chạm (tọa độ chuẩn hóa, nhân tỉ lệ khung để góc đúng trên ảnh không vuông). */
 export function angleFromPoint(p: Point, ratio: number, origin: Point = [0.5, 0.5]): number {
@@ -40,9 +46,18 @@ export function alignRotation(a: HeadMark | undefined, b: HeadMark | undefined):
   return normDeg(a.deg - b.deg);
 }
 
-export interface Segment { a: Point; b: Point }
-export interface MeasureLines { length: Segment | null; width: Segment | null; at: string; by: string }
-const okPt = (p: unknown): p is Point => Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1);
+export interface Segment {
+  a: Point;
+  b: Point;
+}
+export interface MeasureLines {
+  length: Segment | null;
+  width: Segment | null;
+  at: string;
+  by: string;
+}
+const okPt = (p: unknown): p is Point =>
+  Array.isArray(p) && p.length === 2 && p.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1);
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export function segmentProblem(s: Segment | null): string | null {
   if (s === null) return null;
@@ -60,9 +75,13 @@ export function defaultLines(): { length: Segment; width: Segment } {
  * chưa kiểm chứng (estimated_unvalidated) và chưa có thước tham chiếu. Vì vậy hàm luôn trả null và giao diện hiện
  * "Chưa có thước tham chiếu: chỉ nhập số đo thủ công". Khi có hồ sơ hiệu chuẩn đã kiểm chứng, đặt calibration.validated = true.
  */
-export function calibrationOf(capture: { calibration?: { cmPerUnitX: number; cmPerUnitY: number; validated: boolean } } | undefined): { cmPerUnitX: number; cmPerUnitY: number } | null {
+export function calibrationOf(
+  capture: { calibration?: { cmPerUnitX: number; cmPerUnitY: number; validated: boolean } } | undefined,
+): { cmPerUnitX: number; cmPerUnitY: number } | null {
   const c = capture?.calibration;
-  return c && c.validated && c.cmPerUnitX > 0 && c.cmPerUnitY > 0 ? { cmPerUnitX: c.cmPerUnitX, cmPerUnitY: c.cmPerUnitY } : null;
+  return c && c.validated && c.cmPerUnitX > 0 && c.cmPerUnitY > 0
+    ? { cmPerUnitX: c.cmPerUnitX, cmPerUnitY: c.cmPerUnitY }
+    : null;
 }
 export function segmentCm(s: Segment, cal: { cmPerUnitX: number; cmPerUnitY: number }): number {
   return Math.hypot((s.a[0] - s.b[0]) * cal.cmPerUnitX, (s.a[1] - s.b[1]) * cal.cmPerUnitY);
@@ -73,13 +92,22 @@ export const NO_CALIBRATION_TEXT = 'Chưa có thước tham chiếu: chỉ nhậ
  * Số đo dài, rộng bác sĩ nhập tay (cm). Không suy diện tích từ dài × rộng.
  * Method ghi phương pháp, nguồn đo (ví dụ thước đo trên vết thương), vì ứng dụng không sinh số đo theo nhãn.
  */
-export interface ManualDims { lengthCm: number | null; widthCm: number | null; method?: string | null }
+export interface ManualDims {
+  lengthCm: number | null;
+  widthCm: number | null;
+  method?: string | null;
+}
 export function dimsProblem(d: ManualDims | null | undefined): string | null {
   if (!d) return null;
-  for (const [k, v] of [['Chiều dài', d.lengthCm], ['Chiều rộng', d.widthCm]] as const) {
-    if (v !== null && (!Number.isFinite(v) || v <= 0 || v > 100)) return `${k} phải lớn hơn 0 và không quá 100 cm, hoặc để trống.`;
+  for (const [k, v] of [
+    ['Chiều dài', d.lengthCm],
+    ['Chiều rộng', d.widthCm],
+  ] as const) {
+    if (v !== null && (!Number.isFinite(v) || v <= 0 || v > 100))
+      return `${k} phải lớn hơn 0 và không quá 100 cm, hoặc để trống.`;
   }
-  if ((d.lengthCm !== null || d.widthCm !== null) && d.method !== undefined && !d.method?.trim()) return 'Chọn phương pháp đo cho số đo dài, rộng.';
+  if ((d.lengthCm !== null || d.widthCm !== null) && d.method !== undefined && !d.method?.trim())
+    return 'Chọn phương pháp đo cho số đo dài, rộng.';
   return null;
 }
 
@@ -87,24 +115,54 @@ export function dimsProblem(d: ManualDims | null | undefined): string | null {
  * Điểm bác sĩ chạm bên trong vết cần đánh giá (tọa độ 0..1 theo ảnh gốc). Chỉ xác định vùng mục tiêu trên ảnh,
  * không tạo mã vết mới; mô-đun nhận diện hiện không dùng điểm này.
  */
-export interface TargetMark { point: Point; at: string; by: string }
+export interface TargetMark {
+  point: Point;
+  at: string;
+  by: string;
+}
 export function targetProblem(p: unknown): string | null {
   if (p === null || p === undefined) return null;
   return okPt(p) ? null : 'Điểm chọn vết phải nằm trong ảnh.';
 }
 
 /** Kiểm dữ liệu đánh dấu ảnh ở tầng lưu. */
-export function marksProblem(m: { frameFit?: unknown; target?: Point | null; head?: { deg: unknown } | null; lines?: { length: Segment | null; width: Segment | null } | null; dims?: ManualDims | null; aiArea?: number | null; refArea?: number | null }): string | null {
-  if (m.frameFit !== undefined && !isFrameFit(m.frameFit)) return 'Chọn vết nằm trọn khung, quá lớn, vết đã đóng hoặc bỏ qua đo.';
-  const t = targetProblem(m.target); if (t) return t;
-  if (m.target && m.frameFit !== undefined && m.frameFit !== 'within' && m.frameFit !== 'beyond') return 'Vết đã đóng hoặc chỉ ghi nhận ảnh: không chọn vết trên ảnh.';
-  if (m.head && !(typeof m.head.deg === 'number' && Number.isInteger(m.head.deg) && m.head.deg >= 0 && m.head.deg <= 359)) return 'Góc hướng đầu phải từ 0 đến 359 độ.';
-  if (m.lines) { const e = segmentProblem(m.lines.length) ?? segmentProblem(m.lines.width); if (e) return e; }
-  const e = dimsProblem(m.dims); if (e) return e;
+export function marksProblem(m: {
+  frameFit?: unknown;
+  target?: Point | null;
+  head?: { deg: unknown } | null;
+  lines?: { length: Segment | null; width: Segment | null } | null;
+  dims?: ManualDims | null;
+  aiArea?: number | null;
+  refArea?: number | null;
+}): string | null {
+  if (m.frameFit !== undefined && !isFrameFit(m.frameFit))
+    return 'Chọn vết nằm trọn khung, quá lớn, vết đã đóng hoặc bỏ qua đo.';
+  const t = targetProblem(m.target);
+  if (t) return t;
+  if (m.target && m.frameFit !== undefined && m.frameFit !== 'within' && m.frameFit !== 'beyond')
+    return 'Vết đã đóng hoặc chỉ ghi nhận ảnh: không chọn vết trên ảnh.';
+  if (
+    m.head &&
+    !(typeof m.head.deg === 'number' && Number.isInteger(m.head.deg) && m.head.deg >= 0 && m.head.deg <= 359)
+  )
+    return 'Góc hướng đầu phải từ 0 đến 359 độ.';
+  if (m.lines) {
+    const e = segmentProblem(m.lines.length) ?? segmentProblem(m.lines.width);
+    if (e) return e;
+  }
+  const e = dimsProblem(m.dims);
+  if (e) return e;
   const fit = m.frameFit as FrameFit | undefined;
-  if (fit && !measurable(fit) && (m.lines?.length || m.lines?.width || m.dims?.lengthCm != null || m.dims?.widthCm != null || m.refArea != null)) {
-    return fit === 'closed' ? 'Vết đã đóng: không ghi đường đo hay số đo (diện tích không tự ghi bằng 0).'
-      : fit === 'beyond' ? 'Vết thương quá lớn: chưa có số đo toàn vết, không ghi đường đo hay số đo.' : 'Chỉ ghi nhận ảnh nên không ghi số đo.';
+  if (
+    fit &&
+    !measurable(fit) &&
+    (m.lines?.length || m.lines?.width || m.dims?.lengthCm != null || m.dims?.widthCm != null || m.refArea != null)
+  ) {
+    return fit === 'closed'
+      ? 'Vết đã đóng: không ghi đường đo hay số đo (diện tích không tự ghi bằng 0).'
+      : fit === 'beyond'
+        ? 'Vết thương quá lớn: chưa có số đo toàn vết, không ghi đường đo hay số đo.'
+        : 'Chỉ ghi nhận ảnh nên không ghi số đo.';
   }
   return null;
 }

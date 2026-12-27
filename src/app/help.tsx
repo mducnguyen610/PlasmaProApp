@@ -9,5 +9,5 @@ export default function Help() {
   const { me } = useStore();
   if (!me) return <Redirect href="/" />;
   const home = ({ doctor: '/doctor/account', patient: '/patient', admin: '/admin' } as const)[me.role];
-  return <Guide color={C.primary} close={() => router.canGoBack() ? router.back() : router.replace(home)} />;
+  return <Guide color={C.primary} close={() => (router.canGoBack() ? router.back() : router.replace(home))} />;
 }

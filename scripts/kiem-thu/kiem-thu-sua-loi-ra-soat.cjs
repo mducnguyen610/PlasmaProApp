@@ -7,13 +7,19 @@ const [WEB, OUT] = process.argv.slice(2);
 
 async function run() {
   const srv = await serve(path.resolve(WEB));
-  const browser = await pw.chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  const browser = await pw.chromium.launch({
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+  });
   const shot = (page, name) => OUT && page.screenshot({ path: path.join(OUT, name + '.png') });
   const cases = {
     'Bệnh nhân: quay lại khi camera mở chỉ đóng camera, xóa ảnh tạm, lưu được ảnh': async () => {
       const { page, go, ids } = await open(browser, srv.base, 'patient', { scale: 2 });
       page.setDefaultTimeout(8000);
-      const button = (name) => page.getByRole('button', { name, exact: typeof name === 'string' }).locator('visible=true').last();
+      const button = (name) =>
+        page
+          .getByRole('button', { name, exact: typeof name === 'string' })
+          .locator('visible=true')
+          .last();
       const camera = page.getByTestId('patient-camera-frame');
       // Mở màn bằng điều hướng trong ứng dụng: quay lại giữa hai lần tải trang thì ứng dụng không chặn được.
       await go(`/session-detail/${ids.session}`, 1200);
@@ -39,11 +45,24 @@ async function run() {
         await button('Chụp ảnh').click();
         await button('Lưu ảnh').waitFor();
         await page.waitForTimeout(500); // nút khóa cho tới khi xử lý ảnh xong
-        return page.evaluate(() => [...document.images].map((i) => i.currentSrc || i.src).filter((s) => /^(blob|data):/.test(s)).at(-1));
+        return page.evaluate(() =>
+          [...document.images]
+            .map((i) => i.currentSrc || i.src)
+            .filter((s) => /^(blob|data):/.test(s))
+            .at(-1),
+        );
       };
-      const readable = (uri) => page.evaluate((u) => fetch(u).then((r) => r.ok, () => false), uri);
+      const readable = (uri) =>
+        page.evaluate(
+          (u) =>
+            fetch(u).then(
+              (r) => r.ok,
+              () => false,
+            ),
+          uri,
+        );
       const uri = await take();
-      assert.ok(uri && await readable(uri));
+      assert.ok(uri && (await readable(uri)));
       await button('Chọn lại').click();
       await button('Chọn ảnh').waitFor(); // đã về trạng thái chưa có ảnh
       await page.waitForTimeout(500);
@@ -73,12 +92,19 @@ async function run() {
       return uri.slice(0, 5);
     },
     'Bác sĩ: hướng dẫn mỗi thao tác tự hiện một lần, bật lại công tắc thì hiện lại': async () => {
-      const { page, go } = await open(browser, srv.base, 'doctor', { seed: require('../chung/du-lieu-danh-gia-6-buoc.cjs')() });
+      const { page, go } = await open(browser, srv.base, 'doctor', {
+        seed: require('../chung/du-lieu-danh-gia-6-buoc.cjs')(),
+      });
       page.setDefaultTimeout(8000);
       const layer = page.getByTestId('lop-huong-dan');
       // Minh họa tự hiện khi mở một thao tác gán nhãn. Buồng chụp dùng phần học riêng (hoc-chup.cjs).
       const visit = async () => {
-        await page.evaluate(() => { const k = 'plasmapro.demo.v2', d = JSON.parse(localStorage.getItem(k)); d.labelDrafts = []; localStorage.setItem(k, JSON.stringify(d)); });
+        await page.evaluate(() => {
+          const k = 'plasmapro.demo.v2',
+            d = JSON.parse(localStorage.getItem(k));
+          d.labelDrafts = [];
+          localStorage.setItem(k, JSON.stringify(d));
+        });
         await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 1500);
         await page.getByTestId('khung-within').last().click();
         await page.getByRole('button', { name: 'Chỉnh tem', exact: true }).last().click();
@@ -95,7 +121,10 @@ async function run() {
       await visit();
       await layer.waitFor(); // dữ liệu hỏng không làm lỗi màn
       const toggle = layer.getByRole('switch', { name: 'Hướng dẫn thao tác' });
-      if (await toggle.count()) { await toggle.click(); await toggle.click(); }
+      if (await toggle.count()) {
+        await toggle.click();
+        await toggle.click();
+      }
       await page.waitForFunction(() => localStorage.getItem('plasmapro.capture.guidance.v1') !== 'off');
       await page.getByTestId('dong-huong-dan-thao-tac').click();
       assert.deepEqual(page.errors, []);
@@ -103,11 +132,22 @@ async function run() {
     },
   };
   let failed = 0;
-  await Promise.all(Object.entries(cases).map(([name, fn]) => fn().then(
-    (note) => console.log('ĐẠT', name, note ?? ''),
-    (e) => { failed++; console.error('LỖI', name, e.message); },
-  )));
-  await browser.close(); srv.close();
+  await Promise.all(
+    Object.entries(cases).map(([name, fn]) =>
+      fn().then(
+        (note) => console.log('ĐẠT', name, note ?? ''),
+        (e) => {
+          failed++;
+          console.error('LỖI', name, e.message);
+        },
+      ),
+    ),
+  );
+  await browser.close();
+  srv.close();
   if (failed) process.exitCode = 1;
 }
-run().catch((e) => { console.error(e); process.exitCode = 1; });
+run().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

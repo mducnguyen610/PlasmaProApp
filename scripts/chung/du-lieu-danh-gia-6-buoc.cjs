@@ -4,7 +4,9 @@
 // để bước Kích thước và Thành phần nền đọc từ Scan & Marking. VT01 (w-3) giữ nguyên.
 const base = require('./du-lieu-vung-mo.cjs');
 module.exports = function seedSource() {
-  return base().replace(/return d;\s*$/, `
+  return base().replace(
+    /return d;\s*$/,
+    `
    {
     const outline = [[0.30, 0.30], [0.70, 0.28], [0.74, 0.62], [0.52, 0.74], [0.28, 0.64]];
     d.images = d.images.map((i) => i.id !== 'IMG9303' ? i : { ...i, areaCm2: 3.6, measureMethod: 'Thước đo trên vết thương', status: 'labeled', frameFit: 'within',
@@ -25,5 +27,6 @@ module.exports = function seedSource() {
         recordedBy: 'u-bs1', recordedAt: '2026-12-05T02:00:00.000Z' } }]);
    }
     return d;
-  `);
+  `,
+  );
 };

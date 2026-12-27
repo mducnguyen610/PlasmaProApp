@@ -11,7 +11,7 @@ function load(file, mocks) {
   const code = ts.transpileModule(source, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText;
-  new Function('module', 'exports', 'require', code)(mod, mod.exports, name => {
+  new Function('module', 'exports', 'require', code)(mod, mod.exports, (name) => {
     assert.ok(name in mocks, name);
     return mocks[name];
   });
@@ -19,10 +19,13 @@ function load(file, mocks) {
 }
 
 async function run() {
-  const source = 'file:///cache/original.jpg', sample = 'file:///cache/sample.jpg', copy = 'file:///cache/small.jpg';
+  const source = 'file:///cache/original.jpg',
+    sample = 'file:///cache/sample.jpg',
+    copy = 'file:///cache/small.jpg';
   const camera = { takePictureAsync: async () => ({ uri: sample }) };
   for (const mode of ['success', 'render', 'save', 'empty', 'decode', 'same']) {
-    const released = [], deleted = [];
+    const released = [],
+      deleted = [];
     const rendered = {
       release: () => released.push('rendered'),
       saveAsync: async () => {
@@ -40,17 +43,21 @@ async function run() {
     };
     const mocks = {
       'expo-image-manipulator': { ImageManipulator: { manipulate: () => context }, SaveFormat: { JPEG: 'jpeg' } },
-      './tempPhoto': { discardTempPhoto: async uris => deleted.push(...uris) },
+      './tempPhoto': { discardTempPhoto: async (uris) => deleted.push(...uris) },
       './seedContour': {},
       './stampDetect': {},
-      './colorGrid': { inspectCharts: () => ({ readings: [], stamps: [], evidence: [], color: { status: 'unavailable' } }) },
+      './colorGrid': {
+        inspectCharts: () => ({ readings: [], stamps: [], evidence: [], color: { status: 'unavailable' } }),
+      },
       './stampColor': { correctPixels() {}, fitSamples: () => ({ status: 'unavailable' }) },
       './quality': { evaluateCandidates: () => true, unknownQuality: () => false },
       './woundDetect': { detectWound: () => true },
-      'jpeg-js': { decode() {
-        if (mode === 'decode') throw Error(mode);
-        return { data: new Uint8Array(4), width: 1, height: 1 };
-      } },
+      'jpeg-js': {
+        decode() {
+          if (mode === 'decode') throw Error(mode);
+          return { data: new Uint8Array(4), width: 1, height: 1 };
+        },
+      },
     };
     mocks['./smallJpeg'] = load('smallJpeg', mocks);
     const { analyzeImage, detectInPhoto } = load('analyzeImage', mocks);
@@ -59,9 +66,17 @@ async function run() {
     for (const op of ['quality', 'detection', 'camera', 'color']) {
       if (op === 'camera' && mode === 'same') continue;
       released.length = deleted.length = 0;
-      const call = op === 'color' ? readColorStamps(source, 1024, 768) : op === 'camera' ? grabFrame(camera) : op === 'quality' ? analyzeImage(source, {}) : detectInPhoto(source);
+      const call =
+        op === 'color'
+          ? readColorStamps(source, 1024, 768)
+          : op === 'camera'
+            ? grabFrame(camera)
+            : op === 'quality'
+              ? analyzeImage(source, {})
+              : detectInPhoto(source);
       if (op === 'color' && mode === 'empty') await assert.rejects(call);
-      else if ((op === 'camera' || op === 'color') && ['render', 'save', 'decode'].includes(mode)) await assert.rejects(call, new RegExp(mode));
+      else if ((op === 'camera' || op === 'color') && ['render', 'save', 'decode'].includes(mode))
+        await assert.rejects(call, new RegExp(mode));
       else if (op === 'color') assert.deepEqual((await call).evidence, []);
       else assert.equal(!!(await call), mode === 'success' || mode === 'same', op + ' ' + mode);
       assert.deepEqual(released, mode === 'render' ? ['context'] : ['rendered', 'context']);
@@ -75,12 +90,17 @@ async function run() {
 
   for (const id of ['plasma_seg_v5', 'color_lab_otsu_v1']) {
     const { inspectCapabilities } = load('capabilities', {
-      'expo-device': {}, 'expo-camera': { CameraView: { isAvailableAsync: async () => true } },
-      expo: { requireOptionalNativeModule: () => null }, 'react-native': { Platform: { OS: 'android' } },
+      'expo-device': {},
+      'expo-camera': { CameraView: { isAvailableAsync: async () => true } },
+      expo: { requireOptionalNativeModule: () => null },
+      'react-native': { Platform: { OS: 'android' } },
       '../ai': { getRecognizer: () => ({ id }), V5_ID: 'plasma_seg_v5' },
     });
     assert.equal((await inspectCapabilities('granted')).segmentationModelAvailable, id === 'plasma_seg_v5');
   }
   console.log('PASS nhận diện khả năng chạy V5 theo mô-đun có trong bản cài');
 }
-run().catch(e => { console.error(e); process.exitCode = 1; });
+run().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});
