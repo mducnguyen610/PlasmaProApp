@@ -12,12 +12,13 @@ import { noteText } from '@/components/SessionNoteForm';
 import { SessionNotePanel, SessionPhotoButton } from '@/components/SessionHistory';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section, SectionTitle, TextLink } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, LinkRow, ListCard, Muted, Notice, Screen, Section, SectionTitle, TextLink } from '@/components/ui';
 import { answerText, latestForm, sessionContext, sessionQuestions } from '@/lib/clinicalQuestions';
 import { fmtDuration } from '@/lib/course';
 import { fmtDateTime } from '@/lib/format';
 import { recordMoment } from '@/lib/activityGroups';
 import { LINK_ISSUE_TEXT, sessionResultLabel, sessionsOfPatient, syncText } from '@/lib/patientSessions';
+import { sessionFlags } from '@/lib/recordRules';
 import { sessionEndedAt } from '@/lib/sessionSchedule';
 import { woundShortName } from '@/lib/woundLocation';
 import { doctorWoundName } from '@/lib/woundIdentity';
@@ -97,6 +98,7 @@ export default function SessionDetail() {
   // 26/12/2026: bác sĩ ghi nhận sau phiên. Ghi chú của bệnh nhân hiện cạnh đó, không tự chép sang.
   const after = latestForm(data, { kind: 'session', patientId: p.id, sessionId: s.sessionId })?.answers;
   const note = data.sessionNotes.find((x) => x.sessionId === s.sessionId);
+  const flags = me?.role !== 'doctor' ? [] : sessionFlags({ startedAt: s.start, endedAt: s.endedAt, durationSec: s.durationMin * 60, status: s.status });
   const canWrite = me?.role === 'doctor' && canManage && !p.archivedAt;
   return (
     <Screen header={<Header back title="Lần điều trị"
@@ -112,6 +114,7 @@ export default function SessionDetail() {
         {plan?.durationSec != null ? <InfoRow label="Thời lượng dự kiến" value={fmtDuration(plan.durationSec)} /> : null}
         <InfoRow label="Máy đã dùng" value={dev?.code ?? s.deviceId} />
         {s.status !== 'completed' && <InfoRow label="Kết quả hoặc lỗi" value={result} />}
+        {flags.length > 0 && <Notice tone="amber">{`${flags.join(' ')} Xem lại lần điều trị này.`}</Notice>}
         {s.stopCause === 'patient_stop' ? <InfoRow label="Nguyên nhân dừng" value="Bệnh nhân chạm “Dừng điều trị” trong ứng dụng" /> : null}
         {/* Vết đã gắn nằm ở dòng nhận diện của bác sĩ, không lặp lại trong thẻ. */}
         {!(w && me?.role === 'doctor') && <InfoRow label="Vết thương" value={w ? `${w.code}: ${w.location}` : 'Chưa gắn vết thương, không tính tiến độ'} />}

@@ -92,6 +92,8 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `GET`, `POST /images/:id/annotations` | Bác sĩ xem; bác sĩ phụ trách gán nhãn |
 | `GET`, `POST /datasets`, `GET /datasets/eligibility`, `GET /datasets/:id/export` | Bác sĩ được cấp quyền dữ liệu nghiên cứu |
 | `GET /accounts`, `PATCH /accounts/:id`, `PATCH /patients/:id/doctor` | Quản trị |
+| `POST /sync/push`, `GET /sync/pull` | Bác sĩ, bệnh nhân |
+| `PATCH /sync/held/:id` | Bác sĩ phụ trách: nhận hoặc không dùng một bản ghi đang giữ |
 | `POST /accounts` (tạo bác sĩ), `/accounts/:id/activation` (cấp mã kích hoạt hoặc đặt lại mật khẩu bác sĩ) | Quản trị |
 
 Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ và lịch sử nhưng không sửa (`src/app/patients/[id].tsx`), quản trị không mở được hồ sơ lâm sàng (`src/lib/adminView.ts`).
@@ -208,6 +210,7 @@ erDiagram
   account ||--o{ draft : "nháp của bác sĩ"
   draft ||--o{ draft_file : "ảnh nháp"
   patient |o--o{ sync_change : "thay đổi để đồng bộ"
+  patient ||--o{ held_change : "bản ghi chờ bác sĩ xem"
   account |o--o{ audit_log : "nhật ký"
   account ||--o{ notification : "hàng đợi thông báo"
   patient ||--o{ notification : ""
@@ -229,6 +232,8 @@ erDiagram
 - Ảnh đã lưu không đổi được tệp, người bệnh, vết thương, nguồn, người tải và thời điểm.
 - Sửa ghi chú sau phiên thì bản trước nằm trong `session_note_revision`.
 - Ảnh tối đa 20000 điểm ảnh mỗi chiều. Thời điểm chụp và đánh giá từ 2020, không muộn hơn lúc lưu quá 10 phút. Diện tích của phiếu tối đa 100000 cm² (migration 010). Bản đang có dòng cũ sai thì dòng đó được giữ, chỉ dòng mới và lần sửa sau bị chặn; lệnh migrate không báo lỗi.
+- Bản ghi giữ lại (`held_change`) không xóa được, nội dung gốc không sửa được; chỉ ghi thêm kết quả xử lý, một lần.
+- Phác đồ mới phải có mức năng lượng, chế độ và thời gian. Phiên hoàn thành phải chạy hơn 0 giây; phiên và lần nạp từ 2020; lần nạp phải có máy (migration 016).
 - Cột `version` tăng ở mỗi lần sửa. API cập nhật kèm điều kiện `version` cũ để hai người không ghi đè nhau.
 
 ## Gửi lại và sửa đồng thời
@@ -248,6 +253,8 @@ Quy tắc dùng chung với ứng dụng nằm ở [`src/lib/recordRules.ts`](..
 | Mọi ảnh | Kích thước khai báo khớp tệp, thời điểm chụp, số đo không âm và trong giới hạn |
 | Phiếu | Đúng phiên bản danh mục, đủ mục bắt buộc, giá trị thuộc danh mục, diện tích và tiến triển khớp nội dung |
 | Vết thương | Mã vị trí, nguyên nhân thuộc danh mục |
+| Phác đồ | Đủ thông số máy cần và có trong bảng của dòng máy; tổng thời gian mỗi ngày không quá 24 giờ; giai đoạn đúng thứ tự, không chồng nhau, phủ hết đợt (`src/lib/planRules.ts`). Chưa có ngưỡng lâm sàng |
+| Phiên, lần nạp máy | Giờ từ 2020, không muộn hơn hiện tại quá 10 phút, kết thúc sau bắt đầu; phiên hoàn thành phải chạy hơn 0 giây |
 | Câu hỏi lâm sàng, câu trước khi kê | Đúng phiên bản bộ câu, đủ câu của đúng ngữ cảnh, câu trả lời thuộc lựa chọn |
 | Hồ sơ | Trùng họ tên, ngày sinh, số điện thoại |
 
@@ -270,7 +277,7 @@ Migration 013.
 - **Số đo, vùng mô, kết quả AI.** Mỗi lần lưu ảnh hoặc sửa `marks`, hàm `record_image_results` chép phần đã đổi vào ba bảng trong cùng giao dịch. Giá trị không đổi thì không thêm dòng. Số đo từ tem chỉ lấy khi bác sĩ đã chấp nhận. Ảnh bệnh nhân gửi chỉ lấy kết quả AI. Thay đổi `marks` ở nơi mới thì phải gọi hàm này.
 - Migration chép bản đang có của ảnh cũ, lấy thời điểm tải ảnh lên. Các lần sửa trước đó đã bị ghi đè nên không có lịch sử. Xóa số đo khỏi `marks` không tạo dòng mới.
 - **Sự kiện máy.** `device_event` nhận nối, ngắt, mất tín hiệu, máy báo lỗi, cảnh báo, thông số. Giao thức hiện chưa gửi cảnh báo và thông số nên ứng dụng chưa ghi hai loại này.
-- **Thông báo.** Bệnh nhân nhận khi có phác đồ mới hoặc thay đổi; bác sĩ phụ trách nhận khi có báo cáo mới hoặc máy báo lỗi. Bản phác đồ chờ chỉ báo khi tới ngày áp dụng, máy chủ kiểm mỗi phút.
+- **Thông báo.** Bệnh nhân nhận khi có phác đồ mới hoặc thay đổi; bác sĩ phụ trách nhận khi có báo cáo mới, máy báo lỗi hoặc bản ghi chờ xem. Bản phác đồ chờ chỉ báo khi tới ngày áp dụng, máy chủ kiểm mỗi phút.
 - Câu chữ không nêu tên hay nội dung lâm sàng vì có thể hiện trên màn hình khóa.
 - Gửi đẩy mặc định tắt. Đặt `PUSH_URL=https://exp.host/--/api/v2/push/send` trong `.env` để bật, thêm `PUSH_ACCESS_TOKEN` nếu tài khoản Expo yêu cầu. Gửi lỗi mạng, 429 hoặc 5xx thì thử lại, tối đa 5 lần. `sent` nghĩa là Expo đã nhận, chưa chắc điện thoại đã hiện.
 
@@ -336,7 +343,7 @@ Bảng `draft`, `draft_file` (migration 009), API `/drafts`, ứng dụng dùng 
 
 ## Thử phác đồ và phiên trên ứng dụng
 
-Màn **Tài khoản > Máy chủ (bản thử)** của bản đầy đủ. Bác sĩ (`bacsi1`): mở **Theo dõi điều trị** ở một hồ sơ, ban hành phác đồ, giao máy. Bệnh nhân (`bn001`): đọc phác đồ, ghi phiên mô phỏng, gửi báo cáo. Mất mạng thì phiên và báo cáo nằm chờ trên máy, bấm **Đồng bộ** khi có mạng.
+Màn **Tài khoản > Máy chủ (bản thử)** của bản đầy đủ. Bác sĩ (`bacsi1`): mở **Theo dõi điều trị** ở một hồ sơ, xem phác đồ, giao máy, xem phiên và báo cáo. Kê phác đồ ở hồ sơ máy chủ, vì cần ảnh hôm nay và câu trả lời trước khi kê. Bệnh nhân (`bn001`): đọc phác đồ, ghi phiên mô phỏng, gửi báo cáo. Mất mạng thì phiên và báo cáo nằm chờ trên máy, bấm **Đồng bộ** khi có mạng.
 
 ## Dữ liệu nghiên cứu
 
@@ -399,8 +406,14 @@ docker compose --profile erase run --rm erase BN001 --reason "Đơn số 12" --c
 Danh sách và định dạng yêu cầu xem ở `/docs` khi chạy phát triển.
 
 - Phác đồ: `POST /plans` tạo phiên bản mới. Sửa phác đồ đang mở phải gửi `planKey` và `baseVersion`; gốc đã cũ thì trả 409.
+  - Mọi phiên bản phải có câu trả lời trước khi kê (`extra.checks`), hoặc `extra.checksFrom` khi liều và lịch không đổi. Phiên bản 1 cần thêm `extra.basisImageId`: ảnh của chính vết đó, chụp hôm nay, chất lượng Đạt.
+  - Gia hạn và chạy lại cũng kiểm thông số. Phác đồ cũ thiếu thông số vẫn tạm dừng, kết thúc được.
 - Phiên: không trùng theo (`deviceId`, `deviceSessionId`). Bệnh nhân phải đang giữ máy lúc phiên bắt đầu.
 - Đồng bộ: `POST /sync/push` nhận `changes: [{ changeId, type, data }]`, `type` là `plan.create`, `plan.ack`, `session.create`, `session.note`, `report.create`, `link.create`, `event.create`. Gửi lại giữ nguyên `changeId`. `GET /sync/pull?since=` trả thay đổi có `seq` lớn hơn, lần sau dùng `next`. Đổi bác sĩ phụ trách thì máy chủ phát lại dữ liệu của hồ sơ đó với `seq` mới.
+- Mỗi kết quả bị từ chối của `/sync/push` có `reason` (`invalid`, `bad_time`, `not_holder`, `forbidden`, `not_found`, `conflict`, `unsupported_type`), `held` và `retry`. `held: true`: máy chủ đã giữ bản gốc, điện thoại được phép xóa. `held: false`: điện thoại giữ lại và gửi lại sau. Loại máy chủ chưa biết chỉ làm hỏng bản ghi đó, không hỏng cả lượt.
+- **Bản ghi giữ lại.** Bản ghi của bệnh nhân bị từ chối nằm ở `held_change`, trừ `plan.ack`. Chưa tính vào hồ sơ, tiến độ hay gói nghiên cứu. Bác sĩ phụ trách thấy ở `heldChanges` của hồ sơ. `PATCH /sync/held/:id` nhận `{ action: 'accept' | 'dismiss', note }`: nhận được khi lý do là `not_holder`, nội dung sai thì vẫn bị kiểm và trả lỗi; bỏ phải có lý do. Sự kiện máy bị từ chối cũng được giữ nhưng không đưa cho bác sĩ.
+- Báo cáo có `occurredAt` (lúc xảy ra) và `recordedAt` (lúc bấm lưu) theo điện thoại, `createdAt` là lúc máy chủ nhận. Header `X-Client-Time` cho `clockSkewSec`: giờ điện thoại trừ giờ máy chủ. Báo cáo không bao giờ bị từ chối vì giờ lạ; ứng dụng đánh dấu cho bác sĩ. Báo cáo cũ để trống, không suy ra.
 - Yêu cầu bị từ chối vì ngoài quyền được ghi vào nhật ký, quản trị xem ở `GET /audit`.
+- **Cập nhật lên migration 016.** Cập nhật máy chủ trước ứng dụng: máy chủ cũ từ chối báo cáo có `occurredAt`. Trước khi cập nhật, chạy `node db/list-invalid-plans.mjs` (hoặc `docker compose run --rm --no-deps api node db/list-invalid-plans.mjs`) để biết phác đồ đang mở nào thiếu thông số. Ứng dụng cũ vẫn gửi được phiên và báo cáo; bản ghi bị từ chối thì ứng dụng cũ xóa khỏi điện thoại, nhưng máy chủ mới đã giữ.
 
-Chưa có: hoãn và hủy phiên dự kiến; điều kiện ảnh căn cứ khi lập phác đồ mới; đồng bộ ảnh và phiếu; `GET /doctor/overview`.
+Chưa có: hoãn và hủy phiên dự kiến; ngưỡng lâm sàng của liều và số ngày; đồng bộ ảnh và phiếu; `GET /doctor/overview`.

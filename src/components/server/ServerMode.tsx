@@ -12,15 +12,21 @@ import { C, space } from '@/theme';
 
 /** Báo khi hồ sơ đang xem không phải bản mới nhất trên máy chủ. Bình thường không chiếm chỗ. */
 export function ServerBanner() {
-  const { server, refreshServer } = useStore();
+  const { server, refreshServer, dismissServerNotice } = useStore();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
-  if (!server?.error) return null;
+  if (!server?.error && !server?.notice) return null;
   const retry = async () => { setBusy(true); await refreshServer(); setBusy(false); };
   return (
     <View testID="bao-mat-may-chu" style={{ paddingTop: insets.top + space.s, paddingHorizontal: space.l, paddingBottom: space.s, gap: space.s }}>
-      <Notice tone="amber" icon="cloud-offline-outline">{`${server.error} Đang xem bản tải lúc ${fmtDateTime(vnTimestamp(server.syncedAt))}.`}</Notice>
-      <Button label="Tải lại" variant="secondary" icon="refresh-outline" loading={busy} onPress={() => void retry()} />
+      {server.notice ? <>
+        <Notice tone="amber" icon="information-circle-outline">{server.notice}</Notice>
+        <Button label="Đã hiểu" variant="secondary" onPress={dismissServerNotice} />
+      </> : null}
+      {server.error ? <>
+        <Notice tone="amber" icon="cloud-offline-outline">{`${server.error} Đang xem bản tải lúc ${fmtDateTime(vnTimestamp(server.syncedAt))}.`}</Notice>
+        <Button label="Tải lại" variant="secondary" icon="refresh-outline" loading={busy} onPress={() => void retry()} />
+      </> : null}
     </View>
   );
 }

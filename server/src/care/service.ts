@@ -1,11 +1,11 @@
 /** Phác đồ, phiên, báo cáo, nhật ký gửi máy. Mỗi hàm ghi chạy trong giao dịch, dùng chung cho API thường và đồng bộ. */
 import { ConflictException, ForbiddenException, BadRequestException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { assertCanRead, lockOwnedPatient, notFound, outOfScope, today, woundOf } from '../access.js';
+import { assertCanRead, badTime, lockOwnedPatient, notFound, notHolder, outOfScope, today, woundOf } from '../access.js';
 import type { User } from '../auth/user.js';
 import { closeDraft } from '../drafts/close.js';
 import { audit, type Db, type Queryable } from '../db.js';
-import { questions } from '../shared.js';
+import { planPhotoCandidates, planProblem, questions, reusableChecks, rules } from '../shared.js';
 import { notify } from '../notifications/notify.js';
 import type { AckPlan, CreateDeviceEvent, CreateLink, CreatePlan, CreateReport, CreateSession, PlanAction, PushSessionNote } from './dto.js';
 
@@ -20,9 +20,18 @@ export const SESSION = `p.id, p.device_id AS "deviceId", p.device_session_id AS 
 export const NOTE = `p.session_id AS "sessionId", p.patient_id AS "patientId", p.pain_before AS "painBefore", p.pain_after AS "painAfter", p.burning, p.stinging,
   p.redness_next_day AS "rednessNextDay", p.swelling_next_day AS "swellingNextDay", p.updated_at AS "updatedAt"`;
 export const REPORT = `p.id, p.patient_id AS "patientId", p.kind, p.content, p.pain_level AS "painLevel", p.wound_id AS "woundId", p.device_id AS "deviceId",
-  p.created_at AS "createdAt", p.handled_at AS "handledAt", p.handled_by AS "handledBy"`;
+  p.occurred_at AS "occurredAt", p.recorded_at AS "recordedAt", p.clock_skew_sec AS "clockSkewSec", p.created_at AS "createdAt", p.handled_at AS "handledAt", p.handled_by AS "handledBy"`;
 export const LINK = `p.id, p.patient_id AS "patientId", p.plan_id AS "planId", p.device_id AS "deviceId", p.account_id AS "accountId", p.at, p.transport, p.result, p.attempts, p.code`;
 export const EVENT = `p.id, p.device_id AS "deviceId", p.patient_id AS "patientId", p.device_session_id AS "deviceSessionId", p.kind, p.code, p.data, p.source, p.at, p.received_at AS "receivedAt"`;
+
+/** Phần đi kèm một lần ghi. skewSec: giờ điện thoại trừ giờ máy chủ. confirmed: bác sĩ phụ trách đã nhận một bản ghi bị giữ lại. */
+export interface WriteContext { skewSec?: number | null; confirmed?: boolean }
+
+/** Độ lệch lấy từ header X-Client-Time: giờ điện thoại lúc gửi. Thiếu hoặc sai định dạng thì coi như không biết. */
+export function clockSkew(header: string | undefined): number | null {
+  const sec = Math.round((Date.parse(header ?? '') - Date.now()) / 1000);
+  return Math.abs(sec) < 2 ** 31 ? sec : null;
+}
 
 /** Tới ngày thì bản chờ thành bản áp dụng; quá ngày kết thúc thì hết hạn. Gọi trước khi đọc hoặc ghi phác đồ. */
 export async function settlePlans(tx: Queryable, patientId: string) {
@@ -105,11 +114,9 @@ export class CareService {
     const effectiveFrom = version === 1 ? body.startDate : (body.effectiveFrom ?? day);
     if (body.endDate < body.startDate || effectiveFrom > body.endDate) throw new BadRequestException('Ngày kết thúc phải sau ngày bắt đầu và ngày áp dụng.');
     if (body.endDate < day) throw new BadRequestException('Ngày kết thúc đã qua.');
-    const checks = (body.extra as any)?.checks;
-    if (checks !== undefined) {
-      const { rows: [{ locationCode }] } = await tx.query('SELECT location_code AS "locationCode" FROM wound WHERE id = $1', [body.woundId]);
-      assertAnswers(questions.planQuestions({ locationCode }), checks, day);
-    }
+    await this.assertPlan(tx, wound.patient_id, body);
+    await this.assertChecks(tx, body, day);
+    if (version === 1) await this.assertBasis(tx, body, day);
     if (version > 1 && effectiveFrom < day) throw new BadRequestException('Ngày bắt đầu áp dụng không được trước hôm nay.');
     const waits = version > 1 && effectiveFrom > day;
     const id = body.id ?? randomUUID();
@@ -133,6 +140,35 @@ export class CareService {
     await audit(tx, { actorId: user.id, action: 'plan_create', patientId: wound.patient_id, targetType: 'treatment_plan', targetId: id });
     await closeDraft(tx, user, body.draft);
     return this.plan(tx, id);
+  }
+
+  /** Thông số có trên máy và lịch không mâu thuẫn: cùng quy tắc với màn kê (src/lib/planRules.ts). */
+  private async assertPlan(tx: Queryable, patientId: string, plan: Record<string, any>) {
+    const { rows: [device] } = await tx.query('SELECT d.model FROM device_assignment a JOIN device d ON d.id = a.device_id WHERE a.patient_id = $1 AND a.returned_at IS NULL', [patientId]);
+    const problem = planProblem(plan, device?.model);
+    if (problem) throw new BadRequestException(problem);
+  }
+
+  /** Các câu trước khi kê: trả lời đủ, hoặc dùng lại của phiên bản trước khi liều và lịch không đổi. */
+  private async assertChecks(tx: Queryable, body: CreatePlan, day: string) {
+    const { rows: [wound] } = await tx.query('SELECT location_code AS "locationCode" FROM wound WHERE id = $1', [body.woundId]);
+    const { checks, checksFrom } = body.extra ?? {};
+    if (checksFrom == null) {
+      if (checks == null) throw new BadRequestException('Trả lời các câu trước khi kê.');
+      assertAnswers(questions.planQuestions(wound), checks, day);
+      return;
+    }
+    const { rows } = await tx.query(`SELECT ${PLAN} FROM treatment_plan p WHERE p.plan_key = $1 AND p.status <> 'deleted'`, [body.planKey]);
+    const plans = rows.map(({ extra, planKey, ...p }) => ({ ...extra, ...p, protocolId: planKey }));
+    if (reusableChecks(body, plans, body.planKey, wound, day)?.version !== checksFrom) throw new BadRequestException('Liều hoặc tần suất đã đổi. Trả lời lại các câu trước khi kê.');
+  }
+
+  /** Phác đồ mới cần ảnh của chính vết đó, chụp hôm nay, chất lượng Đạt. */
+  private async assertBasis(tx: Queryable, body: CreatePlan, day: string) {
+    const { rows } = await tx.query(
+      `SELECT id, wound_id AS "woundId", marks, capture, to_char(coalesce(captured_at, uploaded_at) AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD') AS "captureDate",
+         uploaded_at::text AS "uploadDate" FROM wound_image WHERE id::text = $1`, [String(body.extra?.basisImageId ?? '')]);
+    if (!planPhotoCandidates(rows.map(({ marks, ...i }) => ({ ...marks, ...i })), body.woundId, day).length) throw new BadRequestException('Hãy chọn một ảnh đạt của vết thương, chụp hôm nay.');
   }
 
   async changePlan(tx: Queryable, user: User, id: string, body: PlanAction) {
@@ -159,6 +195,7 @@ export class CareService {
         `SELECT ${PLAN} FROM treatment_plan p WHERE p.plan_key = $1 AND (p.id = $2 OR p.status = 'scheduled') AND p.end_date < $3`, [plan.planKey, id, body.toEnd]);
       for (const v of targets) {
         const phases = v.phases?.length ? v.phases.map((ph: object, i: number, all: object[]) => (i === all.length - 1 ? { ...ph, to: body.toEnd } : ph)) : v.phases;
+        await this.assertPlan(tx, plan.patientId, { ...v, endDate: body.toEnd, phases });
         const extension = { at: new Date().toISOString(), by: user.id, fromEnd: v.endDate, toEnd: body.toEnd, reason: body.reason.trim() };
         await tx.query(`UPDATE treatment_plan SET end_date = $2, phases = $3, extensions = extensions || $4::jsonb, status = CASE WHEN status = 'expired' THEN 'active' ELSE status END WHERE id = $1`,
           [v.id, body.toEnd, phases && JSON.stringify(phases), JSON.stringify(extension)]);
@@ -174,6 +211,8 @@ export class CareService {
     } else {
       const from = body.action === 'pause' ? 'active' : 'paused';
       if (plan.version !== latest || plan.status !== from) throw new ConflictException(body.action === 'pause' ? 'Chỉ tạm dừng phác đồ đang áp dụng.' : 'Phác đồ không ở trạng thái tạm dừng.');
+      // Phác đồ lập trước khi có quy tắc này có thể thiếu liều: không cho chạy lại, bác sĩ tạo phiên bản mới.
+      if (body.action === 'resume') await this.assertPlan(tx, plan.patientId, plan);
       await tx.query('UPDATE treatment_plan SET status = $2 WHERE id = $1', [id, body.action === 'pause' ? 'paused' : 'active']);
     }
     if (visible) await notify(tx, 'plan_changed', plan.patientId, id);
@@ -211,7 +250,7 @@ export class CareService {
     return !!rowCount;
   }
 
-  async createEvent(tx: Queryable, user: User, body: CreateDeviceEvent) {
+  async createEvent(tx: Queryable, user: User, body: CreateDeviceEvent, { confirmed }: WriteContext = {}) {
     const patientId = this.ownPatient(user);
     const values = Object.values(body.data ?? {});
     if (values.length > 30 || values.some((v) => !['number', 'boolean'].includes(typeof v) && !(typeof v === 'string' && v.length <= 200))) throw new BadRequestException('Thông số của sự kiện không hợp lệ.');
@@ -223,7 +262,7 @@ export class CareService {
       if (existing.patientId !== patientId) throw new ConflictException('Mã sự kiện đã được dùng.');
       return existing;
     }
-    if (!(await this.held(tx, body.deviceId, patientId, body.at))) throw new ForbiddenException('Bạn không giữ máy này lúc sự kiện xảy ra.');
+    if (!confirmed && !(await this.held(tx, body.deviceId, patientId, body.at))) throw notHolder('Máy này không được giao cho bệnh nhân lúc sự kiện xảy ra.');
     await tx.query(
       `INSERT INTO device_event (id, device_id, patient_id, device_session_id, kind, code, data, source, at, recorded_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, least($9::timestamptz, now() + interval '10 minutes'), $10)`,
@@ -232,8 +271,10 @@ export class CareService {
     return read();
   }
 
-  async createSession(tx: Queryable, user: User, body: CreateSession) {
+  async createSession(tx: Queryable, user: User, body: CreateSession, { confirmed }: WriteContext = {}) {
     const patientId = this.ownPatient(user);
+    const problem = rules.sessionProblem(body, Date.now());
+    if (problem) throw badTime(problem);
     // Khóa hồ sơ rồi tới máy, cùng thứ tự với lúc giao máy. Hai lần gửi cùng lúc không tạo hai bản ghi.
     await tx.query('SELECT 1 FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
     const { rows: [device] } = await tx.query('SELECT id FROM device WHERE id = $1 FOR UPDATE', [body.deviceId]);
@@ -248,7 +289,7 @@ export class CareService {
       await audit(tx, { actorId: user.id, action: 'session_complete', patientId, targetType: 'treatment_session', targetId: existing.id });
       return (await tx.query(`SELECT ${SESSION} FROM treatment_session p WHERE p.id = $1`, [existing.id])).rows[0];
     }
-    if (!(await this.held(tx, body.deviceId, patientId, body.startedAt))) throw new ForbiddenException('Bạn không giữ máy này lúc phiên bắt đầu.');
+    if (!confirmed && !(await this.held(tx, body.deviceId, patientId, body.startedAt))) throw notHolder('Máy này không được giao cho bệnh nhân lúc phiên bắt đầu.');
     let woundId = body.woundId;
     if (body.planId) {
       const plan = await this.plan(tx, body.planId);
@@ -282,7 +323,7 @@ export class CareService {
     return (await tx.query(`SELECT ${NOTE} FROM session_note p WHERE p.session_id = $1`, [body.sessionId])).rows[0];
   }
 
-  async createReport(tx: Queryable, user: User, body: CreateReport) {
+  async createReport(tx: Queryable, user: User, body: CreateReport, { skewSec }: WriteContext = {}) {
     const patientId = this.ownPatient(user);
     await tx.query('SELECT 1 FROM patient WHERE id = $1 FOR UPDATE', [patientId]);
     const read = async (id: string) => (await tx.query(`SELECT ${REPORT} FROM symptom_report p WHERE p.id = $1`, [id])).rows[0];
@@ -297,9 +338,9 @@ export class CareService {
     const id = body.id ?? randomUUID();
     // Sự cố thiết bị gắn máy đang giữ lúc báo; không giữ máy nào thì để trống.
     await tx.query(
-      `INSERT INTO symptom_report (id, patient_id, kind, content, pain_level, wound_id, device_id)
-       VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $3 = 'device' THEN (SELECT device_id FROM device_assignment WHERE patient_id = $2 AND returned_at IS NULL) END)`,
-      [id, patientId, body.kind, body.content, body.painLevel, body.woundId],
+      `INSERT INTO symptom_report (id, patient_id, kind, content, pain_level, wound_id, occurred_at, recorded_at, clock_skew_sec, device_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $3 = 'device' THEN (SELECT device_id FROM device_assignment WHERE patient_id = $2 AND returned_at IS NULL) END)`,
+      [id, patientId, body.kind, body.content, body.painLevel, body.woundId, body.occurredAt, body.recordedAt, skewSec],
     );
     await notify(tx, 'report_new', patientId, id);
     await audit(tx, { actorId: user.id, action: 'report_create', patientId, targetType: 'symptom_report', targetId: id });
@@ -317,7 +358,7 @@ export class CareService {
     return (await tx.query(`SELECT ${REPORT} FROM symptom_report p WHERE p.id = $1`, [id])).rows[0];
   }
 
-  async createLink(tx: Queryable, user: User, body: CreateLink) {
+  async createLink(tx: Queryable, user: User, body: CreateLink, { confirmed }: WriteContext = {}) {
     const plan = await this.plan(tx, body.planId);
     if (!plan) throw notFound();
     assertCanRead(user, plan.patientId);
@@ -331,12 +372,15 @@ export class CareService {
         return existing;
       }
     }
+    const at = body.at ?? new Date().toISOString();
+    const problem = rules.timeProblem(at, Date.now(), 'Giờ nạp máy');
+    if (problem) throw badTime(problem);
+    if (!confirmed && !(await this.held(tx, body.deviceId, plan.patientId, at))) throw notHolder('Máy này không được giao cho bệnh nhân lúc nạp phác đồ.');
     const id = body.id ?? randomUUID();
     await tx.query(
-      // Giờ trên điện thoại được giữ để phiên nối đúng lần nạp; giờ sai lệch về tương lai thì lấy giờ máy chủ.
       `INSERT INTO device_link_log (id, patient_id, plan_id, device_id, account_id, transport, result, attempts, code, at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, least(coalesce($10::timestamptz, now()), now() + interval '10 minutes'))`,
-      [id, plan.patientId, body.planId, body.deviceId, user.id, body.transport, body.result, body.attempts, body.code, body.at],
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [id, plan.patientId, body.planId, body.deviceId, user.id, body.transport, body.result, body.attempts, body.code, at],
     );
     return read(id);
   }

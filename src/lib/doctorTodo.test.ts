@@ -55,3 +55,12 @@ test('Làm trước: máy báo lỗi, đau nhiều, rồi báo cáo còn lại; 
     ['tb-bao-cao-la', false, 'Chưa rõ vết thương', 'Báo triệu chứng\nHồ sơ tạo 05/12/2026'],
   ]);
 });
+
+test('bản ghi máy chủ giữ lại: nằm trong Làm trước, báo cáo luôn hiện; một bản ghi thì mở thẳng', () => {
+  const held = (id: string, type: string) => ({ id, patientId: 'p1', type, data: {}, message: '', acceptable: false, receivedAt: '2026-12-21T01:00:00.000Z' });
+  const d = base({ heldChanges: [held('h1', 'session.create')] });
+  assert.deepEqual(doctorTodo(d, 'bs1', '2026-12-22').alerts, { reports: 0, faults: 0, held: 1, title: '1 bản ghi chờ xem', href: { pathname: '/held/[id]', params: { id: 'h1' } } });
+  assert.equal(doctorTodo(d, 'bs2', '2026-12-22').alerts, null, 'chỉ bác sĩ phụ trách');
+  const rows = doctorAlertRows(base({ heldChanges: [held('h1', 'session.create'), held('h2', 'report.create')] }), 'bs1');
+  assert.deepEqual(rows.map((r) => [r.key, r.always, r.title]), [['tb-ban-ghi-h2', true, 'Báo cáo của bệnh nhân'], ['tb-ban-ghi-h1', false, 'Lần điều trị']]);
+});

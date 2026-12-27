@@ -46,7 +46,7 @@ test('dữ liệu nhập ở màn hình có đủ trong gói và khớp từ đi
   for (const p of app.data().plans.filter((p) => p.woundId === woundId && p.status !== 'ended')) await app.clinical.endPlan(p.protocolId, 'Dọn');
   const plan = await server.call('POST', '/plans', { token, body: {
     woundId, startDate: localDay(), endDate: localDay(new Date(Date.now() + 14 * 86400_000)), sessionsPerDay: 1, durationSec: 180, doseLevel: 2, treatmentMode: 'cold', notes: 'GHI CHÚ RIÊNG', reason: 'GHI CHÚ RIÊNG',
-    extra: { confirmed: true, checks: { goal: 'both', bed_prep: 'cleaned', moisture: 'moist', limb_pulse: 'unable', sensation: 'intact', caution: ['none'] } },
+    extra: { confirmed: true, basisImageId: imageId, checks: { goal: 'both', bed_prep: 'cleaned', moisture: 'moist', limb_pulse: 'unable', sensation: 'intact', caution: ['none'] } },
   } });
   assert.equal(plan.status, 201, JSON.stringify(plan.body));
   const { rows: [device] } = await server.db.query('SELECT id FROM device LIMIT 1');

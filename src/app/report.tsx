@@ -7,9 +7,12 @@ import { NoAccess } from '@/components/Guard';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { PainScale } from '@/components/PainScale';
 import { Text } from '@/components/Text';
-import { Button, Card, Chip, Field, Header, ListCard, Screen, Section, Segmented } from '@/components/ui';
+import { Button, Card, Chip, Choices, Field, Header, ListCard, Screen, Section, Segmented } from '@/components/ui';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { recordMoment } from '@/lib/activityGroups';
+import { localDay } from '@/lib/course';
+import { fmtDate, maskDateInput, maskTimeInput } from '@/lib/format';
+import { occurredInput } from '@/lib/reportView';
 import { woundShortName } from '@/lib/woundLocation';
 import { useLookups, useStore } from '@/lib/store';
 import { C, space, T } from '@/theme';
@@ -28,9 +31,14 @@ export default function Report() {
   const [kind, setKind] = useState<'symptom' | 'device'>(params.kind === 'device' ? 'device' : 'symptom');
   const [content, setContent] = useState('');
   const [pain, setPain] = useState<number | null>(null);
+  // 27/12/2026: bệnh nhân hay báo sau khi đã xảy ra, nên hỏi giờ thay vì lấy giờ lưu.
+  const [when, setWhen] = useState<'now' | 'other'>('now');
+  const [day, setDay] = useState(() => fmtDate(localDay()));
+  const [time, setTime] = useState('');
+  const [timeError, setTimeError] = useState<{ field: 'day' | 'time'; error: string } | null>(null);
   // P2-06 (R2-06, A22): đã nhập mà rời màn thì hỏi trước. Không tự lưu.
   const [sent, setSent] = useState(false);
-  const allowLeave = useDiscardGuard((!!content.trim() || pain !== null) && !sent);
+  const allowLeave = useDiscardGuard((!!content.trim() || pain !== null || when === 'other') && !sent);
   if (!me?.patientId) return <NoAccess />;
   // P2-06 (R2-06, A21): báo cáo đã gửi của chính bệnh nhân, trạng thái lấy từ trường handled bác sĩ đánh dấu.
   const w = params.woundId ? wound(params.woundId) : undefined;
@@ -45,9 +53,12 @@ export default function Report() {
 
   const send = async () => {
     if (sent) return;
+    const occurred = when === 'other' ? occurredInput(day, time) : null;
+    if (occurred && 'error' in occurred) { setTimeError(occurred); return; }
     setSent(true);
+    let held: string | null;
     try {
-      await addReport({ patientId: me.patientId!, kind, woundId: kind === 'symptom' ? ownWound?.id : undefined, content: content.trim() || `Mức đau ${pain}/10`, painLevel: kind === 'symptom' && pain !== null ? pain : undefined });
+      held = await addReport({ occurredAt: occurred?.at, patientId: me.patientId!, kind, woundId: kind === 'symptom' ? ownWound?.id : undefined, content: content.trim() || `Mức đau ${pain}/10`, painLevel: kind === 'symptom' && pain !== null ? pain : undefined });
     } catch (e) {
       // Stage 9C (gói D): chưa lưu được thì giữ nguyên nội dung đang nhập, mở lại nút Lưu, không rời màn.
       setSent(false);
@@ -56,7 +67,7 @@ export default function Report() {
     }
     allowLeave();
     // Không hứa thời gian phản hồi: bản demo lưu cục bộ, bác sĩ chỉ thấy khi mở ứng dụng.
-    success('Đã lưu báo cáo', `${server ? 'Báo cáo sẽ được gửi cho bác sĩ khi có mạng.' : 'Báo cáo mới lưu trên điện thoại này, bác sĩ chưa nhận được.'} Hãy gọi bác sĩ để báo tin.\nNếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.`);
+    success('Đã lưu báo cáo', `${held ?? (server ? 'Báo cáo sẽ được gửi cho bác sĩ khi có mạng.' : 'Báo cáo mới lưu trên điện thoại này, bác sĩ chưa nhận được.')} Hãy gọi bác sĩ để báo tin.\nNếu đau tăng, sốt, chảy máu hoặc mủ nhiều, hãy gọi 115 hoặc đến cơ sở y tế.`);
     router.back();
   };
 
@@ -74,7 +85,7 @@ export default function Report() {
         <Ionicons name="call" size={24} color={C.red} />
         <View style={{ flex: 1, gap: space.xs }}>
           <Text style={{ color: C.red, fontWeight: '700' }}>Khi khẩn cấp, hãy gọi 115 hoặc đến cơ sở y tế gần nhất.</Text>
-          <Text style={{ color: C.textBody, fontSize: T.small }}>Báo cáo chỉ lưu trên điện thoại này, không tự gửi đến bác sĩ. Hãy gọi bác sĩ để báo tin.</Text>
+          <Text style={{ color: C.textBody, fontSize: T.small }}>{server ? 'Bác sĩ chỉ thấy báo cáo khi mở ứng dụng.' : 'Báo cáo chỉ lưu trên điện thoại này, không tự gửi đến bác sĩ.'} Hãy gọi bác sĩ để báo tin.</Text>
           {Platform.OS !== 'web' && <Button label="Gọi 115" icon="call" variant="danger" onPress={() => Linking.openURL('tel:115').catch(() => {})} />}
         </View>
       </Card>
@@ -91,6 +102,14 @@ export default function Report() {
             )}
         </Card>
       )}
+      <Card>
+        <Text style={{ color: C.text, fontWeight: '600' }}>Xảy ra lúc nào?</Text>
+        <Choices value={when} onChange={(v) => { setWhen(v); setTimeError(null); }} options={[{ value: 'now', label: 'Bây giờ' }, { value: 'other', label: 'Lúc khác' }]} />
+        {when === 'other' && <View testID="gio-xay-ra" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+          <View style={{ flexGrow: 1, flexBasis: 128 }}><Field label="Ngày" value={day} onChangeText={(v) => { setDay(maskDateInput(v)); setTimeError(null); }} keyboardType="number-pad" maxLength={10} placeholder="dd/mm/yyyy" error={timeError?.field === 'day' ? timeError.error : null} /></View>
+          <View style={{ flexGrow: 1, flexBasis: 128 }}><Field label="Giờ" value={time} onChangeText={(v) => { setTime(maskTimeInput(v)); setTimeError(null); }} keyboardType="number-pad" maxLength={5} placeholder="hh:mm" error={timeError?.field === 'time' ? timeError.error : null} /></View>
+        </View>}
+      </Card>
       <Card flat>
         <Field label={kind === 'symptom' ? 'Mô tả thêm (không bắt buộc)' : 'Mô tả sự cố'} value={content} onChangeText={setContent} multiline placeholder={kind === 'symptom' ? 'Ví dụ: rát, chảy dịch, sốt' : 'Ví dụ: máy không bật, máy báo lỗi'} />
       </Card>
@@ -103,7 +122,7 @@ export default function Report() {
                 <Text style={{ color: C.textBody }}>{r.content}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.s }}>
                   <Chip label={r.handled ? 'Đã xử lý' : 'Chưa xử lý'} tone={r.handled ? 'green' : 'gray'} icon={r.handled ? 'checkmark-circle-outline' : 'time-outline'} />
-                  <Text style={{ color: C.textSoft, fontSize: T.small }}>{recordMoment(r.date, today)}</Text>
+                  <Text style={{ color: C.textSoft, fontSize: T.small }}>{recordMoment(r.occurredAt ?? r.date, today)}</Text>
                 </View>
               </View>
             ))}

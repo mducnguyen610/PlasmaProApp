@@ -12,6 +12,7 @@ import { draftSummary, draftSyncInfo, NO_IMAGE } from '../../src/lib/draftSync.t
 import { withLabelPatch } from '../../src/lib/imageLabel.ts';
 import { applySavePlanDraft } from '../../src/lib/planCard.ts';
 import { captureDraft, captureInput, jpegUrl, now, openApp, saveSet } from './app-helper.mjs';
+import { CHECKS } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
 
 let server, app, wound, storagePath, drafts, storage;
@@ -85,7 +86,7 @@ test('đăng xuất rồi đăng nhập ở máy khác: đủ ba loại nháp, �
 });
 
 const planInput = (woundId, patientId) => ({
-  patientId, woundId, status: 'active', phases: [], sessionsPerDay: 1, minIntervalMin: 60, targetEnergyWh: null, doseLevel: 1, treatmentMode: null, durationSec: 60,
+  patientId, woundId, status: 'active', phases: [], sessionsPerDay: 1, minIntervalMin: 60, targetEnergyWh: null, doseLevel: 1, treatmentMode: 'cold', checks: CHECKS, durationSec: 60,
   secondsPerCm2: null, areaAtStart: null, reviewAtDay: 7, startDate: localDay(), endDate: localDay(), reviewSchedule: '', notes: '', reason: 'Lập phác đồ mới', confirmed: true, title: 'Thật',
 });
 test('phác đồ: lưu lỗi thì giữ nháp, lưu xong thì nháp đóng cùng giao dịch và không hiện lại', async () => {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { measureVersionOf, sameMeasure } from './assessmentMeasurement.ts';
 import { QUESTION_VERSION, questionsFor } from './clinicalQuestions.ts';
 import { currentCatalog } from './criteriaCatalog.ts';
-import { CLOCK_SKEW_MS, evaluationProblem, imageProblem, marksProblem, timeProblem, woundCodesProblem } from './recordRules.ts';
+import { CLOCK_SKEW_MS, evaluationProblem, imageProblem, marksProblem, timeProblem, woundCodesProblem, sessionFlags, sessionProblem } from './recordRules.ts';
 import type { WoundImage } from './types.ts';
 
 const NOW = Date.parse('2026-12-26T08:00:00Z');
@@ -67,4 +67,16 @@ assert.ok(sameMeasure(null, undefined) && !sameMeasure(null, image));
 assert.ok(Number.isInteger(QUESTION_VERSION) && QUESTION_VERSION > 0);
 assert.ok(questionsFor('wound', { cause: { group: 'diabetic', subtype: null, at: '', by: '' } }).some((q) => q.id === 'foot_pulse'));
 assert.ok(!questionsFor('wound', {}).some((q) => q.id === 'foot_pulse'));
+
+// 7. Giờ và thời lượng phiên: không thể có thật thì chặn, đáng ngờ thì chỉ đánh dấu.
+{
+  const at = Date.parse('2026-12-27T03:00:00Z');
+  const run = { startedAt: '2026-12-27T02:50:00Z', endedAt: '2026-12-27T02:53:00Z', durationSec: 180, status: 'completed' };
+  assert.equal(sessionProblem(run, at), null);
+  assert.equal(sessionProblem({ ...run, durationSec: 0, status: 'interrupted' }, at), null);
+  for (const extra of [{ startedAt: '2099-01-01T00:00:00Z' }, { startedAt: '2019-12-31T00:00:00Z' }, { endedAt: '2026-12-27T02:00:00Z' }, { durationSec: 0 }]) assert.ok(sessionProblem({ ...run, ...extra }, at), JSON.stringify(extra));
+  assert.deepEqual(sessionFlags(run), []);
+  assert.equal(sessionFlags({ ...run, durationSec: 40_000 }).length, 2);
+  assert.equal(sessionFlags({ ...run, endedAt: null }).length, 0);
+}
 console.log('recordRules: đạt');

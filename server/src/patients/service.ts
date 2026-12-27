@@ -9,6 +9,7 @@ import { IMAGE_COLUMNS, IMAGE_FROM } from '../images/service.js';
 import { LABEL_BLOCKERS, LATEST_LABEL, USE_BLOCKERS } from '../research/labels.js';
 import { WOUND_COLUMNS } from '../wounds/columns.js';
 import { logView } from '../views.js';
+import { HELD, HELD_FOR_DOCTOR } from '../sync/ops.js';
 import { SUMMARY, SUMMARY_SKIPS } from './summary.js';
 import type { AddDemographic, ArchivePatient, CreatePatient, UpdatePatient } from './dto.js';
 
@@ -75,7 +76,7 @@ export class PatientsService {
       await settlePlans(tx, user.patientId!);
       const [record] = await this.records(tx, [user.patientId!]);
       if (!record) throw new NotFoundException('Không tìm thấy hồ sơ.');
-      const hidden = ['visits', 'captureSets', 'images', 'evaluations', 'evaluationRevisions', 'clinicalForms', 'demographics', 'tracking'];
+      const hidden = ['visits', 'captureSets', 'images', 'evaluations', 'evaluationRevisions', 'clinicalForms', 'demographics', 'tracking', 'heldChanges'];
       for (const key of hidden) record[key] = [];
       for (const key of ['researchCode', 'archiveReason']) record[key] = null;
       // Báo cáo của chính bệnh nhân: thấy đã gửi và đã xử lý chưa, không kèm người xử lý.
@@ -105,6 +106,7 @@ export class PatientsService {
         FROM evaluation_revision r JOIN evaluation e ON e.id = r.evaluation_id WHERE e.patient_id = ANY ($1) ORDER BY r.evaluation_id, r.revision`,
       clinicalForms: `SELECT ${CLINICAL_FORM} FROM clinical_form p WHERE p.patient_id = ANY ($1) ORDER BY p.seq`,
       reports: `SELECT ${REPORT} FROM symptom_report p WHERE p.patient_id = ANY ($1) ORDER BY p.created_at`,
+      heldChanges: `SELECT ${HELD} FROM held_change p WHERE p.patient_id = ANY ($1) AND ${HELD_FOR_DOCTOR} ORDER BY p.received_at DESC`,
       deviceLinks: `SELECT ${LINK} FROM device_link_log p WHERE p.patient_id = ANY ($1) ORDER BY p.at`,
     };
     if (summary) {
