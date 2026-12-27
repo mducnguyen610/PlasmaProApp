@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/Text';
-import { Button, Card, InfoRow, Muted, Notice, SectionTitle, WoundPhoto } from '@/components/ui';
+import { Button, Card, FoldCard, InfoRow, Muted, Notice, SectionTitle, WoundPhoto } from '@/components/ui';
 import { fmtDuration } from '@/lib/course';
 import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
@@ -27,9 +27,10 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
       </Card>
     );
   }
+  const picked = candidates.find((im) => im.id === value) ?? candidates[0];
+  // 27/12/2026: một ảnh hợp lệ thì thu thành một dòng; nhiều ảnh thì mở sẵn để bác sĩ chọn.
   return (
-    <Card flat testID="dieu-kien-phac-do" style={{ gap: space.s }}>
-      <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
+    <FoldCard testID="dieu-kien-phac-do" title="Ảnh căn cứ hôm nay" summary={`Đạt · ${photoName(picked)}`} initiallyOpen={candidates.length > 1}>
       <Muted>{`Hôm nay có ${candidates.length} ảnh đạt. Ứng dụng chọn sẵn ảnh mới nhất, có thể đổi.`}</Muted>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {candidates.map((im, i) => {
@@ -47,7 +48,7 @@ export function PlanEligibility({ woundId, candidates, value, onChange }: { woun
           );
         })}
       </View>
-    </Card>
+    </FoldCard>
   );
 }
 
