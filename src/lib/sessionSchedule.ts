@@ -11,7 +11,7 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { addDays, isScheduled, localDay } from './course.ts';
 // @ts-ignore TS5097
-import { protocolsOfWound, versionStart } from './planLifecycle.ts';
+import { planEndTime, protocolsOfWound, versionStart } from './planLifecycle.ts';
 import type { DeviceSession, LiveSession, SessionChange, TreatmentPlan } from './types.ts';
 
 /**
@@ -57,8 +57,8 @@ export function protocolLastDay(versions: TreatmentPlan[], nextProtocolStart?: s
   const latest = versions[versions.length - 1];
   const end = latest.endDate;
   if (latest.status !== 'ended' || latest.supersededBy) return end;
-  const ev = [...(latest.statusLog ?? [])].reverse().find((e) => e.action === 'end');
-  if (ev) return localDay(ev.at) < end ? localDay(ev.at) : end;
+  const at = planEndTime(latest);
+  if (at) return localDay(at) < end ? localDay(at) : end;
   // Dữ liệu cũ: phác đồ kết thúc khi lập phác đồ mới cho vết, không có mốc kết thúc. Dừng trước ngày bắt đầu phác đồ sau.
   if (nextProtocolStart && addDays(nextProtocolStart, -1) < end) return addDays(nextProtocolStart, -1);
   return end;

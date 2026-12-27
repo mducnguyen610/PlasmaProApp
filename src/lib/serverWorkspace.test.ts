@@ -8,7 +8,7 @@ import type { AppData } from './types.ts';
 
 const wound = (extra: Partial<ServerWoundRecord> = {}): ServerWoundRecord => ({
   id: 'w1', patientId: 'p1', code: 'VT01', location: 'Gót chân', locationCode: null, startDate: '2026-12-01', status: 'active', version: 1, updatedAt: '2026-12-01T00:00:00Z',
-  revisitAt: null, closureCheck1: null, followUpFrom: null, onsetDate: null, onsetUnknown: false, causes: [], ...extra,
+  revisitAt: null, revisitDate: null, closureCheck1: null, followUpFrom: null, onsetDate: null, onsetUnknown: false, causes: [], ...extra,
 });
 const record = (extra: Partial<ServerRecord> = {}): ServerRecord => ({
   id: 'p1', code: 'BN001', identityMode: 'code_only', name: null, birthDate: null, birthYear: null, sex: null, phone: null, doctorId: 'u1', createdAt: '2026-12-01T20:00:00.000Z',
@@ -56,8 +56,17 @@ await assert.rejects(ws.updateWound('w1', { location: 'Mới' }), /người khá
 answer = (_p, _m, body) => wound({ version: body.version + 1, location: body.location });
 await ws.updateWound('w1', { location: 'Mới' });
 assert.deepEqual([calls.at(-1)!.body.version, ws.state()!.records[0].wounds[0].location], [5, 'Mới']);
+// Ngày hẹn gửi cùng dấu "Cần tái khám"; không hẹn ngày thì không gửi trường này.
+answer = (_p, _m, body) => wound({ version: body.version + 1, revisitAt: body.revisit ? '2026-12-26T00:00:00Z' : null, revisitDate: body.revisitDate ?? null });
+const shown = () => { const w = toAppData(ws.state()!, { images: [] } as unknown as AppData).wounds.find((x) => x.id === 'w1')!; return [!!w.revisitAt, w.revisitDate]; };
+await ws.updateWound('w1', { revisit: true, revisitDate: '2027-01-15' });
+assert.deepEqual([calls.at(-1)!.body, shown()], [{ version: 6, revisit: true, revisitDate: '2027-01-15' }, [true, '2027-01-15']]);
+await ws.updateWound('w1', { revisit: true, revisitDate: undefined });
+assert.deepEqual([JSON.stringify(calls.at(-1)!.body), shown()], ['{"version":7,"revisit":true}', [true, undefined]]);
+await ws.updateWound('w1', { revisit: false });
+assert.deepEqual(shown(), [false, undefined]);
 await ws.setCause('w1', { group: 'a' as never, subtype: null }, null);
-assert.deepEqual(calls.at(-1)!.body, { version: 6, cause: { group: 'a', subtype: null }, onsetUnknown: true });
+assert.deepEqual(calls.at(-1)!.body, { version: 9, cause: { group: 'a', subtype: null }, onsetUnknown: true });
 
 // Tải lại lỗi: giữ bản đang xem và báo lỗi.
 answer = () => { throw new ServerError('mất mạng'); };
