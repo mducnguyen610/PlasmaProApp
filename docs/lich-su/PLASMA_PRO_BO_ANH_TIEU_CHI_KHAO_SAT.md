@@ -102,4 +102,4 @@ npx expo export -p web --output-dir /tmp/web && python3 scripts/tao-anh-kiem-thu
 node scripts/kiem-thu-bo-anh-khao-sat.cjs http://localhost:8090 ./kq <thư mục có wound.y4m, blur.y4m>
 ```
 
-Tài liệu: `docs/PLASMA_PRO_BO_ANH_TIEU_CHI_KHAO_SAT.md`.
+Tài liệu: `docs/lich-su/PLASMA_PRO_BO_ANH_TIEU_CHI_KHAO_SAT.md`.

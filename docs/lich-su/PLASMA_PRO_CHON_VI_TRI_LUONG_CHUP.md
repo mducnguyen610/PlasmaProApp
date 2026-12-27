@@ -1,6 +1,6 @@
 # Chọn vị trí vết thương trước khi chụp và luồng chụp, đánh dấu, gán nhãn của bác sĩ
 
-Ngày 15/12/2026. Nhánh `feat/chon-vi-tri-truoc-khi-chup` từ master `bdaa434`, đã gộp master `63e17c5` (sau PR 98, có bước Hiệu chuẩn). Ảnh TRƯỚC chụp trên master `63e17c5`. Ảnh so sánh ở `docs/chon-vi-tri-luong-chup/` (cỡ 390×844, thu nhỏ 50%); bộ đủ 3 cỡ 360×800, 390×844, 430×932 nằm ở thư mục tài liệu dự án `datn/chon-vi-tri-truoc-khi-chup/`.
+Ngày 15/12/2026. Nhánh `feat/chon-vi-tri-truoc-khi-chup` từ master `bdaa434`, đã gộp master `63e17c5` (sau PR 98, có bước Hiệu chuẩn). Ảnh TRƯỚC chụp trên master `63e17c5`. Ảnh so sánh ở `docs/lich-su/chon-vi-tri-luong-chup/` (cỡ 390×844, thu nhỏ 50%); bộ đủ 3 cỡ 360×800, 390×844, 430×932 nằm ở thư mục tài liệu dự án `datn/chon-vi-tri-truoc-khi-chup/`.
 
 ## 1. Luồng trước và sau
 

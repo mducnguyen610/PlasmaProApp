@@ -1,9 +1,4 @@
 # Loại báo cáo lịch sử và tệp sinh tự động khỏi kết quả tìm kiếm (rg). Vẫn đọc trực tiếp được.
 package-lock.json
-plans/
-docs/PLASMA_PRO_*.md
-docs/stage-*/
-docs/task-based-ui/
-docs/benh-nhan-moi-tu-anh/
-docs/kiem-thu/
+docs/lich-su/
 scripts/da-bo/

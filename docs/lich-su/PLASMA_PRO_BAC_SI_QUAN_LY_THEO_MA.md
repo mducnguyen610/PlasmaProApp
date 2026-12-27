@@ -15,7 +15,7 @@ Chuyển từ bản thuyết trình: Trang chủ, quy trình chụp A/B, đánh 
 Giữ của master (không lấy từ bản thuyết trình):
 - Cỡ chữ PR 75: bệnh nhân, quản trị, màn chưa đăng nhập 1,125. Hoàn lại `src/app/_layout.tsx`, `admin/accounts.tsx`, `admin/dataset.tsx`, `PatientSchedule.tsx`, `TodaySessions.tsx`, `ScheduleItemList.tsx` về bản master.
 - Bác sĩ cũng dùng 1,125 (`ROLE_SCALE` cả ba vai trò 1,125), vì bố cục bác sĩ của bản thuyết trình được chỉnh ở cỡ này.
-- Không đưa `docs/PLASMA_PRO_DOCTOR_DISCUSSION_DEMO.md` (tài liệu buổi trao đổi).
+- Không đưa `docs/lich-su/PLASMA_PRO_DOCTOR_DISCUSSION_DEMO.md` (tài liệu buổi trao đổi).
 
 ## 3. Thay đổi theo từng mục yêu cầu
 

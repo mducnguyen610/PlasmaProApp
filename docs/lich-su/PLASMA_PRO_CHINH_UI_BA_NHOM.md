@@ -8,7 +8,7 @@ Ngày 08/12/2026. Nhánh `feat/chinh-ui-ho-so-chup-danh-gia` từ master `c456c7
 |---|---|---|
 | master `c456c74` | Đã gồm PR 82 (hồ sơ diễn tiến, nháp phiếu), PR 83 (hồ sơ vết, phác đồ một chạm, lượt LK), PR 84 (chụp, đánh dấu từng bước) | Gốc của nhánh này |
 | `feat/scan-danh-dau-tung-buoc` | Đã merge vào master qua PR 84 | Không còn khác biệt |
-| `thuyet-trinh` (luồng B mục 4 `docs/PLASMA_PRO_DOCTOR_DISCUSSION_DEMO.md`) | Thứ tự luồng B đã có trên master | Giữ thứ tự: Chụp, Phân loại, Chọn vết, Hướng đầu, Viền, Dài, Rộng, Kiểm chứng, Đánh giá, Xem lại |
+| `thuyet-trinh` (luồng B mục 4 `docs/lich-su/PLASMA_PRO_DOCTOR_DISCUSSION_DEMO.md`) | Thứ tự luồng B đã có trên master | Giữ thứ tự: Chụp, Phân loại, Chọn vết, Hướng đầu, Viền, Dài, Rộng, Kiểm chứng, Đánh giá, Xem lại |
 
 Khác với master và bản thuyết trình (có chủ đích, chờ duyệt):
 1. Bước Đánh giá trong luồng chụp dùng phiếu một màn (nhóm tiêu chí, bảng chọn) thay cho trình hướng dẫn từng tiêu chí.

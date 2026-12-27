@@ -1,6 +1,6 @@
 # Chụp và đánh dấu từng bước (bác sĩ)
 
-Nhánh `feat/scan-danh-dau-tung-buoc` từ master `ca470c5`, PR 84. Bản 2 (08/12/2026 giờ VN) cập nhật theo quyết định đã chốt của chủ dự án: giữ nghiệp vụ luồng B của bản thuyết trình (nhánh `thuyet-trinh`, mục 4 `docs/PLASMA_PRO_DOCTOR_DISCUSSION_DEMO.md`, ca B09 đến B12 `scripts/kiem-thu-demo-dhyhn.cjs`), chỉ tách phần đánh dấu thành từng màn. Chờ chủ dự án xác nhận OK rồi mới merge.
+Nhánh `feat/scan-danh-dau-tung-buoc` từ master `ca470c5`, PR 84. Bản 2 (08/12/2026 giờ VN) cập nhật theo quyết định đã chốt của chủ dự án: giữ nghiệp vụ luồng B của bản thuyết trình (nhánh `thuyet-trinh`, mục 4 `docs/lich-su/PLASMA_PRO_DOCTOR_DISCUSSION_DEMO.md`, ca B09 đến B12 `scripts/kiem-thu-demo-dhyhn.cjs`), chỉ tách phần đánh dấu thành từng màn. Chờ chủ dự án xác nhận OK rồi mới merge.
 
 Phạm vi: luồng chụp và đánh dấu trên ảnh. "Quét" là chụp ảnh bằng camera hiện có. Không có sơ đồ cơ thể, không quét video 3D, không thêm mô-đun AI.
 

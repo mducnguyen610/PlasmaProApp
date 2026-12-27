@@ -4,7 +4,7 @@ Ngày: 13/11/2026. Áp dụng cho PR-TB-1 đến PR-TB-9 trong `PLASMA_PRO_SCROL
 
 ## 1. Môi trường
 
-- Bản web: `npx expo export -p web`, phục vụ `dist` có SPA fallback (`docs/task-based-ui/cong-cu/serve.cjs`, cổng 8600).
+- Bản web: `npx expo export -p web`, phục vụ `dist` có SPA fallback (`docs/lich-su/task-based-ui/cong-cu/serve.cjs`, cổng 8600).
 - Trình duyệt: Chromium qua Playwright có sẵn trong môi trường.
 - Tài khoản mẫu: `bacsi`, `benhnhan`, `quantri`, mật khẩu `Demo@123`; dữ liệu mẫu `p-1`, `w-1`, `IMG0003` (đã đo), `IMG0004` (chưa đo), `d-1`.
 - Khổ: 320×640, 360×740, 390×844, 768×1024.

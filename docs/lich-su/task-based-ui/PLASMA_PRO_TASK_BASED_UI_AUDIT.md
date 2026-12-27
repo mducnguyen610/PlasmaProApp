@@ -30,7 +30,7 @@ Bộ tài liệu gồm 5 tệp:
 
 ## 3. Phương pháp đo
 
-Công cụ: `docs/task-based-ui/cong-cu/do-cuon.cjs` và `do-t01-t02.cjs` (Playwright trên bản `npx expo export -p web`). Với mỗi màn:
+Công cụ: `docs/lich-su/task-based-ui/cong-cu/do-cuon.cjs` và `do-t01-t02.cjs` (Playwright trên bản `npx expo export -p web`). Với mỗi màn:
 
 - "Cao nội dung": `scrollHeight` của vùng cuộn chính, không gồm thanh tiêu đề.
 - "Số màn": cao nội dung chia cho chiều cao vùng cuộn nhìn thấy; màn có thanh tab trừ thêm 96 px (thanh tab và nút giữa nhô lên, theo `TAB_BAR_HEIGHT + FAB_RISE + 4` trong `ui.tsx:91`).

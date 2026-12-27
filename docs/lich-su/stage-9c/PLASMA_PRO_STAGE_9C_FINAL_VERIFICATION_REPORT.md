@@ -18,7 +18,7 @@ Không thay đổi hành vi lâm sàng, firmware, giao thức, lược đồ d�
 
 | Gói | Trạng thái | Tệp đổi (thực tế trong diff) | Thay đổi mã thực tế | Kiểm thử đã chạy | Kết quả | Vấn đề còn lại |
 |---|---|---|---|---|---|---|
-| A Rà soát | COMPLETE | `docs/stage-9c/PLASMA_PRO_STAGE_9C_ARCHITECTURE_AUDIT.md` | Không có (chỉ tài liệu, đúng phạm vi rà soát) | Đếm import, grep ranh giới | Khớp mã hiện tại | L-03 đến L-09 |
+| A Rà soát | COMPLETE | `docs/lich-su/stage-9c/PLASMA_PRO_STAGE_9C_ARCHITECTURE_AUDIT.md` | Không có (chỉ tài liệu, đúng phạm vi rà soát) | Đếm import, grep ranh giới | Khớp mã hiện tại | L-03 đến L-09 |
 | B Tách lớp | PARTIALLY COMPLETE | `src/lib/device/treatmentConfig.ts` (30 dòng, mới), `src/app/connect-device.tsx` (7 dòng) | T01 bỏ import `@/lib/device/protocol`; 3 dòng tính `cfg/errors/wire` thay bằng `checkTreatmentConfig` | `treatmentConfig.test.cjs` (7 trường hợp so logic cũ), hồi quy 22 kịch bản | Đạt; hồi quy giống 9B | L-04, L-05, L-07, L-09 |
 | C Thiết bị | PARTIALLY COMPLETE | `src/lib/device/stopRequest.ts` (31 dòng, mới), `src/app/session-monitor.tsx` (7 dòng) | Quyết định xác nhận dừng chuyển khỏi màn T02, công thức giữ nguyên | `stopRequest.test.cjs` (9 trường hợp), tb-7, p0, dot-8 | Đạt | Giao thức không có lệnh dừng gửi xuống máy (kiểm `protocol.config.ts`: chỉ CFG, ACK, NAK, STA, INF, CAP); CFG không có trường lịch |
 | D Toàn vẹn dữ liệu | PARTIALLY COMPLETE | `src/lib/integrity.ts` (82 dòng, mới) | Hàm thuần chỉ đọc; **không được ứng dụng gọi** | `integrity.test.cjs`; kịch bản trình duyệt sau lưu B11 | 0 lỗi trên mẫu và dữ liệu trình duyệt | D-R1 đến D-R4, khoảng trống bộ kiểm (mục 4) |

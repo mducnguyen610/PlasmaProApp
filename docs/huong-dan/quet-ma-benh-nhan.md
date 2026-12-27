@@ -1,6 +1,6 @@
 # Quét mã bệnh nhân trên Android
 
-Hướng dẫn này áp dụng cho bản Android có mô-đun `plasma-barcode`. Khi thử trên iPhone hoặc Expo Go Android, xem [hướng dẫn quét mã bằng Expo Go](../../README.md#quét-mã-thử-nghiệm-trên-iphone-và-expo-go-android).
+Hướng dẫn này áp dụng cho bản Android có mô-đun `plasma-barcode`. Khi thử trên iPhone hoặc Expo Go Android, xem [hướng dẫn quét mã bằng Expo Go](quet-ma-thu-nghiem.md).
 
 **Chỉ dùng mã thử nghiệm.** Ứng dụng lưu hồ sơ trên điện thoại và không truy vấn cơ sở dữ liệu của bệnh viện. Chức năng quét không tự phân biệt mã bệnh nhân với mã lượt khám hoặc mã vật tư. Hãy dùng mã giả có định dạng phù hợp với cơ sở thử nghiệm và giữ nguyên mã cho từng bệnh nhân qua các lần chụp.
 

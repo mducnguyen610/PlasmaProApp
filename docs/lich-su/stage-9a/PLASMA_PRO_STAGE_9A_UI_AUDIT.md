@@ -5,7 +5,7 @@ Phạm vi: mã nguồn `src/app` (route Expo Router), `src/components`, `src/the
 Ứng dụng chỉ có frontend, dữ liệu mô phỏng trong `src/lib/seed.ts`.
 
 Ảnh "trước" (49 màn, cả trang, 390 px, deviceScaleFactor 2): `/mnt/project-files/datn/stage-9a/anh/truoc/`.
-Ảnh ghép đại diện trong repo: `docs/stage-9a/anh/`.
+Ảnh ghép đại diện trong repo: `docs/lich-su/stage-9a/anh/`.
 
 ## 1. Danh mục màn hình (đối chiếu route và tệp thật)
 
