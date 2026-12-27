@@ -13,7 +13,7 @@ export const PLAN = `p.id, p.plan_key AS "planKey", p.version, p.patient_id AS "
   to_char(p.start_date, 'YYYY-MM-DD') AS "startDate", to_char(p.end_date, 'YYYY-MM-DD') AS "endDate", to_char(p.effective_from, 'YYYY-MM-DD') AS "effectiveFrom",
   p.sessions_per_day AS "sessionsPerDay", p.min_interval_min AS "minIntervalMin", p.duration_sec AS "durationSec", p.dose_level::float8 AS "doseLevel",
   p.treatment_mode AS "treatmentMode", p.phases, p.notes, p.reason, p.created_by AS "createdBy", p.created_at AS "createdAt",
-  p.patient_ack_at AS "patientAckAt", p.superseded_by AS "supersededBy", p.extensions, p.extra`;
+  p.patient_ack_at AS "patientAckAt", p.superseded_by AS "supersededBy", p.ended_at AS "endedAt", p.extensions, p.extra`;
 export const SESSION = `p.id, p.device_id AS "deviceId", p.device_session_id AS "deviceSessionId", p.patient_id AS "patientId", p.wound_id AS "woundId", p.plan_id AS "planId",
   p.started_at AS "startedAt", p.ended_at AS "endedAt", p.duration_sec AS "durationSec", p.energy_wh::float8 AS "energyWh", p.status, p.source,
   p.end_state AS "endState", p.stop_cause AS "stopCause", p.received_at AS "receivedAt"`;
@@ -169,7 +169,7 @@ export class CareService {
       if (used) throw new ConflictException('Phác đồ đã nạp xuống máy hoặc đã có phiên nên không xóa được. Kết thúc phác đồ thay vì xóa.');
       await tx.query(`UPDATE treatment_plan SET status = 'deleted' WHERE plan_key = $1`, [plan.planKey]);
     } else if (body.action === 'end') {
-      const { rowCount } = await tx.query(`UPDATE treatment_plan SET status = 'ended' WHERE plan_key = $1 AND status <> 'ended'`, [plan.planKey]);
+      const { rowCount } = await tx.query(`UPDATE treatment_plan SET status = 'ended', ended_at = now() WHERE plan_key = $1 AND status <> 'ended'`, [plan.planKey]);
       if (!rowCount) throw new ConflictException('Phác đồ đã kết thúc.');
     } else {
       const from = body.action === 'pause' ? 'active' : 'paused';

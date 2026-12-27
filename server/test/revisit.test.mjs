@@ -1,4 +1,4 @@
-/** Ngày hẹn tái khám qua đúng mã nối máy chủ của ứng dụng: đặt, đọc lại ở máy khác, bỏ, và tự hết khi khám lại. */
+/** Tái khám qua đúng mã nối máy chủ của ứng dụng: ngày hẹn, và phác đồ kết thúc sớm. */
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -7,7 +7,9 @@ import { after, before, test } from 'node:test';
 import { openApp, saveSet } from './app-helper.mjs';
 import { startServer } from './helper.mjs';
 import { localDay } from '../../src/lib/course.ts';
-import { lastExams, revisitFlagged } from '../../src/lib/woundStatus.ts';
+import { withLabelPatch } from '../../src/lib/imageLabel.ts';
+import { protocolLastDay } from '../../src/lib/sessionSchedule.ts';
+import { lastExams, revisitFlagged, woundCareStatus } from '../../src/lib/woundStatus.ts';
 
 let server, storage;
 before(async () => {
@@ -39,4 +41,30 @@ test('đặt, đọc lại, bỏ ngày hẹn; lần khám mới làm dấu hết
   await app.workspace.updateWound(id, { revisit: true, revisitDate: date });
   await saveSet(app, woundIn(app));
   assert.equal(flagged(), false, 'khám lại thì hết dấu');
+});
+
+test('phác đồ kết thúc sớm: khám lại trước ngày kết thúc dự kiến là đã tái khám', async () => {
+  const app = await openApp(server, 'bacsi1');
+  const wound = app.data().wounds.find((w) => w.status === 'active' && app.data().patients.some((p) => p.id === w.patientId && !p.archivedAt));
+  const care = (a = app) => woundCareStatus(a.data().wounds.find((w) => w.id === wound.id), a.data().plans, lastExams(a.data()));
+  const mine = () => app.data().plans.filter((p) => p.woundId === wound.id);
+  for (const p of mine().filter((x) => x.status !== 'ended')) await app.clinical.endPlan(p.protocolId, 'Dọn');
+  const { imageId } = await saveSet(app, wound);
+  await app.clinical.updateImage(imageId, (im) => withLabelPatch(im, { quality: 'pass', confidence: 'certain' }, app.actor().id, new Date().toISOString()));
+  const end = localDay(new Date(Date.now() + 14 * 86400_000));
+  await app.clinical.savePlan({
+    patientId: wound.patientId, woundId: wound.id, status: 'active', phases: [{ from: localDay(), to: end, pattern: 'daily', n: 1 }], sessionsPerDay: 1, minIntervalMin: 60, targetEnergyWh: null,
+    doseLevel: null, treatmentMode: null, durationSec: 120, secondsPerCm2: null, areaAtStart: 5.2, reviewAtDay: 28, startDate: localDay(), endDate: end,
+    reviewSchedule: '', notes: '', reason: 'Lập phác đồ mới', confirmed: true, basisImageId: imageId,
+  });
+  const { protocolId } = mine().find((p) => p.status === 'active');
+  const plan = () => mine().find((p) => p.protocolId === protocolId);
+  assert.deepEqual([care(), 'endedAt' in plan()], ['treating', false]);
+  await app.clinical.endPlan(protocolId, 'Kích ứng');
+  assert.ok(Math.abs(Date.parse(plan().endedAt) - Date.now()) < 60_000);
+  assert.equal(care(), 'revisit', 'lần khám trước lúc kết thúc chưa tính');
+  assert.equal(protocolLastDay([plan()]), localDay(), 'lịch dừng ở ngày kết thúc thật');
+  await saveSet(app, wound);
+  assert.equal(care(), 'examined');
+  assert.equal(care(await openApp(server, 'bacsi1')), 'examined', 'mở lại ở máy khác');
 });

@@ -9,6 +9,8 @@
  * - Chưa điều trị: chưa từng có phác đồ (bản nháp không tính).
  * Trạng thái quy trình liền thương (WoundStatus) giữ nguyên, chỉ dùng để suy ra; không đổi quy tắc 2 lần khám cách 14 ngày.
  */
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { planEndTime } from './planLifecycle.ts';
 import type { AppData, TreatmentPlan, Wound } from './types.ts';
 
 export type CareStatus = 'not_treated' | 'treating' | 'revisit' | 'examined' | 'ended';
@@ -24,7 +26,7 @@ export const CARE_STATUS: Record<CareStatus, { label: string; tone: 'gray' | 'bl
 /** Thứ tự ưu tiên cho trạng thái chung (H7): đang điều trị > cần tái khám > chưa điều trị > đã tái khám > đã kết thúc. */
 export const CARE_PRIORITY: CareStatus[] = ['treating', 'revisit', 'not_treated', 'examined', 'ended'];
 
-type CarePlan = Pick<TreatmentPlan, 'woundId' | 'status'> & Partial<Pick<TreatmentPlan, 'statusLog' | 'endDate' | 'supersededBy'>>;
+type CarePlan = Pick<TreatmentPlan, 'woundId' | 'status'> & Partial<Pick<TreatmentPlan, 'statusLog' | 'endedAt' | 'endDate' | 'supersededBy'>>;
 type ExamData = Pick<AppData, 'evaluations' | 'captureSets'>;
 /** Mã vết → lúc khám gần nhất (mili giây). */
 export type LastExams = ReadonlyMap<string, number>;
@@ -54,11 +56,13 @@ export function lastExams({ evaluations, captureSets }: ExamData): LastExams {
 export const revisitFlagged = (w: Pick<Wound, 'id' | 'revisitAt'>, exams: LastExams): boolean =>
   !!w.revisitAt && !((exams.get(w.id) ?? -Infinity) > Date.parse(w.revisitAt));
 
-/** Lúc phác đồ kết thúc. Không có nhật ký (hồ sơ máy chủ, dữ liệu cũ) thì lấy cuối ngày kết thúc dự kiến. */
+/**
+ * Lúc phác đồ thôi hiệu lực: lúc bác sĩ kết thúc hoặc cuối ngày kết thúc dự kiến, lấy mốc sớm hơn.
+ * Phác đồ đã hết hạn, đã khám lại rồi bác sĩ mới bấm kết thúc thì không quay về "Cần tái khám".
+ */
 function planEndedAt(p: CarePlan): number {
-  const end = p.statusLog?.filter((x) => x.action === 'end').at(-1)?.at;
-  const at = Date.parse(end ?? `${p.endDate}T23:59:59+07:00`);
-  return Number.isFinite(at) ? at : Infinity;
+  const times = [planEndTime(p) ?? '', `${p.endDate}T23:59:59+07:00`].map((x) => Date.parse(x)).filter(Number.isFinite);
+  return Math.min(...times);
 }
 
 export function woundCareStatus(w: Pick<Wound, 'id' | 'status' | 'revisitAt'>, plans: CarePlan[], exams: LastExams): CareStatus {

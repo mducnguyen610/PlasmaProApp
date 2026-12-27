@@ -77,13 +77,13 @@ const contentKey = (value: unknown): string => JSON.stringify(value, (key, v) =>
 const EXTRA = ['targetEnergyWh', 'reviewSchedule', 'timeWindow', 'secondsPerCm2', 'areaAtStart', 'reviewAtDay', 'confirmed', 'basisImageId', 'suggestedBasisImageId', 'checks', 'checksFrom'] as const;
 
 function toPlan(row: Row): TreatmentPlan {
-  const { extra, planKey, createdBy, createdAt, patientAckAt, supersededBy, title, ...rest } = row;
+  const { extra, planKey, createdBy, createdAt, patientAckAt, supersededBy, title, endedAt, ...rest } = row;
   return {
     targetEnergyWh: null, reviewSchedule: '', confirmed: true,
     ...(extra ?? {}), ...rest,
     ...(rest.extensions?.length ? {} : { extensions: undefined }),
     protocolId: planKey, editedBy: createdBy, editedAt: createdAt,
-    ...compact({ patientAckAt, supersededBy, title, endReason: rest.status === 'ended' && !supersededBy ? 'stopped' : null }),
+    ...compact({ patientAckAt, supersededBy, title, endedAt, endReason: rest.status === 'ended' && !supersededBy ? 'stopped' : null }),
   } as TreatmentPlan;
 }
 
