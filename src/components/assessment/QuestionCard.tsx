@@ -89,7 +89,13 @@ export function QuestionCard({ title, answered, optional, action, note, previous
   </Card>;
 }
 
-/** Liên kết ở hàng tiêu đề, bật tắt được ("Không thể đánh giá"). */
+/**
+ * Chữ ngắn của "Không thể đánh giá" ở hàng tiêu đề, để tiêu đề và lựa chọn này cùng một dòng (27/12/2026).
+ * Giá trị lưu và phiếu đã lưu vẫn ghi đủ "Không thể đánh giá".
+ */
+export const UNSURE_SHORT = 'Không rõ';
+
+/** Liên kết ở hàng tiêu đề, bật tắt được ("Không rõ"). */
 export function HeaderChoice({ label, on, onPress, name, testID }: { label: string; on: boolean; onPress: () => void; name: string; testID?: string }) {
   return <Pressable testID={testID} onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on}
     accessibilityLabel={`${name}: ${label}`}
@@ -125,7 +131,7 @@ export function CriterionCard({ c, ef, onChange, previous, error, note, decorate
     ? <HeaderChoice testID={`tc-${c.id}-${unsure.code}`} name={c.name} label={unsure.label} on={value === unsure.code} onPress={() => pick(value === unsure.code ? null : unsure.code)} />
     : <>
       {c.allowNA && !c.applyIf && !c.applyAny ? <HeaderChoice testID={`tc-${c.id}-not_applicable`} name={c.name} label={STATUS_LABEL.not_applicable} on={ef.status === 'not_applicable'} onPress={() => toggle('not_applicable')} /> : null}
-      <HeaderChoice testID={`tc-${c.id}-unable`} name={c.name} label={STATUS_LABEL.unable} on={ef.status === 'unable'} onPress={() => toggle('unable')} />
+      <HeaderChoice testID={`tc-${c.id}-unable`} name={c.name} label={UNSURE_SHORT} on={ef.status === 'unable'} onPress={() => toggle('unable')} />
     </>;
   const answer = () => {
     switch (c.kind) {

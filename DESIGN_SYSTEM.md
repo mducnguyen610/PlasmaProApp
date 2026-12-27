@@ -335,7 +335,9 @@ Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong m
 - Hồ sơ bệnh nhân không chia tab: cảnh báo, vết thương, ba dòng tra cứu, lần khám trước, một nút "Chụp lần khám mới". Từ hai vết thì chọn vết ở bảng mở từ đáy.
 - Chụp, viền, vùng mô và phiếu là một chuỗi. Không mời "lưu nháp" trong chuỗi này. Ảnh và dấu tự lưu; thoát giữa chừng thì ghi "Chưa hoàn tất" và mở lại đúng bước dở.
 - Phiếu hiện ngay dưới ảnh trong lần khám.
-- Đổi thông số phác đồ chỉ mở ô của phần cần đổi. Lý do và xác nhận giữ nguyên. Bước "Trước khi kê" chỉ hỏi lại khi đổi liều hoặc tần suất.
+- Đổi thông số phác đồ là một thẻ, mỗi thông số một dòng; chạm dòng nào mở ô của dòng đó. Chưa đổi gì thì không đi tiếp được. "Trước khi kê", lý do đổi và ngày áp dụng chỉ hiện khi đã đổi. Màn xem lại chỉ nêu phần đã đổi, phần giữ nguyên thu lại. Lý do và xác nhận giữ nguyên. Bước "Trước khi kê" chỉ hỏi lại khi đổi liều hoặc tần suất.
+- Tạo phác đồ: phần không bắt buộc gộp vào "Tùy chọn". Màn xem lại đưa mục còn thiếu lên đầu.
+- "Không thể đánh giá" ở hàng tiêu đề câu hỏi hiện chữ ngắn "Không rõ"; giá trị lưu và phiếu đã lưu ghi đủ.
 - Vị trí nút chính (27/12/2026):
   - Đầu màn (`Screen topAction`), ngay dưới tiêu đề và cố định: nút bắt đầu việc ở màn vào và màn tra cứu, gồm Trang chủ, hồ sơ bệnh nhân, Vết thương. Nội dung các màn này ngắn dài khác nhau, đặt ở đáy thì nút tách khỏi nội dung.
   - Cuối màn (`Screen footer`): nút kết thúc bước, gồm tiếp tục, lưu, xác nhận, đánh dấu đã xử lý, nút chụp. Phải đọc hoặc điền xong mới bấm, và ngón cái với tới dễ hơn.

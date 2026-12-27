@@ -8,7 +8,7 @@ const PREP = '/connect-device?woundId=w-1';
 const w1 = async (p) => (await store(p)).plans.filter((x) => x.woundId === 'w-1');
 const active = async (p) => (await w1(p)).find((x) => !x.supersededBy);
 // Nút khóa ngắn sau mỗi lần bấm để tránh bấm hai lần, nên chờ trước khi bấm tiếp.
-const next = async (p, n = 1) => { for (let i = 0; i < n; i++) { await btn(p, 'Tiếp tục').click(); await wait(p, 700); } };
+const next = async (p, n = 1) => { for (let i = 0; i < n; i++) { await btn(p, /^Tiếp tục/).click(); await wait(p, 700); } };
 const tick = (p) => vis(p.getByRole('checkbox', { name: CONFIRM })).last();
 const sheet = (p) => id(p, 'bang-phac-do');
 const menu = async (p, item) => { await id(p, 'menu-phac-do').click(); await id(p, item).click(); await sheet(p).waitFor(); };
@@ -34,12 +34,13 @@ async function lapMoi({ p, go, rec }) {
   await seed(p, photo('fail')); await go(url);
   rec('LM-03', 'Ảnh hôm nay không đạt chất lượng: vẫn chặn', await blocked(), await body(p));
   await seed(p, photo('pass')); await go(url);
+  await id(p, 'thu-dieu-kien-phac-do').click(); await wait(p, 300);
   rec('LM-04', 'Ảnh đạt hôm nay: mở biểu mẫu, đề xuất đúng ảnh', /Hôm nay có 1 ảnh đạt/.test(await body(p)) && /22\/12\/2026 Đề xuất/.test(await body(p)), await body(p));
 
   const thuGon = (await id(p, 'khung-gio-ghi-chu').getAttribute('aria-expanded')) === 'false';
   await next(p, 3); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   const errors = await body(p);
-  rec('LM-05', 'Lưu khi còn trống: về bước 1, báo số lỗi của từng bước, chưa tạo phác đồ', /Bước 1\/4/.test(errors) && /Bước Trước khi kê còn 1 lỗi/.test(errors) && /Bước Thông số còn 2 lỗi/.test(errors) && /Bước Xem lại còn 1 lỗi/.test(errors) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), errors);
+  rec('LM-05', 'Lưu khi còn trống: về bước 1, báo số lỗi của từng bước, chưa tạo phác đồ', (await id(p, 'lich-phac-do').isVisible()) && /Bước Trước khi kê còn 1 lỗi/.test(errors) && /Bước Liều còn 2 lỗi/.test(errors) && /Bước Xem lại còn 1 lỗi/.test(errors) && !(await store(p)).plans.some((x) => x.woundId === 'w-3'), errors);
   await field(p, 'Ngày kết thúc').fill('20122026'); await next(p, 3); await btn(p, 'Lưu phác đồ').click(); await wait(p);
   rec('LM-06', 'Ngày kết thúc trước ngày bắt đầu bị từ chối', /Ngày kết thúc phải sau ngày bắt đầu/.test(await body(p)), await body(p));
   await field(p, 'Ngày kết thúc').fill('10012027');
@@ -68,6 +69,8 @@ async function lapMoi({ p, go, rec }) {
 
 async function phienBan({ p, go, rec }) {
   await go('/plan/p-1?woundId=w-1');
+  rec('PB-00', 'Chưa đổi gì: không đi tiếp được', await locked(btn(p, 'Chưa có thay đổi')), await body(p));
+  await btn(p, 'Đổi mức năng lượng').click(); await vis(p.getByRole('radio', { name: '5', exact: true })).last().click();
   await next(p); await truocKhiKe(p); await next(p); await tick(p).click(); await btn(p, 'Lưu phiên bản 3').click(); await wait(p);
   rec('PB-01', 'Thiếu lý do đổi thông số: không tạo phiên bản', /Nhập lý do đổi thông số/.test(await body(p)) && (await w1(p)).length === 1, await body(p));
   await field(p, 'Lý do đổi thông số').fill('Giảm mức năng lượng'); await btn(p, 'Đổi mức năng lượng').click();
