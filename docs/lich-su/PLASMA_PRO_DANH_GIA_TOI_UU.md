@@ -69,7 +69,7 @@
   - Sáu nhóm thu gọn, mỗi nhóm có số mục và "Chỉnh sửa"; nhóm còn thiếu mở sẵn.
   - Giữ phần theo dõi tiếp, chia sẻ với bệnh nhân và chống lưu trùng.
 
-Ảnh so sánh (trái: master, phải: nhánh; 390×844; cùng dữ liệu `scripts/du-lieu-danh-gia-6-buoc.cjs`, đồng hồ cố định 10/12/2026 16:30). Ảnh 360×800, 430×932 và toàn trang nằm trong thư mục báo cáo của dự án.
+Ảnh so sánh (trái: master, phải: nhánh; 390×844; cùng dữ liệu `scripts/chung/du-lieu-danh-gia-6-buoc.cjs`, đồng hồ cố định 10/12/2026 16:30). Ảnh 360×800, 430×932 và toàn trang nằm trong thư mục báo cáo của dự án.
 
 ![01](danh-gia-toi-uu/so-sanh/01-kich-thuoc.png)
 ![02](danh-gia-toi-uu/so-sanh/02-thanh-phan-nen.png)
@@ -116,4 +116,4 @@
 - `src/app/evaluate/[woundId].tsx`: màn phiếu.
 - `src/components/assessment/CriteriaParts.tsx`: `StepBar`, `AssessPhoto`, `Options`, `SelectField`, `PercentInput`, NRS, `InfoButton`.
 - `src/app/wound-assessments/[woundId].tsx`, `src/components/WoundTabs.tsx`: hiện nhiều phiếu nháp.
-- Kịch bản: `scripts/kiem-thu-danh-gia-6-buoc.cjs` (cập nhật), `scripts/kiem-thu-danh-gia-toi-uu.cjs` (mới), `scripts/chup-danh-gia-toi-uu.cjs` (mới, chụp ảnh trước và sau).
+- Kịch bản: `scripts/kiem-thu-danh-gia-6-buoc.cjs` (cập nhật), `scripts/kiem-thu-danh-gia-toi-uu.cjs` (mới), `scripts/chup-anh/chup-danh-gia-toi-uu.cjs` (mới, chụp ảnh trước và sau).

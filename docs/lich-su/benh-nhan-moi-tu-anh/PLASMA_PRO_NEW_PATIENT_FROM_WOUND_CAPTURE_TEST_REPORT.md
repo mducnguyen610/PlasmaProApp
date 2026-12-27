@@ -62,7 +62,7 @@ Kết quả từng ca: `ket-qua/ket-qua-benh-nhan-moi-tu-anh.json`. Ảnh: `anh/
 | kiem-thu-tb-8 (kịch bản đã sửa) | 60/0 | 60/0 |
 
 Hai điểm lần đầu báo là lỗi, sau khi điều tra không phải lỗi ứng dụng:
-- `kiem-thu-dot-9` (AR ở B10): 4 ca lỗi do môi trường kiểm thử. Bản dựng từ thư mục làm việc phụ không mang dữ liệu AR tiêm vào (`scripts/tiem-ar-kiem-thu.cjs`), nên các ca hiển thị ước lượng AR không có gì để kiểm. Dựng lại đúng cách (tiêm ở thư mục chính, xuất bản web, trả lại mã): 13/13 ở cả hai bản.
+- `kiem-thu-dot-9` (AR ở B10): 4 ca lỗi do môi trường kiểm thử. Bản dựng từ thư mục làm việc phụ không mang dữ liệu AR tiêm vào (`scripts/cong-cu/tiem-ar-kiem-thu.cjs`), nên các ca hiển thị ước lượng AR không có gì để kiểm. Dựng lại đúng cách (tiêm ở thư mục chính, xuất bản web, trả lại mã): 13/13 ở cả hai bản.
 - `kiem-thu-tb-8`: kịch bản cũ hơn Stage 9B. Stage 9B (S8-B07) cố ý ẩn nút "Bắt đầu điều trị" của máy giả lập khi chưa có liệu trình, và (S8-B10) đổi nhãn ô ở B11 thành "Diện tích bác sĩ đo (cm²)". Kịch bản đã sửa hai bước này (ca S8-T-01b kiểm nút bị ẩn; ô B11 tìm theo nhãn mới); mã ứng dụng không đổi. Kết quả 60/0 ở cả hai bản.
 
 Bản phương án 2 (mở thẳng B05, kiểm liên kết trước khi xóa ảnh chờ) chạy lại `npm test`, `kiem-thu-quan-ly-ho-so` 55/55, `kiem-thu-tb-3` 20/20, `kiem-thu-p0` 47/0, `kiem-thu-p1-05-06` 20/0, `kiem-thu-dot-12` 53/53, `kiem-thu-giao-dien` 41/41 (đều đạt).

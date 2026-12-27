@@ -21,7 +21,7 @@ Nhánh `feat/danh-gia-6-buoc-danh-muc`, tách từ master `bfa5e84`. Ảnh so s�
 
 ## 3. Tệp đã đổi
 
-Mới: `src/lib/criteriaCatalog.ts`, `src/lib/criteriaAssessment.ts` (+ 2 tệp test), `src/components/assessment/CriteriaParts.tsx`, `CriteriaResultView.tsx`, `src/app/admin-criteria/index.tsx`, `[id].tsx`, `scripts/du-lieu-danh-gia-6-buoc.cjs`, `chup-danh-gia-6-buoc.cjs`, `kiem-thu-danh-gia-6-buoc.cjs`.
+Mới: `src/lib/criteriaCatalog.ts`, `src/lib/criteriaAssessment.ts` (+ 2 tệp test), `src/components/assessment/CriteriaParts.tsx`, `CriteriaResultView.tsx`, `src/app/admin-criteria/index.tsx`, `[id].tsx`, `scripts/chung/du-lieu-danh-gia-6-buoc.cjs`, `chup-danh-gia-6-buoc.cjs`, `kiem-thu-danh-gia-6-buoc.cjs`.
 
 Sửa: `types.ts`, `store.tsx`, `deptTemplate.ts`, `captureSteps.ts`, `captureRecord.ts` (+ test), `evaluationView.ts`, `guided-capture.tsx`, `evaluate/[woundId].tsx` (viết lại), `new-evaluation/[woundId].tsx` (chuyển hướng), `doctor/evaluations.tsx`, `wound-assessments/[woundId].tsx`, `evaluations/[id].tsx`, `DeptTemplate.tsx`, `dept-templates.tsx`, `dept-template-edit.tsx`, `dept-assess/[woundId].tsx`, `admin-account/[id].tsx`, `admin/index.tsx`, `package.json`; kịch bản hồi quy `kiem-thu-vung-mo.cjs`, `kiem-thu-chinh-ui-ba-nhom.cjs` (đổi tên nút lưu).
 

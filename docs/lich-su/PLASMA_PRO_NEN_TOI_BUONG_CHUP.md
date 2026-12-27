@@ -40,4 +40,4 @@ Chỉ trên web (Chromium, Playwright, camera giả y4m), thao tác chuột. Ch�
 
 ## Tệp
 - Ảnh, nhật ký: /mnt/project-files/datn/nen-toi-buong-chup/
-- Kịch bản: scripts/chup-nen-toi-buong-chup.cjs, scripts/kiem-thu-nen-toi-buong-chup.cjs
+- Kịch bản: scripts/chup-anh/chup-nen-toi-buong-chup.cjs, scripts/kiem-thu-nen-toi-buong-chup.cjs

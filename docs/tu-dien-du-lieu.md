@@ -1,6 +1,6 @@
 # Từ điển dữ liệu
 
-Tệp này sinh từ mã nguồn bằng `node scripts/tao-tu-dien.ts`, không sửa tay. Mỗi gói xuất có `datapackage.json` mang cùng nội dung ở dạng máy đọc được, theo Data Package và Table Schema của Frictionless (https://datapackage.org).
+Tệp này sinh từ mã nguồn bằng `node scripts/cong-cu/tao-tu-dien.ts`, không sửa tay. Mỗi gói xuất có `datapackage.json` mang cùng nội dung ở dạng máy đọc được, theo Data Package và Table Schema của Frictionless (https://datapackage.org).
 
 - Trống hoặc `null` là chưa ghi, không phải 0.
 - Mốc thời gian là số ngày so với ngày bắt đầu theo dõi vết. Gói không có ngày thật.

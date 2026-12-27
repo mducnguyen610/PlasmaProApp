@@ -1,4 +1,4 @@
-// Quy tắc của buồng chụp bác sĩ, mã ca BC01 đến BC08 (thao tác và giao diện: scripts/kiem-thu-14-muc-buong-chup.cjs).
+// Quy tắc của buồng chụp bác sĩ, mã ca BC01 đến BC08 (thao tác và giao diện: scripts/kiem-thu/kiem-thu-14-muc-buong-chup.cjs).
 import assert from 'node:assert/strict';
 import { areaMethodText, isStampMethod, STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL, withAreaStatus } from './areaLabel.ts';
 import { ALL_LESSONS, lessonsFor, missingLessons, readLessons } from './capture/lessons.ts';

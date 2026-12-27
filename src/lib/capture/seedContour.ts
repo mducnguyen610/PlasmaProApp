@@ -98,7 +98,7 @@ export function traceMask(mask: Uint8Array, w: number, h: number, limit = 32): P
 }
 
 // Vết trên ảnh to nhỏ khác nhau nên thử nhiều cỡ vùng nền quanh điểm chạm và nhiều ngưỡng màu, rồi giữ đường viền tốt nhất.
-// Các số được chọn trên ảnh huấn luyện của scripts/do-vet, không chọn trên ảnh kiểm tra.
+// Các số được chọn trên ảnh huấn luyện của scripts/cong-cu/do-vet, không chọn trên ảnh kiểm tra.
 const REACH = [0.35, 0.6, 1, 1.5];
 const CUT = [0.3, 0.42, 0.55];
 const MIN_CLEAR = 0.15;

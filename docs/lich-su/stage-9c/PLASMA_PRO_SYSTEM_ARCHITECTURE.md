@@ -87,5 +87,5 @@ Backend, cơ sở dữ liệu: chưa có (KT1: dữ liệu một máy, chỉ đ�
 | Quy ước mã | ESLint (expo lint) | `npm run lint` |
 | Đơn vị | Node (type stripping hoặc transpile `.cjs`) | `npm test` (46 tệp) |
 | Hồi quy giao diện | Playwright trên bản web tĩnh | `scripts/kiem-thu-*.cjs <baseURL> <thư mục>` |
-| Hiệu năng | Playwright | `scripts/do-hieu-nang-9c.cjs` |
+| Hiệu năng | Playwright | `scripts/cong-cu/do-hieu-nang-9c.cjs` |
 | Phần cứng | Chưa có | Chờ thiết bị và firmware; giả lập không thay xác minh phần cứng |

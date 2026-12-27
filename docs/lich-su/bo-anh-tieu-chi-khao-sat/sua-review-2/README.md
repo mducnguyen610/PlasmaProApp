@@ -36,7 +36,7 @@ Các tab Ảnh, Đánh giá và Phác đồ cùng chỉ ra bước cần thực 
 | `draftImages.test.ts` | 9/9 |
 | `persistence.test.ts` | Đạt, gồm khôi phục bộ 5 ảnh, lỗi ghi ảnh, lỗi ghi hồ sơ và ảnh bị thiếu |
 | `scripts/kiem-thu-sua-review-pr101.cjs` | 38/38 trên Chromium |
-| `scripts/kiem-thu-bo-anh-khao-sat.cjs` | 61/61 trên Chromium, gồm mở lại 4 ảnh chính thức sau khi tải lại hồ sơ |
+| `scripts/kiem-thu/kiem-thu-bo-anh-khao-sat.cjs` | 61/61 trên Chromium, gồm mở lại 4 ảnh chính thức sau khi tải lại hồ sơ |
 
 Khi lưu 4 ảnh lớn, bản web cũ báo lỗi ghi vì hồ sơ chứa cả nội dung ảnh. Bản sửa lưu nội dung từng ảnh của bộ trong IndexedDB và lưu tham chiếu trong localStorage. Dữ liệu vẫn nằm trên trình duyệt đang dùng. Xóa dữ liệu trang sẽ xóa cả ảnh và hồ sơ.
 

@@ -46,7 +46,7 @@ Phân biệt bốn mức: **đã triển khai**, **đã kiểm thử tự độn
 - `npx tsc --noEmit`: 0 lỗi. `npx expo lint`: 0 lỗi, 0 cảnh báo mới.
 - `npm test`: đạt toàn bộ, gồm hai tệp mới `captureSet.test.ts` (17 ca: ràng buộc 3 đến 5 ảnh, đúng một ảnh đại diện, đổi đại diện cần xác nhận lại, liên kết phiếu với bộ) và `criteriaSurvey.test.ts` (20 ca: đợt mặc định, điều kiện tối thiểu, tử số/mẫu số/N hợp lệ, trung vị và IQR, CSV không có mã bệnh nhân, mã vết, tên).
 
-**Giao diện web mới** `scripts/kiem-thu-bo-anh-khao-sat.cjs`: **60/60** (A-UI khai báo nguyên nhân và thời điểm xuất hiện; B-UI chụp bộ 3 đến 5 ảnh, chọn và đổi ảnh đại diện, chỉ ảnh đại diện được đo; H-UI hồ sơ vết nhóm theo lần khám và bộ ảnh, biểu đồ lấy từ ảnh đại diện; C-UI phiếu V1.0 3 màn, "Đánh giá bổ sung" thu gọn, khảo sát bác sĩ A đến E, quản trị đợt, kết quả, CSV).
+**Giao diện web mới** `scripts/kiem-thu/kiem-thu-bo-anh-khao-sat.cjs`: **60/60** (A-UI khai báo nguyên nhân và thời điểm xuất hiện; B-UI chụp bộ 3 đến 5 ảnh, chọn và đổi ảnh đại diện, chỉ ảnh đại diện được đo; H-UI hồ sơ vết nhóm theo lần khám và bộ ảnh, biểu đồ lấy từ ảnh đại diện; C-UI phiếu V1.0 3 màn, "Đánh giá bổ sung" thu gọn, khảo sát bác sĩ A đến E, quản trị đợt, kết quả, CSV).
 
 **Hồi quy 11 kịch bản cũ trên nhánh, so với master d0eadab:**
 
@@ -64,13 +64,13 @@ Phân biệt bốn mức: **đã triển khai**, **đã kiểm thử tự độn
 | chon-vi-tri | 39/39 | chưa chạy lại trên d0eadab (39/39 khi merge PR 100) | thêm Bước 3/3 Nguyên nhân; 8a nay kỳ vọng nguyên nhân "Chưa xác định" đã khai báo (thay "không có nguyên nhân"); 21 đếm một ảnh đại diện |
 | chinh-ui-ba-nhom | 52/63 | 51/63 | 11 ca lỗi chung với master (K4-06..16 phiếu kiểu cũ, K3-11); lần chạy master có thêm K3-15 lỗi; K3-10, K3-15 sửa kỳ vọng theo bộ ảnh |
 
-Các kịch bản cũ đi qua bước bộ ảnh bằng `quaBoAnh()` trong `scripts/lib-hieu-chuan.cjs` (chụp đủ 3 ảnh, chọn ảnh 1 làm đại diện). Những chỗ sửa kỳ vọng chỉ phản ánh thay đổi có chủ đích của yêu cầu, không nới lỏng điều kiện khác.
+Các kịch bản cũ đi qua bước bộ ảnh bằng `quaBoAnh()` trong `scripts/chung/lib-hieu-chuan.cjs` (chụp đủ 3 ảnh, chọn ảnh 1 làm đại diện). Những chỗ sửa kỳ vọng chỉ phản ánh thay đổi có chủ đích của yêu cầu, không nới lỏng điều kiện khác.
 
 **Chưa kiểm thử:** máy Android, iOS thật; nút Back phần cứng Android; cỡ chữ hệ thống lớn; camera thật (chỉ camera giả y4m); nhiều thiết bị cùng gửi khảo sát (dữ liệu khảo sát chỉ lưu trên thiết bị, chưa có backend).
 
 ## 7. Ảnh so sánh (PNG, 390×844, tỷ lệ 2)
 
-20 ảnh ghép TRƯỚC (master d0eadab) / SAU, cùng dữ liệu (`scripts/du-lieu-ho-so-vet.cjs`), cùng thao tác; màn mới chỉ có ảnh SAU. Đã gửi trong luồng dự án và lưu ở `datn/bo-anh-tieu-chi-khao-sat/so-sanh-truoc-sau/` (kèm zip). Chụp lại: `node scripts/chup-bo-anh-khao-sat.cjs <base> <out> <media>` (màn đã có) và `node scripts/kiem-thu-bo-anh-khao-sat.cjs <base> <out> <media>` (màn mới, thư mục `anh/`).
+20 ảnh ghép TRƯỚC (master d0eadab) / SAU, cùng dữ liệu (`scripts/chung/du-lieu-ho-so-vet.cjs`), cùng thao tác; màn mới chỉ có ảnh SAU. Đã gửi trong luồng dự án và lưu ở `datn/bo-anh-tieu-chi-khao-sat/so-sanh-truoc-sau/` (kèm zip). Chụp lại: `node scripts/chup-anh/chup-bo-anh-khao-sat.cjs <base> <out> <media>` (màn đã có) và `node scripts/kiem-thu/kiem-thu-bo-anh-khao-sat.cjs <base> <out> <media>` (màn mới, thư mục `anh/`).
 
 ## 8. Giới hạn
 
@@ -97,9 +97,9 @@ PR #99 (SQLite, Drive) sửa 18 tệp; trùng 3 tệp với PR này. Gộp thử
 
 ```bash
 npx tsc --noEmit && npx expo lint && npm test
-npx expo export -p web --output-dir /tmp/web && python3 scripts/tao-anh-kiem-thu-tem.py /tmp/web/kt-anh
+npx expo export -p web --output-dir /tmp/web && python3 scripts/cong-cu/tao-anh-kiem-thu-tem.py /tmp/web/kt-anh
 # phục vụ /tmp/web tại http://localhost:8090 (máy chủ tĩnh, chuyển tuyến về index.html)
-node scripts/kiem-thu-bo-anh-khao-sat.cjs http://localhost:8090 ./kq <thư mục có wound.y4m, blur.y4m>
+node scripts/kiem-thu/kiem-thu-bo-anh-khao-sat.cjs http://localhost:8090 ./kq <thư mục có wound.y4m, blur.y4m>
 ```
 
 Tài liệu: `docs/lich-su/PLASMA_PRO_BO_ANH_TIEU_CHI_KHAO_SAT.md`.

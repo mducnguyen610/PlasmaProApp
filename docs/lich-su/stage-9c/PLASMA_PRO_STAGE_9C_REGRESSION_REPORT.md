@@ -12,7 +12,7 @@ Bản dựng: web tĩnh từ nhánh `refactor/stage-9c-on-dinh` (commit cb86f37)
 | Hồi quy Stage 8 | `scripts/kiem-thu-*.cjs` (17 kịch bản repo + 5 bản sao từ PR 58) | Giống hệt 9B | 22 kịch bản, 783 kiểm | 781 | 2 | 0 | 2 lỗi tb-8 có sẵn, xem mục 3 |
 | Kiểm thử 9B | `scripts/kiem-thu-9b.cjs` | Đạt | 18 | 18 | 0 | 0 | Giả lập thiết bị |
 | Toàn vẹn dữ liệu trình duyệt | Kịch bản Playwright + `checkIntegrity` | Đạt | 1 | 1 | 0 | 0 | Một luồng (lưu diện tích B11) |
-| Hiệu năng | `scripts/do-hieu-nang-9c.cjs` 5 lần | Đạt (giá trị lưu đúng 5/5) | 5 | 5 | 0 | 0 | Chromium máy chạy kịch bản |
+| Hiệu năng | `scripts/cong-cu/do-hieu-nang-9c.cjs` 5 lần | Đạt (giá trị lưu đúng 5/5) | 5 | 5 | 0 | 0 | Chromium máy chạy kịch bản |
 
 ## 2. Chi tiết hồi quy theo kịch bản
 
@@ -80,7 +80,7 @@ Bản dựng web mới từ head nhánh `refactor/stage-9c-bcd` (85d9ded). Ngày
 | Hồi quy Stage 8, 22 kịch bản | 782 đạt, 2 lỗi (tb-8 S8-W3-04, S8-B01, có sẵn, sửa ở PR 58) |
 | `scripts/kiem-thu-9b.cjs` | 18/18 |
 | `scripts/kiem-thu-9c-bcd.cjs` | 21/21 |
-| `scripts/do-hieu-nang-9c.cjs` | 1 lần ghi mỗi lần lưu, lưu đúng 5/5 |
+| `scripts/cong-cu/do-hieu-nang-9c.cjs` | 1 lần ghi mỗi lần lưu, lưu đúng 5/5 |
 | Toàn vẹn dữ liệu trình duyệt | 0 lỗi |
 | Stage 9A gộp thử (PR 60 + nhánh này, không commit) | giao diện 41/41; 22 kịch bản 782 đạt, 2 lỗi (cùng S8-W3-04, S8-B01); 9B 18/18; 9C-BCD 21/21. Xung đột duy nhất: import `AccountScreen.tsx` |
 

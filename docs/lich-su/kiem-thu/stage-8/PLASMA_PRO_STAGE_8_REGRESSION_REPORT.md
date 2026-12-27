@@ -35,7 +35,7 @@ Ghi chú: báo cáo Stage 7 cho rằng p0, dot-8 dừng sớm vì "từ Stage 5 
 | `npm run lint` | 0 lỗi, 0 cảnh báo | 0 lỗi, 0 cảnh báo |
 | `npm test` (38 tệp kiểm thử, mọi tệp `*.test.*` trong `src` đều có trong lệnh) | Đạt | Đạt (`areaProgress.test.ts` thêm 3 ca) |
 | `scripts/kiem-thu-giao-dien.cjs` | 41/41 | 41/41 |
-| `scripts/kiem-tra-kotlin.sh` | Không chạy được: tải `android-all` trả 404 | Không chạy được (mô-đun Kotlin không đổi) |
+| `scripts/cong-cu/kiem-tra-kotlin.sh` | Không chạy được: tải `android-all` trả 404 | Không chạy được (mô-đun Kotlin không đổi) |
 | Lỗi console, yêu cầu mạng hỏng | | `S8-CE-01` đạt; mọi kịch bản kiểm "Không lỗi JS" đều đạt |
 | Ca bị bỏ qua, flaky | Không có ca `skip`. Ca phụ thuộc ngày (S8-K01) đã sửa. Ca DV-03b (chữ "Đang gửi" trong lúc chờ ACK) ghi nhận vì giả lập trả ACK quá nhanh | |
 

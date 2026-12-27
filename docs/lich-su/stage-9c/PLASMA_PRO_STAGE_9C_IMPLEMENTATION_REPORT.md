@@ -23,7 +23,7 @@ Nhánh `refactor/stage-9c-on-dinh`, xếp chồng trên `fix/stage-9b-backlog` (
 | d96070d | B | `treatmentConfig.ts`, T01 dùng dịch vụ thiết bị |
 | 530a0bb | C | `stopRequest.ts`, T02 dùng dịch vụ thiết bị |
 | f90ad18 | D | `integrity.ts` chỉ đọc |
-| 950644d | F | `persistedRef` bỏ lần ghi trùng, `scripts/do-hieu-nang-9c.cjs` |
+| 950644d | F | `persistedRef` bỏ lần ghi trùng, `scripts/cong-cu/do-hieu-nang-9c.cjs` |
 | cb86f37 | G | Thêm 3 kiểm thử vào `npm test` |
 | aefabad | G | 9 tài liệu `docs/lich-su/stage-9c/` |
 

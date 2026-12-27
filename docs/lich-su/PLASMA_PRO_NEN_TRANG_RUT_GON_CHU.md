@@ -4,7 +4,7 @@ Nhánh `ui/nen-trang-rut-gon-chu` từ master `afde369`. Mẫu nghiệm thu: th�
 
 ## 1. Phạm vi rà soát
 
-- Danh sách màn lấy từ 72 route trong `src/app`. Kịch bản `scripts/chup-nen-trang.cjs` mở 70 màn của bốn nhóm (bác sĩ 46, bệnh nhân 13, quản trị 10, dùng chung 5), chụp màn đầu và sau khi cuộn (138 ảnh), ghi lại toàn bộ chữ hiển thị để rà từng dòng.
+- Danh sách màn lấy từ 72 route trong `src/app`. Kịch bản `scripts/chup-anh/chup-nen-trang.cjs` mở 70 màn của bốn nhóm (bác sĩ 46, bệnh nhân 13, quản trị 10, dùng chung 5), chụp màn đầu và sau khi cuộn (138 ảnh), ghi lại toàn bộ chữ hiển thị để rà từng dòng.
 - Màn chỉ mở được giữa luồng (các bước chụp và gán nhãn `guided-capture`, `capture`, bản ghi lịch sử `ban-ghi`, `wound-cause`, `onboarding`) rà theo mã nguồn và qua kịch bản hồi quy web có camera giả.
 - Rà cả nội dung trong hộp thoại, bảng trượt, thẻ mở rộng (Disclosure) và component dùng chung.
 

@@ -18,7 +18,7 @@ Hai bản cài song song trên cùng điện thoại và không dùng chung dữ
 npx expo start                                                     # bản đầy đủ
 EXPO_PUBLIC_APP_VARIANT=thu-thap npx expo start --clear            # bản thu thập
 EXPO_PUBLIC_APP_VARIANT=thu-thap npx expo export -p web --clear --output-dir dist-thu-thap
-node scripts/kiem-thu-ban-thu-thap.cjs dist-thu-thap
+node scripts/kiem-thu/kiem-thu-ban-thu-thap.cjs dist-thu-thap
 ```
 
 Đổi bản thì thêm `--clear`, vì giá trị biến được ghi vào gói JS lúc dựng.

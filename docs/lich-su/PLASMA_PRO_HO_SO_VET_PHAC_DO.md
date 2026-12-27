@@ -44,7 +44,7 @@ Từ hồ sơ bệnh nhân, một chạm mở, tạo hoặc tiếp tục phác �
 Mọi kiểm thử chạy trên **web** (bản `expo export -p web`, Chromium của Playwright, camera giả bằng tệp y4m). **Chưa chạy trên máy ảo hay máy thật.**
 
 - `npx tsc --noEmit`: đạt. `npx expo lint`: 0 lỗi, 0 cảnh báo. `npm test`: đạt, có thêm `planCard.test.ts`, ca lượt khám trong `visits.test.ts` và REC-17 trong `captureRecord.test.ts`.
-- Kịch bản mới `scripts/kiem-thu-ho-so-vet-phac-do.cjs` (dữ liệu `scripts/du-lieu-ho-so-vet.cjs`): **42/42 đạt**.
+- Kịch bản mới `scripts/kiem-thu-ho-so-vet-phac-do.cjs` (dữ liệu `scripts/chung/du-lieu-ho-so-vet.cjs`): **42/42 đạt**.
 - Hồi quy:
 
   | Kịch bản | Kết quả | Ghi chú |

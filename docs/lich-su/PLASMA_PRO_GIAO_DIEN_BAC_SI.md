@@ -35,7 +35,7 @@ Component mới: `InfoTip` (nút (i) 44×44 mở bảng giải thích), `Overlay
 
 ## 4. Kiểm thử
 
-`scripts/kiem-thu-giao-dien-bac-si-tong-the.cjs` (35 ca). Ảnh: `scripts/chup-giao-dien-bac-si.cjs <base> <out> <media> [kích thước] [lọc]`.
+`scripts/kiem-thu-giao-dien-bac-si-tong-the.cjs` (35 ca). Ảnh: `scripts/chup-anh/chup-giao-dien-bac-si.cjs <base> <out> <media> [kích thước] [lọc]`.
 
 ## Cập nhật 15/12/2026 (chiều) theo yêu cầu 12:01 và 12:03 của chủ dự án
 Cập nhật trực tiếp PR này, không mở PR mới. **Không tự merge, không bật auto-merge; chỉ merge khi chủ dự án xác nhận "OK merge".**
@@ -62,11 +62,11 @@ Cập nhật trực tiếp PR này, không mở PR mới. **Không tự merge, k
 - Kịch bản mới `scripts/kiem-thu-hieu-chuan-tem.cjs`: **46/46** (màn Hiệu chuẩn 22 ca trên ảnh dựng sẵn 1600 × 900 có tem 200 px xoay 20° sát mép, đoạn 40 mm đo ra 4 cm; không tem 5; Đánh giá 3; ảnh bìa ngang, dọc, vuông 3; lịch 1; xoay 3; ba vai trò × 360/390/430 9).
 - Hồi quy: giao diện bác sĩ tổng thể 35/35, nền tối 47/47, vùng mô 54/54, đánh giá 6 bước 42/42, tối ưu 37/37, lượt khám 37/37, tab Quản lý 31/31, hướng dẫn đánh dấu 47/48, chinh-ui-ba-nhom 52/63.
 - **12 ca lỗi chạy trực tiếp trên master `bdaa434` (cổng 8090) cho kết quả giống hệt**: K4-06..K4-16 (kịch bản còn kiểm phiếu PUSH/revPWAT/Mẫu khoa đã bỏ ở PR 95), K3-11 (kiểm câu chữ cũ "quá lớn để chụp trọn"), H1-07 (mũi tên minh họa sau lần kéo đầu, lỗi cả master, chưa xác định nguyên nhân). Không phải lỗi mới; không sửa hay bỏ điều kiện của các ca này.
-- Kịch bản cũ chỉ đổi phần đi qua bước mới (`scripts/lib-hieu-chuan.cjs`: chọn "Không có tem") và N9-01 (Bước trước từ Chọn vết về Hiệu chuẩn rồi Kiểm tra ảnh); nhãn K1-10, T2-04, H1-11, H1-15 theo câu chữ chủ dự án yêu cầu.
+- Kịch bản cũ chỉ đổi phần đi qua bước mới (`scripts/chung/lib-hieu-chuan.cjs`: chọn "Không có tem") và N9-01 (Bước trước từ Chọn vết về Hiệu chuẩn rồi Kiểm tra ảnh); nhãn K1-10, T2-04, H1-11, H1-15 theo câu chữ chủ dự án yêu cầu.
 
 ### Chưa kiểm được
 - Android, iOS (giả lập, máy thật): chưa chạy. Cỡ chữ hệ thống phóng to: bản web không giả lập được `fontScale` của Android/iOS; chỉ kiểm không tràn ở 360/390/430 với cỡ mặc định.
 - Độ chính xác hiệu chuẩn trên **ảnh thật**: chưa kiểm chứng (mới kiểm thuật toán trên hình học biết trước). Giả định tem cùng mặt phẳng với vết; da cong (gót, ngón) sai số lớn hơn.
 - Tem chữ nhật "Khác": cạnh dài (mm) gán cho cặp cạnh dài hơn trên ảnh; ảnh nghiêng mạnh có thể gán sai.
 
-Ảnh: `docs/giao-dien-bac-si/cap-nhat-15-12/` (so-sanh/, hieu-chuan/). Chụp lại: `node scripts/chup-cap-nhat-pr98.cjs <base> <out>`; ảnh kiểm thử: `python3 scripts/tao-anh-kiem-thu-tem.py <bản web>/kt-anh`.
+Ảnh: `docs/giao-dien-bac-si/cap-nhat-15-12/` (so-sanh/, hieu-chuan/). Chụp lại: `node scripts/chup-anh/chup-cap-nhat-pr98.cjs <base> <out>`; ảnh kiểm thử: `python3 scripts/cong-cu/tao-anh-kiem-thu-tem.py <bản web>/kt-anh`.

@@ -57,7 +57,7 @@ Không chạm: `protocol.config.ts`, `protocol.ts`, `codec*.ts`, `checksum.ts`, 
 | Giao diện | `node scripts/kiem-thu-giao-dien.cjs` | Đạt | 41 | 41 | 0 | 0 |
 | Hồi quy Stage 8 (22 kịch bản) | `scripts/kiem-thu-*.cjs` | Giống 9B | 784 | 782 | 2 | 0 |
 | Stage 9B | `scripts/kiem-thu-9b.cjs` | Đạt | 18 | 18 | 0 | 0 |
-| Stage 9C hiệu năng | `scripts/do-hieu-nang-9c.cjs` 5 lần | Đạt | 5 | 5 | 0 | 0 |
+| Stage 9C hiệu năng | `scripts/cong-cu/do-hieu-nang-9c.cjs` 5 lần | Đạt | 5 | 5 | 0 | 0 |
 | Stage 9C toàn vẹn trình duyệt | Playwright + `checkIntegrity` | 0 lỗi | 1 | 1 | 0 | 0 |
 | Stage 9C-BCD tích hợp | `scripts/kiem-thu-9c-bcd.cjs` | Đạt | 21 | 21 | 0 | 0 |
 | Stage 9A gộp với BCD | 22 kịch bản + giao diện + 9B + 9C-BCD trên bản gộp thử PR 60 + nhánh này | Giống BCD | 784 + 18 + 21 | 782 + 18 + 21 | 2 (tb-8, có sẵn) | 0 |

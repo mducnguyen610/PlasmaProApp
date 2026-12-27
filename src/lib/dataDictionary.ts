@@ -1,7 +1,7 @@
 /**
  * Từ điển của gói dữ liệu nghiên cứu, theo Data Package và Table Schema của Frictionless (https://datapackage.org).
  * Mã câu hỏi và mã danh mục lấy từ chính hằng số ứng dụng đang dùng. Cột mới chưa có mô tả thì dataDictionary.test.ts báo lỗi.
- * datapackage.json nằm trong gói; bản để đọc là docs/tu-dien-du-lieu.md (scripts/tao-tu-dien.ts).
+ * datapackage.json nằm trong gói; bản để đọc là docs/tu-dien-du-lieu.md (scripts/cong-cu/tao-tu-dien.ts).
  */
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { BODY_REGIONS, CAUSE_GROUPS, SIDES } from './clinicalCatalog.ts';
