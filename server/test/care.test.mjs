@@ -4,12 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { isScheduled as appRule } from '../../src/lib/course.ts';
 import { ID } from '../db/seed.mjs';
+import { basisPhoto, CHECKS, DOSE } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
 
-let server, call, doctor, other, patient, admin, wound, deviceId;
+let server, call, doctor, other, patient, admin, wound, photo, deviceId;
 const day = (n = 0) => new Date(Date.now() + 7 * 3600_000 + n * 86400_000).toISOString().slice(0, 10);
 const ok = (res, status = 200) => { assert.equal(res.status, status, JSON.stringify(res.body)); return res.body; };
-const plan = (extra = {}) => ({ woundId: wound, startDate: day(), endDate: day(20), sessionsPerDay: 1, durationSec: 180, reason: 'Bắt đầu đợt', ...extra });
+const plan = (extra = {}) => ({ woundId: wound, startDate: day(), endDate: day(20), sessionsPerDay: 1, ...DOSE, reason: 'Bắt đầu đợt', extra: { checks: CHECKS, basisImageId: photo }, ...extra });
 const session = (extra = {}) => ({ deviceId, deviceSessionId: `TB-001-${randomUUID()}`, startedAt: new Date().toISOString(), durationSec: 180, status: 'completed', source: 'simulated', ...extra });
 const pull = async (token, since = 0) => ok(await call('GET', `/sync/pull?since=${since}`, { token }));
 const push = async (token, changes) => ok(await call('POST', '/sync/push', { token, body: { changes } })).results;
@@ -19,6 +20,7 @@ before(async () => {
   ({ call } = server);
   [doctor, other, patient, admin] = await Promise.all(['bacsi1', 'bacsi2', 'bn001', 'quantri'].map(server.token));
   wound = ok(await call('GET', `/patients/${ID.patient1}`, { token: doctor })).wounds[0].id;
+  photo = await basisPhoto(server.db, wound);
 });
 after(() => server?.stop());
 

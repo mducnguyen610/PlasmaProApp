@@ -26,13 +26,13 @@ import { applyClinicalForm, latestForm, QUESTION_VERSION, type Answers, type Cli
 import { vnTimestamp, type CaptureRecordInput } from './captureRecord.ts';
 import type { DraftRef } from './captureAssessment';
 import type { createServerWorkspace, LocalDrafts } from './serverWorkspace';
-import type { Account, AppData, CaptureSet, Device, DeviceLifecycle, DeviceLinkLog, DeviceSession, Evaluation, EvaluationRevision, SessionNote, SymptomReport, TreatmentPlan, VisitRecord, WoundImage } from './types';
+import type { Account, AppData, CaptureSet, Device, DeviceLifecycle, DeviceLinkLog, DeviceSession, Evaluation, EvaluationRevision, HeldChange, SessionNote, SymptomReport, TreatmentPlan, VisitRecord, WoundImage } from './types';
 
 type Row = Record<string, any>;
 /** Phần của GET /patients/mine ngoài hồ sơ và vết thương. */
 export interface ServerChildren {
   visits?: Row[]; captureSets?: Row[]; images?: Row[]; evaluations?: Row[]; evaluationRevisions?: Row[];
-  plans?: Row[]; sessions?: Row[]; sessionNotes?: Row[]; clinicalForms?: Row[]; deviceLinks?: Row[]; reports?: Row[];
+  plans?: Row[]; sessions?: Row[]; sessionNotes?: Row[]; clinicalForms?: Row[]; deviceLinks?: Row[]; reports?: Row[]; heldChanges?: Row[];
 }
 export interface ServerDevice { id: string; code: string; serial: string; model: string; lifecycle: DeviceLifecycle; patientId: string | null; assignedAt: string | null }
 
@@ -126,7 +126,8 @@ export function toClinical(records: (ServerChildren & { id: string; code: string
     clinicalForms: all('clinicalForms').map((f) => compact({ ...f, sessionId: f.sessionId && byDeviceSession.get(f.sessionId) }) as ClinicalForm),
     visits: all('visits') as VisitRecord[],
     reports: all('reports').map((r) => compact({ id: r.id, patientId: r.patientId, date: vnTimestamp(Date.parse(r.createdAt)), kind: r.kind, content: r.content, painLevel: r.painLevel,
-      woundId: r.woundId, deviceId: r.deviceId, handled: !!r.handledAt }) as SymptomReport),
+      occurredAt: r.occurredAt, recordedAt: r.recordedAt, clockSkewSec: r.clockSkewSec, woundId: r.woundId, deviceId: r.deviceId, handled: !!r.handledAt }) as SymptomReport),
+    heldChanges: all('heldChanges') as HeldChange[],
     evaluationRevisions: all('evaluationRevisions').map((r): EvaluationRevision => ({
       ...toEvaluation({ ...(r.data as Row).content && r.data, id: r.evaluationId, patientId: r.patientId, woundId: r.data.wound_id, doctorId: r.data.doctor_id,
         evaluatedAt: r.data.evaluated_at, areaCm2: r.data.area_cm2 === null ? null : Number(r.data.area_cm2), trend: r.data.trend,
@@ -380,6 +381,12 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
       const report = data().reports.find((r) => r.id === reportId);
       if (!report) throw new Error('Không tìm thấy báo cáo.');
       await workspace.send(({ request }) => request(`/reports/${reportId}`, 'PATCH', { handled: true }), undefined, report.patientId);
+    },
+
+    async resolveHeld(id: string, action: 'accept' | 'dismiss', note?: string) {
+      const held = data().heldChanges?.find((h) => h.id === id);
+      if (!held) throw new Error('Không tìm thấy bản ghi.');
+      await workspace.send(({ request }) => request(`/sync/held/${id}`, 'PATCH', { action, note }), undefined, held.patientId);
     },
   };
 }

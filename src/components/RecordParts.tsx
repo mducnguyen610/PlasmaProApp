@@ -115,7 +115,7 @@ export function ReasonSheet({ visible, title, target, consequence, suggestions, 
         <Text style={{ ...boxText.body, color: C.text, fontWeight: '600' }}>{target}</Text>
       </View>
       <Muted>{consequence}</Muted>
-      <Field label="Lý do (bắt buộc)" value={reason} onChangeText={(v) => { setReason(v); setError(''); }} placeholder="Nhập hoặc chọn gợi ý bên dưới" />
+      <Field label="Lý do (bắt buộc)" value={reason} onChangeText={(v) => { setReason(v); setError(''); }} placeholder={suggestions?.length ? 'Nhập hoặc chọn gợi ý bên dưới' : 'Nhập lý do'} />
       {suggestions?.length ? <>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>Gợi ý, danh mục lý do đang chờ duyệt</Text>
         <Suggestions items={suggestions} onPick={(s) => { setReason(s); setError(''); }} />

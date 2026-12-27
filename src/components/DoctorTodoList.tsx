@@ -20,7 +20,7 @@ const UNFINISHED: Record<InProgressKind, AppIconName> = {
 
 /** Khối "Làm trước": báo cáo bất thường và máy báo lỗi. Cả khối là vùng chạm, không có nút riêng để không tranh nút quét. */
 export function DoctorAlert({ alerts }: { alerts: NonNullable<DoctorTodo['alerts']> }) {
-  const device = !alerts.reports;
+  const device = !alerts.reports && !alerts.held;
   return <LeadBlock tone={device ? 'danger' : 'attention'} icon={device ? 'plasma-device' : 'warning-outline'} eyebrow="Làm trước" title={alerts.title}
     testID={device ? 'may-bao-loi' : 'canh-bao-bao-cao'} onPress={() => router.push(alerts.href as never)} />;
 }
@@ -42,6 +42,7 @@ export function TodoGroup<T>({ items, keep = 0, children }: { items: T[]; keep?:
 
 const ALERT: Record<AlertRow['kind'], { icon: AppIconName; tone: 'red' | 'amber' }> = {
   fault: { icon: 'plasma-device', tone: 'red' }, device_report: { icon: 'plasma-device', tone: 'amber' }, symptom: { icon: 'chatbubble-ellipses-outline', tone: 'amber' },
+  held: { icon: 'time-outline', tone: 'amber' },
 };
 
 /** Từng việc trong "Làm trước": vị trí vết hoặc mã máy, ảnh vết ở đầu dòng, thời điểm bên phải, việc rồi giới và tuổi ở dòng phụ. */

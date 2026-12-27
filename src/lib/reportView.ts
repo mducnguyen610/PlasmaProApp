@@ -2,6 +2,10 @@
  * 09/12/2026 (tab Quản lý, Thông báo): cách gọi tên một báo cáo bất thường ở Thông báo và màn chi tiết báo cáo.
  * Chỉ dựng chữ từ dữ liệu đã có (loại, mức đau); không suy diễn "tăng" hay "giảm" vì báo cáo không lưu mức trước đó.
  */
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { fmtDateTime } from './format.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { CLOCK_SKEW_MS, EARLIEST, reportTimeFlags } from './recordRules.ts';
 import type { Patient, SymptomReport, Wound } from './types';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { woundShortName } from './woundLocation.ts';
@@ -17,6 +21,31 @@ export function doctorReportText(r: Pick<SymptomReport, 'patientId' | 'woundId' 
     const w = wounds.find(item => item.patientId === r.patientId && item.code === code);
     return w ? woundShortName(w) : code;
   });
+}
+
+/** Các dòng giờ của một báo cáo cho người xử lý. server: date là giờ máy chủ nhận, không thì là giờ lưu trên máy. */
+export function reportTimeLines(r: Pick<SymptomReport, 'date' | 'occurredAt' | 'recordedAt' | 'clockSkewSec'>, server: boolean): string[] {
+  // Lưu lúc mất mạng thì tới máy chủ muộn: nêu thêm giờ lưu.
+  const late = server && r.recordedAt && Date.parse(r.date) - Date.parse(r.recordedAt) > CLOCK_SKEW_MS;
+  return [
+    r.occurredAt ? `Xảy ra lúc: ${fmtDateTime(r.occurredAt)}` : 'Không rõ giờ xảy ra',
+    ...(late ? [`Bệnh nhân lưu lúc: ${fmtDateTime(r.recordedAt)}`] : []),
+    `${server ? 'Nhận' : 'Lưu'} lúc: ${fmtDateTime(r.date)}`,
+    ...reportTimeFlags({ occurredAt: r.occurredAt, recordedAt: r.recordedAt, receivedAt: r.date, clockSkewSec: r.clockSkewSec }),
+  ];
+}
+
+/** Ngày dd/mm/yyyy và giờ hh:mm bệnh nhân nhập, theo giờ Việt Nam. */
+export function occurredInput(day: string, time: string, now = Date.now()): { at: string } | { field: 'day' | 'time'; error: string } {
+  const [, d, m, y] = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(day.trim()) ?? [];
+  const iso = `${y}-${m}-${d}`;
+  const midnight = Date.parse(`${iso}T00:00:00Z`);
+  if (!y || !Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0, 10) !== iso) return { field: 'day', error: 'Nhập ngày theo dạng dd/mm/yyyy.' };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time.trim())) return { field: 'time', error: 'Nhập giờ theo dạng hh:mm, ví dụ 07:30.' };
+  const at = new Date(`${iso}T${time.trim()}:00+07:00`);
+  if (at.getTime() > now) return { field: 'time', error: 'Giờ này chưa tới. Kiểm tra lại ngày và giờ.' };
+  if (at.getTime() < Date.parse(EARLIEST)) return { field: 'day', error: 'Ngày này quá xa. Kiểm tra lại năm.' };
+  return { at: at.toISOString() };
 }
 
 /** Ngưỡng đau 7/10 giống màn báo cáo của bệnh nhân (report.tsx, đề xuất demo, chờ bác sĩ xác nhận). */

@@ -8,6 +8,7 @@ export const NOTICES = {
   plan_changed: { to: 'patient', title: 'Phác đồ có thay đổi', body: 'Mở ứng dụng để xem trước lần điều trị tiếp theo.' },
   report_new: { to: 'doctor', title: 'Có báo cáo mới từ bệnh nhân', body: 'Mở ứng dụng để xem báo cáo.' },
   device_error: { to: 'doctor', title: 'Máy của bệnh nhân báo lỗi', body: 'Mở ứng dụng để xem chi tiết.' },
+  change_held: { to: 'doctor', title: 'Có bản ghi chờ xem lại', body: 'Mở ứng dụng để xem trước khi đưa vào hồ sơ.' },
 } as const;
 export type NoticeKind = keyof typeof NOTICES;
 

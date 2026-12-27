@@ -299,7 +299,11 @@ interface Store {
   clearDeviceFault: (deviceId: string, note: string) => Promise<void>;
   /** Giai đoạn B (CN4 D4, AU-27): bệnh nhân kết nối, ngắt kết nối máy của mình; chỉ ghi nhật ký, không đổi lớp USB/UART. */
   recordDeviceConnection: (kind: 'connect' | 'disconnect', transport: string) => Promise<void>;
-  addReport: (r: Omit<SymptomReport, 'id' | 'date' | 'handled'>) => Promise<void>;
+  /** Trả câu báo khi báo cáo đã gửi nhưng máy chủ chưa đưa vào hồ sơ. */
+  addReport: (r: Omit<SymptomReport, 'id' | 'date' | 'handled'>) => Promise<string | null>;
+  /** Bản ghi máy chủ giữ lại: đưa vào hồ sơ, hoặc ghi lý do không dùng. */
+  resolveHeld: (id: string, action: 'accept' | 'dismiss', note?: string) => Promise<void>;
+  dismissServerNotice: () => void;
   setReportHandled: (id: string) => Promise<void>;
   updateAccount: (id: string, patch: Partial<Account>) => Promise<void>;
   resolveSyncError: (id: string) => Promise<void>;
@@ -430,8 +434,9 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
       recordDeviceConnection: patientActions.recordDeviceConnection,
     } : {
       loadBlockerNow: () => 'Phần này chưa nối máy chủ.', startBlockerNow: () => 'Phần này chưa nối máy chủ.',
-      extendPlan: clinical.extendPlan, deletePlan: clinical.deletePlan, setReportHandled: clinical.handleReport,
+      extendPlan: clinical.extendPlan, deletePlan: clinical.deletePlan, setReportHandled: clinical.handleReport, resolveHeld: clinical.resolveHeld,
     }),
+    dismissServerNotice: workspace.dismissNotice,
     recordDemographics: workspace.recordDemographics,
     finalizeCriteria: clinical.finalizeCriteria, saveClinicalForm: clinical.saveClinicalForm,
     saveImageLabel: (imageId, patch) => clinical.updateImage(imageId, (im) => withLabelPatch(im, patch, server.user.id, nowIso())),
@@ -1731,8 +1736,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // Mã và giờ tạo ngoài hàm commit: commit có thể chạy lại hàm trên bản mới nhất, kết quả phải như nhau.
     // 30/11/2026 (FR10, FR15, FR18): sự cố thiết bị lưu mã máy bệnh nhân đang giữ lúc báo; chưa giữ máy (đã thu hồi) thì để trống
     // (máy chưa xác định), không gán cho máy đã giao người khác. Báo bất thường vết chỉ nhận vết thuộc hồ sơ.
-    const report: SymptomReport = { ...r, ...reportTarget(dataRef.current, r), id: `r-${Date.now()}`, date: nowIso(), handled: false };
+    const date = nowIso();
+    const report: SymptomReport = { ...r, ...reportTarget(dataRef.current, r), id: `r-${Date.now()}`, date, occurredAt: r.occurredAt ?? date, recordedAt: date, handled: false };
     await commit((d) => ({ ...d, reports: [report, ...d.reports] }));
+    return null;
   };
 
   const setReportHandled: Store['setReportHandled'] = async (id) => {
@@ -1846,7 +1853,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value: DeviceStore = {
     ready, data, me, loginDemo, setupDoctor, setResearchConsent, recordPaperConsent, logout, finishOnboarding, resetDemo, addPatient, updatePatient, setPatientArchived, addWound, updateWound, addImage, labelImage,
-    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, recordDemographics, setPatientCue, setWoundCause, saveClinicalForm, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport,
+    setExcluded, requestRetake, addEvaluation, saveCaptureRecord, saveImageMarks, setLabelDraft, addLabeledEvaluation, saveDeptTemplate, addCustomEvaluation, recordDemographics, setPatientCue, setWoundCause, saveClinicalForm, scanPatient, confirmDemoScan, readBarcode, savePlan, setPlanPaused, deletePlan, acknowledgePlan, extendPlan, endPlan, changeSessionSlot, setSessionLive, saveImageLabel, confirmImageLabel, deleteWound, setWoundRevisit, setDevicePower, simulateSession, registerDevice, updateDevice, assignDevice, clearDeviceFault, recordDeviceConnection, addReport, resolveHeld: notConnected, dismissServerNotice: () => {},
     saveEvaluationDraft, discardEvaluationDraft, saveCriteriaDraft, finalizeCriteria, editCriteriaCatalog,
     saveCaptureDraft, restoreCaptureDraft, dropCaptureDraft, changeCover, changeRepresentative, recordExperience, saveSurveyResponse, submitSurveyResponse, discardSurveyEdit, createSurveyCampaign, setSurveyCampaignStatus, setSurveyCampaignMin, publishPreparedCatalog, savePlanDraft, discardPlanDraft, finalizeEvaluationDraft, endWoundTracking, reopenWoundTracking, archivePatient, restorePatient, sendPatientImage,
     setReportHandled, updateAccount, resolveSyncError, setSessionPain, markCareDone, recordClosure, setLifecycle, recordDeviceLink, loadBlockerNow, startBlockerNow, setImageSharedWithPatient, shareEvaluation, recordDeviceSession,

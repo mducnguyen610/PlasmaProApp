@@ -185,10 +185,11 @@ export const lessons = {
     steps: [
       'Mở “Báo bất thường” từ “Trang chủ” hoặc từ hồ sơ vết thương. Với sự cố của máy, mở từ “Máy plasma”.',
       'Chọn mức đau, hoặc nhập điều bạn nhận thấy.',
+      'Ở mục “Xảy ra lúc nào?”, giữ “Bây giờ” hoặc chọn “Lúc khác” rồi nhập ngày và giờ.',
       'Chạm “Lưu báo cáo”, rồi gọi bác sĩ.',
     ],
     result: 'Báo cáo hiện trong “Báo cáo đã lưu” kèm trạng thái xử lý.',
-    note: 'Báo cáo chỉ lưu trên điện thoại này, không tự gửi đến bác sĩ. Khi khẩn cấp, hãy gọi 115.',
+    note: 'Bác sĩ không nhận được báo cáo ngay. Hãy gọi bác sĩ để báo tin. Khi khẩn cấp, hãy gọi 115.',
   },
   notifications: {
     title: 'Thông báo',
