@@ -56,17 +56,16 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
   const mine = sessionsOfPatient(p.id);
   const unlinked = unlinkedSessions(mine).length;
   const doctorName = (id: string) => account(id)?.name;
-  const [title, ...rest] = woundDisplayName(w, data.wounds).split(' · ');
-  const detail = rest.filter((part) => part !== w.code).join(' · ');
-  const location = detail.charAt(0).toLocaleUpperCase('vi') + detail.slice(1);
+  // Vị trí dài nên nằm ở dòng nhận diện, tiêu đề là tên màn (DESIGN_SYSTEM.md 1.9).
+  const location = woundDisplayName(w, data.wounds);
   const report = () => router.push({ pathname: '/report', params: { kind: 'symptom', woundId: w.id } });
   const compare = () => router.push({ pathname: '/compare/[woundId]', params: { woundId: w.id } });
   const openMeasure = () => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id, tab: 'dien-tich' } });
   const open = (next: Part, id?: string) => router.push({ pathname: '/wounds/[id]', params: { id: w.id, the: next, ...(id ? { anh: id } : {}) } });
 
   return (
-    <Screen rememberScroll={w.id + (view ?? '')} header={<Header back help="wound" title={view === 'anh' ? 'Tất cả ảnh' : view === 'nhan-xet' ? 'Nhận xét của bác sĩ' : title} titleTestID="vi-tri-vet"
-      identity={{ patient: p, wound: w.code, location: view ? [title, location].filter(Boolean).join(' · ') : location }} />}
+    <Screen rememberScroll={w.id + (view ?? '')} header={<Header back help="wound" title={view === 'anh' ? 'Tất cả ảnh' : view === 'nhan-xet' ? 'Nhận xét' : 'Vết thương'} titleTestID="vi-tri-vet"
+      identity={{ patient: p, wound: w.code, location }} />}
       footer={view ? undefined : <Button testID="bao-bat-thuong" label="Báo bất thường" icon="warning-outline" variant="secondary" onPress={report} />}>
       {!view && <>
         <LeadBlock testID="nhan-xet-gan-nhat" tone="next" icon="chatbox-ellipses-outline" long eyebrow="Lời dặn của bác sĩ" title={evals[0] ? evals[0].instructions || evals[0].characteristics || 'Bác sĩ chưa ghi lời dặn.' : NO_DOCTOR_EVALUATION}

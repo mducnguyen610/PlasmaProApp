@@ -102,7 +102,7 @@ export default function Onboarding() {
         </View>
       }
       header={
-        <Header title={review ? 'Hướng dẫn lần đầu' : 'Bắt đầu sử dụng'} subtitle={`Bước ${i + 1}/${steps.length}: ${step.title}`}
+        <Header title="Bắt đầu sử dụng" subtitle={`Bước ${i + 1}/${steps.length}: ${step.title}`}
           back={!!review} onBack={review ? leave : undefined}
           right={!last && !review ? <HeaderButton icon="play-skip-forward-outline" label="Bỏ qua" onPress={done} /> : undefined} />
       }>

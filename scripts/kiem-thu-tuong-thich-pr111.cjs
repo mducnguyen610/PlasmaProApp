@@ -20,7 +20,7 @@ const docThe = async (p, bn) => {
   // Thẻ ghi mốc cập nhật rút gọn; hai mốc đầy đủ đọc từ nhãn trợ năng.
   const nhanDayDu = gon(await o.getAttribute('aria-label') ?? '');
   const moc = (re, dau) => { const m = nhanDayDu.match(re); return m ? dau + m[1] : null; };
-  return { ten: await lay('tieu-de-ho-so'), tao: moc(/Hồ sơ tạo ((?:\d\d:\d\d )?\d\d\/\d\d\/\d{4})/, 'Tạo '), sua: moc(/Cập nhật gần nhất ((?:\d\d:\d\d )?\d\d\/\d\d\/\d{4})/, 'Cập nhật '), kham: await lay('kham-gan-nhat'), chu: gon(await o.innerText()), nhan: gon(await o.getAttribute('aria-label') ?? '') };
+  return { ten: await lay('tieu-de-ho-so'), tao: moc(/Hồ\ssơ\stạo\s((?:\d\d:\d\d )?\d\d\/\d\d\/\d{4})/, 'Tạo '), sua: moc(/Cập nhật gần nhất ((?:\d\d:\d\d )?\d\d\/\d\d\/\d{4})/, 'Cập nhật '), kham: await lay('kham-gan-nhat'), chu: gon(await o.innerText()), nhan: gon(await o.getAttribute('aria-label') ?? '') };
 };
 const ds = async (s, bn) => { await s.go('/doctor/patients'); return docThe(s.p, bn); };
 const boSau = (d, vet) => d.captureSets.filter((x) => x.woundId === vet).at(-1);

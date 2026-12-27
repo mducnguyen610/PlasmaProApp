@@ -210,11 +210,11 @@ export default function AdminSurvey() {
 
   const ux = (data.experienceResponses ?? []).filter(x => x.submittedAt);
   return <Screen header={<Header back help="survey" title="Khảo sát và góp ý" />}>
-    <SectionTitle>Khảo sát bộ tiêu chí</SectionTitle>
+    <SectionTitle>Khảo sát tiêu chí</SectionTitle>
     <Segmented value={view} onChange={setView} options={[{ value: 'campaigns', label: 'Đợt' }, { value: 'results', label: 'Kết quả' }, { value: 'usage', label: 'Sử dụng' }]} />
     {view !== 'campaigns' ? filters : null}
     {view === 'campaigns' ? campaignsView : view === 'results' ? resultsView : usageView}
-    <Section title="Trải nghiệm ứng dụng">
+    <Section title="Góp ý ứng dụng">
       <Text style={{ color: C.text }}>{ux.length ? `${ux.length} lượt góp ý` : 'Chưa có góp ý nào.'}</Text>
       {!!ux.length && <Muted>Một người có thể gửi nhiều lần. Mỗi lượt gửi được tính riêng.</Muted>}
       {!!ux.length && <Button variant="secondary" label="Xuất CSV trải nghiệm" onPress={() => void run(

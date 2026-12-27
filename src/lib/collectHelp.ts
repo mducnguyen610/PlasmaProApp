@@ -32,7 +32,7 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
   patient: {
     steps: [
       'Xem các vết thương đang theo dõi. Thẻ ghi rõ nếu lần khám chưa hoàn tất hoặc còn thiếu phiếu.',
-      'Chạm “Bệnh nền và thuốc” để ghi thông tin của bệnh nhân.',
+      'Chạm “Bệnh nền, thuốc” để ghi thông tin của bệnh nhân.',
       'Chọn “Chụp lần khám mới”. Nếu có nhiều vết, chọn vết ở bảng “Chụp vết nào?”. Với tổn thương mới, chọn “Vết thương mới”.',
       'Trong “Lần khám trước”, chạm một lần để xem ảnh và phiếu.',
     ],
@@ -66,12 +66,12 @@ export const COLLECT_LESSONS: Readonly<Record<string, Lesson>> = {
     quick: ['Mở “Dữ liệu” trên thanh dưới.', 'Xem số ảnh đủ điều kiện và lý do ảnh chưa xuất được.', 'Chọn “Tải bộ dữ liệu” rồi chọn nơi gửi.'],
     purpose: 'Gửi ảnh và nhãn đã xác nhận cho nhóm nghiên cứu.',
     steps: [
-      'Chọn “Bộ ảnh hiệu chỉnh màu” để tải bộ 5 ảnh và dữ liệu tem hoặc “Ảnh có nhãn” để tải dữ liệu huấn luyện.',
+      'Chọn “Chỉnh màu” để tải bộ 5 ảnh và dữ liệu tem hoặc “Có nhãn” để tải dữ liệu huấn luyện.',
       'Kiểm tra mục “Ảnh chưa xuất được”. Bổ sung đồng ý hoặc xác nhận nhãn khi cần.',
       'Xem lại ảnh sẽ xuất. Bỏ ảnh có khuôn mặt, giấy tờ hoặc dấu nhận dạng.',
       'Khi có ảnh đủ điều kiện, chọn mã nghiên cứu. Với ảnh có nhãn, chọn cách đặt tên rồi nhấn “Tải bộ dữ liệu”. Gửi tệp qua kênh được đơn vị cho phép.',
     ],
-    result: 'Tệp ZIP dùng mã nghiên cứu. Bộ ảnh hiệu chỉnh màu có dữ liệu tem. Ảnh có nhãn đi kèm labels.csv và labels.json.',
+    result: 'Tệp ZIP dùng mã nghiên cứu. Ảnh chỉnh màu có dữ liệu tem. Ảnh có nhãn đi kèm labels.csv và labels.json.',
     note: 'Tệp có thể gồm cả ảnh đã xuất lần trước nếu còn phù hợp với lựa chọn.',
   },
 };

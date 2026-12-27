@@ -16,7 +16,7 @@ export default function AdminDevices() {
   return <>
     <DeviceList key={request ?? loc} tab initial={loc === 'fault' ? 'fault' : 'all'} actions={[
       { label: 'Đăng ký máy', icon: 'add-circle-outline', testID: 'dang-ky-thiet-bi', onPress: () => setAdding(true) },
-      { label: 'Chẩn đoán kết nối', icon: 'pulse-outline', testID: 'chan-doan-ket-noi', onPress: () => router.push('/device-diagnostics') },
+      { label: 'Kiểm tra kết nối', icon: 'pulse-outline', testID: 'chan-doan-ket-noi', onPress: () => router.push('/device-diagnostics') },
     ]}>
       <Muted>Bác sĩ là người giao, thu hồi, khử khuẩn và xử lý lỗi máy.</Muted>
       <SimBadge />

@@ -49,7 +49,7 @@ async function check(browser, width, height) {
     await p.goto('/notifications');
     const fault = id('tb-loi-may-' + ids.device);
     const report = id('tb-bao-cao-' + ids.report);
-    assert.match(await read(report), /báo đau nhiều/);
+    assert.match(await read(report), /Đau nhiều/);
     assert.match(await read(report), /8\/10/);
     assert.ok((await fault.boundingBox()).y < (await report.boundingBox()).y);
     const sheet = id('danh-sach-thong-bao');
@@ -65,7 +65,7 @@ async function check(browser, width, height) {
     await p.waitForURL('**/devices/' + ids.device);
     await p.goto('/notifications?group=reports');
     await report.waitFor();
-    assert.ok((await report.boundingBox()).y < (await fault.boundingBox()).y);
+    assert.ok((await fault.boundingBox()).y < (await report.boundingBox()).y); // 27/12/2026: một thứ tự ở mọi lối vào, máy báo lỗi đứng đầu
     await report.click();
     await p.waitForURL('**/reports/' + ids.report);
     await p.goto('/notifications?group=retakes');

@@ -86,7 +86,7 @@ async function session(b, video = 'wound.y4m') {
   check('B-UI-05', 'Nháp ghi thống kê sử dụng: đã hiện tiêu chí cốt lõi màn 1 và tiêu chí bổ sung vừa mở, số lần mở = 1', !!dr?.criteria?.usage && dr.criteria.usage.shown.includes('size-edge') && dr.criteria.usage.shown.includes('size-closure') && !dr.criteria.usage.shown.includes('size-depth') && dr.criteria.usage.extrasOpened === 1,
     dr?.criteria?.usage ? `${dr.criteria.usage.shown.length} tiêu chí đã hiện, mở ${dr.criteria.usage.extrasOpened}` : 'không có');
   await s.clickBtn('Tiếp tục', 900); await s.clickBtn('Tiếp tục', 900);
-  check('B-UI-06', 'Màn 3 "Triệu chứng, diễn biến"; nút "Xem lại"', /Triệu chứng, diễn biến/.test(await s.p.locator('body').innerText()) && (await s.hasBtn('Xem lại')));
+  check('B-UI-06', 'Màn 3 "Triệu chứng"; nút "Xem lại"', /Triệu chứng/.test(await s.p.locator('body').innerText()) && (await s.hasBtn('Xem lại')));
   await s.clickBtn('Xem lại', 900);
   check('B-UI-07a', 'Không hỏi quyền chia sẻ khi xem lại', !(await s.has('chia-se-yes')) && !(await s.has('chia-se-no')) && !(await s.hasBtn('Xác nhận và lưu')));
   const review = await s.p.locator('body').innerText();
@@ -112,7 +112,7 @@ async function session(b, video = 'wound.y4m') {
   await s.login();
   await s.go('/doctor/evaluations', 1500);
   await s.clickId('menu-danh-gia');
-  check('C-UI-01', 'Menu Đánh giá có mục "Khảo sát bộ tiêu chí", chưa đủ điều kiện (0/1 phiếu V1.0)', (await s.has('the-khao-sat')) && /Chưa đủ điều kiện/.test(await s.text('the-khao-sat')), await s.text('the-khao-sat'));
+  check('C-UI-01', 'Menu Đánh giá có mục "Khảo sát tiêu chí", chưa đủ điều kiện (0/1 phiếu V1.0)', (await s.has('the-khao-sat')) && /Chưa đủ điều kiện/.test(await s.text('the-khao-sat')), await s.text('the-khao-sat'));
   await s.go('/criteria-survey', 1500);
   check('C-UI-02', 'Màn khảo sát: "Chưa đủ điều kiện", không có nút bắt đầu', /Chưa đủ điều kiện/.test(await s.text('khao-sat-nhan-trang-thai')) && !(await s.has('khao-sat-mo')));
   d = await s.data();

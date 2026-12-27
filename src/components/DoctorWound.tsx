@@ -89,7 +89,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
   const profileLeft = missingCount(woundQuestions(w), profile);
 
   const menu: MenuItem[] = canEdit ? [
-    { label: 'Chỉnh sửa vị trí', icon: 'create-outline', testID: 'menu-sua-vi-tri', onPress: () => router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } }) },
+    { label: 'Sửa vị trí', icon: 'create-outline', testID: 'menu-sua-vi-tri', onPress: () => router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } }) },
     // 01/12/2026 (mục 10): sửa nguyên nhân sau; nguyên nhân cũ vào lịch sử, đánh giá cũ không đổi.
     { label: w.cause ? 'Sửa nguyên nhân' : 'Ghi nguyên nhân', icon: 'git-branch-outline', testID: 'menu-sua-nguyen-nhan', onPress: () => router.push({ pathname: '/wound-cause/[id]', params: { id: w.id } }) },
     { label: 'Phân loại vết', icon: 'clipboard-outline', testID: 'menu-phan-loai', onPress: () => openForm('wound') },

@@ -60,7 +60,7 @@ async function doctor(K, { page: p, go }, P, W, treat) {
   // Lựa chọn tiến triển của chính bác sĩ được hiện kèm chữ “bác sĩ chọn”; không có nhãn nào do ứng dụng tự gắn.
   rec(K + '-06B', 'Một lần khám không có nhãn cải thiện, xấu đi', !VERDICT.test(t.replace(/Tiến triển, bác sĩ chọn\s*[^\n]*/g, '')), t);
   await vis(p.locator('[data-testid^="xem-phieu-"]')).first().click(); await wait(p, 900);
-  await vis(p.getByText(/Triệu chứng, diễn biến/)).last().click(); await wait(p, 400);
+  await vis(p.getByText(/Triệu chứng/)).last().click(); await wait(p, 400);
   rec(K + '-07B', 'Nhận định của bác sĩ vẫn đọc được trong phiếu', /Cải thiện/.test(await body(p)), await body(p));
   rec(K + '-07', 'Phiếu mở từ lần khám', /^\/evaluations\/KT-EV1/.test(at(p)), at(p));
   await go('/evaluations/KT-EV1?saved=1', 1200); t = await body(p);

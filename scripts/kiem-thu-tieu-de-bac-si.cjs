@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const base = process.argv[2] || 'http://localhost:8090';
 const out = process.argv[3];
 const tabs = [
-  ['Trang chủ', 'menu-trang-chu', 'Hướng dẫn sử dụng'],
+  ['Trang chủ', 'menu-trang-chu', 'Hướng dẫn'],
   ['Bệnh nhân', 'menu-ho-so-bn', 'Danh sách bệnh nhân'],
   ['Máy plasma', 'menu-thiet-bi', 'Tìm và kiểm tra máy'],
 ];

@@ -29,9 +29,10 @@ function BottomBar({ onHeight, state, emitter, navigateToTab, tabs }: BottomTabB
   const [stripWidth, setStripWidth] = useState(0);
   const all = state.routes.map((r, i) => ({ route: r, index: i, def: tabs.find((t) => t.name === r.name)! })).filter((x) => x.def);
   const items = all.filter((x) => !x.def.hidden);
-  const minTabWidth = 48;
+  // Máy 320: tab nhãn ngắn (Máy, Lỗi) nhường chỗ để "Trang chủ", "Tài khoản" còn một dòng. Thanh cao 56 nên vùng chạm vẫn đủ.
+  const minTabWidth = winW < 360 ? 44 : 48;
   // Bề rộng tab chia theo độ dài nhãn. Chỉ xuống hai dòng khi tổng các nhãn thật sự không vừa một hàng; giữ nguyên cỡ chữ.
-  const labelWidth = (x: (typeof items)[number]) => Math.max(minTabWidth, (x.def.short ?? x.def.title).length * labelSize * 0.6 * Math.min(fontScale, 1.3) + space.xxs);
+  const labelWidth = (x: (typeof items)[number]) => Math.max(minTabWidth, (x.def.short ?? x.def.title).length * labelSize * 0.57 * Math.min(fontScale, 1.3) + space.xxs);
   const twoLines = items.reduce<number>((sum, x) => sum + labelWidth(x), 2 * space.m) > winW;
   const parent = all.find((x) => x.index === state.index)?.def.parent;
   const selected = items.findIndex(x => x.index === state.index || x.def.name === parent);

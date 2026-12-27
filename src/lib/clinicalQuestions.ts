@@ -119,7 +119,7 @@ export const ALL_QUESTIONS: Record<QuestionSet, Question[]> = {
 export const dateColumn = (id: string) => id.replace(/_date$/, '_day');
 
 /** Tên chung của bảy câu hỏi một lần về bệnh nhân, dùng ở hồ sơ, tiêu đề biểu mẫu và hướng dẫn. */
-export const FACTORS = 'Bệnh nền và thuốc';
+export const FACTORS = 'Bệnh nền, thuốc';
 export const patientQuestions = () => PATIENT;
 export const woundQuestions = (w: Pick<Wound, 'cause'>) => [RECURRENT, ...(w.cause ? BY_CAUSE[w.cause.group] ?? [] : [])];
 /** Mạch chi chỉ hỏi khi vết ở chi hoặc chưa rõ vị trí. */

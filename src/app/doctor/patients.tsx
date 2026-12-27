@@ -147,8 +147,8 @@ export default function PatientList() {
   return (
     <Screen scrollTools={firstRecord ? undefined : bar.tools} rememberScroll="active" scrollRef={scroll} header={<Header title="Bệnh nhân" rightInline right={
       <TabActions filter={firstRecord ? undefined : bar.compact} topic="records" testID="menu-ho-so-bn" label="Thao tác khác trong danh sách bệnh nhân" title="Bệnh nhân" items={[
-        { label: 'Hình ảnh của mọi bệnh nhân', icon: 'images-outline', testID: 'loi-vao-hinh-anh', onPress: () => router.navigate('/doctor/images') },
-        { label: 'Phiếu đánh giá của mọi bệnh nhân', icon: 'assessment-list', testID: 'loi-vao-danh-gia', onPress: () => router.navigate('/doctor/evaluations') },
+        { label: 'Hình ảnh', icon: 'images-outline', testID: 'loi-vao-hinh-anh', onPress: () => router.navigate('/doctor/images') },
+        { label: 'Đánh giá', icon: 'assessment-list', testID: 'loi-vao-danh-gia', onPress: () => router.navigate('/doctor/evaluations') },
         {
         label: 'Hồ sơ đã lưu trữ (' + archivedList.length + ')' + (archivedReports ? ' · ' + archivedReports + ' báo cáo chưa xử lý' : ''),
         icon: 'archive-outline', testID: 'loi-vao-luu-tru', onPress: () => setShowArchived(true),

@@ -6,7 +6,7 @@ import { ScrollView, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { TabActions } from '@/components/TabActions';
 import { MONO, Text } from '@/components/Text';
-import { Button, Card, ListCard, Chip, Choices, Disclosure, Header, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, ListCard, Chip, Choices, Disclosure, Header, Muted, Screen, SectionTitle, Segmented } from '@/components/ui';
 import { referenceArea, selectedName, type DatasetMode } from '@/lib/datasetNames';
 import { colorSets } from '@/lib/colorDataset';
 import { buildCsv, exportColorSets, exportDataset } from '@/lib/export';
@@ -64,10 +64,10 @@ export default function TechnicalDataset() {
     <TabActions topic="dataset" title="Dữ liệu" label="Thao tác khác trong mục Dữ liệu" testID="menu-du-lieu" items={[
       { label: 'Quyền xuất của tài khoản này', icon: 'key-outline', testID: 'quyen-xuat', onPress: () => router.push({ pathname: '/admin-account/[id]', params: { id: me.id } }) },
     ]} />} />}>
+    <Segmented<'color'|'labels'> value={kind} onChange={v=>{setKind(v);setSubject('all');}} options={[
+      {value:'color',label:'Chỉnh màu'}, {value:'labels',label:'Có nhãn'},
+    ]}/>
     <Card>
-      <Choices<'color'|'labels'> value={kind} onChange={v=>{setKind(v);setSubject('all');}} options={[
-        {value:'color',label:'Bộ ảnh hiệu chỉnh màu'}, {value:'labels',label:'Ảnh có nhãn'},
-      ]}/>
       {(!color || allowed) && <Text testID="so-anh-du-dieu-kien" style={{ fontSize: T.titleL, fontWeight: '700', color: C.text }}>
         {color ? `${selected.length} bộ · ${shown.length} ảnh` : `${readyCount} ảnh đủ điều kiện xuất`}
       </Text>}
@@ -90,7 +90,7 @@ export default function TechnicalDataset() {
         {mode === 'area' && <Muted>Chỉ xuất ảnh có diện tích đã xác nhận.</Muted>}
         {mode === 'assessment' && <Muted>Chỉ xuất ảnh có phiếu đánh giá còn hiệu lực.</Muted>}
       </>}
-      <Button label={color?'Tải bộ 5 ảnh và dữ liệu tem':'Tải bộ dữ liệu'} icon="download-outline"
+      <Button label={color?'Tải bộ ảnh':'Tải bộ dữ liệu'} icon="download-outline"
         disabled={!!blocked} loading={busy} onPress={download} />
       {allowed && <View style={{ flexDirection: 'row' }}><Chip label="Tài khoản có quyền xuất" tone="green" icon="checkmark" /></View>}
       {color && <Muted>Mỗi bộ gồm 5 ảnh chưa chỉnh màu. Mỗi ảnh có dữ liệu tem riêng, kể cả ảnh bổ sung và ảnh chụp từng phần.</Muted>}
