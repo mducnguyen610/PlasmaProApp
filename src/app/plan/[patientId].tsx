@@ -22,7 +22,7 @@ import { PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { CheckRow } from '@/components/Consent';
 import { PLAN } from '@/theme.status';
-import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Empty, Field, FoldCard, Header, InfoRow, MainCard, Muted, Notice, Screen, Section, StepRow, TextLink, StatusChip } from '@/components/ui';
+import { BottomActionBar, Button, Card, Chip, Choices, Disclosure, Empty, Field, FoldCard, Header, InfoRow, MainCard, Muted, Notice, Screen, Section, TextLink, StatusChip } from '@/components/ui';
 import { answerText, cleanAnswers, latestForm, planCautions, planQuestions, problemsOf, type Answers } from '@/lib/clinicalQuestions';
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor, modeLabel } from '@/lib/device/capabilities';
 import { addDays, courseProgress, dayDiff, DEFAULT_REVIEW_DAY, fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound, suggestDurationSec } from '@/lib/course';
@@ -634,7 +634,6 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
         {isNewProtocol && <>
           {latest && step === INFO && <Muted>Đã sao chép nội dung phác đồ trước.</Muted>}
           <Text accessibilityRole="header" style={{ fontSize: T.cardTitle, color: C.text, fontWeight: '700' }}>{step === DOSE ? 'Liều khóa trên máy' : nameOf(step)}</Text>
-          <StepRow compact steps={steps.map(nameOf)} step={position + 1} onStep={(n) => setStep(steps[n - 1])} />
         </>}
         {!isNewProtocol && step !== INFO && <Text accessibilityRole="header" style={{ fontSize: T.cardTitle, color: C.text, fontWeight: '700' }}>{nameOf(step)}</Text>}
         {/* P1-03d: mỗi lỗi một dòng riêng. */}
