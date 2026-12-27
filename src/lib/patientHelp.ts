@@ -51,6 +51,7 @@ export const lessons = {
     steps: [
       'Kiểm tra vết thương ở đầu trang.',
       'Nếu bác sĩ vừa cập nhật, đọc phác đồ rồi chạm “Tôi đã đọc”.',
+      'Nếu phác đồ không phải cho vết thương của bạn, chọn “Không” rồi chạm “Báo cho bác sĩ”. Chờ bác sĩ trả lời, chưa điều trị.',
       'Bật máy, cắm cáp USB vào điện thoại và chạm “Kết nối”.',
       'Chạm “Nạp phác đồ vào máy” và chờ máy xác nhận.',
       'Khi thấy “Bắt đầu trên máy”, bấm nút bắt đầu trên máy và giữ màn hình mở.',

@@ -114,8 +114,8 @@ export class CareController {
   }
 
   @Roles('doctor') @Patch('reports/:id')
-  handle(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() _body: HandleReport) {
-    return this.db.transaction((tx) => this.care.handleReport(tx, user, id));
+  handle(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: HandleReport) {
+    return this.db.transaction((tx) => this.care.handleReport(tx, user, id, body));
   }
 
   @Roles('patient') @Post('device-events')

@@ -46,11 +46,12 @@ export function DoctorCare({ patientId, canEdit, loadWounds, busy, run }: {
       <SectionTitle>Báo cáo</SectionTitle>
       {data.reports.length ? data.reports.map((r) => (
         <Notice key={r.id} tone={r.handledAt ? undefined : 'amber'}>
-          {`${r.kind === 'device' ? 'Sự cố máy' : 'Triệu chứng'}: ${r.content}${r.painLevel === null ? '' : ` (đau ${r.painLevel}/10)`}${r.handledAt ? ', đã xử lý' : ''}`}
+          {`${r.kind === 'device' ? 'Sự cố máy' : r.kind === 'wrong_wound' ? 'Phác đồ sai vết' : 'Triệu chứng'}: ${r.content}${r.painLevel === null ? '' : ` (đau ${r.painLevel}/10)`}${r.handledAt ? ', đã xử lý' : ''}`}
         </Notice>
       )) : <Muted>Chưa có báo cáo.</Muted>}
-      {canEdit && data.reports.some((r) => !r.handledAt) && <Button label="Đánh dấu đã xử lý tất cả" variant="ghost" disabled={busy}
-        onPress={() => run(async () => { for (const r of data.reports.filter((x) => !x.handledAt)) await care.handleReport(r.id); await load(); })} />}
+      {canEdit && data.reports.some((r) => !r.handledAt && r.kind === 'wrong_wound') && <Muted>Trả lời báo cáo phác đồ sai vết ở Việc cần làm, sau khi mở hồ sơ trên máy chủ.</Muted>}
+      {canEdit && data.reports.some((r) => !r.handledAt && r.kind !== 'wrong_wound') && <Button label="Đánh dấu đã xử lý tất cả" variant="ghost" disabled={busy}
+        onPress={() => run(async () => { for (const r of data.reports.filter((x) => !x.handledAt && x.kind !== 'wrong_wound')) await care.handleReport(r.id); await load(); })} />}
     </>
   );
 }

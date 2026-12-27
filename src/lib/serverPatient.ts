@@ -7,6 +7,8 @@
 import { buildDeviceLink, buildDeviceSession, type LinkEntry, type SessionEntry } from './patientDeviceRecords.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { createSyncQueue, problemText, type ChangeType, type PushResult, type QueueStorage, type SyncProblem } from './syncQueue.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { reportTarget } from './patientFlow.ts';
 import type { createServerWorkspace, ServerRecord } from './serverWorkspace';
 import type { ServerUser } from './serverApi';
 import type { AppData, DeviceLinkLog, SymptomReport } from './types';
@@ -119,8 +121,14 @@ export function serverPatient({ workspace, data, request, queue, newId, now }: P
     /** Trả câu báo khi báo cáo đã rời màn nhập nhưng chưa vào hồ sơ. Không ném lỗi: bệnh nhân nhập lại sẽ thành hai báo cáo. */
     addReport: (r: Omit<SymptomReport, 'id' | 'date' | 'handled'>) => {
       const recordedAt = now();
-      return send('report.create', { id: newId(), kind: r.kind, content: r.content, painLevel: r.painLevel, woundId: r.kind === 'symptom' ? r.woundId : undefined,
-        occurredAt: r.occurredAt ?? recordedAt, recordedAt });
+      const body = { id: newId(), kind: r.kind, content: r.content, painLevel: r.painLevel, woundId: r.kind === 'symptom' ? r.woundId : undefined,
+        planId: r.kind === 'wrong_wound' ? r.planId : undefined, occurredAt: r.occurredAt ?? recordedAt, recordedAt };
+      // Mất mạng thì điện thoại vẫn phải chặn ngay phác đồ vừa bị báo, không chờ máy chủ.
+      if (r.kind === 'wrong_wound') {
+        const target = reportTarget(data(), r);
+        change((p) => ({ reports: [{ ...body, patientId: r.patientId, woundId: target.woundId, planKey: target.protocolId, createdAt: recordedAt, handledAt: null }, ...(p.reports ?? [])] }));
+      }
+      return send('report.create', body);
     },
   };
 }

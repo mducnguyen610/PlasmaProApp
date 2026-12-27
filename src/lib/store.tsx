@@ -55,6 +55,7 @@ import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './t
 import { afterSend, defaultTransport, type SendState } from './photoSend';
 import { DEMO_ACCOUNT_DEPARTMENT, DEPT_TEMPLATES_RETIRED, TemplateError, DEMO_CRITERIA, DEMO_DEPARTMENTS, type CustomAssessment } from './deptTemplate';
 import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, planDeleteBlocker } from './planVersion';
+import { awaitsWrongWoundAnswer, WRONG_WOUND_WAITING, wrongWoundReports } from './wrongWound';
 import { applySavePlan } from './planSave';
 import { reportTarget, startBlocker } from './patientFlow';
 import { recordSession, sessionOwner, sessionsOfPatient as patientSessionsOf } from './patientSessions';
@@ -304,7 +305,8 @@ interface Store {
   /** Bản ghi máy chủ giữ lại: đưa vào hồ sơ, hoặc ghi lý do không dùng. */
   resolveHeld: (id: string, action: 'accept' | 'dismiss', note?: string) => Promise<void>;
   dismissServerNotice: () => void;
-  setReportHandled: (id: string) => Promise<void>;
+  /** outcome: bắt buộc với báo cáo phác đồ sai vết. plan_wrong kết thúc phác đồ. */
+  setReportHandled: (id: string, outcome?: SymptomReport['outcome']) => Promise<void>;
   updateAccount: (id: string, patch: Partial<Account>) => Promise<void>;
   resolveSyncError: (id: string) => Promise<void>;
   setSessionPain: (sessionId: string, pain: Pick<SessionNote, 'painBefore' | 'painAfter' | 'burning' | 'stinging' | 'rednessNextDay' | 'swellingNextDay'>) => Promise<void>;
@@ -1400,6 +1402,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const plan = dataRef.current.plans.find((x) => x.id === planId);
     if (!actor || actor.locked || actor.role !== 'patient' || !plan || plan.patientId !== actor.patientId) throw new Error('Chỉ bệnh nhân của hồ sơ xác nhận được phiên bản này.');
     if ((plan.status !== 'active' && plan.status !== 'paused') || !plan.confirmed) throw new Error('Phiên bản này không còn áp dụng.');
+    if (awaitsWrongWoundAnswer(dataRef.current.reports, plan)) throw new Error(WRONG_WOUND_WAITING);
     if (plan.patientAckAt && !pendingExtension(plan)) return;
     const at = nowIso();
     await commit((d) => ({
@@ -1523,7 +1526,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     // Giai đoạn B (AU-04): máy chỉ chạy phiên bản bệnh nhân đã xác nhận đọc.
     const plan = d0.plans
-      .filter((p) => p.patientId === dev.patientId && canLoadPlan(p))
+      .filter((p) => p.patientId === dev.patientId && canLoadPlan(p) && !awaitsWrongWoundAnswer(d0.reports, p))
       .sort((a, b) => b.version - a.version)[0];
     const perVisit = plan?.sessionsPerDay ?? 1;
     const now = new Date();
@@ -1742,12 +1745,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return null;
   };
 
-  const setReportHandled: Store['setReportHandled'] = async (id) => {
+  const setReportHandled: Store['setReportHandled'] = async (id, outcome) => {
     const report = dataRef.current.reports.find((r) => r.id === id);
     if (!report) throw new Error('Không tìm thấy báo cáo.');
     const actor = dataRef.current.accounts.find((a) => a.id === meRef.current?.id);
     // Giữ hành vi cũ với hồ sơ đã lưu trữ (B04 vẫn cho bác sĩ phụ trách đánh dấu): chỉ kiểm bác sĩ phụ trách, không chặn theo lưu trữ.
     if (!canHandleReport(actor, dataRef.current.patients.find((p) => p.id === report.patientId))) throw new Error('Chỉ bác sĩ phụ trách được đánh dấu báo cáo đã xử lý.');
+    if (report.kind === 'wrong_wound') {
+      if (!outcome) throw new Error('Chọn phác đồ sai vết hay đúng vết.');
+      if (report.handled) throw new Error('Báo cáo này đã được trả lời.');
+      const ref = { id: report.planId!, protocolId: report.protocolId };
+      const ev = { at: nowIso(), by: actor!.id, action: 'end' as const, reason: 'Bệnh nhân báo phác đồ không đúng vết thương' };
+      await commit((d) => {
+        const open = new Set(wrongWoundReports(d.reports, ref).filter((r) => !r.handled).map((r) => r.id));
+        return {
+          ...d,
+          reports: d.reports.map((r) => (open.has(r.id) ? { ...r, handled: true, outcome } : r)),
+          plans: outcome === 'plan_correct' ? d.plans : d.plans.map((p) => (p.id === ref.id || (!!ref.protocolId && p.protocolId === ref.protocolId)) && (isOpenStatus(p.status) || p.status === 'scheduled' || p.status === 'draft')
+            ? { ...p, status: 'ended' as const, endReason: p.endReason ?? 'stopped', statusLog: [...(p.statusLog ?? []), ev] } : p),
+        };
+      });
+      return;
+    }
     await commit((d) => ({ ...d, reports: d.reports.map((r) => (r.id === id ? { ...r, handled: true } : r)) }));
   };
 

@@ -7,6 +7,7 @@ export const NOTICES = {
   plan_new: { to: 'patient', title: 'Có phác đồ mới', body: 'Mở ứng dụng để xem và xác nhận đã đọc.' },
   plan_changed: { to: 'patient', title: 'Phác đồ có thay đổi', body: 'Mở ứng dụng để xem trước lần điều trị tiếp theo.' },
   report_new: { to: 'doctor', title: 'Có báo cáo mới từ bệnh nhân', body: 'Mở ứng dụng để xem báo cáo.' },
+  report_answered: { to: 'patient', title: 'Bác sĩ đã trả lời báo cáo', body: 'Mở ứng dụng để xem trước lần điều trị tiếp theo.' },
   device_error: { to: 'doctor', title: 'Máy của bệnh nhân báo lỗi', body: 'Mở ứng dụng để xem chi tiết.' },
   change_held: { to: 'doctor', title: 'Có bản ghi chờ xem lại', body: 'Mở ứng dụng để xem trước khi đưa vào hồ sơ.' },
 } as const;
