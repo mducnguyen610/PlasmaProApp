@@ -48,10 +48,10 @@ export const lessons = {
   },
   notifications: {
     title: 'Trang chủ và Việc cần làm',
-    quick: ['Xem khối “Làm trước” trước tiên: báo cáo bất thường và máy báo lỗi.', 'Chạm một dòng trong “Việc cần làm” để mở đúng chỗ đang dở.', 'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.'],
+    quick: ['Xem khối “Làm trước” trước tiên: báo cáo bất thường, bản ghi chờ xem và máy báo lỗi.', 'Chạm một dòng trong “Việc cần làm” để mở đúng chỗ đang dở.', 'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.'],
     purpose: 'Biết việc nào cần làm trước và mở thẳng tới việc đó.',
     steps: [
-      'Mở “Trang chủ”. Khối “Làm trước” chỉ hiện khi có báo cáo bất thường hoặc máy báo lỗi.',
+      'Mở “Trang chủ”. Khối “Làm trước” chỉ hiện khi có báo cáo bất thường, bản ghi chờ xem hoặc máy báo lỗi.',
       'Danh sách “Việc cần làm” gồm lần khám chưa hoàn tất, ảnh cần chụp lại, bộ ảnh thiếu phiếu, ảnh chưa đủ nhãn và vết cần tái khám. Nhóm không có việc thì không hiện.',
       'Mở màn “Việc cần làm” để xem đủ danh sách và các việc đang chờ bệnh nhân, chẳng hạn chưa đọc phác đồ.',
       'Xong việc, quay lại danh sách để kiểm tra.',

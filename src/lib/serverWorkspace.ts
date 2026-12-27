@@ -10,6 +10,8 @@ import { vnTimestamp } from './captureRecord.ts';
 import { ServerError, type ServerUser } from './serverApi.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { createDraftSync, NO_IMAGE, memoryFiles, type DraftFiles, type DraftKind, type DraftSyncMap, type LocalDrafts } from './draftSync.ts';
+// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
+import { problemText, type SyncProblem } from './syncQueue.ts';
 import type { DraftShelf } from './draftShelf';
 import type { LocationCode, WoundCause } from './clinicalCatalog';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
@@ -43,6 +45,8 @@ export interface WorkspaceClient { request: Request; image?(id: string, thumb?: 
 /** error: lần tải gần nhất lỗi, màn hình đang hiện bản tải lúc syncedAt. */
 export interface ServerState {
   url: string; user: ServerUser; records: ServerRecord[]; devices: ServerDevice[]; syncedAt: number; error: string | null;
+  /** Bản ghi của bệnh nhân mà máy chủ chưa đưa vào hồ sơ. Còn hiện tới khi người dùng đóng. */
+  notice?: string | null;
   /** Mã ảnh → data URL của ảnh gốc đã tải về. */
   files: Record<string, string>;
   /** Mã ảnh → ảnh thu nhỏ. Chỉ để xem: phân tích và đo luôn dùng ảnh gốc. */
@@ -96,10 +100,13 @@ const KEEP_RECORDS = 8;
 /** Vừa tải xong thì màn vừa mở không tải lại lần nữa. */
 const FRESH_MS = 3000;
 
+/** Thêm câu mới vào phần đang báo, không lặp câu đã có. */
+const noticeOf = (now: Pick<ServerState, 'notice'> | null, texts: string[]) => [...new Set([...(now?.notice?.split('\n') ?? []), ...texts])].join('\n') || null;
+
 export function createServerWorkspace(client: WorkspaceClient, newId: () => string, { draftFiles = memoryFiles, draftShelf, retryMs, flush }: {
   draftFiles?: DraftFiles; draftShelf?: DraftShelf; retryMs?: number;
-  /** Gửi các bản ghi bệnh nhân còn chờ, trước khi tải. Trả các câu máy chủ từ chối. */
-  flush?: (login: { url: string; user: ServerUser }) => Promise<string[]>;
+  /** Gửi các bản ghi bệnh nhân còn chờ, trước khi tải. Trả các bản ghi máy chủ từ chối. */
+  flush?: (login: { url: string; user: ServerUser }) => Promise<SyncProblem[]>;
 } = {}) {
   let state: ServerState | null = null;
   const listeners = new Set<() => void>();
@@ -187,14 +194,14 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
     const login = client.current();
     const patient = login?.user.role === 'patient';
     // Gửi phần đang chờ trước, để bản tải về đã có nó. Mất mạng thì hàng đợi giữ nguyên và việc tải cũng báo lỗi.
-    const rejected = patient && flush ? await flush(login!) : [];
+    const problems = patient && flush ? (await flush(login!)).map(problemText) : [];
     const [records, devices, ...full] = await Promise.all([
       client.request(patient ? '/patients/me' : '/patients/mine?view=summary'), client.request('/devices'),
       // Hồ sơ không còn trên máy chủ thì danh sách cũng không còn, không chặn việc tải.
       ...open.map((id) => fetchRecord(id).catch((e) => { if (e instanceof ServerError && [403, 404].includes(e.status)) return null; throw e; })),
     ]);
     const opened = new Map((full as (ServerRecord | null)[]).flatMap((r) => (r ? [[r.id, r] as const] : [])));
-    return { records: (patient ? [records] : (records as ServerRecord[]).map((r) => opened.get(r.id) ?? r)) as ServerRecord[], devices: (devices ?? []) as ServerDevice[], rejected };
+    return { records: (patient ? [records] : (records as ServerRecord[]).map((r) => opened.get(r.id) ?? r)) as ServerRecord[], devices: (devices ?? []) as ServerDevice[], problems };
   };
   /** Ghi nhận lúc tải của các hồ sơ đầy đủ. Hồ sơ mở sau cùng ở cuối. */
   const markFull = (at: Session, ids: string[]) => ids.forEach((id) => { at.full.delete(id); at.full.set(id, Date.now()); });
@@ -208,9 +215,9 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
     if (session !== at) return;
     const open = wanted(at);
     try {
-      const { rejected, ...got } = await fetchAll(open);
+      const { problems, ...got } = await fetchAll(open);
       // Chỉ thay phần lấy từ máy chủ: nháp và ảnh có thể đã đổi trong lúc chờ.
-      merge(at, () => ({ ...got, syncedAt: Date.now(), error: rejected.length ? rejected.join(' ') : null }));
+      merge(at, (now) => ({ ...got, syncedAt: Date.now(), error: null, notice: noticeOf(now, problems) }));
       at.failedRecord = null;
       settle(at, got.records, open);
       retryPhotos(at);
@@ -305,12 +312,12 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
         const next = same ?? newSession(login);
         // Nháp chỉ của bác sĩ.
         const open = wanted(same);
-        const [{ rejected, ...got }, showDrafts] = await Promise.all([fetchAll(open), login.user.role === 'doctor' ? next.sync.load() : null]);
+        const [{ problems, ...got }, showDrafts] = await Promise.all([fetchAll(open), login.user.role === 'doctor' ? next.sync.load() : null]);
         const now = client.current();
         if (closes !== at || now?.url !== login.url || now.user.id !== login.user.id) throw closed();
         if (!same) end(session);
         session = next;
-        set({ ...login, ...got, syncedAt: Date.now(), error: rejected.length ? rejected.join(' ') : null, files: same ? state!.files : {}, thumbs: same ? state!.thumbs : {}, drafts: same ? state!.drafts : {}, draftSync: same ? state!.draftSync : {} });
+        set({ ...login, ...got, syncedAt: Date.now(), error: null, notice: noticeOf(same ? state : null, problems), files: same ? state!.files : {}, thumbs: same ? state!.thumbs : {}, drafts: same ? state!.drafts : {}, draftSync: same ? state!.draftSync : {} });
         settle(next, got.records, open);
         showDrafts?.();
         retryPhotos(next);
@@ -375,6 +382,9 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
     /** Bản ghi điện thoại vừa tạo (nạp máy, phiên, xác nhận đọc): hiện ngay, kể cả khi còn chờ gửi. */
     edit: (change: (records: ServerRecord[]) => ServerRecord[]) => { if (state) set({ ...state, records: change(state.records) }); },
 
+    report: (texts: string[]) => { if (state && texts.length) set({ ...state, notice: noticeOf(state, texts) }); },
+    dismissNotice: () => { if (state) set({ ...state, notice: null }); },
+
     /** Đổi phần nhập dở: hiện ngay, gửi máy chủ ở nền. Tình trạng gửi ở state().draftSync. */
     setDrafts: (drafts: LocalDrafts) => session?.sync.apply(drafts),
     /** Đổi dựa trên nháp mới nhất. */
@@ -427,7 +437,7 @@ export function createServerWorkspace(client: WorkspaceClient, newId: () => stri
 /** Các màn đã đọc và ghi hồ sơ máy chủ. Màn khác báo chưa nối, để dữ liệu nhập vào không nằm lại trên máy mà người dùng tưởng đã gửi. */
 const SERVER_ROUTES = new Set([
   'index', '+not-found', 'doctor', 'patients/[id]', 'patient-info', 'wounds/[id]', 'wound-new/[patientId]', 'wound-edit/[id]', 'wound-cause/[id]',
-  'server', 'notifications', 'reports/[id]', 'help', 'terms', 'compliance',
+  'server', 'notifications', 'reports/[id]', 'held/[id]', 'help', 'terms', 'compliance',
   // Ảnh và chụp ảnh
   'capture', 'guided-capture', 'images/[id]', 'compare/[woundId]', 'visits/[visitKey]',
   'wound-history/[woundId]/index',
@@ -453,6 +463,6 @@ export function routeRecord({ records, devices, drafts }: Pick<ServerState, 'rec
   const holder = devices.find((d) => ids.has(d.id))?.patientId;
   const draft = [...(drafts.captureDrafts ?? []), ...(drafts.evaluationDrafts ?? []), ...(drafts.planDrafts ?? [])].find((d) => ids.has(d.id)) as { patientId?: string | null; woundId?: string | null } | undefined;
   return records.find((r) => ids.has(r.id) || r.id === holder || has(r.wounds, 'id') || has(r.images, 'id') || has(r.evaluations, 'id')
-    || has(r.plans, 'id', 'planKey') || has(r.sessions, 'id', 'deviceSessionId') || has(r.visits, 'id')
+    || has(r.plans, 'id', 'planKey') || has(r.sessions, 'id', 'deviceSessionId') || has(r.visits, 'id') || has(r.heldChanges, 'id')
     || (!!draft && (r.id === draft.patientId || r.wounds.some((w) => w.id === draft.woundId))));
 }

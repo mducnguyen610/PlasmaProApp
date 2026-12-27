@@ -6,7 +6,7 @@
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { buildDeviceLink, buildDeviceSession, type LinkEntry, type SessionEntry } from './patientDeviceRecords.ts';
 // @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { createSyncQueue, type ChangeType, type PushResult, type QueueStorage } from './syncQueue.ts';
+import { createSyncQueue, problemText, type ChangeType, type PushResult, type QueueStorage, type SyncProblem } from './syncQueue.ts';
 import type { createServerWorkspace, ServerRecord } from './serverWorkspace';
 import type { ServerUser } from './serverApi';
 import type { AppData, DeviceLinkLog, SymptomReport } from './types';
@@ -27,11 +27,11 @@ export function patientQueue(storage: QueueStorage, request: Request) {
   return {
     add: (login: Login, changeId: string, type: ChangeType, data: Record<string, unknown>) => of(login, type === 'event.create' ? '.events' : '').add({ changeId, type, data }),
     /** Gửi hết phần đang chờ. Mất mạng thì giữ lại, không ném lỗi. */
-    flush: async (login: Login): Promise<string[]> => {
-      const rejected = await of(login).flush().then((r) => r.rejected, () => []);
+    flush: async (login: Login): Promise<SyncProblem[]> => {
+      const problems = await of(login).flush().then((r) => r.problems, () => []);
       // Bệnh nhân không làm gì được với sự kiện bị từ chối nên không báo.
       await of(login, '.events').flush().catch(() => {});
-      return rejected;
+      return problems;
     },
     pending: (login: Login) => of(login).pending(),
   };
@@ -54,12 +54,19 @@ export function serverPatient({ workspace, data, request, queue, newId, now }: P
   };
   const actor = () => data().accounts.find((a) => a.id === workspace.state()?.user.id);
   const change = (patch: (r: ServerRecord) => Partial<ServerRecord>) => workspace.edit((records) => records.map((r) => ({ ...r, ...patch(r) })));
-  /** Ghi xuống máy trước, rồi thử gửi. Máy chủ từ chối thì báo cho người dùng. */
-  const send = async (type: ChangeType, body: Record<string, unknown>) => {
+  /** Ghi xuống máy trước, rồi thử gửi. Trả câu báo khi máy chủ chưa đưa bản ghi này vào hồ sơ. Bản ghi khác bị từ chối thì báo ở đầu màn. */
+  const send = async (type: ChangeType, body: Record<string, unknown>): Promise<string | null> => {
     const at = login();
-    await queue.add(at, newId(), type, body);
-    const rejected = await queue.flush(at);
-    if (rejected.length) throw new Error(rejected.join(' '));
+    const changeId = newId();
+    await queue.add(at, changeId, type, body);
+    const problems = await queue.flush(at);
+    workspace.report(problems.filter((p) => p.changeId !== changeId).map(problemText));
+    const own = problems.find((p) => p.changeId === changeId);
+    return own ? problemText(own) : null;
+  };
+  const sendOrThrow = async (type: ChangeType, body: Record<string, unknown>) => {
+    const problem = await send(type, body);
+    if (problem) throw new Error(problem);
   };
 
   /** Ghi sự kiện máy. Không bao giờ làm hỏng việc đang làm của bệnh nhân. */
@@ -88,7 +95,7 @@ export function serverPatient({ workspace, data, request, queue, newId, now }: P
     async recordDeviceLink(entry: LinkEntry): Promise<DeviceLinkLog> {
       const log = buildDeviceLink(data(), actor(), entry, newId(), now());
       change((r) => ({ deviceLinks: [...(r.deviceLinks ?? []), { id: log.id, patientId: log.patientId, planId: log.planId, deviceId: log.deviceId, accountId: log.by, at: log.at, transport: log.transport, result: log.result, attempts: log.attempts, code: log.code ?? null }] }));
-      await send('link.create', { id: log.id, planId: log.planId, deviceId: log.deviceId ?? undefined, at: log.at, transport: log.transport, result: log.result, attempts: log.attempts, code: log.code });
+      await sendOrThrow('link.create', { id: log.id, planId: log.planId, deviceId: log.deviceId ?? undefined, at: log.at, transport: log.transport, result: log.result, attempts: log.attempts, code: log.code });
       return log;
     },
 
@@ -101,15 +108,19 @@ export function serverPatient({ workspace, data, request, queue, newId, now }: P
         status: session.status, source: entry.simulated ? 'simulated' : 'device', endState: session.endState, stopCause: session.stopCause,
       };
       change((r) => ({ sessions: [...(r.sessions ?? []).filter((s) => s.deviceSessionId !== body.deviceSessionId), { ...body, patientId: entry.patientId, energyWh: null, receivedAt: null }] }));
-      await send('session.create', body);
+      const problem = await send('session.create', body);
       const event = { deviceId: session.deviceId, deviceSessionId: session.sessionId, simulated: !!entry.simulated };
       if (entry.outcome === 'error') await recordEvent({ ...event, kind: 'device_error', code: 'STA_ERROR', at: session.endedAt ?? now() });
       if (entry.outcome === 'unknown') await recordEvent({ ...event, kind: 'signal_lost', at: now() });
+      if (problem) throw new Error(problem);
       return true;
     },
 
-    async addReport(r: Omit<SymptomReport, 'id' | 'date' | 'handled'>) {
-      await send('report.create', { id: newId(), kind: r.kind, content: r.content, painLevel: r.painLevel, woundId: r.kind === 'symptom' ? r.woundId : undefined });
+    /** Trả câu báo khi báo cáo đã rời màn nhập nhưng chưa vào hồ sơ. Không ném lỗi: bệnh nhân nhập lại sẽ thành hai báo cáo. */
+    addReport: (r: Omit<SymptomReport, 'id' | 'date' | 'handled'>) => {
+      const recordedAt = now();
+      return send('report.create', { id: newId(), kind: r.kind, content: r.content, painLevel: r.painLevel, woundId: r.kind === 'symptom' ? r.woundId : undefined,
+        occurredAt: r.occurredAt ?? recordedAt, recordedAt });
     },
   };
 }

@@ -14,6 +14,18 @@ interface RecordRules {
   marksProblem(marks: unknown): string | null;
   woundCodesProblem(wound: { locationCode?: unknown; cause?: { group: string; subtype?: string | null } }): string | null;
   evaluationProblem(input: Row, ctx: { now: number; partial?: boolean }): string | null;
+  timeProblem(at: string | null | undefined, now: number, what: string): string | null;
+  sessionProblem(session: { startedAt: string; endedAt?: string | null; durationSec: number; status: string }, now: number): string | null;
+}
+interface PlanRules {
+  planProblem(plan: Row, model: string | undefined): string | null;
+}
+interface PlanChecks {
+  /** plans mang tên trường của ứng dụng: protocolId, checks, checksFrom. */
+  reusableChecks(next: Row, plans: Row[], protocolId: string | undefined, wound: { locationCode?: unknown }, today: string): { version: number } | null;
+}
+interface PlanVersion {
+  planPhotoCandidates(images: Row[], woundId: string, today: string): Row[];
 }
 interface ClinicalQuestions {
   QUESTION_VERSION: number;
@@ -36,6 +48,9 @@ interface ServerWorkspace { toAppData(state: { user: Row; records: Row[] }, empt
 const load = <T>(file: string) => import(new URL(`../../../src/lib/${file}`, import.meta.url).href) as Promise<T>;
 
 export const rules = await load<RecordRules>('recordRules.ts');
+export const { planProblem } = await load<PlanRules>('planRules.ts');
+export const { reusableChecks } = await load<PlanChecks>('planChecks.ts');
+export const { planPhotoCandidates } = await load<PlanVersion>('planVersion.ts');
 export const questions = await load<ClinicalQuestions>('clinicalQuestions.ts');
 export const { imageSize } = await load<Research>('research.ts');
 export const { toAppData } = await load<ServerWorkspace>('serverWorkspace.ts');

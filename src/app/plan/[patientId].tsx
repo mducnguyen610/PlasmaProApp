@@ -32,6 +32,7 @@ import { dayLong, dayPast, dayShort } from '@/lib/patientDate';
 import { parseEveryDays, reviewDaysInput, reviewScheduleText } from '@/lib/reviewCycle';
 import { isOpenStatus } from '@/lib/planLifecycle';
 import { effectiveChecks, reusableChecks } from '@/lib/planChecks';
+import { dayLoadProblem } from '@/lib/planRules';
 import { photoName } from '@/lib/photoShape';
 import { reconciledThrough } from '@/lib/patientSessions';
 import { useDraftState } from '@/components/server/ServerDrafts';
@@ -498,6 +499,8 @@ function PlanBody({ patientId, woundId, setWoundId, woundParam }: { patientId: s
     if (status === 'active' && (nums[2] === null || nums[3] === null)) errs.push({ st: INFO, msg: 'Phác đồ đang áp dụng cần có mức năng lượng và thời gian điều trị.', part: nums[2] === null ? 'muc' : 'thoi-gian' });
     if (nums[2] !== null && !caps.energyLevels.includes(nums[2])) errs.push({ st: INFO, msg: 'Chọn mức năng lượng có trên máy.', part: 'muc' });
     if (status === 'active' && caps.treatmentModes.length > 0 && !mode) errs.push({ st: INFO, msg: 'Phác đồ đang áp dụng cần có chế độ điều trị.', part: 'che-do' });
+    const load = dayLoadProblem({ sessionsPerDay: nums[0], minIntervalMin: nums[1], durationSec: nums[3] });
+    if (load) errs.push({ st: INFO, msg: load, part: 'so-lan' });
     if (!confirmed) errs.push({ st: REVIEW, msg: 'Bác sĩ cần xác nhận thông số và lịch trước khi lưu.' });
     if (errs.length) {
       const st = Math.min(...errs.map((e) => e.st));
