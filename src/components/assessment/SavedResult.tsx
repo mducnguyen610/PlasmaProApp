@@ -14,7 +14,7 @@ import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { ChangeSummary, PhotoPair } from '@/components/PhotoPair';
 import { WoundPlanCard } from '@/components/PlanCard';
 import { Text } from '@/components/Text';
-import { BottomActionBar, Button, Card, Header, Muted, Screen, SectionTitle } from '@/components/ui';
+import { BottomActionBar, Button, Card, Header, MainCard, Muted, Screen, SectionTitle } from '@/components/ui';
 import { VisitAreaChart } from '@/components/WoundVisits';
 import { recordDay } from '@/lib/activityGroups';
 import { areaMethodText } from '@/lib/areaLabel';
@@ -35,7 +35,7 @@ export function SavedResult({ evaluation: e, assessment: a, patient: p, wound: w
 }) {
   const { data } = useStore();
   const today = useActivityDay();
-  const [chart, setChart] = useState(false);
+  const [chart, setChart] = useState(true);
   const images = data.images.filter(i => i.woundId === w.id && i.patientId === p.id);
   const all = woundVisits(w.id, images, data.evaluations, data.visits ?? []);
   const at = all.findIndex(v => v.evaluationIds.includes(e.id));
@@ -63,19 +63,16 @@ export function SavedResult({ evaluation: e, assessment: a, patient: p, wound: w
     </BottomActionBar>}>
     <View testID="ket-qua-lan-kham" style={{ gap: space.l }}>
       {warning}
-      <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-        {mine ? <PhotoPair items={[...(before ? [side(before, pairDay(day(before.visit), today))] : []), side(mine, pairDay(day(mine.visit), today))]} /> : null}
-        <View style={{ paddingHorizontal: space.l, paddingVertical: space.m, gap: space.s }}>
-          {line ? <ChangeSummary line={line.number ? { ...line, sub: 'so với lần trước' } : line} visits={history} expanded={chart} onToggle={() => setChart(!chart)}
-            notes={[first && first.kind !== 'insufficient' && first.kind !== 'no_baseline' && `${compareText(first)} so với lần đầu`, areaMethodText(current?.areaMethod)]} />
-            : <Muted>Chưa xác định được lần khám của phiếu này.</Muted>}
-          {chart && current ? <VisitAreaChart visits={history} selectedKey={current.key} patientId={p.id} /> : null}
-        </View>
-      </Card>
+      <MainCard photo={mine ? <PhotoPair items={[...(before ? [side(before, pairDay(day(before.visit), today))] : []), side(mine, pairDay(day(mine.visit), today))]} /> : null}>
+        {line ? <ChangeSummary line={line.number ? { ...line, sub: 'so với lần trước' } : line} visits={history} expanded={chart} onToggle={() => setChart(!chart)}
+          notes={[first && first.kind !== 'insufficient' && first.kind !== 'no_baseline' && `${compareText(first)} so với lần đầu`, areaMethodText(current?.areaMethod)]} />
+          : <Muted>Chưa xác định được lần khám của phiếu này.</Muted>}
+        {chart && current ? <VisitAreaChart visits={history} selectedKey={current.key} patientId={p.id} /> : null}
+      </MainCard>
       {features.plan ? <WoundPlanCard patient={p} wound={w} /> : null}
       {/* Chỉ bản đầy đủ có vai bệnh nhân. canCapture: phiếu đang hiệu lực của bác sĩ phụ trách. */}
       {features.plan && canCapture ? <PatientShareCard evaluation={e} /> : null}
-      <Card flat testID="thay-doi-phieu" style={{ gap: space.xs }}>
+      <Card testID="thay-doi-phieu" style={{ gap: space.xs }}>
         {prior ? <SectionTitle>So với phiếu trước</SectionTitle> : null}
         {!prior ? null : changed === null ? <Muted>Phiếu trước dùng bộ tiêu chí khác nên không so từng mục.</Muted>
           : changed.length === 0 ? <Muted>Không có mục nào đổi.</Muted>

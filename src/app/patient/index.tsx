@@ -122,12 +122,12 @@ export default function PatientHome() {
       </Card>}
 
       {(unread.length > 0 || todo.retakes.length > 0) && <Section testID="viec-can-lam" title="Việc cần làm">
-        {unread.length > 0 && <ListCard flat>
+        {unread.length > 0 && <ListCard>
           {unread.map((plan) => <LinkRow key={plan.id} testID="doc-phac-do" icon="document-text-outline" tone="amber" title="Đọc phác đồ mới"
             sub={woundShortName(wounds.find((w) => w.id === plan.woundId) ?? wounds[0])}
             onPress={() => router.push({ pathname: '/plan/[patientId]', params: { patientId: p.id, ...(plan.woundId ? { woundId: plan.woundId } : {}) } })} />)}
         </ListCard>}
-        {todo.retakes.length > 0 && <ListCard flat>
+        {todo.retakes.length > 0 && <ListCard>
           {todo.retakes.map((im) => {
             const w = wounds.find((x) => x.id === im.woundId);
             return <LinkRow key={im.id} icon="camera-outline" tone="amber" title={`Tái khám để chụp lại ảnh${w ? ` · ${woundShortName(w)}` : ''}`} sub={im.retakeRequested}

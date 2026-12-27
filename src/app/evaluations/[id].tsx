@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { SavedResult } from '@/components/assessment/SavedResult';
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { CustomResultView } from '@/components/assessment/DeptTemplate';
-import { AssessmentReport, ReportPhoto } from '@/components/assessment/AssessmentReport';
+import { AssessmentReport } from '@/components/assessment/AssessmentReport';
 import { MoreMenu } from '@/components/MoreMenu';
 import { catalogAt } from '@/lib/criteriaCatalog';
 import { criteriaSummary, revisionsOf } from '@/lib/criteriaAssessment';
@@ -17,7 +17,7 @@ import { customSummary } from '@/lib/deptTemplate';
 import { doctorWoundName } from '@/lib/woundIdentity';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
-import { Button, Card, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, FoldCard, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
 import { canManagePatient } from '@/lib/access';
 import { reconfirmReasons, setOf } from '@/lib/captureSet';
 import { VERIFICATION_LABEL } from '@/lib/captureRecord';
@@ -27,6 +27,8 @@ import { PWAT_NOTE } from '@/lib/pwat';
 import { fmtDate, fmtDateTime, TREND } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
+import { VisitAreaChart } from '@/components/WoundVisits';
+import { woundVisits } from '@/lib/visits';
 import { C, numeric, size, T, space } from '@/theme';
 import { evaluationHeadline, evaluationWhen, latestEvaluation } from '@/lib/evaluationView';
 
@@ -53,6 +55,9 @@ export default function EvaluationDetail() {
   const set = setOf(data, e.criteria?.captureSetId);
   const canEdit = !!set && set.status === 'complete' && set.assessmentId === e.id && canManagePatient(me, p);
   const timeline = data.evaluations.filter((x) => x.woundId === w.id).sort((a, b) => (a.evaluatedAt ?? a.date).localeCompare(b.evaluatedAt ?? b.date));
+  const all = woundVisits(w.id, data.images.filter(i => i.woundId === w.id && i.patientId === p.id), data.evaluations, data.visits ?? []);
+  const history = all.slice(0, all.findIndex(v => v.evaluationIds.includes(e.id)) + 1);
+  const current = history.at(-1);
   const warning = newer && newer.id !== e.id ? <Text testID="co-phieu-moi-hon" style={{ color: C.amber }}>Đã có phiếu mới hơn · {evaluationWhen(data, newer, today)}</Text> : null;
   const details = (close?: () => void) => <>
       <Card flat>
@@ -115,8 +120,9 @@ export default function EvaluationDetail() {
           <Text style={{ color: C.textBody, fontSize: T.small }}>{account(e.doctorId)?.name ?? e.doctorId}</Text>
         </View>
         {warning}
-        {img && (img.uri || img.demoAsset != null) ? <ReportPhoto image={img} /> : photoId ? <Muted>Không còn ảnh của phiếu này.</Muted> : null}
-        <AssessmentReport key={e.id} data={data} a={a} />
+        {photoId && !(img && (img.uri || img.demoAsset != null)) ? <Muted>Không còn ảnh của phiếu này.</Muted> : null}
+        <AssessmentReport key={e.id} data={data} a={a} preview={img && (img.uri || img.demoAsset != null) ? img : undefined}
+          chart={current ? <FoldCard title="Biểu đồ diện tích" note={`${history.length} lần khám`} testID="the-bieu-do"><VisitAreaChart visits={history} selectedKey={current.key} patientId={p.id} /></FoldCard> : null} />
         <Button label="Xem lịch sử vết thương"  icon="time-outline" variant="secondary"
           onPress={() => router.push({ pathname: '/wound-history/[woundId]', params: { woundId: w.id } })} />
         {actions}
@@ -133,7 +139,7 @@ export default function EvaluationDetail() {
       : e.labels ? <View style={{ gap: space.s }} testID="nhan-danh-gia">
         <SavedAssessment labels={e.labels} testID="chi-tiet-danh-gia" />
         <Muted>{e.labels.pwat ? PWAT_NOTE : CATALOG_DISCLAIMER}</Muted>
-      </View> : <Card flat>
+      </View> : <Card>
         <SectionTitle>Nhãn đánh giá</SectionTitle>
         <>
           <Muted>Phiếu này lập trước danh mục hiện tại. Nội dung gốc được giữ nguyên.</Muted>

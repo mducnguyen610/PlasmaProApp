@@ -77,11 +77,11 @@ export default function PatientDevice() {
       </Card>}
 
       {d && <Section title="Buổi hôm nay" testID="n07-hom-nay">
-        <Card flat>{tasks.length ? <TodaySessions tasks={tasks} /> : <Muted>Hôm nay không có buổi theo lịch.</Muted>}</Card>
+        <Card flat={!tasks.length}>{tasks.length ? <TodaySessions tasks={tasks} /> : <Muted>Hôm nay không có buổi theo lịch.</Muted>}</Card>
       </Section>}
 
       {care.length > 0 && <Section title="Vệ sinh máy" testID="cham-soc-may">
-        {care.map(({ item }) => <Card flat key={item.id}>
+        {care.map(({ item }) => <Card key={item.id}>
           <Text style={{ color: C.text, fontWeight: '700' }}>{item.label}</Text>
           <Muted>{item.howTo}</Muted>
           {item.doneBy === 'patient' ? <Button label="Tôi đã làm xong" icon="checkmark" variant="secondary" onPress={() => doCare(item.id, item.label)} />

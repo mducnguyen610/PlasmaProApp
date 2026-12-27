@@ -95,7 +95,7 @@ export default function TechnicalDataset() {
       {allowed && <View style={{ flexDirection: 'row' }}><Chip label="Tài khoản có quyền xuất" tone="green" icon="checkmark" /></View>}
       {color && <Muted>Mỗi bộ gồm 5 ảnh chưa chỉnh màu. Mỗi ảnh có dữ liệu tem riêng, kể cả ảnh bổ sung và ảnh chụp từng phần.</Muted>}
     </Card>
-    <ListCard flat>
+    <ListCard>
       <Disclosure icon="shield-checkmark-outline" title="Điều kiện và bảo vệ dữ liệu">
         {color ? <Muted>Chỉ xuất bộ ảnh của bệnh nhân đã đồng ý nghiên cứu. Cả bộ bị bỏ nếu thiếu ảnh, thiếu tem, hoặc có ảnh bị loại, không đạt, đang chờ chụp lại. Không cần nhãn mô.</Muted> :
           <Muted>Chỉ xuất ảnh đã xác nhận nhãn, chất lượng Đạt, còn sử dụng và có đồng ý của bệnh nhân.</Muted>}
