@@ -30,6 +30,7 @@ export default function WoundLocationScreen() {
   const [unknown, setUnknown] = useState(false);
   const [onset, setOnset] = useState('');
   const [note, setNote] = useState('');
+  const [noteOpen, setNoteOpen] = useState(false);
   const [draft, setDraft] = useState<SiteDraft>({});
   const [dupes, setDupes] = useState<Wound[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -88,6 +89,8 @@ export default function WoundLocationScreen() {
         kv: loc.region,
         vt: loc.site,
         ben: loc.side,
+        ...(loc.surface ? { mat: loc.surface } : {}),
+        ...(loc.digit ? { ngon: loc.digit } : {}),
         ...(detail ? { mt: detail } : {}),
       },
     });
@@ -145,7 +148,7 @@ export default function WoundLocationScreen() {
         />
       }
       footer={
-        step === 1 ? (
+        step === 1 && draft.area ? (
           <Button
             label="Xác nhận vị trí"
             icon="checkmark"
@@ -169,9 +172,15 @@ export default function WoundLocationScreen() {
             onChange={(next) => {
               setDraft(next);
               setNote('');
+              setNoteOpen(false);
             }}
           />
-          {site && !isOtherSite(site.loc.site) && (
+          {site && !isOtherSite(site.loc.site) && !noteOpen && (
+            <View style={{ marginTop: -space.m }}>
+              <Button label="Thêm mô tả phân biệt" icon="add" variant="ghost" onPress={() => setNoteOpen(true)} />
+            </View>
+          )}
+          {site && !isOtherSite(site.loc.site) && noteOpen && (
             <Field
               label="Mô tả phân biệt"
               optional

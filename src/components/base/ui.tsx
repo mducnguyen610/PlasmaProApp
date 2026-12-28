@@ -1197,8 +1197,9 @@ export function Field({
   hint,
   error,
   optional,
+  hideLabel,
   ...props
-}: TextInputProps & { label: string; hint?: string; error?: string | null; optional?: boolean }) {
+}: TextInputProps & { label: string; hint?: string; error?: string | null; optional?: boolean; hideLabel?: boolean }) {
   const [focused, setFocused] = useState(false);
   const K = useInk();
   const onStage = useSurface() === 'stage';
@@ -1206,10 +1207,12 @@ export function Field({
   const [grown, setGrown] = useState(0);
   return (
     <View style={{ gap: space.s }}>
-      <Text style={[s.label, { color: K.textBody }]}>
-        {label}
-        {optional ? <Text style={{ color: K.textSoft, fontWeight: '400' }}> (không bắt buộc)</Text> : null}
-      </Text>
+      {hideLabel ? null : (
+        <Text style={[s.label, { color: K.textBody }]}>
+          {label}
+          {optional ? <Text style={{ color: K.textSoft, fontWeight: '400' }}> (không bắt buộc)</Text> : null}
+        </Text>
+      )}
       <TextInput
         accessibilityLabel={optional ? `${label}, không bắt buộc` : label}
         placeholderTextColor={K.textFaint}

@@ -13,11 +13,15 @@
  */
 import {
   BODY_REGIONS,
+  DIGITS,
   regionOf,
+  SURFACES,
+  type DigitCode,
   type LocationCode,
   type RegionCode,
   type SideCode,
   type SiteCode,
+  type SurfaceCode,
 } from '../assessment/clinicalCatalog.ts';
 
 export type SideRule = 'lr' | 'lrm' | 'midline' | 'any';
@@ -45,6 +49,7 @@ export const BODY_AREAS: readonly BodyArea[] = [
       { site: 'head', sides: 'lrm' },
       { site: 'face', sides: 'lrm' },
       { site: 'neck', sides: 'lrm' },
+      { site: 'occiput', sides: 'lrm' },
       { site: 'head_neck_other', label: 'Khác', sides: 'any' },
     ],
   },
@@ -55,6 +60,7 @@ export const BODY_AREAS: readonly BodyArea[] = [
     sites: [
       { site: 'chest', sides: 'lrm' },
       { site: 'abdomen', sides: 'lrm' },
+      { site: 'groin', sides: 'lr' },
       { site: 'trunk_other', label: 'Khác', sides: 'any' },
     ],
   },
@@ -77,6 +83,7 @@ export const BODY_AREAS: readonly BodyArea[] = [
       { site: 'buttock', sides: 'lr' },
       { site: 'sacrococcygeal', sides: 'midline' },
       { site: 'ischial', sides: 'lr' },
+      { site: 'perineum', sides: 'lrm' },
       { site: 'trunk_other', label: 'Khác', sides: 'any' },
     ],
   },
@@ -90,6 +97,8 @@ export const BODY_AREAS: readonly BodyArea[] = [
       { site: 'elbow', sides: 'lr' },
       { site: 'forearm', sides: 'lr' },
       { site: 'wrist', sides: 'lr' },
+      { site: 'axilla', sides: 'lr' },
+      { site: 'upper_stump', sides: 'lr' },
       { site: 'upper_limb_other', label: 'Khác', sides: 'any' },
     ],
   },
@@ -98,10 +107,13 @@ export const BODY_AREAS: readonly BodyArea[] = [
     label: 'Chi dưới',
     region: 'lower_limb',
     sites: [
+      { site: 'trochanter', sides: 'lr' },
       { site: 'thigh', sides: 'lr' },
       { site: 'knee', sides: 'lr' },
+      { site: 'popliteal', sides: 'lr' },
       { site: 'lower_leg', sides: 'lr' },
       { site: 'ankle', sides: 'lr' },
+      { site: 'lower_stump', sides: 'lr' },
       { site: 'lower_limb_other', label: 'Khác', sides: 'any' },
     ],
   },
@@ -158,6 +170,36 @@ export const SIDE_BUTTON: Record<SideCode, string> = {
   not_applicable: 'Không phân bên',
 };
 
+/** Vị trí phải ghi thêm mặt. Đầu gối không có "Sau": mặt sau gối là "Khoeo". */
+const ALL_SURFACES: readonly SurfaceCode[] = ['front', 'back', 'medial', 'lateral'];
+export const SURFACE_SITES: Partial<Record<SiteCode, readonly SurfaceCode[]>> = {
+  shoulder: ALL_SURFACES,
+  upper_arm: ALL_SURFACES,
+  elbow: ALL_SURFACES,
+  forearm: ALL_SURFACES,
+  wrist: ALL_SURFACES,
+  thigh: ALL_SURFACES,
+  knee: ['front', 'medial', 'lateral'],
+  lower_leg: ALL_SURFACES,
+  ankle: ALL_SURFACES,
+};
+/** Vị trí phải ghi số ngón. */
+export const hasDigit = (site: string | undefined) => site === 'toe' || site === 'finger';
+const surfaceName = (c: SurfaceCode) => `mặt ${SURFACES.find((s) => s.code === c)!.label.toLowerCase()}`;
+/** "Ngón chân cái", "Ngón tay 3". */
+const digitName = (base: string, digit: DigitCode | undefined) =>
+  digit ? `${base} ${digit === '1' ? 'cái' : digit}` : base;
+
+/** Lối tắt của mục "Chọn nhanh". Danh sách đề xuất, chưa được bác sĩ duyệt. */
+export const QUICK_SITES: readonly { label: string; draft: SiteDraft }[] = [
+  { label: 'Cùng cụt', draft: { area: 'mong_cung_cut', site: 'sacrococcygeal' } },
+  { label: 'Gót chân', draft: { area: 'ban_chan', site: 'heel' } },
+  { label: 'Mấu chuyển', draft: { area: 'chi_duoi', site: 'trochanter' } },
+  { label: 'Ngón chân', draft: { area: 'ban_chan', site: 'toe' } },
+  { label: 'Mổ giữa bụng', draft: { area: 'nguc_bung', site: 'abdomen', side: 'midline' } },
+  { label: 'Mổ xương ức', draft: { area: 'nguc_bung', site: 'chest', side: 'midline' } },
+];
+
 export function areaByCode(code: string | undefined): BodyArea | undefined {
   return BODY_AREAS.find((a) => a.code === code);
 }
@@ -187,6 +229,8 @@ export interface SiteDraft {
   area?: string;
   site?: SiteCode;
   side?: SideCode;
+  surface?: SurfaceCode;
+  digit?: DigitCode;
   other?: string;
 }
 
@@ -208,6 +252,9 @@ export function siteDraftProblem(d: SiteDraft): string | null {
     if (t.length > OTHER_TEXT_MAX) return `Tên vị trí tối đa ${OTHER_TEXT_MAX} ký tự.`;
   }
   if (rule !== 'midline' && (!d.side || !SIDE_CHOICES[rule].includes(d.side))) return 'Chọn bên cơ thể.';
+  if (hasDigit(d.site) && !d.digit) return 'Chọn ngón số mấy.';
+  const surfaces = SURFACE_SITES[d.site];
+  if (surfaces && !(d.surface && surfaces.includes(d.surface))) return 'Chọn mặt.';
   return null;
 }
 
@@ -217,7 +264,14 @@ export function draftToLocation(d: SiteDraft): { loc: LocationCode; detail: stri
   const area = areaByCode(d.area)!;
   const rule = sideRuleOf(area, d.site)!;
   return {
-    loc: { region: area.region, site: d.site!, side: rule === 'midline' ? 'midline' : d.side!, area: area.code },
+    loc: {
+      region: area.region,
+      site: d.site!,
+      side: rule === 'midline' ? 'midline' : d.side!,
+      area: area.code,
+      ...(SURFACE_SITES[d.site!] ? { surface: d.surface } : {}),
+      ...(hasDigit(d.site) ? { digit: d.digit } : {}),
+    },
     detail: needsText(d.site) ? clean(d.other) : '',
   };
 }
@@ -230,25 +284,36 @@ export function locationToDraft(loc: LocationCode | undefined, detail = ''): Sit
     area: area.code,
     site: loc.site,
     side: sideRuleOf(area, loc.site) === 'midline' ? undefined : loc.side,
+    ...(loc.surface ? { surface: loc.surface } : {}),
+    ...(loc.digit ? { digit: loc.digit } : {}),
     other: needsText(loc.site) ? detail : '',
   };
 }
 
 /**
- * Tên vị trí bằng tiếng Việt tự nhiên: "Gót chân trái", "Vùng cùng cụt", "Ngực (đường giữa)", "Mỏm khuỷu phải".
+ * Tên vị trí bằng tiếng Việt tự nhiên: "Gót chân trái", "Vùng cùng cụt", "Ngón chân cái phải", "Đùi trái (mặt trước)".
  * Vị trí "Khác" dùng tên bác sĩ nhập. Bên "Không áp dụng" và vị trí nằm trên đường giữa không ghi bên.
  */
 export function naturalLocation(
-  loc: Pick<LocationCode, 'region' | 'site' | 'side'> & { area?: string },
+  loc: Pick<LocationCode, 'region' | 'site' | 'side' | 'surface' | 'digit'> & { area?: string },
   other = '',
 ): string {
-  const base = needsText(loc.site) && clean(other) ? capFirst(clean(other)) : siteLabel(loc.region, loc.site);
+  const base =
+    needsText(loc.site) && clean(other)
+      ? capFirst(clean(other))
+      : digitName(siteLabel(loc.region, loc.site), loc.digit);
   const rule = sideRuleOf(areaOf(loc as LocationCode), loc.site);
-  if (rule === 'midline' || loc.side === 'not_applicable') return base;
-  if (loc.side === 'left') return `${base} trái`;
-  if (loc.side === 'right') return `${base} phải`;
-  if (loc.side === 'midline') return `${base} (đường giữa)`;
-  return base;
+  const side =
+    rule === 'midline'
+      ? ''
+      : loc.side === 'left'
+        ? ' trái'
+        : loc.side === 'right'
+          ? ' phải'
+          : loc.side === 'midline'
+            ? ' (đường giữa)'
+            : '';
+  return base + side + (loc.surface ? ` (${surfaceName(loc.surface)})` : '');
 }
 
 /** Tên tổng hợp đang chọn ở Bước 2 (chưa đủ thì null). */
@@ -320,7 +385,17 @@ export const searchText = (s: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
+/** Từ bác sĩ hay gõ cho từng vị trí. Chỉ dùng để tìm, không bao giờ được lưu. */
 const siteAliases: Partial<Record<SiteCode, string>> = {
+  occiput: 'gáy sau đầu vùng chẩm',
+  groin: 'háng hông nếp bẹn',
+  perineum: 'đáy chậu hậu môn',
+  axilla: 'hố nách',
+  upper_stump: 'cụt tay đoạn chi',
+  lower_stump: 'cụt chân đoạn chi',
+  trochanter: 'hông khớp háng mấu chuyển lớn',
+  popliteal: 'kheo nhượng chân sau gối',
+  ischial: 'hông ụ ngồi',
   heel: 'gót bàn chân',
   ankle: 'cổ chân mắt cá chân',
   sole: 'gan bàn chân lòng chân',
@@ -334,29 +409,91 @@ const siteAliases: Partial<Record<SiteCode, string>> = {
   scapula: 'bả vai xương bả vai',
   lumbar: 'thắt lưng',
   buttock: 'mông',
+  abdomen: 'mổ giữa bụng thành bụng',
+  chest: 'xương ức mổ xương ức lồng ngực',
 };
 
-export function searchSites(text: string) {
-  const q = searchText(text);
+export interface SiteHit {
+  draft: SiteDraft;
+  /** "Đùi · Phải · Mặt trước". */
+  label: string;
+  /** Tên vùng cơ thể. */
+  area: string;
+}
+export const SEARCH_MAX = 8;
+
+/**
+ * Gợi ý chuẩn theo chữ đang gõ. Chưa gõ bên thì mỗi bên một dòng; đã gõ bên (trái, phải, t, p ở cuối),
+ * mặt hoặc số ngón thì tách tới mặt và số ngón. Vị trí "Khác" và "Chưa xác định" không nằm trong gợi ý.
+ */
+export function searchSites(text: string): SiteHit[] {
+  // "bên" chỉ là chữ đệm của trái, phải; "ben" không dấu đứng riêng là "bẹn".
+  const q = searchText(text.normalize('NFC').replace(/(^|\s)bên(?=\s|$)/giu, ' ')).replace(
+    /\bben (?=(trai|phai)\b)/g,
+    '',
+  );
+  if (!q) return [];
   const terms = q.split(' ');
-  const side = terms.includes('trai') ? 'left' : terms.includes('phai') ? 'right' : undefined;
-  const words = terms.filter((t) => !['trai', 'phai', 'ben'].includes(t));
-  if (!q || (!words.length && !side) || (terms.includes('trai') && terms.includes('phai'))) return [];
-  return BODY_AREAS.flatMap((area) =>
-    area.sites.flatMap((s) => {
-      if (side && !SIDE_CHOICES[s.sides].includes(side)) return [];
+  const last = terms.length > 1 ? terms[terms.length - 1] : '';
+  const left = terms.includes('trai') || last === 't';
+  const right = terms.includes('phai') || last === 'p';
+  if (left && right) return [];
+  const side: SideCode | undefined = left ? 'left' : right ? 'right' : undefined;
+  const words = terms.filter(
+    (t, i) => !['trai', 'phai'].includes(t) && !(last && i === terms.length - 1 && /^[tp]$/.test(t)),
+  );
+  if (!words.length) return [];
+  const tokens = (s: string) => searchText(s).split(' ');
+  const matches = (all: string[]) => words.every((t) => all.some((w) => w.startsWith(t)));
+  const hits: (SiteHit & { score: number })[] = [];
+  for (const area of BODY_AREAS)
+    for (const s of area.sites) {
+      if (isOtherSite(s.site) || s.site === 'unknown_site') continue;
+      const rule = SIDE_CHOICES[s.sides];
+      if (side && !rule.includes(side)) continue;
       const label = siteLabel(area.region, s.site);
-      const specific = searchText([label, siteButtonLabel(area, s), siteAliases[s.site]].join(' ')).split(' ');
-      const all = specific.concat(searchText(area.label).split(' '));
-      const matches = (tokens: string[]) => words.every((t) => tokens.some((w) => w.startsWith(t)));
-      if (!matches(all)) return [];
-      const draft: SiteDraft = { area: area.code, site: s.site, side };
-      const score = searchText(label) === words.join(' ') ? 0 : matches(specific) ? 1 : 2;
-      return [
-        { draft, label: label + (side ? ' ' + SIDE_BUTTON[side].toLowerCase() : '') + ' · ' + area.label, score },
-      ];
-    }),
-  ).sort((a, b) => a.score - b.score);
+      const names = tokens([label, siteButtonLabel(area, s), siteAliases[s.site]].join(' '));
+      const base = names.concat(tokens(area.label));
+      const push = (surface?: SurfaceCode, digit?: DigitCode) => {
+        const own = digit
+          ? names.concat(tokens(`${label} ${digit} ${digit === '1' ? 'cái' : ''} ${digit === '5' ? 'út' : ''}`))
+          : names;
+        const all = own.concat(tokens(area.label), surface ? tokens(surfaceName(surface)) : []);
+        if (!matches(all)) return;
+        const score = matches(own)
+          ? searchText(digitName(label, digit)) === words.join(' ')
+            ? 0
+            : 1
+          : matches(base)
+            ? 2
+            : 3;
+        for (const sd of side ? [side] : rule.length ? rule : [undefined])
+          hits.push({
+            draft: { area: area.code, site: s.site, side: sd, surface, digit },
+            label: [
+              digitName(label, digit),
+              sd ? SIDE_BUTTON[sd] : null,
+              surface ? capFirst(surfaceName(surface)) : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+            area: area.label,
+            score,
+          });
+      };
+      const surfaces = SURFACE_SITES[s.site];
+      // Chưa gõ bên và chữ đã khớp tên vị trí: chưa cần tách mặt, số ngón (chọn ở màn vùng).
+      if (!side && matches(base)) push();
+      else
+        for (const surface of surfaces ?? [undefined])
+          for (const digit of hasDigit(s.site) ? DIGITS.map((d) => d.code) : [undefined]) push(surface, digit);
+    }
+  // Có dòng khớp theo tên thì bỏ các dòng chỉ khớp nhờ chữ "mặt ...".
+  const named = hits.filter((h) => h.score < 3);
+  return (named.length ? named : hits)
+    .sort((a, b) => a.score - b.score)
+    .slice(0, SEARCH_MAX)
+    .map(({ score: _score, ...h }) => h);
 }
 
 /** Dữ liệu tháng/năm chỉ dành cho hồ sơ cũ. Ngày mới phải đủ ngày, tháng, năm. */

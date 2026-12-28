@@ -30,7 +30,10 @@ export function sameLocationWounds<T extends W>(
   excludeId?: string,
   detail?: string,
 ): T[] {
-  const text = norm(locationText(loc));
+  // Vết cũ chỉ có chữ không ghi mặt, số ngón nên so câu vị trí không có hai phần này.
+  const text = norm(locationText({ ...loc, surface: undefined, digit: undefined }));
+  // Một bên chưa ghi mặt hoặc số ngón (vết cũ) thì vẫn coi là có thể trùng để cảnh báo.
+  const same = (a?: string, b?: string) => !a || !b || a === b;
   const full = norm(woundLocationText(loc, detail));
   return wounds.filter(
     (w) =>
@@ -39,7 +42,11 @@ export function sameLocationWounds<T extends W>(
       (isOtherSite(loc.site)
         ? norm(w.location) === full
         : w.locationCode
-          ? w.locationCode.region === loc.region && w.locationCode.site === loc.site && w.locationCode.side === loc.side
+          ? w.locationCode.region === loc.region &&
+            w.locationCode.site === loc.site &&
+            w.locationCode.side === loc.side &&
+            same(w.locationCode.surface, loc.surface) &&
+            same(w.locationCode.digit, loc.digit)
           : norm(w.location).startsWith(text)),
   );
 }

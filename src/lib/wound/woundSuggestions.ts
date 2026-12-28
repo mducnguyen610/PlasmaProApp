@@ -1,7 +1,7 @@
 import type { AppData } from '../types';
 import type { CauseGroupCode, CauseSubtypeCode, WoundCause } from '../assessment/clinicalCatalog';
 import { CAUSE_GROUPS, locationText } from '../assessment/clinicalCatalog.ts';
-import { areaOf, draftSummary, isOtherSite, locationToDraft, searchText } from './woundSites.ts';
+import { areaOf, draftSummary, isOtherSite, locationToDraft, naturalLocation, searchText } from './woundSites.ts';
 
 type Entry<T> = { key: string; value: T; at: string };
 function topFour<T>(items: Entry<T>[]) {
@@ -34,7 +34,8 @@ export function frequentSites(data: Pick<AppData, 'patients' | 'wounds'>, doctor
       )
         return [];
       const value = locationToDraft(w.locationCode);
-      const key = draftSummary(value);
+      // Vết cũ chưa ghi mặt, số ngón vẫn là vị trí thường dùng; bác sĩ chọn thêm sau khi chạm.
+      const key = draftSummary(value) ?? naturalLocation(w.locationCode);
       return key ? [{ key, value, at: w.updatedAt ?? w.startDate }] : [];
     }),
   );

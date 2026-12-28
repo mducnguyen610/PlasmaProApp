@@ -13,7 +13,7 @@ import { measurementSource } from '../measure/measurementSource.ts';
 import { tissueState } from '../measure/tissueRegions.ts';
 
 /** Tăng khi đổi nghĩa hoặc bỏ một trường. Thêm trường mới thì giữ nguyên. */
-export const PACKAGE_SCHEMA_VERSION = 1;
+export const PACKAGE_SCHEMA_VERSION = 2;
 export const INFO_FILE = 'dataset-info.json';
 export const CHECKSUM_FILE = 'SHA256SUMS.txt';
 

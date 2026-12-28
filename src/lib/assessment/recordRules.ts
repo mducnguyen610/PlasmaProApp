@@ -4,7 +4,7 @@
  * Mỗi hàm trả câu báo lỗi, hoặc null khi hợp lệ. Hàm thuần, không phụ thuộc React.
  */
 import { protocolProblem } from '../capture/protocol.ts';
-import { BODY_REGIONS, CAUSE_GROUPS, PROGRESS_TO_TREND, SIDES } from './clinicalCatalog.ts';
+import { BODY_REGIONS, CAUSE_GROUPS, DIGITS, PROGRESS_TO_TREND, SIDES, SURFACES } from './clinicalCatalog.ts';
 import { STATUS_LABEL, valueProblem, type CriteriaAssessment, type CriterionResult } from './criteriaAssessment.ts';
 import { catalogAt, onAssessmentForm, type CatalogCriterion } from './criteriaCatalog.ts';
 import type { CaptureMetadata } from '../capture/types';
@@ -120,6 +120,11 @@ export function woundCodesProblem({
   if (at != null) {
     const region = isObject(at) ? BODY_REGIONS.find((r) => r.code === at.region) : undefined;
     if (!isObject(at) || !region?.sites.some((s) => s.code === at.site) || !SIDES.some((s) => s.code === at.side))
+      return 'Vị trí vết thương không thuộc danh mục.';
+    if (
+      (at.surface != null && !SURFACES.some((s) => s.code === at.surface)) ||
+      (at.digit != null && !DIGITS.some((s) => s.code === at.digit))
+    )
       return 'Vị trí vết thương không thuộc danh mục.';
   }
   if (!cause) return null;

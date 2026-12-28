@@ -155,7 +155,7 @@ export function newDraft(args: {
 
 /** Khóa ngữ cảnh: bác sĩ, luồng, bệnh nhân, vết (hoặc vị trí, bên của vết mới), lần khám. */
 export function draftScope(by: string, p: Record<string, string | undefined>): string {
-  const keys = ['luong', 'bn', 'vet', 'vung', 'kv', 'vt', 'ben', 'mt', 'lk', 'thay'];
+  const keys = ['luong', 'bn', 'vet', 'vung', 'kv', 'vt', 'ben', 'mat', 'ngon', 'mt', 'lk', 'thay'];
   return [by, ...keys.map((k) => `${k}=${p[k] ?? ''}`)].join('|');
 }
 

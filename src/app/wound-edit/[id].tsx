@@ -54,7 +54,12 @@ export default function WoundEdit() {
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const sameCode = (a: Partial<LocationCode>, b?: LocationCode) =>
-    !!b && a.region === b.region && a.site === b.site && a.side === b.side;
+    !!b &&
+    a.region === b.region &&
+    a.site === b.site &&
+    a.side === b.side &&
+    a.surface === b.surface &&
+    a.digit === b.digit;
   const codeChanged = !!w && complete && !sameCode(loc, w.locationCode);
   const locationChanged = !!w && complete && (location !== w.location || codeChanged);
   const groupChanged = !!w && group.trim() !== (w.group ?? '');

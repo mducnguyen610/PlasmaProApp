@@ -421,5 +421,6 @@ Danh sách và định dạng yêu cầu xem ở `/docs` khi chạy phát triể
 - Yêu cầu bị từ chối vì ngoài quyền được ghi vào nhật ký, quản trị xem ở `GET /audit`.
 - **Cập nhật lên migration 016.** Cập nhật máy chủ trước ứng dụng: máy chủ cũ từ chối báo cáo có `occurredAt`. Trước khi cập nhật, chạy `node db/list-invalid-plans.mjs` (hoặc `docker compose run --rm --no-deps api node db/list-invalid-plans.mjs`) để biết phác đồ đang mở nào thiếu thông số. Ứng dụng cũ vẫn gửi được phiên và báo cáo; bản ghi bị từ chối thì ứng dụng cũ xóa khỏi điện thoại, nhưng máy chủ mới đã giữ.
 - **Cập nhật lên migration 017.** Cập nhật máy chủ trước ứng dụng. Ứng dụng mới gửi `wrong_wound` tới máy chủ ở migration 016 thì bản ghi vào `held_change`, chưa chặn được phác đồ. Ứng dụng cũ không đánh dấu xử lý được báo cáo này và nhận câu báo cập nhật.
+- **Cập nhật lên migration 018.** Thêm cột `body_region`, `body_site`, `body_side`, `body_surface`, `body_digit` cho bảng `wound`, tự tính từ `location_code`. Cập nhật máy chủ trước ứng dụng: ứng dụng mới gửi mã vị trí mới (ví dụ mấu chuyển lớn) mà máy chủ cũ không biết thì bị từ chối. Vết ghi trước đó để trống mặt và số ngón.
 
 Chưa có: hoãn và hủy phiên dự kiến; ngưỡng lâm sàng của liều và số ngày; đồng bộ ảnh và phiếu; `GET /doctor/overview`.

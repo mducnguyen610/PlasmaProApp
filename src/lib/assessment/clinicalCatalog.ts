@@ -50,6 +50,7 @@ export const BODY_REGIONS = [
       { code: 'head', label: 'Đầu' },
       { code: 'face', label: 'Mặt' },
       { code: 'neck', label: 'Cổ' },
+      { code: 'occiput', label: 'Chẩm' },
       { code: 'head_neck_other', label: 'Vị trí khác' },
     ],
   },
@@ -65,6 +66,8 @@ export const BODY_REGIONS = [
       { code: 'scapula', label: 'Vùng bả vai' },
       { code: 'lumbar', label: 'Vùng thắt lưng' },
       { code: 'ischial', label: 'Vùng ụ ngồi' },
+      { code: 'groin', label: 'Bẹn' },
+      { code: 'perineum', label: 'Tầng sinh môn' },
       { code: 'trunk_other', label: 'Vị trí khác' },
     ],
   },
@@ -82,6 +85,8 @@ export const BODY_REGIONS = [
       { code: 'hand_dorsum', label: 'Mu bàn tay' },
       { code: 'palm', label: 'Lòng bàn tay' },
       { code: 'finger_web', label: 'Kẽ ngón tay' },
+      { code: 'axilla', label: 'Nách' },
+      { code: 'upper_stump', label: 'Mỏm cụt' },
       { code: 'upper_limb_other', label: 'Vị trí khác' },
     ],
   },
@@ -101,6 +106,9 @@ export const BODY_REGIONS = [
       { code: 'foot_medial', label: 'Bờ trong bàn chân' },
       { code: 'foot_lateral', label: 'Bờ ngoài bàn chân' },
       { code: 'toe_web', label: 'Kẽ ngón chân' },
+      { code: 'trochanter', label: 'Mấu chuyển lớn' },
+      { code: 'popliteal', label: 'Khoeo' },
+      { code: 'lower_stump', label: 'Mỏm cụt' },
       { code: 'lower_limb_other', label: 'Vị trí khác' },
     ],
   },
@@ -125,10 +133,31 @@ export const SIDES = [
 ] as const;
 export type SideCode = (typeof SIDES)[number]['code'];
 
+/** Mặt của đoạn chi (chỉ các vị trí trong woundSites.SURFACE_SITES). Vết cũ để trống. */
+export const SURFACES = [
+  { code: 'front', label: 'Trước' },
+  { code: 'back', label: 'Sau' },
+  { code: 'medial', label: 'Trong' },
+  { code: 'lateral', label: 'Ngoài' },
+] as const;
+export type SurfaceCode = (typeof SURFACES)[number]['code'];
+
+/** Ngón số 1 (ngón cái) đến 5 (ngón út), chỉ cho ngón tay, ngón chân. Vết cũ để trống. */
+export const DIGITS = [
+  { code: '1', label: '1' },
+  { code: '2', label: '2' },
+  { code: '3', label: '3' },
+  { code: '4', label: '4' },
+  { code: '5', label: '5' },
+] as const;
+export type DigitCode = (typeof DIGITS)[number]['code'];
+
 export interface LocationCode {
   region: RegionCode;
   site: SiteCode;
   side: SideCode;
+  surface?: SurfaceCode;
+  digit?: DigitCode;
   /** Nhóm hiển thị đã chọn ở màn "Chọn vùng cơ thể" (woundSites.ts, ví dụ 'ban_chan'). Vết cũ để trống, suy từ vị trí. */
   area?: string;
 }
@@ -551,6 +580,8 @@ export function locationProblem(loc: Partial<LocationCode> | undefined): string 
   if (!loc.site || !regionOf(loc.region)!.sites.some((s) => s.code === loc.site))
     return 'Chọn vị trí cụ thể thuộc vùng đã chọn.';
   if (!loc.side || !SIDES.some((s) => s.code === loc.side)) return 'Chọn bên.';
+  if (loc.surface && !SURFACES.some((s) => s.code === loc.surface)) return 'Mặt không thuộc danh mục.';
+  if (loc.digit && !DIGITS.some((s) => s.code === loc.digit)) return 'Số ngón không thuộc danh mục.';
   return null;
 }
 /** Câu vị trí để hiển thị và lưu vào Wound.location (giữ tương thích màn cũ), ví dụ "Chi dưới · Gót chân · Phải". */
@@ -558,7 +589,15 @@ export function locationText(loc: LocationCode): string {
   const r = regionOf(loc.region)!;
   const s = r.sites.find((x) => x.code === loc.site)!;
   const side = SIDES.find((x) => x.code === loc.side)!;
-  return [r.label, s.label, loc.side === 'not_applicable' ? null : side.label].filter(Boolean).join(' · ');
+  const surface = SURFACES.find((x) => x.code === loc.surface);
+  return [
+    r.label,
+    loc.digit ? `${s.label} ${loc.digit}` : s.label,
+    loc.side === 'not_applicable' ? null : side.label,
+    surface ? `Mặt ${surface.label.toLowerCase()}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 // ---- Nguyên nhân ----

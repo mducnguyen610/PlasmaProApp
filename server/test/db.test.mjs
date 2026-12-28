@@ -18,7 +18,7 @@ before(async () => {
   admin = new pg.Client({ connectionString: databaseUrl });
   await admin.connect();
   await admin.query(`CREATE DATABASE ${name}`);
-  assert.equal((await migrate(url)).length, 17);
+  assert.equal((await migrate(url)).length, 18);
   assert.equal(await seed(url), true);
   db = new pg.Client({ connectionString: url });
   await db.connect();
@@ -242,4 +242,12 @@ test('sơ đồ trong README có đủ bảng và không nhắc bảng lạ', as
   for (const [, name] of readme.matchAll(/^ {2}([a-z_]+)$/gm)) drawn.add(name);
   const { rows } = await db.query("SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migration'");
   assert.deepEqual([...drawn].sort(), rows.map((r) => r.tablename).sort());
+});
+
+rolledBack('cột vị trí tự tính từ mã; mặt và số ngón chỉ nhận giá trị trong tập', async () => {
+  const set = (code) => db.query('UPDATE wound SET location_code = $2 WHERE id = $1 RETURNING body_region, body_site, body_side, body_surface, body_digit', [ID.wound1, JSON.stringify(code)]);
+  const { rows: [row] } = await set({ region: 'lower_limb', site: 'thigh', side: 'right', surface: 'front' });
+  assert.deepEqual(row, { body_region: 'lower_limb', body_site: 'thigh', body_side: 'right', body_surface: 'front', body_digit: null });
+  await rejects(() => set({ region: 'lower_limb', site: 'toe', side: 'left', digit: '6' }), CHECK);
+  await rejects(() => set({ region: 'lower_limb', site: 'thigh', side: 'left', surface: 'trước' }), CHECK);
 });

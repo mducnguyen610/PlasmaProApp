@@ -75,8 +75,10 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     const v = d.visitId ? visitOf.get(d.visitId) : undefined;
     if (v && v.patientId !== p.id) continue;
     const identity = patientTitle(p);
-    const { kv, vt, ben, vung, mt } = d.params;
-    const locationCode = { region: kv, site: vt, side: ben, area: vung } as Parameters<typeof woundLocationText>[0];
+    const { kv, vt, ben, mat, ngon, vung, mt } = d.params;
+    const locationCode = { region: kv, site: vt, side: ben, surface: mat, digit: ngon, area: vung } as Parameters<
+      typeof woundLocationText
+    >[0];
     const detail = w
       ? doctorWoundName(w, data)
       : kv && vt && ben

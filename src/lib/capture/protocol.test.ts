@@ -254,7 +254,11 @@ assert.deepEqual(searchSites('got phai trai'), []);
 assert.equal(searchSites('cùi chỏ bên phải')[0].draft.site, 'elbow');
 assert.equal(searchSites('co chan trai')[0].draft.site, 'ankle');
 assert.equal(searchSites('gan ban chan')[0].draft.site, 'sole');
-assert.equal(searchSites('got')[0].draft.side, undefined);
+// Chưa gõ bên thì mỗi bên là một dòng gợi ý riêng.
+assert.deepEqual(
+  searchSites('got').map((h) => h.label),
+  ['Gót chân · Trái', 'Gót chân · Phải'],
+);
 assert.equal(searchSites('xuong cut')[0].draft.site, 'sacrococcygeal');
 for (const [term, code] of [
   ['dtđ', 'diabetic_foot_ulcer'],
