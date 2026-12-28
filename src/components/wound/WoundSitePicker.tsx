@@ -7,7 +7,7 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '@/lib/store';
-import { frequentSites } from '@/lib/wound/woundSuggestions';
+import { frequentSites, otherSiteNames } from '@/lib/wound/woundSuggestions';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -20,6 +20,7 @@ import type { Wound, WoundImage } from '@/lib/types';
 import { woundShortName } from '@/lib/wound/woundLocation';
 import {
   searchSites,
+  searchText,
   areaByCode,
   BODY_AREAS,
   draftSummary,
@@ -144,8 +145,15 @@ export function AreaGrid({ value, onPick }: { value?: string; onPick: (code: str
 
 /** Bước 2: vị trí cụ thể, bên cơ thể, tên tổng hợp. Danh sách theo vùng đã chọn. */
 export function SitePanel({ draft, onChange }: { draft: SiteDraft; onChange: (d: SiteDraft) => void }) {
+  const { data, me } = useStore();
   const area = areaByCode(draft.area);
   if (!area) return null;
+  const typed = searchText(draft.other ?? '');
+  const earlier = isOtherSite(draft.site)
+    ? otherSiteNames(data, me?.role === 'doctor' ? me.id : undefined, area.code).filter(
+        (n) => searchText(n) !== typed && searchText(n).includes(typed),
+      )
+    : [];
   const rule = sideRuleOf(area, draft.site);
   const summary = draftSummary(draft);
   const card = { gap: space.m };
@@ -193,6 +201,16 @@ export function SitePanel({ draft, onChange }: { draft: SiteDraft; onChange: (d:
               placeholder="Ví dụ: mỏm khuỷu, vành tai"
               maxLength={OTHER_TEXT_MAX}
             />
+            {earlier.length ? (
+              <View testID="goi-y-vi-tri-khac" style={{ gap: space.s, paddingTop: space.s }}>
+                <Muted>Đã nhập trước đây</Muted>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                  {earlier.map((n) => (
+                    <Button key={n} label={n} variant="secondary" onPress={() => onChange({ ...draft, other: n })} />
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </View>
         ) : null}
       </View>

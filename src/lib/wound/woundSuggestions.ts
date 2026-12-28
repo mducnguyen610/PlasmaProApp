@@ -1,7 +1,7 @@
 import type { AppData } from '../types';
 import type { CauseGroupCode, CauseSubtypeCode, WoundCause } from '../assessment/clinicalCatalog';
-import { CAUSE_GROUPS } from '../assessment/clinicalCatalog.ts';
-import { draftSummary, isOtherSite, locationToDraft, searchText } from './woundSites.ts';
+import { CAUSE_GROUPS, locationText } from '../assessment/clinicalCatalog.ts';
+import { areaOf, draftSummary, isOtherSite, locationToDraft, searchText } from './woundSites.ts';
 
 type Entry<T> = { key: string; value: T; at: string };
 function topFour<T>(items: Entry<T>[]) {
@@ -36,6 +36,25 @@ export function frequentSites(data: Pick<AppData, 'patients' | 'wounds'>, doctor
       const value = locationToDraft(w.locationCode);
       const key = draftSummary(value);
       return key ? [{ key, value, at: w.updatedAt ?? w.startDate }] : [];
+    }),
+  );
+}
+
+/** Tên "Vị trí khác" bác sĩ này đã nhập trong cùng vùng cơ thể, hay dùng nhất trước. */
+export function otherSiteNames(data: Pick<AppData, 'patients' | 'wounds'>, doctor: string | undefined, area: string) {
+  return topFour(
+    managedWounds(data, doctor).flatMap((w) => {
+      const loc = w.locationCode;
+      if ((w.locationBy && w.locationBy !== doctor) || !loc || !isOtherSite(loc.site) || areaOf(loc)?.code !== area)
+        return [];
+      const full = locationText(loc);
+      const name = w.location.startsWith(full)
+        ? w.location
+            .slice(full.length)
+            .replace(/^\s*·\s*/, '')
+            .trim()
+        : '';
+      return name ? [{ key: searchText(name), value: name, at: w.updatedAt ?? w.startDate }] : [];
     }),
   );
 }
