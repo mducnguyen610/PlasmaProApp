@@ -1,7 +1,7 @@
 /** Thẻ "Cho bệnh nhân xem" trên màn Đã lưu đánh giá: ảnh chính diện và lời dặn, mặc định tắt. */
 import { useState } from 'react';
 
-import { Button, Card, Field, Notice, SwitchRow } from '@/components/ui';
+import { Button, Card, Field, Notice, SwitchRow } from '@/components/base/ui';
 import { useStore } from '@/lib/store';
 import type { Evaluation } from '@/lib/types';
 import { space } from '@/theme';

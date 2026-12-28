@@ -4,11 +4,11 @@ import { useCallback, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { space } from '@/theme';
 
-import { NoAccess, useCanManage } from '@/components/Guard';
-import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { Section, BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen } from '@/components/ui';
+import { NoAccess, useCanManage } from '@/components/roles/Guard';
+import { useDiscardGuard } from '@/components/base/useDiscardGuard';
+import { Section, BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen } from '@/components/base/ui';
 import { validateWoundLocation } from '@/lib/patient/patientRecord';
-import { SiteChooser } from '@/components/WoundSitePicker';
+import { SiteChooser } from '@/components/wound/WoundSitePicker';
 import { locationProblem, locationText, type LocationCode } from '@/lib/assessment/clinicalCatalog';
 import {
   DETAIL_MAX,

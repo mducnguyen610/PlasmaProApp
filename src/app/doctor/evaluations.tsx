@@ -1,13 +1,13 @@
 import { patientTitle } from '@/lib/patient/patientIdentity';
-import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
+import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/base/ActivityHeading';
 import { activityTime, byPeriod, recordDay, recordMoment, recordTime } from '@/lib/roles/activityGroups';
-import { PatientScanRow } from '@/components/SearchRow';
+import { PatientScanRow } from '@/components/base/SearchRow';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentProps } from 'react';
 import { View, type ScrollViewInstance } from 'react-native';
 
-import { useDoctorListFilters } from '@/components/useDoctorListFilters';
-import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
+import { useDoctorListFilters } from '@/components/roles/useDoctorListFilters';
+import { DoctorQuickTabs } from '@/components/roles/DoctorQuickTabs';
 import {
   ActiveFilters,
   activeFilterCount,
@@ -16,11 +16,11 @@ import {
   NoFilterResults,
   type FilterDef,
   type FilterValues,
-} from '@/components/Filters';
-import { EvaluationFrame } from '@/components/EvaluationMark';
-import { TabActions } from '@/components/TabActions';
-import { Text } from '@/components/Text';
-import { LookupRow, Empty, Header, Screen, WoundPhoto } from '@/components/ui';
+} from '@/components/base/Filters';
+import { EvaluationFrame } from '@/components/assessment/EvaluationMark';
+import { TabActions } from '@/components/base/TabActions';
+import { Text } from '@/components/base/Text';
+import { LookupRow, Empty, Header, Screen, WoundPhoto } from '@/components/base/ui';
 import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/research/criteriaSurvey';
 import { evaluationList, savedArea, type EvaluationRow } from '@/lib/assessment/evaluationList';
 import { dayDiff, localDay } from '@/lib/plan/course';

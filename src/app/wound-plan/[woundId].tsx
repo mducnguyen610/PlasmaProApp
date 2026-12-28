@@ -6,11 +6,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { NoAccess, useCanView } from '@/components/Guard';
-import { ChangeSummary } from '@/components/PhotoPair';
-import { ProtocolTab } from '@/components/ProtocolTab';
-import { Card, Header, Notice, WoundPhoto } from '@/components/ui';
-import { useWoundVisits } from '@/components/WoundVisits';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
+import { ChangeSummary } from '@/components/images/PhotoPair';
+import { ProtocolTab } from '@/components/plan/ProtocolTab';
+import { Card, Header, Notice, WoundPhoto } from '@/components/base/ui';
+import { useWoundVisits } from '@/components/wound/WoundVisits';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound } from '@/lib/types';

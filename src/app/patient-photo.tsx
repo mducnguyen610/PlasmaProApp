@@ -1,4 +1,4 @@
-import { PhotoPreview } from '@/components/PhotoViewer';
+import { PhotoPreview } from '@/components/images/PhotoViewer';
 import { router, useLocalSearchParams, useIsFocused, useFocusEffect, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -11,11 +11,11 @@ import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import { localDay } from '@/lib/plan/course';
 import { View, useWindowDimensions } from 'react-native';
 
-import { NoAccess } from '@/components/Guard';
-import { useActivityDay } from '@/components/ActivityHeading';
-import { Text } from '@/components/Text';
-import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { IssueNotice } from '@/components/RecordParts';
+import { NoAccess } from '@/components/roles/Guard';
+import { useActivityDay } from '@/components/base/ActivityHeading';
+import { Text } from '@/components/base/Text';
+import { useDiscardGuard } from '@/components/base/useDiscardGuard';
+import { IssueNotice } from '@/components/wound/RecordParts';
 import {
   BottomActionBar,
   Button,
@@ -29,7 +29,7 @@ import {
   Notice,
   Screen,
   Section,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { deviceWarnings, type DeviceReading } from '@/lib/equipment/deviceCheck';
 import { readDevice } from '@/lib/equipment/deviceCheckRead';
 import { SEND_STATE_DETAIL, SEND_STATE_LABEL, sendStateOf } from '@/lib/images/photoSend';

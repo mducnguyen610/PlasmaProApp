@@ -1,14 +1,14 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { useActivityDay } from '@/components/ActivityHeading';
+import { useActivityDay } from '@/components/base/ActivityHeading';
 import { recordDay, recordMoment } from '@/lib/roles/activityGroups';
-import { Text } from '@/components/Text';
+import { Text } from '@/components/base/Text';
 
-import { AreaProgress } from '@/components/AreaProgress';
+import { AreaProgress } from '@/components/wound/AreaProgress';
 import { woundShortName } from '@/lib/wound/woundLocation';
 import { doctorWoundName } from '@/lib/wound/woundIdentity';
-import { NoAccess, useCanView } from '@/components/Guard';
-import { KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS } from '@/components/history';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
+import { KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS } from '@/components/base/history';
 import {
   Card,
   Chip,
@@ -22,7 +22,7 @@ import {
   SectionTitle,
   StatusChip,
   TextLink,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { isOpenStatus } from '@/lib/plan/planLifecycle';
 import { features } from '@/lib/variant';
 import { localDay, sessionsForWound } from '@/lib/plan/course';

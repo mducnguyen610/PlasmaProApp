@@ -1,10 +1,10 @@
-import { WoundPhotoPreview } from '@/components/PhotoViewer';
+import { WoundPhotoPreview } from '@/components/images/PhotoViewer';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Text } from '@/components/Text';
-import { TissueDonut } from '@/components/TissueDonut';
-import { FoldCard, InfoRow, MainCard, Muted, SectionTitle, TextLink } from '@/components/ui';
+import { Text } from '@/components/base/Text';
+import { TissueDonut } from '@/components/wound/TissueDonut';
+import { FoldCard, InfoRow, MainCard, Muted, SectionTitle, TextLink } from '@/components/base/ui';
 import { areaMethodText } from '@/lib/wound/areaLabel';
 import { assessmentPages, catalogAt, isV1, type GroupCode } from '@/lib/assessment/criteriaCatalog';
 import {

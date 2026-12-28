@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
-import { AppIcon } from '@/components/AppIcon';
-import { NoAccess } from '@/components/Guard';
-import { TabActions } from '@/components/TabActions';
-import { Text } from '@/components/Text';
-import { Chip, Empty, Header, LookupRow, Muted, Screen, SearchField, Segmented } from '@/components/ui';
+import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/base/ActivityHeading';
+import { AppIcon } from '@/components/base/AppIcon';
+import { NoAccess } from '@/components/roles/Guard';
+import { TabActions } from '@/components/base/TabActions';
+import { Text } from '@/components/base/Text';
+import { Chip, Empty, Header, LookupRow, Muted, Screen, SearchField, Segmented } from '@/components/base/ui';
 import { activityTime, byPeriod, recordMoment } from '@/lib/roles/activityGroups';
 import { useStore } from '@/lib/store';
 import { C, size, space } from '@/theme';

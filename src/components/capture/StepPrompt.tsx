@@ -1,10 +1,10 @@
 import type { Gesture } from './GestureGuide';
 import { ToolHint } from './Spotlight';
-import { AppIcon, type AppIconName } from '@/components/AppIcon';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { View } from 'react-native';
 
-import { useSurface } from '@/components/surface';
-import { Text } from '@/components/Text';
+import { useSurface } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
 import { C, radius, stage, T, space } from '@/theme';
 
 export type PromptTone = 'todo' | 'done' | 'warn';

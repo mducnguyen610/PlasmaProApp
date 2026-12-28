@@ -3,10 +3,10 @@ import { useId, useRef, useState } from 'react';
 import { Platform, Pressable, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Defs, G, Mask, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 
-import { AppIcon } from '@/components/AppIcon';
+import { AppIcon } from '@/components/base/AppIcon';
 import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
-import { useInk } from '@/components/surface';
-import { Text } from '@/components/Text';
+import { useInk } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
 import { clamp01, type Point } from '@/lib/images/imageLabel';
 import {
   REGION_CHOICES,

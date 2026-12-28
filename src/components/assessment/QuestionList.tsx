@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { ChoiceGrid, HeaderChoice, QuestionCard, ScaleGrid, UNSURE_SHORT } from '@/components/assessment/QuestionCard';
-import { Text } from '@/components/Text';
+import { Text } from '@/components/base/Text';
 import {
   answerText,
   toggleAnswer,

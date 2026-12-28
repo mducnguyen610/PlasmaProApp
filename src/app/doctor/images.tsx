@@ -1,19 +1,19 @@
 import { patientTitle } from '@/lib/patient/patientIdentity';
 import { doctorWoundName } from '@/lib/wound/woundIdentity';
-import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
+import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/base/ActivityHeading';
 import { activityTime, byPeriod, photoTime, recordTime, type Period } from '@/lib/roles/activityGroups';
 import { localDay } from '@/lib/plan/course';
-import { PatientScanRow } from '@/components/SearchRow';
+import { PatientScanRow } from '@/components/base/SearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, useWindowDimensions, View } from 'react-native';
 
-import { HistoryPhotoTile, photoDay } from '@/components/history';
-import { Text } from '@/components/Text';
-import { TabActions } from '@/components/TabActions';
-import { Sheet } from '@/components/Sheet';
-import { useDoctorListFilters } from '@/components/useDoctorListFilters';
+import { HistoryPhotoTile, photoDay } from '@/components/base/history';
+import { Text } from '@/components/base/Text';
+import { TabActions } from '@/components/base/TabActions';
+import { Sheet } from '@/components/base/Sheet';
+import { useDoctorListFilters } from '@/components/roles/useDoctorListFilters';
 import {
   ActiveFilters,
   activeFilterCount,
@@ -22,8 +22,8 @@ import {
   NoFilterResults,
   type FilterDef,
   type FilterValues,
-} from '@/components/Filters';
-import { Card, Empty, Header, Muted, Screen, TextLink, useLayoutTier } from '@/components/ui';
+} from '@/components/base/Filters';
+import { Card, Empty, Header, Muted, Screen, TextLink, useLayoutTier } from '@/components/base/ui';
 import {
   DATA_STATUS_LABEL,
   dataStatus,
@@ -39,7 +39,7 @@ import { photoVisits, visitTime, woundVisits } from '@/lib/wound/visits';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import { evaluationList } from '@/lib/assessment/evaluationList';
-import { EvaluationLegend } from '@/components/EvaluationMark';
+import { EvaluationLegend } from '@/components/assessment/EvaluationMark';
 import { EVALUATION_TODO } from '@/theme.status';
 import { features } from '@/lib/variant';
 import { C, layout, navigation, numeric, size, space, T, radius } from '@/theme';

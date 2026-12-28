@@ -1,7 +1,7 @@
 import { Redirect } from 'expo-router';
 
-import { RoleTabs } from '@/components/RoleTabs';
-import { PendingCount } from '@/components/TabActions';
+import { RoleTabs } from '@/components/roles/RoleTabs';
+import { PendingCount } from '@/components/base/TabActions';
 import { patientTasks } from '@/lib/patient/patientTasks';
 import { useStore } from '@/lib/store';
 

@@ -10,8 +10,8 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { NumberInput } from '@/components/assessment/CriteriaParts';
-import { Text } from '@/components/Text';
-import { Card } from '@/components/ui';
+import { Text } from '@/components/base/Text';
+import { Card } from '@/components/base/ui';
 import {
   entryFor,
   resultText,

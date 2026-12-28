@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { useActivityDay } from '@/components/ActivityHeading';
+import { useActivityDay } from '@/components/base/ActivityHeading';
 import { ServerNotReady } from '@/components/server/ServerMode';
-import { NoAccess } from '@/components/Guard';
-import { SessionHistory } from '@/components/SessionHistory';
-import { TabActions } from '@/components/TabActions';
-import { Card, Disclosure, Empty, Header, InfoRow, Muted, Screen, Section } from '@/components/ui';
-import { WoundRecordCard } from '@/components/WoundRecordCard';
+import { NoAccess } from '@/components/roles/Guard';
+import { SessionHistory } from '@/components/plan/SessionHistory';
+import { TabActions } from '@/components/base/TabActions';
+import { Card, Disclosure, Empty, Header, InfoRow, Muted, Screen, Section } from '@/components/base/ui';
+import { WoundRecordCard } from '@/components/wound/WoundRecordCard';
 import { fmtDate } from '@/lib/format';
 import { birthLabel, ownName } from '@/lib/patient/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';

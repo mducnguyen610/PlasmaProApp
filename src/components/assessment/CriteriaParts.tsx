@@ -1,6 +1,6 @@
 import { ColorReview } from '@/components/capture/ColorReview';
 import { imageCode } from '@/lib/format';
-import { ExpandBadge, PhotoCanvas, PhotoLightbox } from '@/components/PhotoViewer';
+import { ExpandBadge, PhotoCanvas, PhotoLightbox } from '@/components/images/PhotoViewer';
 /**
  * Thành phần của phiếu đánh giá 6 bước (danh mục tiêu chí dùng chung).
  * Ảnh thấp hơn (160..200), lưới 2×2 cho bốn lựa chọn ngắn, lựa chọn dài xếp dọc,
@@ -14,9 +14,9 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
-import { Sheet } from '@/components/Sheet';
-import { Text } from '@/components/Text';
-import { boxText, Button } from '@/components/ui';
+import { Sheet } from '@/components/base/Sheet';
+import { Text } from '@/components/base/Text';
+import { boxText, Button } from '@/components/base/ui';
 import {
   STATUS_LABEL,
   toggleOption,

@@ -6,7 +6,7 @@ Trạng thái: **bản nháp** (11/11/2026). Lập từ mã nhánh `trien-khai/g
 
 - Danh sách 12 nhóm màn dự kiến ở giai đoạn 5 trong tệp quy trình 9 giai đoạn chủ đồ án gửi ngày 11/11/2026 (tệp không nằm trong kho mã).
 - FR1 đến FR18 và NFR4 ở [05-nhu-cau-tinh-nang.md](05-nhu-cau-tinh-nang.md); bảng đối chiếu mã ở [doi-chieu-ma-nguon.md](doi-chieu-ma-nguon.md).
-- Vai trò: bác sĩ, người bệnh, quản trị viên; không có điều dưỡng ([10-kien-truc-tong-the.md](10-kien-truc-tong-the.md), KT7). Kiểm quyền mỗi màn bằng `RoleTabs`, `useCanView` (`src/components/RoleTabs.tsx`, `src/components/Guard.tsx`).
+- Vai trò: bác sĩ, người bệnh, quản trị viên; không có điều dưỡng ([10-kien-truc-tong-the.md](10-kien-truc-tong-the.md), KT7). Kiểm quyền mỗi màn bằng `RoleTabs`, `useCanView` (`src/components/roles/RoleTabs.tsx`, `src/components/roles/Guard.tsx`).
 - Mỗi tệp trong `src/app/` là một màn (Expo Router).
 
 ## Quy ước

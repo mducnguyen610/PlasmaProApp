@@ -1,3 +1,2 @@
-# Loại báo cáo lịch sử và tệp sinh tự động khỏi kết quả tìm kiếm (rg). Vẫn đọc trực tiếp được.
+# Loại tệp sinh tự động khỏi kết quả tìm kiếm (rg). Vẫn đọc trực tiếp được.
 package-lock.json
-docs/lich-su/

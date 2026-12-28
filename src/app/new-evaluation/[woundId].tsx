@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { NoAccess, useCanManage } from '@/components/Guard';
+import { NoAccess, useCanManage } from '@/components/roles/Guard';
 import { useLookups, useStore } from '@/lib/store';
 
 /**

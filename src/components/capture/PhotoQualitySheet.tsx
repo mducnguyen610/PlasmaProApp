@@ -2,8 +2,8 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Sheet } from '@/components/Sheet';
-import { Button, Choices, Muted, TextLink } from '@/components/ui';
+import { Sheet } from '@/components/base/Sheet';
+import { Button, Choices, Muted, TextLink } from '@/components/base/ui';
 import { QUALITY_REASONS } from '@/lib/images/imageLabel';
 import { features } from '@/lib/variant';
 import { radius, space } from '@/theme';

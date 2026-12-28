@@ -1,5 +1,5 @@
 import { doctorWoundName } from '@/lib/wound/woundIdentity';
-import { Onset } from '@/components/Onset';
+import { Onset } from '@/components/wound/Onset';
 import { readOnset, onsetText } from '@/lib/wound/woundSites';
 import { router, useLocalSearchParams } from 'expo-router';
 import { notify, success } from '@/lib/dialog';
@@ -7,9 +7,9 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
-import { NoAccess, useCanManage } from '@/components/Guard';
-import { Text } from '@/components/Text';
-import { Button, Card, Header, InfoRow, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
+import { NoAccess, useCanManage } from '@/components/roles/Guard';
+import { Text } from '@/components/base/Text';
+import { Button, Card, Header, InfoRow, Muted, Notice, Screen, SectionTitle } from '@/components/base/ui';
 import { causeProblem, causeText } from '@/lib/assessment/clinicalCatalog';
 import { fmtDateTime } from '@/lib/format';
 import { todayIso, useLookups, useStore } from '@/lib/store';

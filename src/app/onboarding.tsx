@@ -2,10 +2,10 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
-import { AppIcon, type AppIconName } from '@/components/AppIcon';
-import { GuideSteps } from '@/components/GuideSteps';
-import { Text } from '@/components/Text';
-import { Button, Card, Header, HeaderButton, Muted, Screen } from '@/components/ui';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
+import { GuideSteps } from '@/components/capture/GuideSteps';
+import { Text } from '@/components/base/Text';
+import { Button, Card, Header, HeaderButton, Muted, Screen } from '@/components/base/ui';
 import { notify } from '@/lib/dialog';
 import { phaseLabel, phasesOf } from '@/lib/plan/course';
 import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/plan/planLifecycle';

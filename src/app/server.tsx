@@ -2,7 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, type TextInputProps } from 'react-native';
-import { NoAccess } from '@/components/Guard';
+import { NoAccess } from '@/components/roles/Guard';
 import { AdminAccounts } from '@/components/server/AdminAccounts';
 import { ChangePassword } from '@/components/server/ChangePassword';
 import { PatientLoginCode } from '@/components/server/PatientLoginCode';
@@ -22,7 +22,7 @@ import {
   Screen,
   Segmented,
   TextLink,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { useDraftLogoutWarning } from '@/components/server/ServerDrafts';
 import { confirmDanger } from '@/lib/dialog';
 import { parseBirthDate } from '@/lib/patient/patientIdentity';

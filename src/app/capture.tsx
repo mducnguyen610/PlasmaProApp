@@ -1,6 +1,6 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { NoAccess } from '@/components/Guard';
+import { NoAccess } from '@/components/roles/Guard';
 import { canScanPatient } from '@/lib/patient/barcodeVault';
 import { useStore } from '@/lib/store';
 

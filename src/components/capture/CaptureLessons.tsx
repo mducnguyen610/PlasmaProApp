@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Modal, View } from 'react-native';
 
-import { SurfaceContext } from '@/components/surface';
-import { Text } from '@/components/Text';
+import { SurfaceContext } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
 import { lessonsFor, missingLessons, type Lesson } from '@/lib/capture/lessons';
 import type { Framing } from '@/lib/capture/types';
 import { notify } from '@/lib/dialog';

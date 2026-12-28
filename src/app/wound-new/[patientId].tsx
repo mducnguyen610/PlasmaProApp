@@ -1,15 +1,15 @@
 import { coverImage } from '@/lib/images/woundImages';
-import { Onset } from '@/components/Onset';
+import { Onset } from '@/components/wound/Onset';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import { space } from '@/theme';
 
-import { NoAccess, useCanManage } from '@/components/Guard';
+import { NoAccess, useCanManage } from '@/components/roles/Guard';
 import { CausePicker, type CauseDraft } from '@/components/assessment/AssessmentForm';
 
-import { SiteChooser, DuplicateSheet, SiteProgress } from '@/components/WoundSitePicker';
-import { BottomActionBar, Button, Field, Header, Notice, Screen } from '@/components/ui';
+import { SiteChooser, DuplicateSheet, SiteProgress } from '@/components/wound/WoundSitePicker';
+import { BottomActionBar, Button, Field, Header, Notice, Screen } from '@/components/base/ui';
 import { causeProblem } from '@/lib/assessment/clinicalCatalog';
 import { notify } from '@/lib/dialog';
 import { todayIso, useLookups, useStore } from '@/lib/store';

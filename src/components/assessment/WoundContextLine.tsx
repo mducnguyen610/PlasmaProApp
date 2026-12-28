@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Text } from '@/components/Text';
-import { useInk } from '@/components/surface';
+import { Text } from '@/components/base/Text';
+import { useInk } from '@/components/base/surface';
 import { radius, space, T } from '@/theme';
 
 export function WoundContextLine({ patient, wound, location }: { patient: string; wound?: string; location: string }) {

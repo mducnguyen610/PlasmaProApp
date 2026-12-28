@@ -5,23 +5,23 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { FlatRows } from '@/components/Lead';
-import { Text } from '@/components/Text';
+import { FlatRows } from '@/components/base/Lead';
+import { Text } from '@/components/base/Text';
 
 import { QuestionList } from '@/components/assessment/QuestionList';
-import { DoseRows, PhaseList } from '@/components/CourseCard';
-import { PatientCheck } from '@/components/PatientCheck';
-import { NoAccess, useCanView } from '@/components/Guard';
-import { PlanAckCard } from '@/components/PlanAckCard';
-import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/PlanWeek';
-import { usePatientToday } from '@/components/TodaySessions';
+import { DoseRows, PhaseList } from '@/components/plan/CourseCard';
+import { PatientCheck } from '@/components/patient/PatientCheck';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
+import { PlanAckCard } from '@/components/plan/PlanAckCard';
+import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/plan/PlanWeek';
+import { usePatientToday } from '@/components/plan/TodaySessions';
 import { weekDays, weekOf } from '@/lib/plan/planWeek';
 import { scheduleItems } from '@/lib/plan/sessionSchedule';
 import { needsPatientAck, newestPlanFirst, openProtocolId, planPhotoCandidates } from '@/lib/plan/planVersion';
 import { planDraftOf } from '@/lib/plan/planCard';
-import { BasisPhotoPicker, PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
-import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { CheckRow } from '@/components/Consent';
+import { BasisPhotoPicker, PlanEligibility, SessionHistoryCard } from '@/components/plan/PlanManage';
+import { useDiscardGuard } from '@/components/base/useDiscardGuard';
+import { CheckRow } from '@/components/patient/Consent';
 import { PLAN } from '@/theme.status';
 import {
   BottomActionBar,
@@ -41,7 +41,7 @@ import {
   Section,
   TextLink,
   StatusChip,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import {
   answerText,
   cleanAnswers,

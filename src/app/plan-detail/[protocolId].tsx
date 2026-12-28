@@ -8,11 +8,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { DoseRows, PhaseList } from '@/components/CourseCard';
-import { NoAccess, useCanView } from '@/components/Guard';
-import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/PlanWeek';
-import { planSummaryLines, SlotList, woundSessions } from '@/components/ProtocolTab';
-import { Text } from '@/components/Text';
+import { DoseRows, PhaseList } from '@/components/plan/CourseCard';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
+import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/plan/PlanWeek';
+import { planSummaryLines, SlotList, woundSessions } from '@/components/plan/ProtocolTab';
+import { Text } from '@/components/base/Text';
 import {
   Button,
   Card,
@@ -26,7 +26,7 @@ import {
   Screen,
   Section,
   StatusChip,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { localDay, phasesOf } from '@/lib/plan/course';
 import { modeLabel } from '@/lib/device/capabilities';
 import { fmtDate, fmtDateTime, PLAN_STATUS } from '@/lib/format';

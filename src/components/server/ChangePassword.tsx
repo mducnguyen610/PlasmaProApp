@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { space } from '@/theme';
 
-import { Button, Card, Disclosure, Field } from '@/components/ui';
+import { Button, Card, Disclosure, Field } from '@/components/base/ui';
 import { success } from '@/lib/dialog';
 import { serverClient } from '@/lib/server/serverApi';
 

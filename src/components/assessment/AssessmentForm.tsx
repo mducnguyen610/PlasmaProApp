@@ -1,11 +1,11 @@
-import { Sheet } from '@/components/Sheet';
+import { Sheet } from '@/components/base/Sheet';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { frequentCauses, managedWounds, searchCauses, type CauseOption } from '@/lib/wound/woundSuggestions';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Text } from '@/components/Text';
-import { Card, Field, InfoRow, Muted, SectionHeader } from '@/components/ui';
+import { Text } from '@/components/base/Text';
+import { Card, Field, InfoRow, Muted, SectionHeader } from '@/components/base/ui';
 import {
   ASSESSMENT_FIELD_LABEL,
   CAUSE_GROUPS,

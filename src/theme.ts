@@ -107,7 +107,7 @@ export const orb = {
 
 /**
  * Nền tối của buồng chụp bác sĩ (từ "Chụp và đánh dấu" tới hết "Xem lại", kiểu màn Face ID).
- * Chỉ dùng qua SurfaceContext = 'stage' (src/components/surface.ts); các màn khác giữ nền trắng.
+ * Chỉ dùng qua SurfaceContext = 'stage' (src/components/base/surface.ts); các màn khác giữ nền trắng.
  * Chữ trên bg và surface kiểm ở src/theme.contrast.test.ts (4,5:1 trở lên).
  */
 export const stage = {
@@ -285,7 +285,7 @@ export const MIN_DISPLAY_FONT = T.caption;
 // Đổi giá trị ở đây thì sửa mục 2 hoặc 3 của DESIGN_SYSTEM.md trong cùng PR.
 // ---------------------------------------------------------------------------
 
-/** Tên tông mà Chip, IconBadge, Notice, NumberTile nhận (src/components/ui.tsx). */
+/** Tên tông mà Chip, IconBadge, Notice, NumberTile nhận (src/components/base/ui.tsx). */
 export type Tone = 'blue' | 'green' | 'amber' | 'red' | 'teal' | 'gray';
 
 /**

@@ -3,9 +3,9 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useSurface } from '@/components/surface';
-import { Text } from '@/components/Text';
-import { WoundOutline } from '@/components/WoundOverlay';
+import { useSurface } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
+import { WoundOutline } from '@/components/wound/WoundOverlay';
 import { bar, C, radius, T, space } from '@/theme';
 
 /**
