@@ -70,8 +70,8 @@ Mỗi dòng một người bệnh có ảnh trong gói. Khóa: `subject_code`.
 | `subject_code` | chữ |  | Mã người bệnh nghiên cứu. Không suy ngược ra mã hồ sơ. |
 | `age_group` | chữ |  | Nhóm tuổi. Nhóm 10 năm tại ảnh cuối trong gói. Từ 90 tuổi gộp thành 90+. |
 | `sex` | chữ |  | Giới tính. `male` Nam; `female` Nữ. |
-| `comorbidity` | chữ |  | Bệnh kèm theo. Nhiều lựa chọn nối bằng dấu \|. none: Không có; diabetes: Đái tháo đường; pad: Bệnh mạch chi; kidney: Suy thận; cancer: Ung thư; malnutrition: Suy dinh dưỡng; immunodeficiency: Suy giảm miễn dịch. `unable`: không đánh giá được. |
-| `medication` | chữ |  | Thuốc đang dùng. Nhiều lựa chọn nối bằng dấu \|. none: Không có; corticosteroid: Corticoid; anticoagulant: Chống đông; immunosuppressant: Ức chế miễn dịch. `unable`: không đánh giá được. |
+| `comorbidity` | chữ |  | Bệnh kèm theo. Nhiều lựa chọn nối bằng dấu \|. none: Không có; diabetes: Đái tháo đường; pad: Bệnh mạch chi; kidney: Suy thận; cancer: Ung thư; malnutrition: Suy dinh dưỡng; immunodeficiency: Suy giảm miễn dịch; other: Khác (bác sĩ tự nhập, không xuất chữ). `unable`: không đánh giá được. |
+| `medication` | chữ |  | Thuốc đang dùng. Nhiều lựa chọn nối bằng dấu \|. none: Không có; corticosteroid: Corticoid; anticoagulant: Chống đông; immunosuppressant: Ức chế miễn dịch; other: Khác (bác sĩ tự nhập, không xuất chữ). `unable`: không đánh giá được. |
 | `dialysis` | chữ |  | Lọc máu. `no` Không; `yes` Có. `unable`: không đánh giá được. |
 | `mobility` | chữ |  | Đi lại. `walking` Tự đi; `wheelchair` Xe lăn; `bedbound` Nằm giường. |
 | `smoking` | chữ |  | Hút thuốc. `never` Không; `former` Đã bỏ; `current` Đang hút. `unable`: không đánh giá được. |

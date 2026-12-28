@@ -1,7 +1,9 @@
 // Chạy: node src/lib/assessment/clinicalQuestions.test.ts
 import assert from 'node:assert/strict';
 import {
+  addOther,
   ALL_QUESTIONS,
+  otherSuggestions,
   answerProblem,
   answerText,
   applyClinicalForm,
@@ -403,3 +405,30 @@ assert.equal(
   'dữ liệu cũ xuất được, để trống',
 );
 console.log('clinicalQuestions: đạt');
+
+// Mục tự nhập: giữ cùng mục chọn sẵn, trùng tên thì dùng mã có sẵn, gói xuất và gợi ý.
+{
+  const q = patientQuestions()[0];
+  const v = addOther(q, ['diabetes'], '  Tăng   huyết áp ')!;
+  assert.deepEqual(v, ['diabetes', 'khac:Tăng huyết áp']);
+  assert.deepEqual(addOther(q, v, 'tăng huyết áp'), v);
+  assert.deepEqual(addOther(q, [], 'suy thận'), ['kidney']);
+  assert.deepEqual(toggleAnswer(q, v, 'pad'), ['diabetes', 'pad', 'khac:Tăng huyết áp']);
+  assert.deepEqual(toggleAnswer(q, v, 'none'), ['none']);
+  assert.equal(answerProblem(q, v, TODAY), null);
+  assert.equal(answerProblem(q, ['khac:'], TODAY), 'Chưa chọn');
+  assert.equal(answerProblem(patientQuestions()[2], 'khac:x', TODAY), 'Chưa chọn');
+  assert.equal(answerText(q, v), 'Đái tháo đường, Tăng huyết áp');
+  const form = (by: string, at: string) => ({
+    id: at,
+    kind: 'patient' as const,
+    patientId: 'p',
+    by,
+    at,
+    answers: { comorbidity: v },
+  });
+  assert.deepEqual(otherSuggestions({ clinicalForms: [form('a', '1'), form('b', '2')] }, q.id, 'a'), [
+    'khac:Tăng huyết áp',
+  ]);
+  assert.deepEqual(otherSuggestions({ clinicalForms: [form('a', '1')] }, q.id, 'b'), []);
+}

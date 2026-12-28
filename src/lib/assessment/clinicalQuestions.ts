@@ -17,7 +17,17 @@ export type Answers = Record<string, Answer>;
 /** Bác sĩ đã xem câu hỏi nhưng không trả lời được. Khác với chưa hỏi (không có khóa). */
 export const UNABLE = 'unable';
 /** Phiên bản bộ câu hỏi, ghi kèm mỗi lần lưu. Tăng khi thêm, bỏ hoặc sửa câu hỏi hay lựa chọn. */
-export const QUESTION_VERSION = 1;
+export const QUESTION_VERSION = 2;
+/**
+ * Mục bác sĩ tự nhập ở câu có `other`, lưu chung mảng với mã chọn sẵn: "khac:Tăng huyết áp".
+ * Chữ tự nhập ở lại trong hồ sơ; gói xuất chỉ ghi mã OTHER_CODE vì chữ có thể lẫn thông tin định danh.
+ */
+const OTHER_PREFIX = 'khac:';
+export const OTHER_MAX = 60;
+export const OTHER_CODE = 'other';
+export const isOther = (code: string) => code.startsWith(OTHER_PREFIX);
+export const otherText = (code: string) => code.slice(OTHER_PREFIX.length);
+const fold = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('vi');
 
 export interface ClinicalForm {
   id: string;
@@ -40,6 +50,8 @@ export interface Question {
   options?: readonly { code: string; label: string }[];
   /** Lựa chọn loại trừ các lựa chọn khác. */
   none?: string;
+  /** Cho tự nhập mục ngoài danh sách. */
+  other?: boolean;
   /** Có "Không thể đánh giá". */
   unsure?: boolean;
   optional?: boolean;
@@ -58,6 +70,7 @@ const PATIENT: Question[] = [
     id: 'comorbidity',
     label: 'Bệnh kèm theo',
     kind: 'multi',
+    other: true,
     none: 'none',
     unsure: true,
     options: [
@@ -74,6 +87,7 @@ const PATIENT: Question[] = [
     id: 'medication',
     label: 'Thuốc đang dùng',
     kind: 'multi',
+    other: true,
     none: 'none',
     unsure: true,
     options: [
@@ -332,6 +346,10 @@ export function questionsFor(kind: FormKind, { cause, session, hasEarlier = fals
   }
 }
 
+/** Lựa chọn của câu trong gói xuất và từ điển dữ liệu: thêm mã chung cho mục tự nhập. */
+export const exportOptions = (q: Question) =>
+  q.other ? [...q.options!, o(OTHER_CODE, 'Khác (bác sĩ tự nhập, không xuất chữ)')] : q.options;
+
 /** Câu đang hiện theo câu trả lời hiện có. */
 export const visibleQuestions = (list: readonly Question[], a: Answers) =>
   list.filter((q) => !q.when || (Array.isArray(a[q.when.id]) && (a[q.when.id] as string[]).includes(q.when.has)));
@@ -346,7 +364,41 @@ export function toggleAnswer(q: Question, current: Answer | undefined, code: str
   if (code === q.none) return [code];
   // Giữ thứ tự của danh mục để cùng một câu trả lời luôn có cùng dạng lưu.
   const next = new Set([...now.filter((c) => c !== q.none), code]);
-  return (q.options ?? []).map((x) => x.code).filter((c) => next.has(c));
+  return [...(q.options ?? []).map((x) => x.code).filter((c) => next.has(c)), ...[...next].filter(isOther)];
+}
+
+/** Thêm mục tự nhập. Trùng tên với lựa chọn có sẵn thì chọn lựa chọn đó; trùng mục đã nhập thì giữ nguyên. */
+export function addOther(q: Question, current: Answer | undefined, text: string): Answer | undefined {
+  const clean = text.trim().replace(/\s+/g, ' ').slice(0, OTHER_MAX);
+  if (!q.other || !clean) return current;
+  const now = Array.isArray(current) ? current : [];
+  const known = q.options?.find((x) => fold(x.label) === fold(clean))?.code;
+  if (known) return now.includes(known) ? now : toggleAnswer(q, now, known);
+  if (now.some((c) => isOther(c) && fold(otherText(c)) === fold(clean))) return now;
+  return toggleAnswer(q, now, OTHER_PREFIX + clean);
+}
+
+/** Mục chính bác sĩ này đã tự nhập cho câu hỏi, hay dùng nhất trước. Trả về cả tiền tố. */
+export function otherSuggestions(
+  d: Pick<AppData, 'clinicalForms'>,
+  questionId: string,
+  doctorId: string | undefined,
+  limit = 6,
+): string[] {
+  const seen = new Map<string, { code: string; count: number; at: string }>();
+  for (const f of d.clinicalForms ?? []) {
+    const v = f.answers[questionId];
+    if (!doctorId || f.by !== doctorId || !Array.isArray(v)) continue;
+    for (const code of v.filter(isOther)) {
+      const key = fold(otherText(code));
+      const prev = seen.get(key);
+      seen.set(key, { code, count: (prev?.count ?? 0) + 1, at: f.at });
+    }
+  }
+  return [...seen.values()]
+    .sort((a, b) => b.count - a.count || b.at.localeCompare(a.at))
+    .slice(0, limit)
+    .map((x) => x.code);
 }
 
 const realDate = (v: string) =>
@@ -359,7 +411,9 @@ export function answerProblem(q: Question, v: Answer | undefined, today: string)
   if (v === undefined || v === '' || (Array.isArray(v) && !v.length))
     return q.optional ? null : q.kind === 'number' || q.kind === 'date' ? 'Chưa nhập' : 'Chưa chọn';
   if (v === UNABLE) return q.unsure ? null : 'Chưa chọn';
-  const known = (c: unknown) => (q.options ?? []).some((x) => x.code === c);
+  const known = (c: unknown) =>
+    (q.options ?? []).some((x) => x.code === c) ||
+    (!!q.other && typeof c === 'string' && isOther(c) && !!otherText(c).trim() && otherText(c).length <= OTHER_MAX);
   switch (q.kind) {
     case 'single':
       return known(v) ? null : 'Chưa chọn';
@@ -414,9 +468,11 @@ export const unsureLabel = (q: Pick<Question, 'id'>) => (HISTORY.has(q.id) ? 'Kh
 export function answerText(q: Question, v: Answer | undefined): string {
   if (v === undefined) return 'Chưa ghi';
   if (v === UNABLE) return unsureLabel(q);
-  const label = (c: string) => q.options?.find((x) => x.code === c)?.label ?? c;
-  if (Array.isArray(v))
-    return v.map((c, i) => (i ? label(c).charAt(0).toLowerCase() + label(c).slice(1) : label(c))).join(', ');
+  const label = (c: string) => q.options?.find((x) => x.code === c)?.label ?? (isOther(c) ? otherText(c) : c);
+  // Mục tự nhập giữ nguyên chữ hoa (tên viết tắt, tên thuốc).
+  const inline = (c: string, i: number) =>
+    i && !isOther(c) ? label(c).charAt(0).toLowerCase() + label(c).slice(1) : label(c);
+  if (Array.isArray(v)) return v.map(inline).join(', ');
   if (q.kind === 'date') return String(v).split('-').reverse().join('/');
   if (typeof v === 'number')
     return q.kind === 'scale' ? `${v}/${q.max}` : `${String(v).replace('.', ',')}${q.unit ? ` ${q.unit}` : ''}`;

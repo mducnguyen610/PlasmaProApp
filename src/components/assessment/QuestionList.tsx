@@ -4,8 +4,15 @@ import { TextInput, View } from 'react-native';
 
 import { ChoiceGrid, HeaderChoice, QuestionCard, ScaleGrid, UNSURE_SHORT } from '@/components/assessment/QuestionCard';
 import { Text } from '@/components/base/Text';
+import { TextLink } from '@/components/base/ui';
+import { useStore } from '@/lib/store';
 import {
+  addOther,
   answerText,
+  isOther,
+  OTHER_MAX,
+  otherSuggestions,
+  otherText,
   toggleAnswer,
   UNABLE,
   visibleQuestions,
@@ -83,6 +90,47 @@ function TypedAnswer({
   );
 }
 
+/** Ô nhập mục ngoài danh sách. Mục đã nhập hiện thành ô chọn trong lưới. */
+function OtherInput({ q, onAdd }: { q: Question; onAdd: (text: string) => void }) {
+  const [text, setText] = useState('');
+  const add = () => {
+    onAdd(text);
+    setText('');
+  };
+  return (
+    <View style={{ gap: space.xs, paddingBottom: space.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+        <TextInput
+          testID={`ch-${q.id}-khac`}
+          accessibilityLabel={`${q.label}, mục khác`}
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={add}
+          onBlur={() => text.trim() && add()}
+          returnKeyType="done"
+          maxLength={OTHER_MAX}
+          placeholder="Khác (tự nhập)"
+          placeholderTextColor={C.textFaint}
+          style={{
+            flex: 1,
+            minHeight: 48,
+            borderWidth: 1,
+            borderColor: C.cardBorder,
+            borderRadius: radius.m,
+            paddingHorizontal: space.m,
+            fontSize: T.body,
+            color: C.text,
+          }}
+        />
+        <TextLink label="Thêm" onPress={add} />
+      </View>
+      {text ? (
+        <Text style={{ color: C.textSoft, fontSize: T.small }}>Không ghi tên người hoặc số điện thoại.</Text>
+      ) : null}
+    </View>
+  );
+}
+
 export function QuestionList({
   questions,
   answers,
@@ -97,6 +145,7 @@ export function QuestionList({
   /** Câu trả lời của lần kê trước, chỉ để xem. */
   previous?: Answers;
 }) {
+  const { data, me } = useStore();
   return (
     <View style={{ gap: space.m }}>
       {visibleQuestions(questions, answers).map((q) => {
@@ -106,7 +155,13 @@ export function QuestionList({
           delete rest[q.id];
           onChange(next === undefined ? rest : { ...rest, [q.id]: next });
         };
-        const options = [...(q.options ?? [])];
+        // Mục tự nhập đang chọn, rồi mục bác sĩ này từng nhập để chọn lại.
+        const typed = q.other ? (Array.isArray(v) ? v.filter(isOther) : []) : [];
+        const earlier = q.other ? otherSuggestions(data, q.id, me?.id) : [];
+        const extra = [...new Set([...typed, ...earlier])].filter(
+          (c) => typed.includes(c) || !typed.some((t) => otherText(t).toLowerCase() === otherText(c).toLowerCase()),
+        );
+        const options = [...(q.options ?? []), ...extra.map((c) => ({ code: c, label: otherText(c) }))];
         return (
           <QuestionCard
             key={q.id}
@@ -151,6 +206,7 @@ export function QuestionList({
                 onPick={(c) => set(toggleAnswer(q, v, c))}
               />
             )}
+            {q.other ? <OtherInput q={q} onAdd={(t) => set(addOther(q, v, t))} /> : null}
           </QuestionCard>
         );
       })}

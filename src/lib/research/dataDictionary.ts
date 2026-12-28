@@ -4,7 +4,14 @@
  * datapackage.json nằm trong gói; bản để đọc là docs/tu-dien-du-lieu.md (scripts/cong-cu/tao-tu-dien.ts).
  */
 import { BODY_REGIONS, CAUSE_GROUPS, SIDES } from '../assessment/clinicalCatalog.ts';
-import { ALL_QUESTIONS, dateColumn, UNABLE, type Question, type QuestionSet } from '../assessment/clinicalQuestions.ts';
+import {
+  ALL_QUESTIONS,
+  dateColumn,
+  exportOptions,
+  UNABLE,
+  type Question,
+  type QuestionSet,
+} from '../assessment/clinicalQuestions.ts';
 import { AREA_METHOD_LABEL } from './datasetPackage.ts';
 import { PLAN_STATUS, WOUND_STATUS } from '../format.ts';
 import { IMAGE_TYPE_LABEL, TRAIT_LEVEL_LABEL, TRAITS } from '../images/imageLabel.ts';
@@ -232,9 +239,10 @@ function questionSpec(q: Question): Spec {
   if (q.kind === 'number' || q.kind === 'scale')
     return { ...(q.kind === 'scale' ? int(q.label, 'điểm') : num(q.label, q.unit)), constraints: limits, ...unable };
   if (q.kind === 'single') return { ...code(q.label, q.options!), ...unable };
-  const one = `(${q.options!.map((o) => o.code).join('|')})`;
+  const options = exportOptions(q)!;
+  const one = `(${options.map((o) => o.code).join('|')})`;
   return {
-    ...text(q.label, `Nhiều lựa chọn nối bằng dấu |. ${q.options!.map((o) => `${o.code}: ${o.label}`).join('; ')}.`),
+    ...text(q.label, `Nhiều lựa chọn nối bằng dấu |. ${options.map((o) => `${o.code}: ${o.label}`).join('; ')}.`),
     constraints: { pattern: `${one}(\\|${one})*` },
     ...unable,
   };

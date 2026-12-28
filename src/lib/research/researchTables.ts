@@ -8,6 +8,9 @@
 import { confirmedArea } from '../assessment/assessmentMeasurement.ts';
 import {
   ALL_QUESTIONS,
+  exportOptions,
+  isOther,
+  OTHER_CODE,
   dateColumn,
   latestForm,
   sessionEnding,
@@ -34,7 +37,7 @@ function answerCells(set: QuestionSet, a: Answers | undefined, startDate?: strin
           dateColumn(q.id),
           v === undefined || !startDate ? null : v === 'unable' ? 'unable' : days(startDate, String(v)),
         ];
-      return [q.id, Array.isArray(v) ? v.join('|') : v];
+      return [q.id, Array.isArray(v) ? [...new Set(v.map((c) => (isOther(c) ? OTHER_CODE : c)))].join('|') : v];
     }),
   );
 }
@@ -275,7 +278,7 @@ export function researchTables(data: AppData, images: WoundImage[]) {
               unit: q.unit,
               min: q.min,
               max: q.max,
-              options: q.options ? Object.fromEntries(q.options.map((x) => [x.code, x.label])) : undefined,
+              options: q.options ? Object.fromEntries(exportOptions(q)!.map((x) => [x.code, x.label])) : undefined,
             })),
           ]),
         ),
