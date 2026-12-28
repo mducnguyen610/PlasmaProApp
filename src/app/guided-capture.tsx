@@ -162,6 +162,8 @@ import {
   type LocationCode,
   type RegionCode,
   type SideCode,
+  type DigitCode,
+  type SurfaceCode,
   type SiteCode,
 } from '@/lib/assessment/clinicalCatalog';
 import { deviceWarnings, readingText, type DeviceReading } from '@/lib/equipment/deviceCheck';
@@ -447,7 +449,7 @@ export default function CaptureFlow() {
   // Chọn vị trí trước khi chụp: luồng A nhận vị trí đã xác nhận ở màn "Vị trí vết thương": vung (nhóm), kv (vùng), vt (vị trí),
   // ben (bên), mt (tên vị trí nhập tay); bn là hồ sơ có sẵn hoặc 'moi' (hồ sơ mới theo mã, tạo khi lưu). Vết thương chỉ tạo khi lưu ảnh.
   // Ng, ngc, xn (nhóm, loại chi tiết, trạng thái xác nhận nguyên nhân), kp (thời điểm khởi phát) khai báo ở màn vết thương mới.
-  const { woundId, luong, bn, visitId, lkChon, anh, thay, buoc, vung, kv, vt, ben, mt, ng, ngc, xn, kp } =
+  const { woundId, luong, bn, visitId, lkChon, anh, thay, buoc, vung, kv, vt, ben, mat, ngon, mt, ng, ngc, xn, kp } =
     useLocalSearchParams<{
       woundId?: string;
       luong?: string;
@@ -462,6 +464,8 @@ export default function CaptureFlow() {
       kv?: string;
       vt?: string;
       ben?: string;
+      mat?: string;
+      ngon?: string;
       mt?: string;
       ng?: string;
       ngc?: string;
@@ -558,7 +562,14 @@ export default function CaptureFlow() {
   const [method, setMethod] = useState(seed?.method ?? '');
   const [loc] = useState<Partial<LocationCode>>(() =>
     flow === 'A' && kv && vt && ben
-      ? { region: kv as RegionCode, site: vt as SiteCode, side: ben as SideCode, ...(vung ? { area: vung } : {}) }
+      ? {
+          region: kv as RegionCode,
+          site: vt as SiteCode,
+          side: ben as SideCode,
+          ...(mat ? { surface: mat as SurfaceCode } : {}),
+          ...(ngon ? { digit: ngon as DigitCode } : {}),
+          ...(vung ? { area: vung } : {}),
+        }
       : {},
   );
   const [locDetail] = useState(mt ?? '');
@@ -672,7 +683,7 @@ export default function CaptureFlow() {
   const setMode = !editing;
   const [cameraActions, setCameraActions] = useState<SetControls | null>(null);
   const scopeFor = (lk: string, target?: string) =>
-    draftScope(me?.id ?? '', { luong, bn, vet: woundId, vung, kv, vt, ben, mt, lk, thay: target });
+    draftScope(me?.id ?? '', { luong, bn, vet: woundId, vung, kv, vt, ben, mat, ngon, mt, lk, thay: target });
   const findStored = (lk: string, target?: string) => {
     if (!setMode || !me) return null;
     // Chỉ nhận nháp dùng khóa cũ khi lần khám bên trong khớp chính xác.
@@ -1410,7 +1421,7 @@ export default function CaptureFlow() {
       by: me!.id,
       scope: scopeFor('new'),
       params: Object.fromEntries(
-        Object.entries({ luong, bn, woundId, vung, kv, vt, ben, mt, ng, ngc, xn, kp }).filter(
+        Object.entries({ luong, bn, woundId, vung, kv, vt, ben, mat, ngon, mt, ng, ngc, xn, kp }).filter(
           ([, v]) => typeof v === 'string' && v,
         ),
       ) as Record<string, string>,

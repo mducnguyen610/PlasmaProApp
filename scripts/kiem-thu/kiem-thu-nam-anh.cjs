@@ -109,12 +109,10 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
       await go('/wound-new/p-1?chup=1');
       if (process.env.QUICK) await click('Gót chân trái');
       else {
-        await p.getByPlaceholder('Ví dụ gót trái, vùng cùng cụt').fill('got trai');
-        await p
-          .getByText(/gót.*trái.*·/i)
-          .first()
-          .click();
+        await p.getByPlaceholder('Ví dụ hông trái, ngón cái').fill('got trai');
+        await p.getByText('Gót chân · Trái').first().click();
       }
+      await click('Thêm mô tả phân biệt');
       await p.getByPlaceholder('Ví dụ cách mắt cá 3 cm').fill('Sát bờ ngoài');
       await shot('site');
       await click('Xác nhận vị trí');

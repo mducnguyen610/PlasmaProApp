@@ -366,12 +366,12 @@ export const lessons = {
     title: 'Thêm vết thương',
     quick: [
       'Tìm theo vị trí và bên cơ thể, ví dụ “got trai”, hoặc chọn theo vùng.',
-      'Chọn nhanh vị trí thường dùng hoặc chọn bên ngay trong kết quả. Kiểm tra các vết trùng vị trí.',
+      'Ở mục “Chọn nhanh” có vị trí thường dùng và hay gặp; gõ vào ô tìm để lấy gợi ý đủ vị trí và bên. Kiểm tra các vết trùng vị trí.',
       'Khi chụp vết mới, xác nhận vị trí để vào buồng chụp.',
     ],
     purpose: 'Tạo mục theo dõi riêng cho một tổn thương mới và tránh ghi nhận trùng một vết thương đã có.',
     steps: [
-      'Kiểm tra tuổi và giới tính trên hồ sơ. Tìm vị trí có hoặc không dấu hoặc chọn theo vùng. Chọn vị trí cụ thể và bên cơ thể khi có lựa chọn này.',
+      'Kiểm tra tuổi và giới tính trên hồ sơ. Tìm vị trí có hoặc không dấu hoặc chọn theo vùng. Chọn vị trí cụ thể, bên cơ thể, và mặt hoặc số ngón khi màn hình hỏi.',
       'Xem lại mô tả vị trí. Nếu ứng dụng hiển thị vết thương cùng vị trí, đối chiếu với tổn thương đang khám trước khi tiếp tục.',
       'Chọn nhanh nguyên nhân thường dùng hoặc tìm theo nhóm, loại chi tiết, từ viết tắt như ĐTĐ hoặc TM. Chọn nguyên nhân và ghi đủ ngày/tháng/năm hoặc chọn “Không rõ ngày”.',
     ],

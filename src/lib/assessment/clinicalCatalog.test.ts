@@ -72,39 +72,42 @@ t('CAT-01 mã trong mỗi danh mục là duy nhất', () => {
   const subs = CAUSE_GROUPS.flatMap((g) => g.subtypes.map((s) => s.code));
   assert.equal(new Set(subs).size, subs.length);
 });
-t('CAT-02 danh mục vị trí đủ 5 vùng, 39 vị trí (15/12/2026: thêm 15 mã, giữ đủ 24 mã cũ); nguyên nhân 8 nhóm', () => {
-  assert.equal(BODY_REGIONS.length, 5);
-  assert.equal(BODY_REGIONS.flatMap((r) => r.sites).length, 39);
-  const old = [
-    'head',
-    'face',
-    'neck',
-    'chest',
-    'abdomen',
-    'back',
-    'buttock',
-    'sacrococcygeal',
-    'shoulder',
-    'upper_arm',
-    'elbow',
-    'forearm',
-    'wrist',
-    'hand',
-    'finger',
-    'thigh',
-    'knee',
-    'lower_leg',
-    'ankle',
-    'heel',
-    'foot',
-    'toe',
-    'other_site',
-    'unknown_site',
-  ];
-  const all = BODY_REGIONS.flatMap((r) => r.sites.map((s) => s.code as string));
-  for (const c of old) assert.ok(all.includes(c), c);
-  assert.equal(CAUSE_GROUPS.length, 8);
-});
+t(
+  'CAT-02 danh mục vị trí đủ 5 vùng, 47 vị trí (15/12/2026: thêm 15 mã; 28/12/2026: thêm 8; giữ đủ 24 mã cũ); nguyên nhân 8 nhóm',
+  () => {
+    assert.equal(BODY_REGIONS.length, 5);
+    assert.equal(BODY_REGIONS.flatMap((r) => r.sites).length, 47);
+    const old = [
+      'head',
+      'face',
+      'neck',
+      'chest',
+      'abdomen',
+      'back',
+      'buttock',
+      'sacrococcygeal',
+      'shoulder',
+      'upper_arm',
+      'elbow',
+      'forearm',
+      'wrist',
+      'hand',
+      'finger',
+      'thigh',
+      'knee',
+      'lower_leg',
+      'ankle',
+      'heel',
+      'foot',
+      'toe',
+      'other_site',
+      'unknown_site',
+    ];
+    const all = BODY_REGIONS.flatMap((r) => r.sites.map((s) => s.code as string));
+    for (const c of old) assert.ok(all.includes(c), c);
+    assert.equal(CAUSE_GROUPS.length, 8);
+  },
+);
 t('CAT-03 chọn nhãn loại trừ bỏ các nhãn khác; chọn nhãn thường bỏ nhãn loại trừ', () => {
   assert.deepEqual(toggleMulti(['redness', 'swelling'], 'none_observed', EXCLUSIVE.infection), ['none_observed']);
   assert.deepEqual(toggleMulti(['none_observed'], 'redness', EXCLUSIVE.infection), ['redness']);

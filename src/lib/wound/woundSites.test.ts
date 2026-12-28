@@ -19,8 +19,10 @@ import {
   isOtherSite,
   locationToDraft,
   naturalLocation,
+  searchSites,
   SIDE_CHOICES,
   sideRuleOf,
+  SURFACE_SITES,
   siteDraftProblem,
 } from './woundSites.ts';
 
@@ -215,6 +217,65 @@ t('WS-07 dữ liệu cũ: chỉ có chữ, có mô tả phân biệt, mã cũ kh
     }),
     'Cổ (đường giữa)',
   );
+});
+
+t('WS-20 đùi, mắt cá ghi thêm mặt; ngón ghi thêm số; đầu gối không có mặt sau', () => {
+  const thigh = { area: 'chi_duoi', site: 'thigh', side: 'right' } as const;
+  assert.equal(siteDraftProblem(thigh), 'Chọn mặt.');
+  assert.equal(draftSummary({ ...thigh, surface: 'front' }), 'Đùi phải (mặt trước)');
+  const toe = { area: 'ban_chan', site: 'toe', side: 'left' } as const;
+  assert.equal(siteDraftProblem(toe), 'Chọn ngón số mấy.');
+  assert.equal(draftSummary({ ...toe, digit: '1' }), 'Ngón chân cái trái');
+  assert.equal(siteDraftProblem({ area: 'chi_duoi', site: 'knee', side: 'left', surface: 'back' }), 'Chọn mặt.');
+  const saved = draftToLocation({ ...thigh, surface: 'lateral' })!.loc;
+  assert.equal(woundLocationText(saved), 'Chi dưới · Đùi · Phải · Mặt ngoài');
+  assert.equal(
+    woundShortName({ location: woundLocationText(saved, 'trên gối'), locationCode: saved }),
+    'Đùi phải (mặt ngoài) · trên gối',
+  );
+  assert.deepEqual(locationToDraft(saved), { ...thigh, surface: 'lateral', other: '' });
+  // Mã thừa không lọt vào vị trí không cần.
+  assert.equal(
+    draftToLocation({ area: 'ban_chan', site: 'heel', side: 'left', surface: 'front', digit: '2' })!.loc.digit,
+    undefined,
+  );
+});
+
+t('WS-21 vết cũ chưa ghi mặt vẫn cảnh báo trùng; khác mặt hoặc khác ngón thì không', () => {
+  const at = (extra: Partial<LocationCode>) =>
+    ({ region: 'lower_limb', site: 'thigh', side: 'right', ...extra }) as LocationCode;
+  const w = (locationCode: LocationCode) => ({
+    id: 'w',
+    patientId: 'p',
+    code: 'VT01',
+    status: 'active',
+    locationCode,
+    location: woundLocationText(locationCode),
+  });
+  assert.equal(sameLocationWounds([w(at({}))], 'p', at({ surface: 'front' })).length, 1);
+  assert.equal(sameLocationWounds([w(at({ surface: 'back' }))], 'p', at({ surface: 'front' })).length, 0);
+  const toe = (digit: '1' | '2') => at({ site: 'toe', digit });
+  assert.equal(sameLocationWounds([w(toe('1'))], 'p', toe('2')).length, 0);
+});
+
+t('WS-22 gợi ý: từ thường dùng ra tên chuẩn, đủ bên và mặt', () => {
+  const labels = (q: string) => searchSites(q).map((h) => h.label);
+  assert.deepEqual(labels('đùi p'), [
+    'Đùi · Phải · Mặt trước',
+    'Đùi · Phải · Mặt sau',
+    'Đùi · Phải · Mặt trong',
+    'Đùi · Phải · Mặt ngoài',
+  ]);
+  assert.ok(labels('hông').includes('Mấu chuyển lớn · Trái'));
+  assert.ok(labels('hông').includes('Bẹn · Phải'));
+  assert.equal(labels('ngón chân cái trái')[0], 'Ngón chân cái · Trái');
+  assert.equal(searchSites('mắt cá ngoài phải')[0].draft.surface, 'lateral');
+  for (const q of ['mấu chuyển', 'bẹn', 'tầng sinh môn', 'nách', 'chẩm', 'khoeo', 'mỏm cụt', 'ngón cái', 'ngón 2'])
+    assert.ok(labels(q).length, q);
+  assert.deepEqual(labels('cạnh sẹo cũ'), []);
+  // Mỗi dòng gợi ý chỉ còn thiếu tối đa bên, mặt, số ngón: không dòng nào mang mã ngoài danh mục.
+  for (const h of searchSites('mặt trước trái'))
+    assert.ok(!h.draft.surface || SURFACE_SITES[h.draft.site!]!.includes(h.draft.surface));
 });
 
 console.log(`woundSites: ${n}/${n} đạt`);

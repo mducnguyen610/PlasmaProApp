@@ -1,14 +1,12 @@
 /**
- * Chọn vị trí trước khi chụp: bộ chọn vị trí vết thương hai bước, thay sơ đồ cơ thể.
- * Bước 1 "Chọn vùng cơ thể": lưới 2 cột, thẻ trắng bo 16, viền mảnh, chữ lớn, không mô tả phụ; chọn xong tự sang Bước 2.
- * Bước 2 "Chọn vị trí cụ thể": thẻ Vị trí cụ thể, thẻ Bên cơ thể (chỉ khi vị trí cần), dòng tổng hợp tên vị trí, nút Xác nhận cố định ở chân màn.
- * Danh sách lấy từ woundSites.BODY_AREAS (không giữ danh sách riêng trong màn).
+ * Chọn vị trí vết thương trong một màn: ô tìm ở trên; "Chọn nhanh" và vùng cơ thể ở dưới. Chọn vùng rồi thì hiện
+ * vị trí cụ thể, bên, số ngón hoặc mặt ngay tại đó. Danh sách lấy từ woundSites (không giữ danh sách riêng trong màn).
  * Bảng "Đã có vết thương tại vị trí này": ảnh thu nhỏ, vị trí, ngày ghi nhận gần nhất; Tiếp tục theo dõi, Tạo vết thương mới, Quay lại.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '@/lib/store';
 import { frequentSites, otherSiteNames } from '@/lib/wound/woundSuggestions';
-import { useMemo, useState, type ReactNode } from 'react';
+import { Children, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/base/Sheet';
@@ -23,8 +21,11 @@ import {
   searchText,
   areaByCode,
   BODY_AREAS,
-  draftSummary,
+  hasDigit,
   isOtherSite,
+  naturalLocation,
+  QUICK_SITES,
+  SURFACE_SITES,
   OTHER_TEXT_MAX,
   SIDE_BUTTON,
   SIDE_CHOICES,
@@ -32,9 +33,8 @@ import {
   siteButtonLabel,
   type SiteDraft,
 } from '@/lib/wound/woundSites';
-import { C, doctorOption, T, radius, space } from '@/theme';
-
-const R = 16;
+import { DIGITS, SURFACES } from '@/lib/assessment/clinicalCatalog';
+import { C, doctorOption, T, radius, size, space } from '@/theme';
 
 /** Thanh tiến trình 2 đoạn và "Bước n/2". */
 export function SiteProgress({ step, total = 2 }: { step: number; total?: number }) {
@@ -60,81 +60,80 @@ export function SiteProgress({ step, total = 2 }: { step: number; total?: number
   );
 }
 
-/** Một thẻ lựa chọn: trắng, bo 16, viền mảnh; đang chọn thì nền xanh nhạt, viền xanh, dấu tích. */
+/** Một thẻ lựa chọn: trắng, viền mảnh; đang chọn thì nền xanh nhạt, viền xanh đậm. */
 function OptionCard({
   label,
   on,
   onPress,
   testID,
-  wide,
-  minHeight = 64,
+  role = 'radio',
 }: {
   label: string;
   on: boolean;
   onPress: () => void;
   testID?: string;
-  wide?: boolean;
-  minHeight?: number;
+  role?: 'radio' | 'button';
 }) {
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: on, selected: on }}
-      aria-checked={on}
+      accessibilityRole={role}
+      {...(role === 'radio' ? { accessibilityState: { checked: on, selected: on }, 'aria-checked': on } : {})}
       accessibilityLabel={on ? `${label}, đang chọn` : label}
       onPress={onPress}
       style={({ pressed }) => ({
-        width: wide ? '100%' : '48.5%',
-        minHeight,
-        borderRadius: R,
-        paddingHorizontal: space.m,
-        paddingVertical: space.m,
-        flexDirection: 'row',
+        flex: 1,
+        minHeight: size.touch + 4,
+        justifyContent: 'center',
         alignItems: 'center',
-        gap: space.s,
+        paddingHorizontal: space.xs,
+        paddingVertical: space.s,
         backgroundColor: on ? C.primarySoft : C.card,
-        ...(on ? { borderWidth: 2, borderColor: C.primary } : doctorOption),
+        ...doctorOption,
+        ...(on ? { borderWidth: 2, borderColor: C.primary } : {}),
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      <Text
-        style={{
-          flex: 1,
-          color: on ? C.primary : C.text,
-          fontWeight: '700',
-          fontSize: T.cardTitle,
-          textAlign: wide ? 'center' : 'left',
-        }}
-      >
+      <Text style={{ color: on ? C.primary : C.text, fontWeight: '600', fontSize: T.small, textAlign: 'center' }}>
         {label}
       </Text>
-      {on ? <Ionicons name="checkmark-circle" size={22} color={C.primary} /> : null}
     </Pressable>
   );
 }
-const Grid = ({ children }: { children: ReactNode }) => (
-  <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: space.m }}>
+/** Lưới số cột cố định; hàng cuối thiếu ô thì chừa trống để các ô bằng nhau. */
+function Grid({ cols, children }: { cols: number; children: ReactNode }) {
+  const cells = Children.toArray(children);
+  return (
+    <View style={{ gap: space.s }}>
+      {Array.from({ length: Math.ceil(cells.length / cols) }, (_, r) => (
+        <View key={r} style={{ flexDirection: 'row', gap: space.s }}>
+          {Array.from(
+            { length: cols },
+            (_, c) => cells[r * cols + c] ?? <View key={`trong-${c}`} style={{ flex: 1 }} />,
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
+const Title = ({ children }: { children: string }) => (
+  <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>
     {children}
-  </View>
+  </Text>
 );
 
-/** Bước 1: chọn vùng cơ thể. */
+/** Chọn vùng cơ thể. */
 export function AreaGrid({ value, onPick }: { value?: string; onPick: (code: string) => void }) {
   return (
-    <View testID="chon-vung-co-the" accessibilityRole="radiogroup" style={{ gap: space.m }}>
-      <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}>
-        Chọn vùng cơ thể
-      </Text>
-      <Grid>
+    <View testID="chon-vung-co-the" accessibilityRole="radiogroup" style={{ gap: space.s }}>
+      <Title>Theo vùng cơ thể</Title>
+      <Grid cols={3}>
         {BODY_AREAS.map((a) => (
           <OptionCard
             key={a.code}
             testID={`vung-${a.code}`}
             label={a.label}
             on={value === a.code}
-            wide={a.code === 'khac'}
-            minHeight={72}
             onPress={() => onPick(a.code)}
           />
         ))}
@@ -143,8 +142,16 @@ export function AreaGrid({ value, onPick }: { value?: string; onPick: (code: str
   );
 }
 
-/** Bước 2: vị trí cụ thể, bên cơ thể, tên tổng hợp. Danh sách theo vùng đã chọn. */
-export function SitePanel({ draft, onChange }: { draft: SiteDraft; onChange: (d: SiteDraft) => void }) {
+/** Vị trí cụ thể, bên, số ngón, mặt. Danh sách theo vùng đã chọn. */
+export function SitePanel({
+  draft,
+  onChange,
+  onClear,
+}: {
+  draft: SiteDraft;
+  onChange: (d: SiteDraft) => void;
+  onClear: () => void;
+}) {
   const { data, me } = useStore();
   const area = areaByCode(draft.area);
   if (!area) return null;
@@ -155,106 +162,117 @@ export function SitePanel({ draft, onChange }: { draft: SiteDraft; onChange: (d:
       )
     : [];
   const rule = sideRuleOf(area, draft.site);
-  const summary = draftSummary(draft);
-  const card = { gap: space.m };
+  const surfaces = draft.site ? SURFACE_SITES[draft.site] : undefined;
+  const group = (title: string, cols: number, testID: string, cards: ReactNode) => (
+    <View style={{ gap: space.s }} testID={testID} accessibilityRole="radiogroup">
+      <Title>{title}</Title>
+      <Grid cols={cols}>{cards}</Grid>
+    </View>
+  );
   return (
-    <View testID="chon-vi-tri-cu-the" style={{ gap: space.l }}>
-      <Text
-        testID="vung-da-chon"
-        accessibilityRole="header"
-        style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}
-      >
-        {area.label}
-      </Text>
-      <View style={card}>
-        <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>Vị trí cụ thể</Text>
-        <View accessibilityRole="radiogroup">
-          <Grid>
-            {area.sites.map((s) => (
-              <OptionCard
-                key={s.site}
-                testID={`vi-tri-${s.site}`}
-                label={siteButtonLabel(area, s)}
-                on={draft.site === s.site}
-                minHeight={56}
-                onPress={() =>
-                  onChange({
-                    ...draft,
-                    site: s.site,
-                    side:
-                      s.sides === 'midline' || (draft.side && !SIDE_CHOICES[s.sides].includes(draft.side))
-                        ? undefined
-                        : draft.side,
-                  })
-                }
-              />
-            ))}
-          </Grid>
-        </View>
-        {isOtherSite(draft.site) ? (
-          <View testID="nhap-vi-tri-khac">
-            <Field
-              testID="o-vi-tri-khac"
-              label="Tên vị trí"
-              value={draft.other ?? ''}
-              onChangeText={(t) => onChange({ ...draft, other: t })}
-              placeholder="Ví dụ: mỏm khuỷu, vành tai"
-              maxLength={OTHER_TEXT_MAX}
-            />
-            {earlier.length ? (
-              <View testID="goi-y-vi-tri-khac" style={{ gap: space.s, paddingTop: space.s }}>
-                <Muted>Đã nhập trước đây</Muted>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-                  {earlier.map((n) => (
-                    <Button key={n} label={n} variant="secondary" onPress={() => onChange({ ...draft, other: n })} />
-                  ))}
-                </View>
-              </View>
-            ) : null}
-          </View>
-        ) : null}
+    <View testID="chon-vi-tri-cu-the" style={{ gap: space.s }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text
+          testID="vung-da-chon"
+          accessibilityRole="header"
+          style={{ color: C.text, fontWeight: '500', fontSize: T.titleM }}
+        >
+          {area.label}
+        </Text>
+        <Button label="Đổi vùng" variant="ghost" onPress={onClear} />
       </View>
-      {draft.site && rule && rule !== 'midline' ? (
-        <View style={card} testID="chon-ben">
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: T.cardTitle }}>Bên cơ thể</Text>
-          <View accessibilityRole="radiogroup">
-            <Grid>
-              {SIDE_CHOICES[rule].map((sd) => (
-                <OptionCard
-                  key={sd}
-                  testID={`ben-${sd}`}
-                  label={SIDE_BUTTON[sd]}
-                  on={draft.side === sd}
-                  minHeight={56}
-                  onPress={() => onChange({ ...draft, side: sd })}
-                />
-              ))}
-            </Grid>
-          </View>
+      <View accessibilityRole="radiogroup">
+        <Grid cols={3}>
+          {area.sites.map((s) => (
+            <OptionCard
+              key={s.site}
+              testID={`vi-tri-${s.site}`}
+              label={siteButtonLabel(area, s)}
+              on={draft.site === s.site}
+              onPress={() => {
+                if (s.site === draft.site) return;
+                const keep = draft.side && SIDE_CHOICES[s.sides].includes(draft.side);
+                onChange({ area: draft.area, site: s.site, side: keep ? draft.side : undefined, other: draft.other });
+              }}
+            />
+          ))}
+        </Grid>
+      </View>
+      {isOtherSite(draft.site) ? (
+        <View testID="nhap-vi-tri-khac">
+          <Field
+            testID="o-vi-tri-khac"
+            label="Tên vị trí"
+            value={draft.other ?? ''}
+            onChangeText={(t) => onChange({ ...draft, other: t })}
+            placeholder="Ví dụ: mỏm khuỷu, vành tai"
+            maxLength={OTHER_TEXT_MAX}
+          />
+          {earlier.length ? (
+            <View testID="goi-y-vi-tri-khac" style={{ gap: space.s, paddingTop: space.s }}>
+              <Muted>Đã nhập trước đây</Muted>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+                {earlier.map((n) => (
+                  <Button key={n} label={n} variant="secondary" onPress={() => onChange({ ...draft, other: n })} />
+                ))}
+              </View>
+            </View>
+          ) : null}
         </View>
       ) : null}
+      {draft.site && rule && rule !== 'midline'
+        ? group(
+            'Bên cơ thể',
+            SIDE_CHOICES[rule].length > 3 ? 2 : SIDE_CHOICES[rule].length,
+            'chon-ben',
+            SIDE_CHOICES[rule].map((sd) => (
+              <OptionCard
+                key={sd}
+                testID={`ben-${sd}`}
+                label={SIDE_BUTTON[sd]}
+                on={draft.side === sd}
+                onPress={() => onChange({ ...draft, side: sd })}
+              />
+            )),
+          )
+        : null}
       {draft.site && rule === 'midline' ? (
         <Text testID="khong-phan-ben" style={{ color: C.textSoft, fontSize: T.small }}>
           Vị trí nằm trên đường giữa, không cần chọn bên.
         </Text>
       ) : null}
-      <View
-        testID="ten-vi-tri"
-        accessible
-        accessibilityLabel={summary ? `Vị trí: ${summary}` : 'Chưa đủ thông tin vị trí'}
-        style={{ alignItems: 'center', paddingVertical: space.s }}
-      >
-        <Text
-          style={{
-            color: summary ? C.text : C.textSoft,
-            fontWeight: '700',
-            fontSize: summary ? T.titleL : T.body,
-            textAlign: 'center',
-          }}
-        >
-          {summary ?? 'Chọn vị trí cụ thể và bên cơ thể'}
-        </Text>
-      </View>
+      {hasDigit(draft.site)
+        ? group(
+            'Ngón số (1 là cái, 5 là út)',
+            5,
+            'chon-ngon',
+            DIGITS.map((d) => (
+              <OptionCard
+                key={d.code}
+                testID={`ngon-${d.code}`}
+                label={d.label}
+                on={draft.digit === d.code}
+                onPress={() => onChange({ ...draft, digit: d.code })}
+              />
+            )),
+          )
+        : null}
+      {surfaces
+        ? group(
+            'Mặt',
+            surfaces.length,
+            'chon-mat',
+            SURFACES.filter((f) => surfaces.includes(f.code)).map((f) => (
+              <OptionCard
+                key={f.code}
+                testID={`mat-${f.code}`}
+                label={f.label}
+                on={draft.surface === f.code}
+                onPress={() => onChange({ ...draft, surface: f.code })}
+              />
+            )),
+          )
+        : null}
     </View>
   );
 }
@@ -340,73 +358,84 @@ export function DuplicateSheet({
   );
 }
 
+/** Ô tìm ở trên, phần chọn ở dưới. Chữ trong ô tìm chỉ để gợi ý, không được lưu làm vị trí. */
 export function SiteChooser({ draft, onChange }: { draft: SiteDraft; onChange: (v: SiteDraft) => void }) {
   const { data, me } = useStore();
   const frequent = useMemo(() => frequentSites(data, me?.role === 'doctor' ? me.id : undefined), [data, me]);
+  // Vị trí bác sĩ đã dùng đứng trước, còn chỗ thì thêm lối tắt hay gặp; tối đa 6 ô.
+  const quick = [
+    ...frequent.map((hit) => {
+      const area = areaByCode(hit.area)!;
+      const loc = { region: area.region, area: area.code, site: hit.site!, side: hit.side ?? 'midline' };
+      return { label: naturalLocation({ ...loc, surface: hit.surface, digit: hit.digit }), draft: hit };
+    }),
+    ...QUICK_SITES.filter((x) => !frequent.some((hit) => hit.site === x.draft.site)),
+  ].slice(0, 6);
   const [q, setQ] = useState('');
   const found = searchSites(q);
+  const pickArea = (area: string) => {
+    setQ('');
+    onChange({ area });
+  };
   return (
     <View style={{ gap: space.m }}>
       <Field
-        label="Tìm vị trí vết thương"
-        placeholder="Ví dụ gót trái, vùng cùng cụt"
+        testID="o-tim-vi-tri"
+        label="Tìm vị trí"
+        hideLabel
+        placeholder="Ví dụ hông trái, ngón cái"
         value={q}
         onChangeText={(v) => {
           setQ(v);
           if (v.trim() && draft.area) onChange({});
         }}
       />
-      {!q.trim() && !draft.area && frequent.length > 0 && (
-        <>
-          <Muted>Vị trí thường dùng</Muted>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-            {frequent.map((hit) => (
-              <Button
-                key={draftSummary(hit)}
-                label={draftSummary(hit)!}
-                variant="secondary"
-                onPress={() => onChange(hit)}
-              />
+      {q.trim() ? (
+        found.length ? (
+          <View testID="goi-y-vi-tri">
+            {found.map((hit) => (
+              <Pressable
+                key={hit.draft.area + hit.label}
+                accessibilityRole="button"
+                accessibilityLabel={`${hit.label}, ${hit.area}`}
+                onPress={() => {
+                  setQ('');
+                  onChange(hit.draft);
+                }}
+                style={({ pressed }) => ({
+                  minHeight: size.touch + 4,
+                  justifyContent: 'center',
+                  paddingVertical: space.s,
+                  borderBottomWidth: 1,
+                  borderBottomColor: C.divider,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Text style={{ color: C.text, fontWeight: '600', fontSize: T.body }}>{hit.label}</Text>
+                <Text style={{ color: C.textSoft, fontSize: T.small }}>{hit.area}</Text>
+              </Pressable>
             ))}
           </View>
-        </>
-      )}
-      {q.trim() ? (
-        <>
-          {found.map(({ draft: hit, label }) => {
-            const sides = sideRuleOf(areaByCode(hit.area), hit.site);
-            const choose = (value: SiteDraft) => {
-              setQ('');
-              onChange(value);
-            };
-            if (!hit.side && (sides === 'lr' || sides === 'lrm'))
-              return (
-                <View key={label} style={{ gap: space.s }}>
-                  <Text style={{ color: C.text, fontWeight: '600' }}>{label}</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-                    {SIDE_CHOICES[sides].map((side) => (
-                      <Button
-                        key={side}
-                        label={SIDE_BUTTON[side]}
-                        variant="secondary"
-                        onPress={() => choose({ ...hit, side })}
-                      />
-                    ))}
-                  </View>
-                </View>
-              );
-            return <Button key={hit.area + label} label={label} variant="secondary" onPress={() => choose(hit)} />;
-          })}
-          {!found.length && <Muted>Không tìm thấy vị trí. Thử từ khác hoặc chọn theo vùng.</Muted>}
-          <Button label="Chọn theo vùng" variant="ghost" onPress={() => setQ('')} />
-        </>
+        ) : (
+          <>
+            <Muted>Chưa có tên chuẩn này. Chọn vùng gần nhất, rồi ghi thêm vào mô tả.</Muted>
+            <AreaGrid onPick={pickArea} />
+          </>
+        )
       ) : draft.area ? (
-        <>
-          <SitePanel draft={draft} onChange={onChange} />
-          <Button label="Đổi vùng cơ thể" variant="ghost" onPress={() => onChange({})} />
-        </>
+        <SitePanel draft={draft} onChange={onChange} onClear={() => onChange({})} />
       ) : (
-        <AreaGrid onPick={(area) => onChange({ area })} />
+        <>
+          <View style={{ gap: space.s }} testID="chon-nhanh">
+            <Title>Chọn nhanh</Title>
+            <Grid cols={3}>
+              {quick.map((x) => (
+                <OptionCard key={x.label} role="button" label={x.label} on={false} onPress={() => onChange(x.draft)} />
+              ))}
+            </Grid>
+          </View>
+          <AreaGrid onPick={pickArea} />
+        </>
       )}
     </View>
   );

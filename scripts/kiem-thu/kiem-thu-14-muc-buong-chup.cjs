@@ -88,13 +88,14 @@ const rgb = (hex) => {
   return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
 };
 const chonViTri = async (p, tim, moTa) => {
-  await p.getByPlaceholder('Ví dụ gót trái, vùng cùng cụt').last().fill(tim);
+  await p.getByPlaceholder('Ví dụ hông trái, ngón cái').last().fill(tim);
   await wait(p, 500);
-  await vis(p.getByText(/gót.*trái.*·/i))
-    .first()
-    .click();
+  await vis(p.getByText('Gót chân · Trái')).first().click();
   await wait(p, 400);
-  if (moTa) await p.getByPlaceholder('Ví dụ cách mắt cá 3 cm').last().fill(moTa);
+  if (moTa) {
+    await btn(p, 'Thêm mô tả phân biệt').click();
+    await p.getByPlaceholder('Ví dụ cách mắt cá 3 cm').last().fill(moTa);
+  }
 };
 const luuViTri = async (p) => {
   await btn(p, 'Lưu').click();

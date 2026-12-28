@@ -3,7 +3,7 @@
  * Mã câu hỏi và mã danh mục lấy từ chính hằng số ứng dụng đang dùng. Cột mới chưa có mô tả thì dataDictionary.test.ts báo lỗi.
  * datapackage.json nằm trong gói; bản để đọc là docs/tu-dien-du-lieu.md (scripts/cong-cu/tao-tu-dien.ts).
  */
-import { BODY_REGIONS, CAUSE_GROUPS, SIDES } from '../assessment/clinicalCatalog.ts';
+import { BODY_REGIONS, CAUSE_GROUPS, DIGITS, SIDES, SURFACES } from '../assessment/clinicalCatalog.ts';
 import {
   ALL_QUESTIONS,
   dateColumn,
@@ -168,6 +168,16 @@ const WOUNDS: Record<string, Spec> = {
     BODY_REGIONS.flatMap((r) => [...r.sites]),
   ),
   body_side: code('Bên', SIDES),
+  body_surface: code(
+    'Mặt của đoạn chi',
+    SURFACES,
+    'Chỉ ghi cho vai đến cổ tay và đùi đến mắt cá. Trống: không áp dụng hoặc vết ghi trước khi có trường này.',
+  ),
+  body_digit: code(
+    'Ngón số (1 cái đến 5 út)',
+    DIGITS,
+    'Chỉ ghi cho ngón tay, ngón chân. Trống: không áp dụng hoặc vết ghi trước khi có trường này.',
+  ),
   onset_day: day('Ngày xuất hiện vết'),
   status: code('Trạng thái vết', WOUND_STATUS),
   closure_first_day: day('Ngày kiểm tra liền lần đầu'),
