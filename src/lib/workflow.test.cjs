@@ -21,8 +21,8 @@ function load(file) {
 }
 const { latestEvaluation, patientSeverity, canManagePatient } = load('access');
 // Giai đoạn B (CN2): tập huấn luyện lấy ảnh đã xác nhận nhãn (trainingImages), thay researchImages (ảnh đã nhập diện tích và bấm chia sẻ).
-const { trainingImages } = load('imageLabel');
-const { researchCsv, researchCaptureMetadata, researchLabels, ageGroup } = load('research');
+const { trainingImages } = load('images/imageLabel');
+const { researchCsv, researchCaptureMetadata, researchLabels, ageGroup } = load('research/research');
 const doctor = { id: 'd1', role: 'doctor', researchAccess: true, locked: false };
 const tech = { id: 't1', role: 'admin', researchAccess: true, locked: false };
 const patient = { id: 'u1', role: 'patient', locked: false };
@@ -180,7 +180,7 @@ assert.equal(rows[2][col('capture_order')], '2');
 assert.equal(rows[1][col('exudate')], 'low');
 // revPWAT: dữ liệu nghiên cứu có điểm PWAT bác sĩ chấm, tách khỏi dự đoán AI (số thực, không làm tròn); bản ghi cũ ghi rõ thang cũ.
 {
-  const { buildPwat } = load('pwat');
+  const { buildPwat } = load('assessment/pwat');
   const pw = buildPwat(
     {
       size: 2,
@@ -289,9 +289,9 @@ console.log('workflow: permission, consent, training set privacy, grouping and s
 
 // Tên logic V1: mã cố định, không phụ thuộc thứ tự nhập, không đưa thông tin định danh vào tên.
 {
-  const { DATASET_CODES, datasetNames, selectedName } = load('datasetNames');
-  const { DEFAULT_CATALOG, TRIAL_CATALOG } = load('criteriaCatalog');
-  const { measureVersionOf } = load('assessmentMeasurement');
+  const { DATASET_CODES, datasetNames, selectedName } = load('research/datasetNames');
+  const { DEFAULT_CATALOG, TRIAL_CATALOG } = load('assessment/criteriaCatalog');
+  const { measureVersionOf } = load('assessment/assessmentMeasurement');
   // 25 mục đầu giữ đúng thứ tự phiên bản 1; mục và lựa chọn mới chỉ được thêm vào cuối.
   assert.deepEqual(
     DATASET_CODES.slice(0, 25).map((r) => r.id),

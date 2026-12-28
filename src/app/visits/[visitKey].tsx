@@ -9,8 +9,8 @@ import { DoctorVisit } from '@/components/DoctorVisit';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { useActivityDay } from '@/components/ActivityHeading';
-import { withAreaStatus } from '@/lib/areaLabel';
-import { visitMoment } from '@/lib/activityGroups';
+import { withAreaStatus } from '@/lib/wound/areaLabel';
+import { visitMoment } from '@/lib/roles/activityGroups';
 import {
   Button,
   Card,
@@ -24,12 +24,12 @@ import {
   TextLink,
   WoundPhoto,
 } from '@/components/ui';
-import { isHistoricalSource } from '@/lib/captureSet';
-import { draftsOf } from '@/lib/evaluationDraft';
-import { evaluationHeadline, scaleName } from '@/lib/evaluationView';
+import { isHistoricalSource } from '@/lib/capture/captureSet';
+import { draftsOf } from '@/lib/assessment/evaluationDraft';
+import { evaluationHeadline, scaleName } from '@/lib/assessment/evaluationView';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
-import { patientTitle } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
 import {
@@ -41,9 +41,9 @@ import {
   woundVisits,
   type PatientVisit,
   type Visit,
-} from '@/lib/visits';
-import { woundShortName } from '@/lib/woundLocation';
-import { doctorWoundName } from '@/lib/woundIdentity';
+} from '@/lib/wound/visits';
+import { woundShortName } from '@/lib/wound/woundLocation';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { C, numeric, radius, space, T } from '@/theme';
 
 export default function VisitScreen() {

@@ -5,12 +5,12 @@ import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { TextLink } from '@/components/ui';
-import { recordMoment } from '@/lib/activityGroups';
+import { recordMoment } from '@/lib/roles/activityGroups';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { DeviceSession, Evaluation, WoundImage } from '@/lib/types';
 import { C, T, space } from '@/theme';
-import { shortAreaStatus } from '@/lib/areaLabel';
-import { withStampArea } from '@/lib/stampArea';
+import { shortAreaStatus } from '@/lib/wound/areaLabel';
+import { withStampArea } from '@/lib/measure/stampArea';
 
 type Item = {
   key: string;

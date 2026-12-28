@@ -49,7 +49,7 @@ CREATE TABLE evaluation_revision (
   PRIMARY KEY (evaluation_id, revision)
 );
 
--- Phiếu chỉ gắn ảnh đại diện hiện hành của bộ đang dùng (cùng quy tắc với assessmentSourceProblem trong src/lib/captureSet.ts).
+-- Phiếu chỉ gắn ảnh đại diện hiện hành của bộ đang dùng (cùng quy tắc với assessmentSourceProblem trong src/lib/capture/captureSet.ts).
 CREATE FUNCTION check_evaluation_source() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE s capture_set; im wound_image;
 BEGIN

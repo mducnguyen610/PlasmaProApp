@@ -1,6 +1,6 @@
 import { confirmDanger, notify, success } from '@/lib/dialog';
-import { woundShortName } from '@/lib/woundLocation';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { woundShortName } from '@/lib/wound/woundLocation';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
@@ -15,10 +15,10 @@ import { NoAccess, useCanView } from '@/components/Guard';
 import { PlanAckCard } from '@/components/PlanAckCard';
 import { doseLine, NextSession, ProgressLine, WeekCard } from '@/components/PlanWeek';
 import { usePatientToday } from '@/components/TodaySessions';
-import { weekDays, weekOf } from '@/lib/planWeek';
-import { scheduleItems } from '@/lib/sessionSchedule';
-import { needsPatientAck, newestPlanFirst, openProtocolId, planPhotoCandidates } from '@/lib/planVersion';
-import { planDraftOf } from '@/lib/planCard';
+import { weekDays, weekOf } from '@/lib/plan/planWeek';
+import { scheduleItems } from '@/lib/plan/sessionSchedule';
+import { needsPatientAck, newestPlanFirst, openProtocolId, planPhotoCandidates } from '@/lib/plan/planVersion';
+import { planDraftOf } from '@/lib/plan/planCard';
 import { BasisPhotoPicker, PlanEligibility, SessionHistoryCard } from '@/components/PlanManage';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { CheckRow } from '@/components/Consent';
@@ -50,7 +50,7 @@ import {
   planQuestions,
   problemsOf,
   type Answers,
-} from '@/lib/clinicalQuestions';
+} from '@/lib/assessment/clinicalQuestions';
 import { CAPABILITIES, SIM_MODEL, capabilitiesFor, modeLabel } from '@/lib/device/capabilities';
 import {
   addDays,
@@ -63,21 +63,21 @@ import {
   phasesOf,
   sessionsForWound,
   suggestDurationSec,
-} from '@/lib/course';
+} from '@/lib/plan/course';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
-import { dayLong, dayPast, dayShort } from '@/lib/patientDate';
-import { parseEveryDays, reviewDaysInput, reviewScheduleText } from '@/lib/reviewCycle';
-import { isOpenStatus } from '@/lib/planLifecycle';
-import { effectiveChecks, reusableChecks } from '@/lib/planChecks';
-import { dayLoadProblem } from '@/lib/planRules';
-import { photoName } from '@/lib/photoShape';
-import { reconciledThrough } from '@/lib/patientSessions';
+import { dayLong, dayPast, dayShort } from '@/lib/patient/patientDate';
+import { parseEveryDays, reviewDaysInput, reviewScheduleText } from '@/lib/plan/reviewCycle';
+import { isOpenStatus } from '@/lib/plan/planLifecycle';
+import { effectiveChecks, reusableChecks } from '@/lib/plan/planChecks';
+import { dayLoadProblem } from '@/lib/plan/planRules';
+import { photoName } from '@/lib/images/photoShape';
+import { reconciledThrough } from '@/lib/patient/patientSessions';
 import { useDraftState } from '@/components/server/ServerDrafts';
 import { useLookups, useStore } from '@/lib/store';
 import type { CoursePhase, PhasePattern, PlanStatus, TreatmentPlan, Wound } from '@/lib/types';
 import { C, numeric, radius, space, T } from '@/theme';
-import { isStampMethod } from '@/lib/areaLabel';
-import { withStampAreas } from '@/lib/stampArea';
+import { isStampMethod } from '@/lib/wound/areaLabel';
+import { withStampAreas } from '@/lib/measure/stampArea';
 
 // Điều xảy ra khi lưu với từng trạng thái; nội dung theo quy tắc lưu hiện có (đợt "Đang áp dụng" cần mức, thời gian và xác nhận).
 const STATUS_EFFECT: Record<PlanStatus, string> = {

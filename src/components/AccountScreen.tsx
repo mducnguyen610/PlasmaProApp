@@ -23,13 +23,13 @@ import {
   type IconName,
   ListCard,
 } from '@/components/ui';
-import { adminTasks } from '@/lib/adminTasks';
-import { ROLE_LABEL } from '@/lib/adminView';
-import { localDay } from '@/lib/course';
+import { adminTasks } from '@/lib/roles/adminTasks';
+import { ROLE_LABEL } from '@/lib/roles/adminView';
+import { localDay } from '@/lib/plan/course';
 import { confirmDanger, notify } from '@/lib/dialog';
-import { doctorTasks } from '@/lib/doctorTasks';
+import { doctorTasks } from '@/lib/roles/doctorTasks';
 import { fmtDate } from '@/lib/format';
-import { patientTasks } from '@/lib/patientTasks';
+import { patientTasks } from '@/lib/patient/patientTasks';
 import { useStore } from '@/lib/store';
 import { APP_NAME, features } from '@/lib/variant';
 import { C, space, T } from '@/theme';

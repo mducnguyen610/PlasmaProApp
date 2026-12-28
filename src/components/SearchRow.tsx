@@ -1,4 +1,4 @@
-import { canScanPatient } from '@/lib/barcodeVault';
+import { canScanPatient } from '@/lib/patient/barcodeVault';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';

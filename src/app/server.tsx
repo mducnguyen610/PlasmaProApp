@@ -25,8 +25,8 @@ import {
 } from '@/components/ui';
 import { useDraftLogoutWarning } from '@/components/server/ServerDrafts';
 import { confirmDanger } from '@/lib/dialog';
-import { parseBirthDate } from '@/lib/patientIdentity';
-import { serverClient, ServerError, type ServerPatient, type ServerWound } from '@/lib/serverApi';
+import { parseBirthDate } from '@/lib/patient/patientIdentity';
+import { serverClient, ServerError, type ServerPatient, type ServerWound } from '@/lib/server/serverApi';
 import { todayIso, useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
 import { space } from '@/theme';

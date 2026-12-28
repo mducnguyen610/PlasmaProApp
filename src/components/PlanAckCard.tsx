@@ -8,13 +8,13 @@ import { DoseGrid } from '@/components/PlanWeek';
 import { Text } from '@/components/Text';
 import { Button, InfoRow, Notice, TextLink } from '@/components/ui';
 import { notify } from '@/lib/dialog';
-import { phaseLabel, phasesOf, phaseIndexOn, localDay } from '@/lib/course';
+import { phaseLabel, phasesOf, phaseIndexOn, localDay } from '@/lib/plan/course';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import { pendingExtension } from '@/lib/planLifecycle';
+import { pendingExtension } from '@/lib/plan/planLifecycle';
 import { useStore } from '@/lib/store';
 import type { TreatmentPlan, Wound } from '@/lib/types';
-import { woundInline } from '@/lib/woundLocation';
-import { awaitsWrongWoundAnswer, WRONG_WOUND_WAITING } from '@/lib/wrongWound';
+import { woundInline } from '@/lib/wound/woundLocation';
+import { awaitsWrongWoundAnswer, WRONG_WOUND_WAITING } from '@/lib/wound/wrongWound';
 import { C, space, T } from '@/theme';
 
 const title = { color: C.text, fontSize: T.cardTitle, fontWeight: '700' } as const;

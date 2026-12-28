@@ -1,8 +1,8 @@
-/** Dữ liệu mô phỏng qua được bước kiểm của máy chủ (src/lib/recordRules.ts). Dùng chung cho mọi tệp kiểm thử. */
+/** Dữ liệu mô phỏng qua được bước kiểm của máy chủ (src/lib/assessment/recordRules.ts). Dùng chung cho mọi tệp kiểm thử. */
 import { createHash, randomUUID } from 'node:crypto';
-import { ensureTrialCatalog } from '../../src/lib/criteriaCatalog.ts';
-import { currentCatalog } from '../../src/lib/criteriaAssessment.ts';
-import { FIXED_STAMP } from '../../src/lib/stampCalibration.ts';
+import { ensureTrialCatalog } from '../../src/lib/assessment/criteriaCatalog.ts';
+import { currentCatalog } from '../../src/lib/assessment/criteriaAssessment.ts';
+import { FIXED_STAMP } from '../../src/lib/measure/stampCalibration.ts';
 import { captureGate, gateRecord } from '../../src/lib/capture/gate.ts';
 
 export const now = () => new Date().toISOString();

@@ -6,13 +6,13 @@ import { ActivityHeading } from '@/components/ActivityHeading';
 import { FlatRow, FlatRows } from '@/components/Lead';
 import { noteText, SessionNoteForm } from '@/components/SessionNoteForm';
 import { Button, Card, Muted, TextLink } from '@/components/ui';
-import { activityTime, byPeriod, recordTime } from '@/lib/activityGroups';
-import { localDay } from '@/lib/course';
-import { dayLong } from '@/lib/patientDate';
-import { sessionResultLabel, syncText } from '@/lib/patientSessions';
+import { activityTime, byPeriod, recordTime } from '@/lib/roles/activityGroups';
+import { localDay } from '@/lib/plan/course';
+import { dayLong } from '@/lib/patient/patientDate';
+import { sessionResultLabel, syncText } from '@/lib/patient/patientSessions';
 import { useStore } from '@/lib/store';
 import type { DeviceSession, Wound } from '@/lib/types';
-import { woundDisplayName } from '@/lib/woundLocation';
+import { woundDisplayName } from '@/lib/wound/woundLocation';
 import { space } from '@/theme';
 
 const PAGE = 20;

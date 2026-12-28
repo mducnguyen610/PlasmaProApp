@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
-import { usePhotoSource } from '@/lib/photoFiles';
+import { usePhotoSource } from '@/lib/images/photoFiles';
 import type { WoundImage } from '@/lib/types';
 import { C, radius } from '@/theme';
 

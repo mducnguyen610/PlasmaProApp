@@ -197,7 +197,7 @@ export function detectWound(
   width: number,
   height: number,
   channels = 4,
-  stamps: import('../stampCalibration').Quad[] = [],
+  stamps: import('../measure/stampCalibration').Quad[] = [],
 ): WoundDetection {
   if (width < 8 || height < 8 || pixels.length < width * height * channels) return empty(width, height, 'empty');
   const { rgb, W, H } = shrink(pixels, width, height, channels);

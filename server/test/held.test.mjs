@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { ID } from '../db/seed.mjs';
 import { erasePatient } from '../db/erase-patient.mjs';
-import { localDay } from '../../src/lib/course.ts';
+import { localDay } from '../../src/lib/plan/course.ts';
 import { openApp } from './app-helper.mjs';
 import { basisPhoto, CHECKS, DOSE } from './fixtures.mjs';
 import { startServer } from './helper.mjs';

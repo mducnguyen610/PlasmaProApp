@@ -1,4 +1,4 @@
-import { patientTitle } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { NavCircle } from '@/components/NavCircle';
 import { HelpButton } from '@/components/HelpGuide';
 // Bộ thành phần giao diện Stage 9A, hướng "Clinical Precision" (PLASMA_PRO_STAGE_9A_DESIGN_SYSTEM.md):
@@ -43,8 +43,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { useInk, useSurface } from '@/components/surface';
 import { BoxTextContext, MONO, PrimaryActionWeightContext, Text, TextInput } from '@/components/Text';
-import { hasHelp, type HelpTopic } from '@/lib/help';
-import { usePhotoSource } from '@/lib/photoFiles';
+import { hasHelp, type HelpTopic } from '@/lib/roles/help';
+import { usePhotoSource } from '@/lib/images/photoFiles';
 import { useStore } from '@/lib/store';
 import type { Patient, Role, WoundImage } from '@/lib/types';
 import {

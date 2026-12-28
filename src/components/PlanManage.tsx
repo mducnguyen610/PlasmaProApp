@@ -5,11 +5,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/Text';
 import { Button, Card, InfoRow, Muted, Notice, SectionTitle, WoundPhoto } from '@/components/ui';
-import { fmtDuration } from '@/lib/course';
+import { fmtDuration } from '@/lib/plan/course';
 import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import type { WoundImage } from '@/lib/types';
-import { photoName } from '@/lib/photoShape';
+import { photoName } from '@/lib/images/photoShape';
 import { C, T, radius, space } from '@/theme';
 
 /**

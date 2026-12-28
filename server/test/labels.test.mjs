@@ -9,8 +9,8 @@ import JSZip from 'jszip';
 import { ID } from '../db/seed.mjs';
 import { startServer } from './helper.mjs';
 import { now, openApp, saveSet } from './app-helper.mjs';
-import { withLabelConfirmed, withLabelPatch } from '../../src/lib/imageLabel.ts';
-import { labelStatus } from '../../src/lib/labelSync.ts';
+import { withLabelConfirmed, withLabelPatch } from '../../src/lib/images/imageLabel.ts';
+import { labelStatus } from '../../src/lib/server/labelSync.ts';
 
 let server, storage, app, other, call, db, token;
 const ok = (res, status = 200) => { assert.equal(res.status, status, JSON.stringify(res.body)); return res.body; };

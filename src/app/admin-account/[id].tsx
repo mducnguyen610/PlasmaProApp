@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Screen, Section } from '@/components/ui';
-import { ACCOUNT_STATUS, accountDisplayName, accountStatus, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/adminView';
+import { ACCOUNT_STATUS, accountDisplayName, accountStatus, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/roles/adminView';
 import { useStore } from '@/lib/store';
 import type { Account } from '@/lib/types';
 import { space } from '@/theme';

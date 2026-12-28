@@ -9,7 +9,7 @@ import { NavCircle } from '@/components/NavCircle';
 import { SurfaceContext } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { DEMO_ASSETS } from '@/lib/seed';
-import { usePhotoSource } from '@/lib/photoFiles';
+import { usePhotoSource } from '@/lib/images/photoFiles';
 import type { WoundImage } from '@/lib/types';
 import { stage, T, radius, space } from '@/theme';
 

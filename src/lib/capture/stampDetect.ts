@@ -1,5 +1,5 @@
-import type { Point } from '../photoMarks';
-import type { Quad } from '../stampCalibration';
+import type { Point } from '../images/photoMarks';
+import type { Quad } from '../measure/stampCalibration';
 
 export const STAMP_DETECTOR = 'bright-square-v2';
 export type StampResult =

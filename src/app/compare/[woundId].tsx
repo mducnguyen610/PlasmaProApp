@@ -1,5 +1,5 @@
-import { areaMethodText, isStampMethod } from '@/lib/areaLabel';
-import { patientTitle } from '@/lib/patientIdentity';
+import { areaMethodText, isStampMethod } from '@/lib/wound/areaLabel';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { WoundContextLine, usePairHeading } from '@/components/assessment/WoundContextLine';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -8,8 +8,8 @@ import { FullWoundPhoto } from '@/components/PhotoGallery';
 import { ExpandBadge } from '@/components/PhotoViewer';
 import { Text } from '@/components/Text';
 
-import { woundShortName } from '@/lib/woundLocation';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { woundShortName } from '@/lib/wound/woundLocation';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { HistoryPhotoTile } from '@/components/history';
 import {
@@ -29,9 +29,9 @@ import {
 } from '@/components/ui';
 import { InfoTip } from '@/components/InfoTip';
 import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
-import { alignRotation } from '@/lib/photoMarks';
+import { alignRotation } from '@/lib/images/photoMarks';
 import { fmtDate, fmtDateTime, imageCode } from '@/lib/format';
-import { daysBetween, measurementSource } from '@/lib/measurementSource';
+import { daysBetween, measurementSource } from '@/lib/measure/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import {
@@ -44,15 +44,15 @@ import {
   methodWarning,
   visitTime,
   woundVisits,
-} from '@/lib/visits';
-import { groupImagesByDay, resolvePair } from '@/lib/woundHistory';
+} from '@/lib/wound/visits';
+import { groupImagesByDay, resolvePair } from '@/lib/wound/woundHistory';
 import { C, inkFor, numeric, radius, space, T } from '@/theme';
 
 import { SOURCE } from '@/theme.status';
 import { SurfaceContext } from '@/components/surface';
-import { recordDay } from '@/lib/activityGroups';
-import { localDay } from '@/lib/course';
-import { angleName, photoName } from '@/lib/photoShape';
+import { recordDay } from '@/lib/roles/activityGroups';
+import { localDay } from '@/lib/plan/course';
+import { angleName, photoName } from '@/lib/images/photoShape';
 
 /** Màn so sánh nền tối như trình xem ảnh. */
 const K = inkFor('stage');

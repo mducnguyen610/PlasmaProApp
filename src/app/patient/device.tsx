@@ -8,11 +8,11 @@ import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { TodaySessions, usePatientToday } from '@/components/TodaySessions';
 import { Button, Card, Chip, Empty, Header, InfoRow, Muted, Notice, Screen, Section } from '@/components/ui';
-import { recordMoment } from '@/lib/activityGroups';
+import { recordMoment } from '@/lib/roles/activityGroups';
 import { useDeviceLink } from '@/lib/device/useDeviceLink';
 import { confirm, notify, success } from '@/lib/dialog';
-import { CARE_ITEMS, careStatus } from '@/lib/maintenance';
-import { monitorTarget } from '@/lib/monitorTarget';
+import { CARE_ITEMS, careStatus } from '@/lib/equipment/maintenance';
+import { monitorTarget } from '@/lib/plan/monitorTarget';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, size, space, T } from '@/theme';
 

@@ -5,7 +5,7 @@ import { space } from '@/theme';
 import { ActivationCode } from '@/components/ActivationCode';
 import { Button, Notice } from '@/components/ui';
 import { confirmDanger } from '@/lib/dialog';
-import { serverClient } from '@/lib/serverApi';
+import { serverClient } from '@/lib/server/serverApi';
 import type { Activation } from '@/lib/store';
 
 /** Bác sĩ phụ trách cấp tên đăng nhập và mã cho bệnh nhân. Cấp lại cũng là cách đặt lại mật khẩu khi bệnh nhân quên. */

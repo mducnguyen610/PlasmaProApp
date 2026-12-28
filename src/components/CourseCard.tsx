@@ -11,7 +11,7 @@ import {
   phaseLabel,
   phasesOf,
   REVIEW_MIN_REDUCTION,
-} from '@/lib/course';
+} from '@/lib/plan/course';
 import { fmtDate } from '@/lib/format';
 import type { TreatmentPlan } from '@/lib/types';
 import { C, radius, T, space } from '@/theme';

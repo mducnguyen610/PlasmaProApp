@@ -17,7 +17,7 @@ import { boxText, Bullets, Button, Field, Muted, Notice } from '@/components/ui'
 import { notify } from '@/lib/dialog';
 import { ACTION_LABEL, issue, type IssueAction, type IssueCode } from '@/lib/errorCatalog';
 import { fmtDate, maskDateInput } from '@/lib/format';
-import { revisitDateBlocker } from '@/lib/woundStatus';
+import { revisitDateBlocker } from '@/lib/wound/woundStatus';
 import { C, T, radius, space } from '@/theme';
 
 export function IssueNotice({

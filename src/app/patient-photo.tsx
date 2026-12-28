@@ -8,7 +8,7 @@ import { analyzeImage } from '@/lib/capture/analyzeImage';
 import { DEFAULT_ROI } from '@/lib/capture/quality';
 import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
-import { localDay } from '@/lib/course';
+import { localDay } from '@/lib/plan/course';
 import { View, useWindowDimensions } from 'react-native';
 
 import { NoAccess } from '@/components/Guard';
@@ -30,15 +30,15 @@ import {
   Screen,
   Section,
 } from '@/components/ui';
-import { deviceWarnings, type DeviceReading } from '@/lib/deviceCheck';
-import { readDevice } from '@/lib/deviceCheckRead';
-import { SEND_STATE_DETAIL, SEND_STATE_LABEL, sendStateOf } from '@/lib/photoSend';
-import { recordMoment } from '@/lib/activityGroups';
+import { deviceWarnings, type DeviceReading } from '@/lib/equipment/deviceCheck';
+import { readDevice } from '@/lib/equipment/deviceCheckRead';
+import { SEND_STATE_DETAIL, SEND_STATE_LABEL, sendStateOf } from '@/lib/images/photoSend';
+import { recordMoment } from '@/lib/roles/activityGroups';
 import { notify } from '@/lib/dialog';
 import { issue } from '@/lib/errorCatalog';
-import { pickPhoto, type PickedPhoto } from '@/lib/photos';
+import { pickPhoto, type PickedPhoto } from '@/lib/images/photos';
 import { useLookups, useStore } from '@/lib/store';
-import { woundShortName } from '@/lib/woundLocation';
+import { woundShortName } from '@/lib/wound/woundLocation';
 import { C, radius, space, stage, T } from '@/theme';
 
 /**

@@ -7,7 +7,7 @@ import { Button, Card, Header, Muted, Screen } from '@/components/ui';
 import { PatientScanner } from '@/components/PatientScanner';
 import type { Patient } from '@/lib/types';
 import { features } from '@/lib/variant';
-import { barcodeVault, demoBarcodeMode } from '@/lib/barcodeVault';
+import { barcodeVault, demoBarcodeMode } from '@/lib/patient/barcodeVault';
 import { useStore } from '@/lib/store';
 
 export default function ScanPatient() {

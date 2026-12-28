@@ -1,4 +1,4 @@
-/** Đồng ý nghiên cứu, nhãn ảnh, bộ dữ liệu. Điều kiện xuất theo exportBlockers trong src/lib/imageLabel.ts của ứng dụng. */
+/** Đồng ý nghiên cứu, nhãn ảnh, bộ dữ liệu. Điều kiện xuất theo exportBlockers trong src/lib/images/imageLabel.ts của ứng dụng. */
 import { BadRequestException, Body, ConflictException, Controller, ForbiddenException, Get, Param, ParseUUIDPipe, Post, StreamableFile } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import JSZip from 'jszip';

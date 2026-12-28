@@ -4,7 +4,7 @@ import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
 
 import { FontScaleContext, Text } from '@/components/Text';
 import { Button, Card, Header } from '@/components/ui';
-import type { LiveTone } from '@/lib/liveSessionView';
+import type { LiveTone } from '@/lib/plan/liveSessionView';
 import { C, orb, T, space } from '@/theme';
 
 /**

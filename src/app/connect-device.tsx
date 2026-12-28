@@ -11,8 +11,8 @@ import { MoreMenu } from '@/components/MoreMenu';
 import { PlanAckCard, useAckPlan } from '@/components/PlanAckCard';
 import { OwnWoundQuestion } from '@/components/PatientCheck';
 import { DoseGrid } from '@/components/PlanWeek';
-import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
-import { needsPatientAck } from '@/lib/planVersion';
+import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/plan/planLifecycle';
+import { needsPatientAck } from '@/lib/plan/planVersion';
 import { LinkDiagram } from '@/components/DeviceStatus';
 import {
   Button,
@@ -26,7 +26,7 @@ import {
   TextLink,
   type IconName,
 } from '@/components/ui';
-import { fmtDuration, localDay } from '@/lib/course';
+import { fmtDuration, localDay } from '@/lib/plan/course';
 import { fmtClock, fmtDate } from '@/lib/format';
 import { planToConfig, PROTOCOL } from '@/lib/device';
 import type { SendResult } from '@/lib/device/sender';
@@ -39,10 +39,10 @@ import {
   PATIENT_UNIDENTIFIED,
   patientIncompatible,
   patientSendResultLabel,
-} from '@/lib/patientDeviceText';
+} from '@/lib/patient/patientDeviceText';
 import { notify } from '@/lib/dialog';
 import { useLookups, useStore } from '@/lib/store';
-import { woundShortName } from '@/lib/woundLocation';
+import { woundShortName } from '@/lib/wound/woundLocation';
 import { C, semantic, space, T } from '@/theme';
 import { SEND_RESULT } from '@/theme.status';
 

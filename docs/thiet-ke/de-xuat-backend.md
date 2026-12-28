@@ -136,7 +136,7 @@ Nếu bệnh viện cần trao đổi với hệ thống bệnh án điện tử
 
 [4] Quốc hội Việt Nam, Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15, thông qua ngày 26/06/2025, hiệu lực 01/01/2026 (chưa đọc toàn văn trong phiên này).
 
-[5] Chính phủ Việt Nam, Nghị định 356/2025/NĐ-CP quy định chi tiết một số điều và biện pháp thi hành Luật Bảo vệ dữ liệu cá nhân, ban hành 31/12/2025, hiệu lực 01/01/2026, thay thế Nghị định 13/2023/NĐ-CP (chủ đồ án xác nhận Nghị định 13/2023 hết hiệu lực ngày 11/11/2026). Ngày ban hành và hiệu lực lấy theo `src/lib/compliance.ts`, nguồn https://thuvienphapluat.vn/van-ban/Quyen-dan-su/Nghi-dinh-356-2025-ND-CP-huong-dan-Luat-Bao-ve-du-lieu-ca-nhan-687428.aspx; toàn văn chưa đọc lại trong phiên này.
+[5] Chính phủ Việt Nam, Nghị định 356/2025/NĐ-CP quy định chi tiết một số điều và biện pháp thi hành Luật Bảo vệ dữ liệu cá nhân, ban hành 31/12/2025, hiệu lực 01/01/2026, thay thế Nghị định 13/2023/NĐ-CP (chủ đồ án xác nhận Nghị định 13/2023 hết hiệu lực ngày 11/11/2026). Ngày ban hành và hiệu lực lấy theo `src/lib/research/compliance.ts`, nguồn https://thuvienphapluat.vn/van-ban/Quyen-dan-su/Nghi-dinh-356-2025-ND-CP-huong-dan-Luat-Bao-ve-du-lieu-ca-nhan-687428.aspx; toàn văn chưa đọc lại trong phiên này.
 
 [6] M. Jones, J. Bradley, N. Sakimura, "JSON Web Token (JWT)", RFC 7519, IETF, 2015. https://www.rfc-editor.org/rfc/rfc7519
 

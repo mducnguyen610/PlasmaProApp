@@ -11,12 +11,12 @@ import { useActivityDay } from '@/components/ActivityHeading';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { Button, Muted, WoundPhoto } from '@/components/ui';
-import { visitMoment } from '@/lib/activityGroups';
+import { visitMoment } from '@/lib/roles/activityGroups';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound } from '@/lib/types';
-import { woundVisits } from '@/lib/visits';
-import { hasWoundLocation, startText, woundIdentity } from '@/lib/woundIdentity';
-import { coverImage } from '@/lib/woundImages';
+import { woundVisits } from '@/lib/wound/visits';
+import { hasWoundLocation, startText, woundIdentity } from '@/lib/wound/woundIdentity';
+import { coverImage } from '@/lib/images/woundImages';
 import { C, numeric, radius, size, space, T } from '@/theme';
 
 /** Nút chụp cố định ở đáy hồ sơ và bảng chọn vết đi kèm. */

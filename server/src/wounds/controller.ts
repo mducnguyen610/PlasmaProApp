@@ -11,7 +11,7 @@ import { PatientsService } from '../patients/service.js';
 import { WOUND_COLUMNS } from './columns.js';
 
 const optional = { required: false } as const;
-/** Mã nhóm, loại nguyên nhân theo src/lib/clinicalCatalog.ts của ứng dụng. assertCodes kiểm mã thuộc danh mục. */
+/** Mã nhóm, loại nguyên nhân theo src/lib/assessment/clinicalCatalog.ts của ứng dụng. assertCodes kiểm mã thuộc danh mục. */
 class Cause {
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(60) group!: string;
   @ApiProperty(optional) @IsOptional() @IsString() @IsNotEmpty() @MaxLength(60) subtype?: string | null;
@@ -118,7 +118,7 @@ export class WoundsController {
     });
   }
 
-  /** Kết thúc theo dõi một vết, có lý do và lịch sử như src/lib/tracking.ts. Trả cả hồ sơ. */
+  /** Kết thúc theo dõi một vết, có lý do và lịch sử như src/lib/wound/tracking.ts. Trả cả hồ sơ. */
   @Post('wounds/:id/end') @HttpCode(200)
   end(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string, @Body() body: TrackWound) {
     return this.track(user, id, async (tx, wound) => {

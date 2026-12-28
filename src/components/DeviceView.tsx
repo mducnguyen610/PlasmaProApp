@@ -1,4 +1,4 @@
-import { recordLabel } from '@/lib/patientMatch';
+import { recordLabel } from '@/lib/patient/patientMatch';
 import { notify, success } from '@/lib/dialog';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
@@ -22,9 +22,9 @@ import {
 import { noteText } from '@/components/SessionNoteForm';
 import { DeviceHistoryCard, DeviceManageCard } from '@/components/DeviceManage';
 import { ProgressRows } from '@/components/CourseCard';
-import { courseProgress, isScheduled, localDay, sessionsForWound } from '@/lib/course';
-import { reconciledThrough } from '@/lib/patientSessions';
-import { CARE_ITEMS, careStatus } from '@/lib/maintenance';
+import { courseProgress, isScheduled, localDay, sessionsForWound } from '@/lib/plan/course';
+import { reconciledThrough } from '@/lib/patient/patientSessions';
+import { CARE_ITEMS, careStatus } from '@/lib/equipment/maintenance';
 import { fmtDate, fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';

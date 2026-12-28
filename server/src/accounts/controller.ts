@@ -26,7 +26,7 @@ class DoctorChange {
 const COLUMNS = {
   locked: 'locked', pendingApproval: 'pending_approval', researchAccess: 'research_access', templateEditor: 'template_editor',
 } as const;
-// Bệnh nhân hiện mã hồ sơ, không hiện họ tên (accountDisplayName trong src/lib/adminView.ts).
+// Bệnh nhân hiện mã hồ sơ, không hiện họ tên (accountDisplayName trong src/lib/roles/adminView.ts).
 const SELECT = `SELECT a.id, a.role, coalesce(p.code, a.name) AS name, a.username, a.locked, a.pending_approval AS "pendingApproval",
   a.research_access AS "researchAccess", a.template_editor AS "templateEditor", a.password_hash IS NOT NULL AS activated,
   CASE WHEN g.locked_until > now() THEN g.locked_until END AS "lockedUntil"

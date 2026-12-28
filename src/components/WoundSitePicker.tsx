@@ -7,17 +7,17 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '@/lib/store';
-import { frequentSites } from '@/lib/woundSuggestions';
+import { frequentSites } from '@/lib/wound/woundSuggestions';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
-import { doctorWoundName, startText } from '@/lib/woundIdentity';
+import { doctorWoundName, startText } from '@/lib/wound/woundIdentity';
 import { Text } from '@/components/Text';
 import { boxText, Button, Field, Muted, WoundPhoto } from '@/components/ui';
 import { fmtDate } from '@/lib/format';
 import type { Wound, WoundImage } from '@/lib/types';
-import { woundShortName } from '@/lib/woundLocation';
+import { woundShortName } from '@/lib/wound/woundLocation';
 import {
   searchSites,
   areaByCode,
@@ -30,7 +30,7 @@ import {
   sideRuleOf,
   siteButtonLabel,
   type SiteDraft,
-} from '@/lib/woundSites';
+} from '@/lib/wound/woundSites';
 import { C, doctorOption, T, radius, space } from '@/theme';
 
 const R = 16;

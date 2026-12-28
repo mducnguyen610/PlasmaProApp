@@ -4,9 +4,9 @@ import { View } from 'react-native';
 import { LeadBlock } from '@/components/Lead';
 import { Text } from '@/components/Text';
 import { Button, Card } from '@/components/ui';
-import { dayLong } from '@/lib/patientDate';
-import { fmtDuration } from '@/lib/course';
-import type { WeekDay } from '@/lib/planWeek';
+import { dayLong } from '@/lib/patient/patientDate';
+import { fmtDuration } from '@/lib/plan/course';
+import type { WeekDay } from '@/lib/plan/planWeek';
 import type { TreatmentPlan } from '@/lib/types';
 import { bar, C, numeric, radius, space, T } from '@/theme';
 

@@ -5,12 +5,12 @@ import { View } from 'react-native';
 import { LeadBlock } from '@/components/Lead';
 import { Text } from '@/components/Text';
 import { Button, Chip } from '@/components/ui';
-import { localDay } from '@/lib/course';
-import { dayLong } from '@/lib/patientDate';
-import { reconciledThrough } from '@/lib/patientSessions';
-import type { Reminder } from '@/lib/reminders';
-import { SLOT_STATUS } from '@/lib/sessionSchedule';
-import { timeWindowText, todayTasks, type TodayTask } from '@/lib/patientToday';
+import { localDay } from '@/lib/plan/course';
+import { dayLong } from '@/lib/patient/patientDate';
+import { reconciledThrough } from '@/lib/patient/patientSessions';
+import type { Reminder } from '@/lib/plan/reminders';
+import { SLOT_STATUS } from '@/lib/plan/sessionSchedule';
+import { timeWindowText, todayTasks, type TodayTask } from '@/lib/patient/patientToday';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, space, T } from '@/theme';
 

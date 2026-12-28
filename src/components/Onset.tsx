@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { Button, Field, Muted, SectionTitle } from '@/components/ui';
-import { onsetBefore, readOnset } from '@/lib/woundSites';
+import { onsetBefore, readOnset } from '@/lib/wound/woundSites';
 import { todayIso } from '@/lib/store';
 import { space } from '@/theme';
 

@@ -3,7 +3,7 @@ import { space } from '@/theme';
 
 import { Button, Card, Disclosure, Field } from '@/components/ui';
 import { success } from '@/lib/dialog';
-import { serverClient } from '@/lib/serverApi';
+import { serverClient } from '@/lib/server/serverApi';
 
 /** Đổi mật khẩu của tài khoản máy chủ đang đăng nhập. */
 export function ChangePassword({ busy, run }: { busy: boolean; run: (work: () => Promise<void>) => Promise<void> }) {

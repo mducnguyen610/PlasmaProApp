@@ -1,5 +1,5 @@
-import { woundShortName } from '@/lib/woundLocation';
-import { patientTitle } from '@/lib/patientIdentity';
+import { woundShortName } from '@/lib/wound/woundLocation';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { CameraView, type BarcodeScanningResult, type BarcodeSettings } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { useEffect, useRef, useState } from 'react';
@@ -15,11 +15,11 @@ import {
   type NativeReview,
   type ScanDecision,
   type ScanScope,
-} from '@/lib/barcode';
+} from '@/lib/patient/barcode';
 import { features } from '@/lib/variant';
-import { barcodeVault, demoBarcodeMode, hospitalSite } from '@/lib/barcodeVault';
-import { demoPayload, demoPlan, type DemoScan } from '@/lib/demoBarcode';
-import { captureDemoCode } from '@/lib/demoBarcodePhoto';
+import { barcodeVault, demoBarcodeMode, hospitalSite } from '@/lib/patient/barcodeVault';
+import { demoPayload, demoPlan, type DemoScan } from '@/lib/patient/demoBarcode';
+import { captureDemoCode } from '@/lib/patient/demoBarcodePhoto';
 import { useStore } from '@/lib/store';
 import type { Patient } from '@/lib/types';
 import { C, radius, space } from '@/theme';

@@ -1,8 +1,8 @@
-import { searchCauses, frequentSites, frequentCauses } from '../woundSuggestions.ts';
+import { searchCauses, frequentSites, frequentCauses } from '../wound/woundSuggestions.ts';
 import assert from 'node:assert/strict';
 import { similarPreview, evaluateCandidates, DEFAULT_ROI } from './quality.ts';
 import { frontAdvice, shotWarnings } from './shotWarnings.ts';
-import { angleName } from '../photoShape.ts';
+import { angleName } from '../images/photoShape.ts';
 import {
   frontIndex,
   shotViews,
@@ -31,14 +31,14 @@ import {
   faceAreas,
   facesPending,
 } from './protocol.ts';
-import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../stampCalibration.ts';
-import { confirmedArea, measureVersionOf } from '../assessmentMeasurement.ts';
-import { confirmedArea as timelineArea } from '../visits.ts';
-import { issuesFor } from '../experienceSurvey.ts';
-import { ageGroup } from '../research.ts';
-import { searchSites, parseOnset, readOnset, onsetBefore } from '../woundSites.ts';
-import { causeProblem } from '../clinicalCatalog.ts';
-import { recordReference, applyWoundCause } from '../captureRecord.ts';
+import { FIXED_STAMP, buildStampCalibration, segmentCmByStamp, type Quad } from '../measure/stampCalibration.ts';
+import { confirmedArea, measureVersionOf } from '../assessment/assessmentMeasurement.ts';
+import { confirmedArea as timelineArea } from '../wound/visits.ts';
+import { issuesFor } from '../research/experienceSurvey.ts';
+import { ageGroup } from '../research/research.ts';
+import { searchSites, parseOnset, readOnset, onsetBefore } from '../wound/woundSites.ts';
+import { causeProblem } from '../assessment/clinicalCatalog.ts';
+import { recordReference, applyWoundCause } from './captureRecord.ts';
 import type { AppData, WoundImage, Account } from '../types';
 import type { CaptureMetadata, Framing } from './types';
 
