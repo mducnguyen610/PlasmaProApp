@@ -1,16 +1,12 @@
 /**
- * 27/12/2026: nhận ra bệnh nhân bằng giới tính, tuổi và chính vết thương, không dùng mã nội bộ. Hàm thuần, chạy được bằng node.
+ * Nhận ra bệnh nhân bằng giới tính, tuổi và chính vết thương, không dùng mã nội bộ. Hàm thuần, chạy được bằng node.
  *
  * - similarRecords: các hồ sơ dễ nhầm với một hồ sơ, để nhắc bác sĩ so ảnh. Chỉ nhắc, không gộp và không tự kết luận trùng người.
  * - recordLabel: một dòng cho chỗ không có sẵn vị trí vết (danh sách máy, nhật ký).
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { patientAge, patientSex, patientTitle } from './patientIdentity.ts';
-// @ts-ignore TS5097
 import { locationProblem } from './clinicalCatalog.ts';
-// @ts-ignore TS5097
 import { isOtherSite } from './woundSites.ts';
-// @ts-ignore TS5097
 import { woundShortName } from './woundLocation.ts';
 import type { AppData, Patient, Wound } from './types.ts';
 
@@ -28,9 +24,14 @@ function placeKey(w: Pick<Wound, 'location' | 'locationCode'>): string {
   return woundShortName(w).normalize('NFC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('vi');
 }
 
-const openWounds = (d: Data, patientId: string) => d.wounds.filter((w) => w.patientId === patientId && w.status !== 'closed');
+const openWounds = (d: Data, patientId: string) =>
+  d.wounds.filter((w) => w.patientId === patientId && w.status !== 'closed');
 
-export interface SimilarRecord { patient: Patient; wound: Wound; /** Vết của hồ sơ đang xem trùng vị trí với `wound`. */ own: Wound }
+export interface SimilarRecord {
+  patient: Patient;
+  wound: Wound;
+  /** Vết của hồ sơ đang xem trùng vị trí với `wound`. */ own: Wound;
+}
 
 /**
  * Hồ sơ khác của cùng bác sĩ, chưa lưu trữ, có vết đang theo dõi ở cùng vị trí, không khác giới và không chênh tuổi quá SIMILAR_AGE_GAP.
@@ -41,7 +42,9 @@ export function similarRecords(d: Data, p: Patient, today: string, woundId?: str
   if (!mine.length) return [];
   const places = new Map(mine.map((w) => [placeKey(w), w]));
   const [sex, age] = [patientSex(p), patientAge(p, today)];
-  const others = new Map(d.patients.filter((x) => x.id !== p.id && x.doctorId === p.doctorId && !x.archivedAt).map((x) => [x.id, x]));
+  const others = new Map(
+    d.patients.filter((x) => x.id !== p.id && x.doctorId === p.doctorId && !x.archivedAt).map((x) => [x.id, x]),
+  );
   const found = new Map<string, SimilarRecord>();
   for (const w of d.wounds) {
     const x = others.get(w.patientId);
@@ -59,7 +62,9 @@ export function similarRecords(d: Data, p: Patient, today: string, woundId?: str
 export function recordLabel(d: Data, p: Patient | undefined): string {
   if (!p) return patientTitle(p);
   const [first, ...rest] = openWounds(d, p.id);
-  return [patientTitle(p), first && woundShortName(first) + (rest.length ? ` và ${rest.length} vết khác` : '')].filter(Boolean).join(' · ');
+  return [patientTitle(p), first && woundShortName(first) + (rest.length ? ` và ${rest.length} vết khác` : '')]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** Chuẩn hóa ghi chú nhận diện trước khi lưu. */

@@ -4,7 +4,7 @@ import { NoAccess, useCanManage } from '@/components/Guard';
 import { useLookups, useStore } from '@/lib/store';
 
 /**
- * 14/12/2026: bỏ màn chọn thang (PUSH 3.0, revPWAT, Mẫu của khoa). Mọi phiếu mới dùng danh mục tiêu chí dùng chung,
+ * Bỏ màn chọn thang (PUSH 3.0, revPWAT, Mẫu của khoa). Mọi phiếu mới dùng danh mục tiêu chí dùng chung,
  * nên "Thêm đánh giá mới" mở thẳng phiếu 6 bước của đúng vết, giữ lượt khám và ảnh truyền vào. Đường dẫn cũ vẫn dùng được.
  */
 export default function NewEvaluation() {
@@ -16,5 +16,12 @@ export default function NewEvaluation() {
   const canManage = useCanManage(p);
   if (!w || !p) return <NoAccess notFound />;
   if (me?.role !== 'doctor' || !canManage) return <NoAccess />;
-  return <Redirect href={{ pathname: '/evaluate/[woundId]', params: { woundId: w.id, ...(visitId ? { visitId } : {}), ...(imageId ? { imageId } : {}) } }} />;
+  return (
+    <Redirect
+      href={{
+        pathname: '/evaluate/[woundId]',
+        params: { woundId: w.id, ...(visitId ? { visitId } : {}), ...(imageId ? { imageId } : {}) },
+      }}
+    />
+  );
 }

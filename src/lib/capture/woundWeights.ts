@@ -1,5 +1,5 @@
 // Trọng số bộ phân loại điểm ảnh của woundDetect.ts: 17 đặc trưng màu, 16 nút ReLU, một đầu ra Sigmoid.
-// Tạo bằng scripts/do-vet/huan-luyen.py. Không sửa tay.
+// Tạo bằng scripts/cong-cu/do-vet/huan-luyen.py. Không sửa tay.
 export const HIDDEN: number[][] = [
   [-0.1956,-0.6698,0.821,0.3641,0.6019,-1.68,15.69,-0.4454,-0.1008,-3.538,0.6069,-5.979,-0.5163,0.6576,1.744,-3.877,0.7306],
   [-0.4484,-0.4502,-0.3143,-0.1575,0.6039,-0.4771,0.8415,0.02674,1.43,-2.119,-3.623,-11.72,-6.547,10.79,7.535,-0.5536,-0.5437],

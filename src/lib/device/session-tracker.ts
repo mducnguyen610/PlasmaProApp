@@ -3,7 +3,10 @@
 
 import type { SessionState } from './spec';
 
-export interface StatusSample { state: SessionState; remainingSec: number | null }
+export interface StatusSample {
+  state: SessionState;
+  remainingSec: number | null;
+}
 
 export interface FinishedSession {
   /** done: máy chiếu đủ; stopped: người dùng dừng; error: máy báo lỗi giữa phiên. */
@@ -18,8 +21,14 @@ export interface FinishedSession {
 export const RESUME_TOLERANCE_SEC = 5;
 
 /** Phiên đang chạy theo bản tin STA gần nhất. Giữ ngoài tracker để còn lại khi mất cáp hoặc rời màn theo dõi. */
-export interface RunningSession { startedAt: Date; remainingSec: number | null; at: Date }
-export interface SessionMemory { running: RunningSession | null }
+export interface RunningSession {
+  startedAt: Date;
+  remainingSec: number | null;
+  at: Date;
+}
+export interface SessionMemory {
+  running: RunningSession | null;
+}
 
 /** Bộ nhớ dùng chung của ứng dụng. Đóng ứng dụng thì mất. */
 export const sharedSessionMemory: SessionMemory = { running: null };
@@ -66,7 +75,12 @@ export function createSessionTracker(memory: SessionMemory = { running: null }):
       if (!startedAt) return null;
       const start = startedAt;
       startedAt = null;
-      return { outcome: s.state, startedAt: start, endedAt: at, durationSec: Math.max(0, Math.round((at.getTime() - start.getTime()) / 1000)) };
+      return {
+        outcome: s.state,
+        startedAt: start,
+        endedAt: at,
+        durationSec: Math.max(0, Math.round((at.getTime() - start.getTime()) / 1000)),
+      };
     },
     reset() {
       startedAt = null;

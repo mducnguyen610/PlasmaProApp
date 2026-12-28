@@ -18,7 +18,7 @@ Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Sửa `serv
 ## Đọc tiết kiệm
 
 - Tệp rất lớn: `src/app/guided-capture.tsx`, `src/lib/store.tsx`, `src/components/ui.tsx`, `src/app/evaluate/[woundId].tsx`, `DESIGN_SYSTEM.md`. Tìm bằng `grep -n` trước, rồi chỉ đọc đoạn cần.
-- `docs/PLASMA_PRO_*`, `docs/stage-*`, `docs/task-based-ui/`, `plans/` là báo cáo lịch sử, không phản ánh mã hiện tại. Chỉ đọc khi được hỏi về đợt đó. Tệp `.ignore` đã loại chúng khỏi `rg`.
+- `docs/lich-su/` là báo cáo lịch sử, không phản ánh mã hiện tại. Chỉ đọc khi được hỏi về đợt đó. Tệp `.ignore` đã loại thư mục này khỏi `rg`.
 - Lệnh có đầu ra dài (dựng web, kịch bản Playwright) ghi ra tệp rồi lọc dòng lỗi.
 
 ## Cấu trúc và ranh giới tầng
@@ -65,7 +65,7 @@ Lỗi hay gặp là sửa đúng màn được nêu rồi dừng, bỏ sót màn
 
 **Bước 2. Chụp ảnh trước và chọn mẫu.**
 
-- Chụp các màn đã liệt kê ở 320 × 568 và 390 × 844 trên bản web tĩnh (`scripts/chup-ba-vai-tro.cjs`).
+- Chụp các màn đã liệt kê ở 320 × 568 và 390 × 844 trên bản web tĩnh (`scripts/chup-anh/chup-ba-vai-tro.cjs`).
 - Chọn một màn mẫu cùng loại trong bảng ở phần Tóm tắt. Đọc mục 1.10, 1.14 và mục riêng của màn đó.
 - Xong khi có đủ ảnh trước và đã ghi tên màn mẫu.
 
@@ -98,6 +98,14 @@ git diff origin/master -U0 -- src | grep -E "^\+" | grep -nE "(gap|[pP]adding[A-
 - Thư mục `/ios`, `/android` ở gốc repo do Expo sinh ra (Continuous Native Generation) và nằm trong `.gitignore`; cấu hình gốc đặt trong `app.json` và config plugin.
 - Dựng APK thử USB: `npx eas-cli@latest build -p android --profile usb-thu` (hồ sơ duy nhất trong `eas.json`). Hướng dẫn đầy đủ: `docs/huong-dan/chay-usb-android.md`.
 
+## Định dạng mã và chú thích
+
+- Prettier định dạng mã (`npm run format`), CI kiểm bằng `npm run format:check`. Không sửa định dạng bằng tay.
+- Chú thích nêu lý do, không ghi ngày sửa: ngày nằm trong git. Chỉ giữ ngày khi nó là mốc của dữ liệu cũ hoặc của một quyết định đã chốt.
+- Bỏ qua commit định dạng khi xem `git blame`: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
 ## Kiểm thử giao diện trên web
 
-`scripts/kiem-thu-*.cjs` chạy Playwright trên bản web tĩnh (`npx expo export -p web`), tham số ghi ở đầu mỗi tệp. `scripts/da-bo/` chứa kịch bản của giao diện cũ, không chạy. Kịch bản cần AR giả lập phải chạy `node scripts/tiem-ar-kiem-thu.cjs` rồi dựng với `npx expo export -p web --clear`: thiếu `--clear` thì Metro dùng bộ nhớ đệm, bản dựng không có `__TEST_AR__` và kiểm thử lỗi giả.
+`npm run kiem-thu:web` chạy mọi kịch bản trong `scripts/kiem-thu/` (Playwright) trên hai bản web tĩnh; lệnh dựng và tham số ghi ở đầu `scripts/chay-kiem-thu.cjs`. Chạy một kịch bản: tham số ghi ở đầu mỗi tệp. Dựng luôn kèm `--clear`: thiếu cờ này Metro dùng bộ nhớ đệm và bản dựng có thể mang mã cũ.
+
+`scripts/chung/` là thư viện và dữ liệu mẫu của các kịch bản, `scripts/chup-anh/` chụp ảnh màn hình để so sánh, `scripts/cong-cu/` sinh từ điển, biểu tượng, phông chữ và kiểm mã ngoài TypeScript.

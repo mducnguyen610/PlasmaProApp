@@ -3,9 +3,18 @@
 import { printable, toHex } from './bytes';
 import type { DeviceTransport } from './transport';
 
-export interface TraceEntry { at: string; dir: 'tx' | 'rx'; hex: string; ascii: string }
+export interface TraceEntry {
+  at: string;
+  dir: 'tx' | 'rx';
+  hex: string;
+  ascii: string;
+}
 
-export type TracedTransport = DeviceTransport & { trace(): TraceEntry[]; clearTrace(): void; onTrace(cb: (e: TraceEntry) => void): () => void };
+export type TracedTransport = DeviceTransport & {
+  trace(): TraceEntry[];
+  clearTrace(): void;
+  onTrace(cb: (e: TraceEntry) => void): () => void;
+};
 
 export function withTrace<T extends DeviceTransport>(t: T, limit = 200): T & TracedTransport {
   let entries: TraceEntry[] = [];

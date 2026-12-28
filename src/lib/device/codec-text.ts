@@ -34,7 +34,14 @@ export function createTextCodec(spec: ProtocolSpec, fr: TextFraming): FrameCodec
       parts.push(text);
     }
     const body = parts.join(fr.separator);
-    const tail = width === 0 ? '' : fr.checksumMark + checksumBytes(spec.checksum, asciiToBytes(body)).toString(16).toUpperCase().padStart(width * 2, '0');
+    const tail =
+      width === 0
+        ? ''
+        : fr.checksumMark +
+          checksumBytes(spec.checksum, asciiToBytes(body))
+            .toString(16)
+            .toUpperCase()
+            .padStart(width * 2, '0');
     return asciiToBytes(fr.start + body + tail + fr.end);
   }
 
@@ -45,15 +52,22 @@ export function createTextCodec(spec: ProtocolSpec, fr: TextFraming): FrameCodec
       const k = frame.lastIndexOf(fr.checksumMark);
       if (k < 0) return { kind: 'malformed', raw, reason: 'Thiếu dấu checksum' };
       const hex = frame.slice(k + fr.checksumMark.length);
-      if (!new RegExp('^[0-9A-Fa-f]{' + width * 2 + '}$').test(hex)) return { kind: 'malformed', raw, reason: 'Checksum không đúng độ dài' };
+      if (!new RegExp('^[0-9A-Fa-f]{' + width * 2 + '}$').test(hex))
+        return { kind: 'malformed', raw, reason: 'Checksum không đúng độ dài' };
       body = frame.slice(0, k);
-      if (parseInt(hex, 16) !== checksumBytes(spec.checksum, asciiToBytesLoose(body))) return { kind: 'bad_checksum', raw };
+      if (parseInt(hex, 16) !== checksumBytes(spec.checksum, asciiToBytesLoose(body)))
+        return { kind: 'bad_checksum', raw };
     }
     const tokens = body.split(fr.separator);
     const found = findByToken(spec, tokens[0], direction);
     if (!found) return { kind: 'malformed', raw, reason: `Bản tin lạ ${tokens[0]}` };
     const [key, m] = found;
-    if (tokens.length - 1 !== m.fields.length) return { kind: 'malformed', raw, reason: `Bản tin ${m.token} cần ${m.fields.length} trường, nhận ${tokens.length - 1}` };
+    if (tokens.length - 1 !== m.fields.length)
+      return {
+        kind: 'malformed',
+        raw,
+        reason: `Bản tin ${m.token} cần ${m.fields.length} trường, nhận ${tokens.length - 1}`,
+      };
     const values: WireValues = {};
     for (let i = 0; i < m.fields.length; i++) {
       const f = m.fields[i];

@@ -1,4 +1,3 @@
-// @ts-ignore TS5097: Node runs tests directly on TypeScript.
 import { applyHomography, homographyFrom, type Quad } from '../stampCalibration.ts';
 import type { Raster } from './stampColor';
 

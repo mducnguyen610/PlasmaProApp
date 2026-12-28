@@ -1,5 +1,3 @@
-
-
 export interface StopRequestInput {
   /** Thời điểm bấm Dừng (ms); null khi chưa bấm. */
   stopAt: number | null;
@@ -21,7 +19,12 @@ export interface StopRequestView {
 const END: readonly string[] = ['stopped', 'done', 'error'];
 
 export function stopRequestView(x: StopRequestInput): StopRequestView {
-  const confirmed = x.stopAt !== null && !!x.state && END.includes(x.state) && !!x.statusAt && new Date(x.statusAt).getTime() >= x.stopAt;
+  const confirmed =
+    x.stopAt !== null &&
+    !!x.state &&
+    END.includes(x.state) &&
+    !!x.statusAt &&
+    new Date(x.statusAt).getTime() >= x.stopAt;
   const waitSec = x.stopAt !== null && !confirmed ? Math.max(0, Math.floor((x.now - x.stopAt) / 1000)) : null;
   return { confirmed, waitSec };
 }

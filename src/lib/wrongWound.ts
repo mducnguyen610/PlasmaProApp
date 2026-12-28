@@ -1,5 +1,5 @@
 /**
- * 27/12/2026: bệnh nhân báo phác đồ không phải cho vết thương của mình. Chưa có câu trả lời của bác sĩ thì không xác nhận đã đọc,
+ * Bệnh nhân báo phác đồ không phải cho vết thương của mình. Chưa có câu trả lời của bác sĩ thì không xác nhận đã đọc,
  * không nạp máy và không bắt đầu được, kể cả với phiên bản mới của cùng phác đồ. Trạng thái phác đồ không đổi.
  * Máy chủ giữ cùng quy tắc ở server/src/care/service.ts. Máy đã nạp từ trước thì ứng dụng không dừng từ xa được.
  */
@@ -16,12 +16,21 @@ export const WRONG_WOUND_OUTCOME: Record<WrongWoundOutcome, string> = {
 };
 
 /** Báo cáo sai vết của phác đồ này, tính mọi phiên bản, mới trước. */
-export function wrongWoundReports(reports: readonly SymptomReport[] | undefined, plan: PlanRef | undefined | null): SymptomReport[] {
+export function wrongWoundReports(
+  reports: readonly SymptomReport[] | undefined,
+  plan: PlanRef | undefined | null,
+): SymptomReport[] {
   if (!plan) return [];
-  return (reports ?? []).filter((r) => r.kind === 'wrong_wound' && (r.planId === plan.id || (!!r.protocolId && r.protocolId === plan.protocolId)))
+  return (reports ?? [])
+    .filter(
+      (r) => r.kind === 'wrong_wound' && (r.planId === plan.id || (!!r.protocolId && r.protocolId === plan.protocolId)),
+    )
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export function awaitsWrongWoundAnswer(reports: readonly SymptomReport[] | undefined, plan: PlanRef | undefined | null): boolean {
+export function awaitsWrongWoundAnswer(
+  reports: readonly SymptomReport[] | undefined,
+  plan: PlanRef | undefined | null,
+): boolean {
   return wrongWoundReports(reports, plan).some((r) => !r.handled);
 }

@@ -9,8 +9,32 @@ import { SearchRow } from '@/components/SearchRow';
 import { Sheet } from '@/components/Sheet';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
-import { boxText, Bullets, Button, Chip, Choices, Empty, Header, LookupRow, Muted, Notice, Screen, SearchField, Section, Segmented, TextLink } from '@/components/ui';
-import { ACCOUNT_STATUS, accountDisplayName, accountStatus, filterAccounts, ROLE_LABEL, ROLE_PERMISSIONS, type AccountStatus } from '@/lib/adminView';
+import {
+  boxText,
+  Bullets,
+  Button,
+  Chip,
+  Choices,
+  Empty,
+  Header,
+  LookupRow,
+  Muted,
+  Notice,
+  Screen,
+  SearchField,
+  Section,
+  Segmented,
+  TextLink,
+} from '@/components/ui';
+import {
+  ACCOUNT_STATUS,
+  accountDisplayName,
+  accountStatus,
+  filterAccounts,
+  ROLE_LABEL,
+  ROLE_PERMISSIONS,
+  type AccountStatus,
+} from '@/lib/adminView';
 import { confirm } from '@/lib/dialog';
 import { useStore } from '@/lib/store';
 import type { Account, Role } from '@/lib/types';
@@ -52,7 +76,9 @@ function Accounts({ loc }: { loc?: string }) {
     if (!p || to === p.doctorId) return;
     const open = data.reports.filter((r) => r.patientId === p.id && !r.handled).length;
     const active = data.plans.some((x) => x.patientId === p.id && x.status === 'active' && x.confirmed);
-    const facts = [open ? `${open} báo cáo chưa xử lý` : '', active ? 'phác đồ đang áp dụng' : ''].filter(Boolean).join(' và ');
+    const facts = [open ? `${open} báo cáo chưa xử lý` : '', active ? 'phác đồ đang áp dụng' : '']
+      .filter(Boolean)
+      .join(' và ');
     confirm(
       `Đổi bác sĩ phụ trách ${p.code}?`,
       `Hiện tại: ${nameOf(p.doctorId)}\nChuyển sang: ${nameOf(to)}\n${facts ? `${p.code} có ${facts}. ` : ''}${nameOf(p.doctorId)} sẽ không còn thấy hồ sơ này.`,
@@ -68,13 +94,28 @@ function Accounts({ loc }: { loc?: string }) {
   const shown = filterAccounts(data, query, status, role);
   const count = (st: AccountStatus) => data.accounts.filter((a) => accountStatus(a) === st).length;
   const defs: FilterDef[] = [
-    { key: 'status', label: 'Trạng thái', options: [
-      { value: 'all', label: `Tất cả (${data.accounts.length})` },
-      ...(['pending', 'active', 'locked'] as const).map((st) => ({ value: st, short: ACCOUNT_STATUS[st].label, label: `${ACCOUNT_STATUS[st].label} (${count(st)})` })),
-    ] },
-    { key: 'role', label: 'Vai trò', options: [{ value: 'all', label: 'Mọi vai trò' }, ...ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))] },
+    {
+      key: 'status',
+      label: 'Trạng thái',
+      options: [
+        { value: 'all', label: `Tất cả (${data.accounts.length})` },
+        ...(['pending', 'active', 'locked'] as const).map((st) => ({
+          value: st,
+          short: ACCOUNT_STATUS[st].label,
+          label: `${ACCOUNT_STATUS[st].label} (${count(st)})`,
+        })),
+      ],
+    },
+    {
+      key: 'role',
+      label: 'Vai trò',
+      options: [{ value: 'all', label: 'Mọi vai trò' }, ...ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))],
+    },
   ];
-  const clear = () => { setStatus('all'); setRole('all'); };
+  const clear = () => {
+    setStatus('all');
+    setRole('all');
+  };
   const groups: { title: string; list: Account[]; showRole?: boolean }[] = [
     { title: 'Chờ duyệt', list: shown.filter((a) => a.pendingApproval), showRole: true },
     ...ROLES.map((r) => ({ title: ROLE_LABEL[r], list: shown.filter((a) => a.role === r && !a.pendingApproval) })),
@@ -85,71 +126,206 @@ function Accounts({ loc }: { loc?: string }) {
   const owners = [...new Set(patients.map((p) => p.doctorId))].sort((a, b) => Number(!!a) - Number(!!b));
 
   return (
-    <Screen rememberScroll={part} header={<Header title="Tài khoản" rightInline right={
-      <TabActions topic={part === 'assign' ? 'assign' : 'accounts'} title="Tài khoản" label="Thao tác khác trong mục Tài khoản" testID="menu-tai-khoan" items={[
-        { label: 'Quyền của từng vai trò', icon: 'key-outline', testID: 'quyen-vai-tro', onPress: () => setRights(true) },
-      ]} />} />}>
-      <Segmented<Part> value={part} onChange={setPart} options={[{ value: 'accounts', label: 'Tài khoản' }, { value: 'assign', label: 'Phân công' }]} />
+    <Screen
+      rememberScroll={part}
+      header={
+        <Header
+          title="Tài khoản"
+          rightInline
+          right={
+            <TabActions
+              topic={part === 'assign' ? 'assign' : 'accounts'}
+              title="Tài khoản"
+              label="Thao tác khác trong mục Tài khoản"
+              testID="menu-tai-khoan"
+              items={[
+                {
+                  label: 'Quyền của từng vai trò',
+                  icon: 'key-outline',
+                  testID: 'quyen-vai-tro',
+                  onPress: () => setRights(true),
+                },
+              ]}
+            />
+          }
+        />
+      }
+    >
+      <Segmented<Part>
+        value={part}
+        onChange={setPart}
+        options={[
+          { value: 'accounts', label: 'Tài khoản' },
+          { value: 'assign', label: 'Phân công' },
+        ]}
+      />
 
       {part === 'accounts' ? (
         <>
-          <SearchRow label="Tìm tài khoản" placeholder="Tìm tên, mã" value={query} onChangeText={setQuery}
-            filterLabel="Lọc tài khoản" filtered={status !== 'all' || role !== 'all'} onFilter={() => setSheet(true)} />
+          <SearchRow
+            label="Tìm tài khoản"
+            placeholder="Tìm tên, mã"
+            value={query}
+            onChangeText={setQuery}
+            filterLabel="Lọc tài khoản"
+            filtered={status !== 'all' || role !== 'all'}
+            onFilter={() => setSheet(true)}
+          />
           <ActiveFilters defs={defs} values={{ status, role }} onClear={clear} />
-          <FilterSheet visible={sheet} defs={defs} values={{ status, role }} onClose={() => setSheet(false)}
-            onApply={(v) => { setStatus(v.status as AccountStatus | 'all'); setRole(v.role as Role | 'all'); }} />
-          {!shown.length && (query.trim()
-            ? <><Empty icon="search" text="Không tìm thấy tài khoản phù hợp." /><Button label="Xóa tìm kiếm và bộ lọc" variant="secondary" onPress={() => { setQuery(''); clear(); }} /></>
-            : <><Empty icon="people-outline" text={status === 'pending' ? 'Không có tài khoản chờ duyệt.' : 'Không có tài khoản theo bộ lọc này.'} /><Button label="Xem tất cả tài khoản" variant="secondary" onPress={clear} /></>)}
-          {groups.map((g) => <Section key={g.title} title={g.title} right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{g.list.length}</Text>}>
-            <ActivityCard>{g.list.map((a) => {
-              const st = ACCOUNT_STATUS[accountStatus(a)];
-              const name = accountDisplayName(data, a);
-              return <LookupRow key={a.id} testID={`tai-khoan-${a.id}`} accessibilityLabel={`${name}, ${ROLE_LABEL[a.role]}, ${st.label}. Mở chi tiết`}
-                onPress={() => router.push({ pathname: '/admin-account/[id]', params: { id: a.id } })}>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
-                  <Text style={{ flexGrow: 1, flexShrink: 1, color: C.text, fontWeight: '700' }}>{name}</Text>
-                  {accountStatus(a) !== 'active' && <Chip label={st.label} tone={st.tone} />}
-                </View>
-                <Muted>{[g.showRole && ROLE_LABEL[a.role], `@${a.username}`].filter(Boolean).join(' · ')}</Muted>
-              </LookupRow>;
-            })}</ActivityCard>
-          </Section>)}
+          <FilterSheet
+            visible={sheet}
+            defs={defs}
+            values={{ status, role }}
+            onClose={() => setSheet(false)}
+            onApply={(v) => {
+              setStatus(v.status as AccountStatus | 'all');
+              setRole(v.role as Role | 'all');
+            }}
+          />
+          {!shown.length &&
+            (query.trim() ? (
+              <>
+                <Empty icon="search" text="Không tìm thấy tài khoản phù hợp." />
+                <Button
+                  label="Xóa tìm kiếm và bộ lọc"
+                  variant="secondary"
+                  onPress={() => {
+                    setQuery('');
+                    clear();
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <Empty
+                  icon="people-outline"
+                  text={status === 'pending' ? 'Không có tài khoản chờ duyệt.' : 'Không có tài khoản theo bộ lọc này.'}
+                />
+                <Button label="Xem tất cả tài khoản" variant="secondary" onPress={clear} />
+              </>
+            ))}
+          {groups.map((g) => (
+            <Section
+              key={g.title}
+              title={g.title}
+              right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{g.list.length}</Text>}
+            >
+              <ActivityCard>
+                {g.list.map((a) => {
+                  const st = ACCOUNT_STATUS[accountStatus(a)];
+                  const name = accountDisplayName(data, a);
+                  return (
+                    <LookupRow
+                      key={a.id}
+                      testID={`tai-khoan-${a.id}`}
+                      accessibilityLabel={`${name}, ${ROLE_LABEL[a.role]}, ${st.label}. Mở chi tiết`}
+                      onPress={() => router.push({ pathname: '/admin-account/[id]', params: { id: a.id } })}
+                    >
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
+                        <Text style={{ flexGrow: 1, flexShrink: 1, color: C.text, fontWeight: '700' }}>{name}</Text>
+                        {accountStatus(a) !== 'active' && <Chip label={st.label} tone={st.tone} />}
+                      </View>
+                      <Muted>{[g.showRole && ROLE_LABEL[a.role], `@${a.username}`].filter(Boolean).join(' · ')}</Muted>
+                    </LookupRow>
+                  );
+                })}
+              </ActivityCard>
+            </Section>
+          ))}
         </>
       ) : (
         <>
-          <SearchField label="Tìm hồ sơ theo mã" placeholder="Tìm mã" value={codeQuery} onChangeText={setCodeQuery} autoCapitalize="characters" />
-          {!patients.length && <Empty icon={code ? 'search' : 'people-outline'} text={code ? 'Không tìm thấy hồ sơ có mã này.' : 'Chưa có hồ sơ bệnh nhân.'} />}
+          <SearchField
+            label="Tìm hồ sơ theo mã"
+            placeholder="Tìm mã"
+            value={codeQuery}
+            onChangeText={setCodeQuery}
+            autoCapitalize="characters"
+          />
+          {!patients.length && (
+            <Empty
+              icon={code ? 'search' : 'people-outline'}
+              text={code ? 'Không tìm thấy hồ sơ có mã này.' : 'Chưa có hồ sơ bệnh nhân.'}
+            />
+          )}
           {owners.map((docId) => {
             const group = patients.filter((p) => p.doctorId === docId);
-            return <Section key={docId || 'none'} title={nameOf(docId)} right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${group.length} hồ sơ`}</Text>}>
-              <ActivityCard>{group.map((p) => {
-                const others = doctors.filter((d) => d.id !== p.doctorId);
-                const changed = lastChange?.patientId === p.id && lastChange.to === p.doctorId ? lastChange : null;
-                return <View key={p.id} testID={`phan-cong-${p.code}`} style={{ gap: space.s, paddingVertical: space.s, borderBottomWidth: 1, borderBottomColor: C.divider }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-                    <Text style={[{ flex: 1, fontWeight: '700', color: C.text }, numeric]}>{p.code}</Text>
-                    {others.length > 0 && <TextLink label={picking === p.id ? 'Đóng' : p.doctorId ? 'Đổi bác sĩ' : 'Chọn bác sĩ'}
-                      accessibilityLabel={`${picking === p.id ? 'Đóng danh sách bác sĩ của' : 'Đổi bác sĩ phụ trách'} ${p.code}`}
-                      onPress={() => setPicking(picking === p.id ? null : p.id)} />}
-                  </View>
-                  {picking === p.id && <Choices value="" onChange={(v) => reassign(p.id, v)} options={others.map((d) => ({ value: d.id, label: d.name }))} />}
-                  {changed && <>
-                    <Notice tone="green" icon="checkmark-circle-outline">{`Đã chuyển ${p.code} từ ${nameOf(changed.from)} sang ${nameOf(changed.to)}.`}</Notice>
-                    <TextLink label="Hoàn tác" accessibilityLabel={`Hoàn tác, trả ${p.code} về ${nameOf(changed.from)}`}
-                      onPress={() => { updatePatient(p.id, { doctorId: changed.from }); setLastChange(null); }} />
-                  </>}
-                </View>;
-              })}</ActivityCard>
-            </Section>;
+            return (
+              <Section
+                key={docId || 'none'}
+                title={nameOf(docId)}
+                right={<Text style={{ color: C.textSoft, fontSize: T.small }}>{`${group.length} hồ sơ`}</Text>}
+              >
+                <ActivityCard>
+                  {group.map((p) => {
+                    const others = doctors.filter((d) => d.id !== p.doctorId);
+                    const changed = lastChange?.patientId === p.id && lastChange.to === p.doctorId ? lastChange : null;
+                    return (
+                      <View
+                        key={p.id}
+                        testID={`phan-cong-${p.code}`}
+                        style={{
+                          gap: space.s,
+                          paddingVertical: space.s,
+                          borderBottomWidth: 1,
+                          borderBottomColor: C.divider,
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+                          <Text style={[{ flex: 1, fontWeight: '700', color: C.text }, numeric]}>{p.code}</Text>
+                          {others.length > 0 && (
+                            <TextLink
+                              label={picking === p.id ? 'Đóng' : p.doctorId ? 'Đổi bác sĩ' : 'Chọn bác sĩ'}
+                              accessibilityLabel={`${picking === p.id ? 'Đóng danh sách bác sĩ của' : 'Đổi bác sĩ phụ trách'} ${p.code}`}
+                              onPress={() => setPicking(picking === p.id ? null : p.id)}
+                            />
+                          )}
+                        </View>
+                        {picking === p.id && (
+                          <Choices
+                            value=""
+                            onChange={(v) => reassign(p.id, v)}
+                            options={others.map((d) => ({ value: d.id, label: d.name }))}
+                          />
+                        )}
+                        {changed && (
+                          <>
+                            <Notice
+                              tone="green"
+                              icon="checkmark-circle-outline"
+                            >{`Đã chuyển ${p.code} từ ${nameOf(changed.from)} sang ${nameOf(changed.to)}.`}</Notice>
+                            <TextLink
+                              label="Hoàn tác"
+                              accessibilityLabel={`Hoàn tác, trả ${p.code} về ${nameOf(changed.from)}`}
+                              onPress={() => {
+                                updatePatient(p.id, { doctorId: changed.from });
+                                setLastChange(null);
+                              }}
+                            />
+                          </>
+                        )}
+                      </View>
+                    );
+                  })}
+                </ActivityCard>
+              </Section>
+            );
           })}
         </>
       )}
-      <Sheet centered visible={rights} title="Quyền của từng vai trò" onClose={() => setRights(false)} testID="bang-quyen">
-        {ROLES.map((r) => <View key={r} style={{ gap: space.xs }}>
-          <Text style={{ ...boxText.body, fontWeight: '600', color: C.text }}>{ROLE_LABEL[r]}</Text>
-          <Bullets items={ROLE_PERMISSIONS[r]} />
-        </View>)}
+      <Sheet
+        centered
+        visible={rights}
+        title="Quyền của từng vai trò"
+        onClose={() => setRights(false)}
+        testID="bang-quyen"
+      >
+        {ROLES.map((r) => (
+          <View key={r} style={{ gap: space.xs }}>
+            <Text style={{ ...boxText.body, fontWeight: '600', color: C.text }}>{ROLE_LABEL[r]}</Text>
+            <Bullets items={ROLE_PERMISSIONS[r]} />
+          </View>
+        ))}
         <Muted>Vai trò của tài khoản không đổi được trong ứng dụng.</Muted>
       </Sheet>
     </Screen>

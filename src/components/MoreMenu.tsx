@@ -25,10 +25,29 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
         const off = !!it.disabledReason;
         const fg = off ? C.textSoft : it.danger ? C.red : C.text;
         return (
-          <Pressable key={it.label} testID={it.testID} disabled={off} accessibilityRole="button" accessibilityLabel={it.label} accessibilityHint={it.disabledReason}
+          <Pressable
+            key={it.label}
+            testID={it.testID}
+            disabled={off}
+            accessibilityRole="button"
+            accessibilityLabel={it.label}
+            accessibilityHint={it.disabledReason}
             accessibilityState={{ disabled: off }}
-            onPress={() => { close(); it.onPress(); }}
-            style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s, borderTopWidth: i ? 1 : 0, borderTopColor: C.divider, opacity: pressed ? 0.7 : 1 })}>
+            onPress={() => {
+              close();
+              it.onPress();
+            }}
+            style={({ pressed }) => ({
+              minHeight: 52,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.m,
+              paddingVertical: space.s,
+              borderTopWidth: i ? 1 : 0,
+              borderTopColor: C.divider,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
             <AppIcon name={it.icon} size={22} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: fg, fontWeight: '600', fontSize: T.body }}>{it.label}</Text>
@@ -42,11 +61,22 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
 }
 
 /**
- * Menu dấu ba chấm (30/11/2026, giao diện bác sĩ): thao tác ít dùng nằm trong bảng trượt, mở bằng nút 44 x 44.
+ * Menu dấu ba chấm (giao diện bác sĩ): thao tác ít dùng nằm trong bảng trượt, mở bằng nút 44 x 44.
  * Mỗi mục chỉ gọi lại hàm đã có ở màn cha (quyền, điều kiện, hộp xác nhận giữ nguyên). `children`: nội dung chỉ xem (ví dụ Chi tiết vết thương).
  */
-export function MoreMenu({ title, items, label = 'Thêm thao tác', testID, children, renderTrigger }: {
-  title: string; items: MenuItem[]; label?: string; testID?: string; children?: (close: () => void) => ReactNode;
+export function MoreMenu({
+  title,
+  items,
+  label = 'Thêm thao tác',
+  testID,
+  children,
+  renderTrigger,
+}: {
+  title: string;
+  items: MenuItem[];
+  label?: string;
+  testID?: string;
+  children?: (close: () => void) => ReactNode;
   renderTrigger?: (open: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -54,17 +84,29 @@ export function MoreMenu({ title, items, label = 'Thêm thao tác', testID, chil
   if (!items.length && !children) return null;
   return (
     <>
-      {renderTrigger ? renderTrigger(() => setOpen(true)) : (
-        <Pressable testID={testID} onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={label}
-          style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? C.primarySoft : 'transparent' })}>
+      {renderTrigger ? (
+        renderTrigger(() => setOpen(true))
+      ) : (
+        <Pressable
+          testID={testID}
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          style={({ pressed }) => ({
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: pressed ? C.primarySoft : 'transparent',
+          })}
+        >
           <Ionicons name="ellipsis-vertical" size={22} color={C.text} />
         </Pressable>
       )}
       <Sheet visible={open} title={title} onClose={close} testID={testID ? `${testID}-bang` : undefined}>
         {children ? children(close) : null}
-        {items.length > 0 && (
-          <MenuRows items={items} close={close} />
-        )}
+        {items.length > 0 && <MenuRows items={items} close={close} />}
       </Sheet>
     </>
   );

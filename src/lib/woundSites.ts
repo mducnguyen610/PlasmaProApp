@@ -1,5 +1,5 @@
 /**
- * 15/12/2026 (chọn vị trí trước khi chụp): danh mục hiển thị cho màn "Vị trí vết thương" hai bước
+ * Chọn vị trí trước khi chụp: danh mục hiển thị cho màn "Vị trí vết thương" hai bước
  * (Bước 1 chọn vùng cơ thể, Bước 2 chọn vị trí cụ thể và bên). Hàm thuần, chạy được bằng node.
  *
  * ĐÂY LÀ DANH MỤC MINH HỌA ĐỂ TRAO ĐỔI, CHƯA ĐƯỢC BÁC SĨ HAY BỆNH VIỆN PHÊ DUYỆT. Sửa, thêm vị trí ở một chỗ duy nhất là BODY_AREAS;
@@ -11,62 +11,165 @@
  *   'any' (vị trí nhập tay) Trái, Phải, Đường giữa hoặc Không phân bên. Không chọn sẵn bên nào.
  * - "Khác" trong mỗi nhóm: nhập tên vị trí (lưu vào mô tả; mã "Vị trí khác" của vùng tương ứng, ví dụ lower_limb_other; nhóm Khác dùng other_site).
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
-import { BODY_REGIONS, regionOf, type LocationCode, type RegionCode, type SideCode, type SiteCode } from './clinicalCatalog.ts';
+import {
+  BODY_REGIONS,
+  regionOf,
+  type LocationCode,
+  type RegionCode,
+  type SideCode,
+  type SiteCode,
+} from './clinicalCatalog.ts';
 
 export type SideRule = 'lr' | 'lrm' | 'midline' | 'any';
-export interface AreaSite { site: SiteCode; /** Nhãn nút trong nhóm, khi khác nhãn lưu trữ (ví dụ "Bờ trong" thay "Bờ trong bàn chân"). */ label?: string; sides: SideRule }
-export interface BodyArea { code: string; label: string; region: RegionCode; sites: readonly AreaSite[] }
+export interface AreaSite {
+  site: SiteCode;
+  /** Nhãn nút trong nhóm, khi khác nhãn lưu trữ (ví dụ "Bờ trong" thay "Bờ trong bàn chân"). */ label?: string;
+  sides: SideRule;
+}
+export interface BodyArea {
+  code: string;
+  label: string;
+  region: RegionCode;
+  sites: readonly AreaSite[];
+}
 
 export const OTHER_TEXT_MAX = 60;
 
 /** Thứ tự là thứ tự lưới 2 cột ở Bước 1; "Khác" luôn cuối, chiếm cả hàng. */
 export const BODY_AREAS: readonly BodyArea[] = [
-  { code: 'dau_co', label: 'Đầu và cổ', region: 'head_neck', sites: [
-    { site: 'head', sides: 'lrm' }, { site: 'face', sides: 'lrm' }, { site: 'neck', sides: 'lrm' }, { site: 'head_neck_other', label: 'Khác', sides: 'any' },
-  ] },
-  { code: 'nguc_bung', label: 'Ngực và bụng', region: 'trunk', sites: [
-    { site: 'chest', sides: 'lrm' }, { site: 'abdomen', sides: 'lrm' }, { site: 'trunk_other', label: 'Khác', sides: 'any' },
-  ] },
-  { code: 'lung', label: 'Lưng', region: 'trunk', sites: [
-    { site: 'back', sides: 'lrm' }, { site: 'scapula', sides: 'lr' }, { site: 'lumbar', sides: 'lrm' }, { site: 'trunk_other', label: 'Khác', sides: 'any' },
-  ] },
-  { code: 'mong_cung_cut', label: 'Mông và vùng cùng cụt', region: 'trunk', sites: [
-    { site: 'buttock', sides: 'lr' }, { site: 'sacrococcygeal', sides: 'midline' }, { site: 'ischial', sides: 'lr' }, { site: 'trunk_other', label: 'Khác', sides: 'any' },
-  ] },
-  { code: 'chi_tren', label: 'Chi trên', region: 'upper_limb', sites: [
-    { site: 'shoulder', sides: 'lr' }, { site: 'upper_arm', sides: 'lr' }, { site: 'elbow', sides: 'lr' }, { site: 'forearm', sides: 'lr' },
-    { site: 'wrist', sides: 'lr' }, { site: 'upper_limb_other', label: 'Khác', sides: 'any' },
-  ] },
-  { code: 'chi_duoi', label: 'Chi dưới', region: 'lower_limb', sites: [
-    { site: 'thigh', sides: 'lr' }, { site: 'knee', sides: 'lr' }, { site: 'lower_leg', sides: 'lr' }, { site: 'ankle', sides: 'lr' },
-    { site: 'lower_limb_other', label: 'Khác', sides: 'any' },
-  ] },
-  { code: 'ban_tay', label: 'Bàn tay', region: 'upper_limb', sites: [
-    { site: 'hand_dorsum', sides: 'lr' }, { site: 'palm', sides: 'lr' }, { site: 'finger', sides: 'lr' }, { site: 'finger_web', sides: 'lr' },
-    { site: 'hand', label: 'Cả bàn tay', sides: 'lr' }, { site: 'upper_limb_other', label: 'Khác', sides: 'any' },
-  ] },
-  { code: 'ban_chan', label: 'Bàn chân', region: 'lower_limb', sites: [
-    { site: 'heel', sides: 'lr' }, { site: 'foot_dorsum', sides: 'lr' }, { site: 'sole', sides: 'lr' }, { site: 'toe', sides: 'lr' },
-    { site: 'foot_medial', label: 'Bờ trong', sides: 'lr' }, { site: 'foot_lateral', label: 'Bờ ngoài', sides: 'lr' }, { site: 'toe_web', sides: 'lr' },
-    { site: 'foot', label: 'Cả bàn chân', sides: 'lr' }, { site: 'lower_limb_other', label: 'Khác', sides: 'any' },
-  ] },
-  { code: 'khac', label: 'Khác', region: 'other', sites: [{ site: 'other_site', label: 'Nhập vị trí', sides: 'any' }, { site: 'unknown_site', sides: 'any' }] },
+  {
+    code: 'dau_co',
+    label: 'Đầu và cổ',
+    region: 'head_neck',
+    sites: [
+      { site: 'head', sides: 'lrm' },
+      { site: 'face', sides: 'lrm' },
+      { site: 'neck', sides: 'lrm' },
+      { site: 'head_neck_other', label: 'Khác', sides: 'any' },
+    ],
+  },
+  {
+    code: 'nguc_bung',
+    label: 'Ngực và bụng',
+    region: 'trunk',
+    sites: [
+      { site: 'chest', sides: 'lrm' },
+      { site: 'abdomen', sides: 'lrm' },
+      { site: 'trunk_other', label: 'Khác', sides: 'any' },
+    ],
+  },
+  {
+    code: 'lung',
+    label: 'Lưng',
+    region: 'trunk',
+    sites: [
+      { site: 'back', sides: 'lrm' },
+      { site: 'scapula', sides: 'lr' },
+      { site: 'lumbar', sides: 'lrm' },
+      { site: 'trunk_other', label: 'Khác', sides: 'any' },
+    ],
+  },
+  {
+    code: 'mong_cung_cut',
+    label: 'Mông và vùng cùng cụt',
+    region: 'trunk',
+    sites: [
+      { site: 'buttock', sides: 'lr' },
+      { site: 'sacrococcygeal', sides: 'midline' },
+      { site: 'ischial', sides: 'lr' },
+      { site: 'trunk_other', label: 'Khác', sides: 'any' },
+    ],
+  },
+  {
+    code: 'chi_tren',
+    label: 'Chi trên',
+    region: 'upper_limb',
+    sites: [
+      { site: 'shoulder', sides: 'lr' },
+      { site: 'upper_arm', sides: 'lr' },
+      { site: 'elbow', sides: 'lr' },
+      { site: 'forearm', sides: 'lr' },
+      { site: 'wrist', sides: 'lr' },
+      { site: 'upper_limb_other', label: 'Khác', sides: 'any' },
+    ],
+  },
+  {
+    code: 'chi_duoi',
+    label: 'Chi dưới',
+    region: 'lower_limb',
+    sites: [
+      { site: 'thigh', sides: 'lr' },
+      { site: 'knee', sides: 'lr' },
+      { site: 'lower_leg', sides: 'lr' },
+      { site: 'ankle', sides: 'lr' },
+      { site: 'lower_limb_other', label: 'Khác', sides: 'any' },
+    ],
+  },
+  {
+    code: 'ban_tay',
+    label: 'Bàn tay',
+    region: 'upper_limb',
+    sites: [
+      { site: 'hand_dorsum', sides: 'lr' },
+      { site: 'palm', sides: 'lr' },
+      { site: 'finger', sides: 'lr' },
+      { site: 'finger_web', sides: 'lr' },
+      { site: 'hand', label: 'Cả bàn tay', sides: 'lr' },
+      { site: 'upper_limb_other', label: 'Khác', sides: 'any' },
+    ],
+  },
+  {
+    code: 'ban_chan',
+    label: 'Bàn chân',
+    region: 'lower_limb',
+    sites: [
+      { site: 'heel', sides: 'lr' },
+      { site: 'foot_dorsum', sides: 'lr' },
+      { site: 'sole', sides: 'lr' },
+      { site: 'toe', sides: 'lr' },
+      { site: 'foot_medial', label: 'Bờ trong', sides: 'lr' },
+      { site: 'foot_lateral', label: 'Bờ ngoài', sides: 'lr' },
+      { site: 'toe_web', sides: 'lr' },
+      { site: 'foot', label: 'Cả bàn chân', sides: 'lr' },
+      { site: 'lower_limb_other', label: 'Khác', sides: 'any' },
+    ],
+  },
+  {
+    code: 'khac',
+    label: 'Khác',
+    region: 'other',
+    sites: [
+      { site: 'other_site', label: 'Nhập vị trí', sides: 'any' },
+      { site: 'unknown_site', sides: 'any' },
+    ],
+  },
 ];
 
 export const SIDE_CHOICES: Record<SideRule, readonly SideCode[]> = {
-  lr: ['left', 'right'], lrm: ['left', 'right', 'midline'], midline: [], any: ['left', 'right', 'midline', 'not_applicable'],
+  lr: ['left', 'right'],
+  lrm: ['left', 'right', 'midline'],
+  midline: [],
+  any: ['left', 'right', 'midline', 'not_applicable'],
 };
-export const SIDE_BUTTON: Record<SideCode, string> = { left: 'Trái', right: 'Phải', midline: 'Đường giữa', not_applicable: 'Không phân bên' };
+export const SIDE_BUTTON: Record<SideCode, string> = {
+  left: 'Trái',
+  right: 'Phải',
+  midline: 'Đường giữa',
+  not_applicable: 'Không phân bên',
+};
 
-export function areaByCode(code: string | undefined): BodyArea | undefined { return BODY_AREAS.find((a) => a.code === code); }
+export function areaByCode(code: string | undefined): BodyArea | undefined {
+  return BODY_AREAS.find((a) => a.code === code);
+}
 
 /** Tên lưu trữ của vị trí (theo clinicalCatalog). */
 export function siteLabel(region: RegionCode, site: SiteCode): string {
   return regionOf(region)?.sites.find((s) => s.code === site)?.label ?? site;
 }
 /** Nhãn nút của vị trí trong một nhóm. */
-export function siteButtonLabel(area: BodyArea, s: AreaSite): string { return s.label ?? siteLabel(area.region, s.site); }
+export function siteButtonLabel(area: BodyArea, s: AreaSite): string {
+  return s.label ?? siteLabel(area.region, s.site);
+}
 
 /** Nhóm hiển thị của một vị trí đã lưu: theo area đã lưu, không có thì nhóm đầu tiên chứa (vùng, vị trí). */
 export function areaOf(loc: Partial<LocationCode> | undefined): BodyArea | undefined {
@@ -80,7 +183,12 @@ export function sideRuleOf(area: BodyArea | undefined, site: SiteCode | undefine
 }
 
 /** Lựa chọn đang làm ở Bước 2. other: tên vị trí nhập tay khi chọn "Khác". */
-export interface SiteDraft { area?: string; site?: SiteCode; side?: SideCode; other?: string }
+export interface SiteDraft {
+  area?: string;
+  site?: SiteCode;
+  side?: SideCode;
+  other?: string;
+}
 
 const clean = (s: string | undefined) => (s ?? '').trim().replace(/\s+/g, ' ');
 const capFirst = (s: string) => (s ? s.charAt(0).toLocaleUpperCase('vi') + s.slice(1) : s);
@@ -108,21 +216,32 @@ export function draftToLocation(d: SiteDraft): { loc: LocationCode; detail: stri
   if (siteDraftProblem(d)) return null;
   const area = areaByCode(d.area)!;
   const rule = sideRuleOf(area, d.site)!;
-  return { loc: { region: area.region, site: d.site!, side: rule === 'midline' ? 'midline' : d.side!, area: area.code }, detail: needsText(d.site) ? clean(d.other) : '' };
+  return {
+    loc: { region: area.region, site: d.site!, side: rule === 'midline' ? 'midline' : d.side!, area: area.code },
+    detail: needsText(d.site) ? clean(d.other) : '',
+  };
 }
 
 /** Lựa chọn của vị trí đã lưu (mở lại để sửa). Tên nhập tay lấy từ câu vị trí đã lưu. */
 export function locationToDraft(loc: LocationCode | undefined, detail = ''): SiteDraft {
   const area = areaOf(loc);
   if (!loc || !area) return {};
-  return { area: area.code, site: loc.site, side: sideRuleOf(area, loc.site) === 'midline' ? undefined : loc.side, other: needsText(loc.site) ? detail : '' };
+  return {
+    area: area.code,
+    site: loc.site,
+    side: sideRuleOf(area, loc.site) === 'midline' ? undefined : loc.side,
+    other: needsText(loc.site) ? detail : '',
+  };
 }
 
 /**
  * Tên vị trí bằng tiếng Việt tự nhiên: "Gót chân trái", "Vùng cùng cụt", "Ngực (đường giữa)", "Mỏm khuỷu phải".
  * Vị trí "Khác" dùng tên bác sĩ nhập. Bên "Không áp dụng" và vị trí nằm trên đường giữa không ghi bên.
  */
-export function naturalLocation(loc: Pick<LocationCode, 'region' | 'site' | 'side'> & { area?: string }, other = ''): string {
+export function naturalLocation(
+  loc: Pick<LocationCode, 'region' | 'site' | 'side'> & { area?: string },
+  other = '',
+): string {
   const base = needsText(loc.site) && clean(other) ? capFirst(clean(other)) : siteLabel(loc.region, loc.site);
   const rule = sideRuleOf(areaOf(loc as LocationCode), loc.site);
   if (rule === 'midline' || loc.side === 'not_applicable') return base;
@@ -144,7 +263,10 @@ export function catalogProblems(): string[] {
   const seen = new Map<string, string>();
   for (const a of BODY_AREAS) {
     const r = BODY_REGIONS.find((x) => x.code === a.region);
-    if (!r) { out.push(`${a.code}: vùng ${a.region} không có trong danh mục`); continue; }
+    if (!r) {
+      out.push(`${a.code}: vùng ${a.region} không có trong danh mục`);
+      continue;
+    }
     for (const s of a.sites) {
       if (!r.sites.some((x) => x.code === s.site)) out.push(`${a.code}: ${s.site} không thuộc ${a.region}`);
       if (isOtherSite(s.site)) continue;
@@ -156,7 +278,7 @@ export function catalogProblems(): string[] {
   return out;
 }
 
-// ---- 16/12/2026: thời điểm khởi phát (không bắt buộc) khi khai báo vết thương mới ----
+// ---- Thời điểm khởi phát (không bắt buộc) khi khai báo vết thương mới ----
 /**
  * Nhận "dd/mm/yyyy" hoặc "mm/yyyy" (bác sĩ thường chỉ biết tháng). Trống là "Chưa rõ" (không ghi, không đoán).
  * Trả giá trị lưu yyyy-mm-dd hoặc yyyy-mm; không nhận ngày sau hôm nay.
@@ -167,10 +289,14 @@ export function parseOnset(text: string, today: string): { value: string | null;
   const m = /^(?:(\d{1,2})\/)?(\d{1,2})\/(\d{4})$/.exec(s);
   if (!m) return { value: null, error: 'Nhập theo dạng ngày/tháng/năm hoặc tháng/năm, ví dụ 03/12/2026 hoặc 12/2026.' };
   const [, dd, mm, yyyy] = m;
-  const mo = Number(mm), y = Number(yyyy);
+  const mo = Number(mm),
+    y = Number(yyyy);
   if (mo < 1 || mo > 12 || y < 1900) return { value: null, error: 'Tháng hoặc năm không hợp lệ.' };
   const ym = `${yyyy}-${String(mo).padStart(2, '0')}`;
-  if (dd === undefined) return ym > today.slice(0, 7) ? { value: null, error: 'Thời điểm khởi phát không được sau hôm nay.' } : { value: ym, error: null };
+  if (dd === undefined)
+    return ym > today.slice(0, 7)
+      ? { value: null, error: 'Thời điểm khởi phát không được sau hôm nay.' }
+      : { value: ym, error: null };
   const day = Number(dd);
   const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
   if (day < 1 || day > last) return { value: null, error: 'Ngày không hợp lệ.' };
@@ -180,54 +306,74 @@ export function parseOnset(text: string, today: string): { value: string | null;
 /** "03/12/2026", "Tháng 12/2026" hoặc "Chưa rõ". */
 export function onsetText(v: string | undefined | null): string {
   if (!v) return 'Chưa rõ';
-  return v.length === 7 ? `Tháng ${v.slice(5, 7)}/${v.slice(0, 4)}` : `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
+  return v.length === 7
+    ? `Tháng ${v.slice(5, 7)}/${v.slice(0, 4)}`
+    : `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}`;
 }
 
-export const searchText = (s: string) => clean(s).toLowerCase().normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g,' ').trim();
+export const searchText = (s: string) =>
+  clean(s)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 
-const siteAliases: Partial<Record<SiteCode,string>> = {
-  heel:'gót bàn chân', ankle:'cổ chân mắt cá chân', sole:'gan bàn chân lòng chân',
-  foot_dorsum:'mu chân lưng bàn chân', palm:'lòng tay gan bàn tay', hand_dorsum:'mu tay',
-  elbow:'cùi chỏ khuỷu tay mỏm khuỷu', knee:'đầu gối khớp gối',
-  lower_leg:'ống chân bắp chân', sacrococcygeal:'xương cùng xương cụt vùng cùng cụt',
-  scapula:'bả vai xương bả vai', lumbar:'thắt lưng', buttock:'mông',
+const siteAliases: Partial<Record<SiteCode, string>> = {
+  heel: 'gót bàn chân',
+  ankle: 'cổ chân mắt cá chân',
+  sole: 'gan bàn chân lòng chân',
+  foot_dorsum: 'mu chân lưng bàn chân',
+  palm: 'lòng tay gan bàn tay',
+  hand_dorsum: 'mu tay',
+  elbow: 'cùi chỏ khuỷu tay mỏm khuỷu',
+  knee: 'đầu gối khớp gối',
+  lower_leg: 'ống chân bắp chân',
+  sacrococcygeal: 'xương cùng xương cụt vùng cùng cụt',
+  scapula: 'bả vai xương bả vai',
+  lumbar: 'thắt lưng',
+  buttock: 'mông',
 };
 
 export function searchSites(text: string) {
   const q = searchText(text);
   const terms = q.split(' ');
   const side = terms.includes('trai') ? 'left' : terms.includes('phai') ? 'right' : undefined;
-  const words = terms.filter(t => !['trai','phai','ben'].includes(t));
+  const words = terms.filter((t) => !['trai', 'phai', 'ben'].includes(t));
   if (!q || (!words.length && !side) || (terms.includes('trai') && terms.includes('phai'))) return [];
-  return BODY_AREAS.flatMap(area => area.sites.flatMap(s => {
-    if (side && !SIDE_CHOICES[s.sides].includes(side)) return [];
-    const label = siteLabel(area.region, s.site);
-    const specific = searchText([label, siteButtonLabel(area,s), siteAliases[s.site]].join(' ')).split(' ');
-    const all = specific.concat(searchText(area.label).split(' '));
-    const matches = (tokens:string[]) => words.every(t => tokens.some(w=>w.startsWith(t)));
-    if (!matches(all)) return [];
-    const draft: SiteDraft = { area: area.code, site: s.site, side };
-    const score = searchText(label)===words.join(' ') ? 0 : matches(specific) ? 1 : 2;
-    return [{ draft, label: label + (side ? ' ' + SIDE_BUTTON[side].toLowerCase() : '') + ' · ' + area.label, score }];
-  })).sort((a,b)=>a.score-b.score);
+  return BODY_AREAS.flatMap((area) =>
+    area.sites.flatMap((s) => {
+      if (side && !SIDE_CHOICES[s.sides].includes(side)) return [];
+      const label = siteLabel(area.region, s.site);
+      const specific = searchText([label, siteButtonLabel(area, s), siteAliases[s.site]].join(' ')).split(' ');
+      const all = specific.concat(searchText(area.label).split(' '));
+      const matches = (tokens: string[]) => words.every((t) => tokens.some((w) => w.startsWith(t)));
+      if (!matches(all)) return [];
+      const draft: SiteDraft = { area: area.code, site: s.site, side };
+      const score = searchText(label) === words.join(' ') ? 0 : matches(specific) ? 1 : 2;
+      return [
+        { draft, label: label + (side ? ' ' + SIDE_BUTTON[side].toLowerCase() : '') + ' · ' + area.label, score },
+      ];
+    }),
+  ).sort((a, b) => a.score - b.score);
 }
 
 /** Dữ liệu tháng/năm chỉ dành cho hồ sơ cũ. Ngày mới phải đủ ngày, tháng, năm. */
 export function readOnset(text: string, today: string, unknown = false) {
-  if (unknown && !text) return {value:null,error:null};
-  if (!text) return {value:null,error:'Nhập ngày xuất hiện hoặc chọn “Không rõ ngày”.'};
-  if (unknown || !/^\d{2}\/\d{2}\/\d{4}$/.test(text))
-    return {value:null,error:'Nhập đủ ngày/tháng/năm.'};
-  return parseOnset(text,today);
+  if (unknown && !text) return { value: null, error: null };
+  if (!text) return { value: null, error: 'Nhập ngày xuất hiện hoặc chọn “Không rõ ngày”.' };
+  if (unknown || !/^\d{2}\/\d{2}\/\d{4}$/.test(text)) return { value: null, error: 'Nhập đủ ngày/tháng/năm.' };
+  return parseOnset(text, today);
 }
 
 /** Dùng ngày lịch, không phụ thuộc múi giờ. Khi lùi tháng, giới hạn ở ngày cuối tháng. */
-export function onsetBefore(today: string, amount: number, unit: 'ngày'|'tuần'|'tháng') {
-  if (!Number.isSafeInteger(amount) || amount<0 || amount>100000) return '';
-  const [y,m,d]=today.split('-').map(Number);
-  const date = unit==='tháng'
-    ? new Date(Date.UTC(y,m-1-amount,Math.min(d,new Date(Date.UTC(y,m-amount,0)).getUTCDate())))
-    : new Date(Date.UTC(y,m-1,d-amount*(unit==='tuần'?7:1)));
-  return date.getUTCFullYear()<1900 ? '' : date.toISOString().slice(0,10).split('-').reverse().join('/');
+export function onsetBefore(today: string, amount: number, unit: 'ngày' | 'tuần' | 'tháng') {
+  if (!Number.isSafeInteger(amount) || amount < 0 || amount > 100000) return '';
+  const [y, m, d] = today.split('-').map(Number);
+  const date =
+    unit === 'tháng'
+      ? new Date(Date.UTC(y, m - 1 - amount, Math.min(d, new Date(Date.UTC(y, m - amount, 0)).getUTCDate())))
+      : new Date(Date.UTC(y, m - 1, d - amount * (unit === 'tuần' ? 7 : 1)));
+  return date.getUTCFullYear() < 1900 ? '' : date.toISOString().slice(0, 10).split('-').reverse().join('/');
 }

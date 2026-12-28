@@ -10,7 +10,6 @@
  * - "record_id" của màn chi tiết là cặp (loại, id) với id là Evaluation.id, WoundImage.id, TreatmentPlan.id hoặc DeviceSession.sessionId.
  */
 import type { DeviceSession, Evaluation, TreatmentPlan, Wound, WoundImage } from './types';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { withStampAreas } from './stampArea.ts';
 
 export type RecordKind = 'danh-gia' | 'anh' | 'dot' | 'buoi';
@@ -35,9 +34,15 @@ export interface TimelineEntry {
   state: SaveState;
 }
 
-type Img = Pick<WoundImage, 'id' | 'woundId' | 'captureDate' | 'status' | 'areaCm2'> & { setRole?: WoundImage['setRole']; capture?: { sourceDateKnown?: boolean } };
+type Img = Pick<WoundImage, 'id' | 'woundId' | 'captureDate' | 'status' | 'areaCm2'> & {
+  setRole?: WoundImage['setRole'];
+  capture?: { sourceDateKnown?: boolean };
+};
 type Ev = Pick<Evaluation, 'id' | 'woundId' | 'date' | 'visibleToPatient'>;
-type Plan = Pick<TreatmentPlan, 'id' | 'patientId' | 'woundId' | 'status' | 'confirmed' | 'editedAt' | 'startDate' | 'version'>;
+type Plan = Pick<
+  TreatmentPlan,
+  'id' | 'patientId' | 'woundId' | 'status' | 'confirmed' | 'editedAt' | 'startDate' | 'version'
+>;
 type Ses = Pick<DeviceSession, 'sessionId' | 'start' | 'woundId'>;
 
 export function imageState(im: Pick<WoundImage, 'status'>): SaveState {
@@ -49,7 +54,11 @@ export function planState(pl: Pick<TreatmentPlan, 'status' | 'confirmed'>): Save
 }
 
 /** Đợt điều trị thuộc vết thương: cùng quy tắc với B05 và coursePlan (bản cũ không có woundId thì thuộc vết đầu tiên). */
-export function plansOfWound<T extends Pick<TreatmentPlan, 'patientId' | 'woundId'>>(plans: T[], wound: Pick<Wound, 'id' | 'patientId'>, firstWoundId: string | undefined): T[] {
+export function plansOfWound<T extends Pick<TreatmentPlan, 'patientId' | 'woundId'>>(
+  plans: T[],
+  wound: Pick<Wound, 'id' | 'patientId'>,
+  firstWoundId: string | undefined,
+): T[] {
   return plans.filter((pl) => pl.patientId === wound.patientId && (pl.woundId ?? firstWoundId) === wound.id);
 }
 
@@ -75,7 +84,13 @@ export function buildTimeline(input: {
   }
   for (const im of withStampAreas(input.images)) {
     if (im.woundId !== wound.id) continue;
-    out.push({ kind: 'anh', id: im.id, at: im.captureDate, dateKnown: im.capture?.sourceDateKnown !== false, state: imageState(im) });
+    out.push({
+      kind: 'anh',
+      id: im.id,
+      at: im.captureDate,
+      dateKnown: im.capture?.sourceDateKnown !== false,
+      state: imageState(im),
+    });
   }
   for (const pl of plansOfWound(input.plans, wound, input.firstWoundId)) {
     if (!isDoctor && (pl.status === 'draft' || !pl.confirmed)) continue;
@@ -89,10 +104,20 @@ export function buildTimeline(input: {
     }
   }
   // Mới trước theo ngày (10 ký tự đầu), cùng ngày thì theo thời điểm đầy đủ, rồi theo loại và id để thứ tự luôn ổn định.
-  return out.sort((a, b) => b.at.slice(0, 10).localeCompare(a.at.slice(0, 10)) || b.at.localeCompare(a.at) || RECORD_KINDS.indexOf(a.kind) - RECORD_KINDS.indexOf(b.kind) || a.id.localeCompare(b.id));
+  return out.sort(
+    (a, b) =>
+      b.at.slice(0, 10).localeCompare(a.at.slice(0, 10)) ||
+      b.at.localeCompare(a.at) ||
+      RECORD_KINDS.indexOf(a.kind) - RECORD_KINDS.indexOf(b.kind) ||
+      a.id.localeCompare(b.id),
+  );
 }
 
-export interface ImageGroup<T> { key: string; date: string | null; images: T[] }
+export interface ImageGroup<T> {
+  key: string;
+  date: string | null;
+  images: T[];
+}
 
 /**
  * Ảnh nhóm theo ngày chụp, ngày mới trước; trong ngày giữ thứ tự mã ảnh. Ảnh có ngày chụp chưa rõ gom vào một nhóm riêng ở cuối
@@ -103,14 +128,18 @@ export function groupImagesByDay<T extends Img>(images: T[], woundId: string): I
   const unknown: T[] = [];
   for (const im of images) {
     if (im.woundId !== woundId) continue;
-    if (im.capture?.sourceDateKnown === false) { unknown.push(im); continue; }
+    if (im.capture?.sourceDateKnown === false) {
+      unknown.push(im);
+      continue;
+    }
     const d = im.captureDate.slice(0, 10);
     known.set(d, [...(known.get(d) ?? []), im]);
   }
   const groups: ImageGroup<T>[] = [...known.entries()]
     .sort((a, b) => b[0].localeCompare(a[0]))
     .map(([d, ims]) => ({ key: d, date: d, images: [...ims].sort((a, b) => a.id.localeCompare(b.id)) }));
-  if (unknown.length) groups.push({ key: 'chua-ro-ngay', date: null, images: [...unknown].sort((a, b) => a.id.localeCompare(b.id)) });
+  if (unknown.length)
+    groups.push({ key: 'chua-ro-ngay', date: null, images: [...unknown].sort((a, b) => a.id.localeCompare(b.id)) });
   return groups;
 }
 
@@ -137,13 +166,23 @@ export interface MeasurementEntry {
   replaced?: { at: string; by: string; fromArea: number | null; toArea: number | null }[];
 }
 
-type MImg = Img & Pick<WoundImage, 'measureMethod'> & {
-  history: { at: string; by: string; fromArea: number | null; toArea: number | null }[];
-  capture?: { sourceDateKnown?: boolean; automaticMeasurement?: { areaCm2: number | null; status: string }; wound?: { areaCm2?: number | null } };
-};
+type MImg = Img &
+  Pick<WoundImage, 'measureMethod'> & {
+    history: { at: string; by: string; fromArea: number | null; toArea: number | null }[];
+    capture?: {
+      sourceDateKnown?: boolean;
+      automaticMeasurement?: { areaCm2: number | null; status: string };
+      wound?: { areaCm2?: number | null };
+    };
+  };
 type MEv = Ev & Pick<Evaluation, 'areaCm2'>;
 
-export function measurementHistory(input: { woundId: string; images: MImg[]; evaluations: MEv[]; isDoctor: boolean }): MeasurementEntry[] {
+export function measurementHistory(input: {
+  woundId: string;
+  images: MImg[];
+  evaluations: MEv[];
+  isDoctor: boolean;
+}): MeasurementEntry[] {
   const out: MeasurementEntry[] = [];
   for (const im of input.images) {
     if (im.woundId !== input.woundId) continue;
@@ -151,23 +190,63 @@ export function measurementHistory(input: { woundId: string; images: MImg[]; eva
     if (im.areaCm2 !== null) {
       // Lần sửa có fromArea khác null là lần thay một số đã lưu; history có sẵn giữ số cũ, chỉ đọc lại.
       const replaced = im.history.filter((h) => h.fromArea !== null).reverse();
-      out.push({ kind: 'bac-si', recordId: im.id, recordKind: 'anh', at: im.captureDate, dateKnown, areaCm2: im.areaCm2, method: im.measureMethod?.trim() || null, replaced });
+      out.push({
+        kind: 'bac-si',
+        recordId: im.id,
+        recordKind: 'anh',
+        at: im.captureDate,
+        dateKnown,
+        areaCm2: im.areaCm2,
+        method: im.measureMethod?.trim() || null,
+        replaced,
+      });
     }
     // Số tham khảo chỉ hiện cho bác sĩ (bệnh nhân không thấy số AI/AR ở B11 và N05 hiện nay).
     if (!input.isDoctor) continue;
     const ar = im.capture?.automaticMeasurement;
     if (ar && ar.status === 'estimated_unvalidated' && ar.areaCm2 !== null) {
-      out.push({ kind: 'tham-khao', recordId: im.id, recordKind: 'anh', at: im.captureDate, dateKnown, areaCm2: ar.areaCm2, method: null, refSource: 'ar' });
+      out.push({
+        kind: 'tham-khao',
+        recordId: im.id,
+        recordKind: 'anh',
+        at: im.captureDate,
+        dateKnown,
+        areaCm2: ar.areaCm2,
+        method: null,
+        refSource: 'ar',
+      });
     } else if (typeof im.capture?.wound?.areaCm2 === 'number') {
-      out.push({ kind: 'tham-khao', recordId: im.id, recordKind: 'anh', at: im.captureDate, dateKnown, areaCm2: im.capture.wound.areaCm2, method: null, refSource: 'ai' });
+      out.push({
+        kind: 'tham-khao',
+        recordId: im.id,
+        recordKind: 'anh',
+        at: im.captureDate,
+        dateKnown,
+        areaCm2: im.capture.wound.areaCm2,
+        method: null,
+        refSource: 'ai',
+      });
     }
   }
   for (const e of input.evaluations) {
     if (e.woundId !== input.woundId || e.areaCm2 === null || (!input.isDoctor && !e.visibleToPatient)) continue;
-    out.push({ kind: 'danh-gia', recordId: e.id, recordKind: 'danh-gia', at: e.date, dateKnown: true, areaCm2: e.areaCm2, method: null });
+    out.push({
+      kind: 'danh-gia',
+      recordId: e.id,
+      recordKind: 'danh-gia',
+      at: e.date,
+      dateKnown: true,
+      areaCm2: e.areaCm2,
+      method: null,
+    });
   }
   const order: MeasurementKind[] = ['bac-si', 'danh-gia', 'tham-khao'];
-  return out.sort((a, b) => b.at.slice(0, 10).localeCompare(a.at.slice(0, 10)) || order.indexOf(a.kind) - order.indexOf(b.kind) || a.recordId.localeCompare(b.recordId));
+  return out.sort(
+    (a, b) =>
+      b.at.slice(0, 10).localeCompare(a.at.slice(0, 10)) ||
+      order.indexOf(a.kind) - order.indexOf(b.kind) ||
+      a.recordId.localeCompare(b.recordId),
+  );
 }
 
 /**
@@ -175,11 +254,18 @@ export function measurementHistory(input: { woundId: string; images: MImg[]; eva
  * (ảnh cũ nhất làm "Trước", mới nhất làm "Sau"; ảnh bổ sung của bộ ảnh không có số đo nên không làm mặc định), kèm lý do để màn báo cho người dùng.
  */
 export type PairIssue = 'truoc-khong-hop-le' | 'sau-khong-hop-le' | 'cung-mot-anh' | 'thieu-ngay' | 'thieu-so-do';
-export function resolvePair<T extends Img>(images: T[], woundId: string, truoc: string | undefined, sau: string | undefined): { A: T | null; B: T | null; issues: PairIssue[] } {
-  const same = withStampAreas(images).filter((i) => i.woundId === woundId).sort((a, b) => a.captureDate.localeCompare(b.captureDate) || a.id.localeCompare(b.id));
+export function resolvePair<T extends Img>(
+  images: T[],
+  woundId: string,
+  truoc: string | undefined,
+  sau: string | undefined,
+): { A: T | null; B: T | null; issues: PairIssue[] } {
+  const same = withStampAreas(images)
+    .filter((i) => i.woundId === woundId)
+    .sort((a, b) => a.captureDate.localeCompare(b.captureDate) || a.id.localeCompare(b.id));
   const issues: PairIssue[] = [];
   if (same.length === 0) return { A: null, B: null, issues };
-  const find = (id: string | undefined) => (id ? same.find((i) => i.id === id) ?? null : null);
+  const find = (id: string | undefined) => (id ? (same.find((i) => i.id === id) ?? null) : null);
   let A = find(truoc);
   let B = find(sau);
   if (truoc && !A) issues.push('truoc-khong-hop-le');

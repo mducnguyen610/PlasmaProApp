@@ -19,13 +19,30 @@ export default function NotFound() {
   return (
     <Screen header={<Header title="Không tìm thấy" back />}>
       <Card flat style={{ alignItems: 'center', paddingVertical: space.xxl, gap: space.m }}>
-        <View style={{ width: 56, height: 56, borderRadius: radius.m + 4, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+        <View
+          style={{
+            width: 56,
+            height: 56,
+            borderRadius: radius.m + 4,
+            backgroundColor: C.primarySoft,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
           <Ionicons name="compass-outline" size={28} color={C.primary} />
         </View>
-        <Muted style={{ textAlign: 'center', maxWidth: 360 }}>Liên kết có thể đã cũ hoặc bị gõ sai. Hồ sơ cũng có thể đã bị xóa khỏi điện thoại này.</Muted>
+        <Muted style={{ textAlign: 'center', maxWidth: 360 }}>
+          Liên kết có thể đã cũ hoặc bị gõ sai. Hồ sơ cũng có thể đã bị xóa khỏi điện thoại này.
+        </Muted>
       </Card>
-      <Button label={me ? 'Về Trang chủ' : 'Về màn đăng nhập'} icon="home-outline" onPress={() => router.replace(home)} />
-      {router.canGoBack() ? <Button label="Quay lại trang trước" variant="secondary" icon="arrow-back" onPress={() => router.back()} /> : null}
+      <Button
+        label={me ? 'Về Trang chủ' : 'Về màn đăng nhập'}
+        icon="home-outline"
+        onPress={() => router.replace(home)}
+      />
+      {router.canGoBack() ? (
+        <Button label="Quay lại trang trước" variant="secondary" icon="arrow-back" onPress={() => router.back()} />
+      ) : null}
     </Screen>
   );
 }

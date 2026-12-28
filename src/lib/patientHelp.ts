@@ -143,11 +143,7 @@ export const lessons = {
   },
   afterPhoto: {
     title: 'Ảnh sau điều trị',
-    quick: [
-      'Chọn đúng lần điều trị vừa xong.',
-      'Chạm “Chụp ảnh” hoặc “Chọn ảnh”.',
-      'Xem lại ảnh rồi chạm “Lưu ảnh”.',
-    ],
+    quick: ['Chọn đúng lần điều trị vừa xong.', 'Chạm “Chụp ảnh” hoặc “Chọn ảnh”.', 'Xem lại ảnh rồi chạm “Lưu ảnh”.'],
     purpose: 'Lưu ảnh vết thương sau khi điều trị tại nhà.',
     steps: [
       'Kiểm tra lần điều trị và vết thương ở đầu trang.',
@@ -177,11 +173,7 @@ export const lessons = {
   },
   report: {
     title: 'Báo bất thường',
-    quick: [
-      'Chọn mức đau hoặc nhập mô tả ngắn.',
-      'Chạm “Lưu báo cáo”.',
-      'Gọi bác sĩ để báo tin.',
-    ],
+    quick: ['Chọn mức đau hoặc nhập mô tả ngắn.', 'Chạm “Lưu báo cáo”.', 'Gọi bác sĩ để báo tin.'],
     purpose: 'Ghi lại triệu chứng của vết thương hoặc sự cố của máy.',
     steps: [
       'Mở “Báo bất thường” từ “Trang chủ” hoặc từ hồ sơ vết thương. Với sự cố của máy, mở từ “Máy plasma”.',
@@ -258,6 +250,11 @@ export const groups = [
 ] as const satisfies readonly (readonly [string, string, readonly PatientTopic[]])[] & readonly HelpGroup[];
 
 export const related = {
-  schedule: ['sessionNote', 'prepare'], prepare: ['monitor', 'errors'], monitor: ['sessionNote', 'errors'],
-  records: ['wound', 'sessionNote'], wound: ['plan', 'report'], device: ['prepare', 'report'], report: ['errors'],
+  schedule: ['sessionNote', 'prepare'],
+  prepare: ['monitor', 'errors'],
+  monitor: ['sessionNote', 'errors'],
+  records: ['wound', 'sessionNote'],
+  wound: ['plan', 'report'],
+  device: ['prepare', 'report'],
+  report: ['errors'],
 } as const satisfies Partial<Record<PatientTopic, readonly PatientTopic[]>>;

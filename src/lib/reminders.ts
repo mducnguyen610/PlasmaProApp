@@ -8,7 +8,9 @@ export { computeReminders, type Reminder } from './reminderRules';
 export async function scheduleReminders(list: Reminder[]): Promise<{ scheduled: number; denied: boolean }> {
   if (Platform.OS === 'web') return { scheduled: 0, denied: true };
   const Notifications = await import('expo-notifications');
-  const perm = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: false, allowSound: true } });
+  const perm = await Notifications.requestPermissionsAsync({
+    ios: { allowAlert: true, allowBadge: false, allowSound: true },
+  });
   if (!perm.granted) return { scheduled: 0, denied: true };
   await Notifications.cancelAllScheduledNotificationsAsync();
   let scheduled = 0;

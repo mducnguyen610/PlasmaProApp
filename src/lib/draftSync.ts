@@ -3,9 +3,7 @@
  * Nội dung nháp nằm ở ServerState.drafts, trạng thái ở ServerState.draftSync. Mỗi nháp gửi lần lượt, chỉ gửi bản mới nhất.
  * "synced" chỉ đặt khi máy chủ trả lời đã có đủ nội dung và mọi tệp ảnh. Chưa synced thì giữ thêm một bản trên máy (draftShelf.ts), synced rồi thì xóa. Chạy được bằng node để kiểm thử.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { restoreDraft } from './draftImages.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { ServerError } from './serverApi.ts';
 import type { DraftShelf, ShelvedDraft } from './draftShelf';
 import type { AppData, CaptureSetDraft, CaptureShot, EvaluationDraftRecord, PlanDraftRecord } from './types';
@@ -17,13 +15,28 @@ export type DraftKind = 'capture' | 'evaluation' | 'plan';
  */
 export type DraftSyncState = 'sessionOnly' | 'saving' | 'synced' | 'failed' | 'conflict';
 /** onDevice: bản mới nhất đang được giữ trên máy này, tắt ứng dụng không mất. closed: máy chủ báo nháp đã lưu thành hồ sơ hoặc đã bỏ. */
-export interface DraftSyncInfo { kind: DraftKind; id: string; state: DraftSyncState; savedAt?: string; error?: string; onDevice?: boolean; closed?: boolean }
+export interface DraftSyncInfo {
+  kind: DraftKind;
+  id: string;
+  state: DraftSyncState;
+  savedAt?: string;
+  error?: string;
+  onDevice?: boolean;
+  closed?: boolean;
+}
 /** atRiskCount: số công việc sẽ mất thay đổi nếu rời phiên lúc này. Không gồm phần đang giữ trên máy (draftsOnDevice). */
-export interface DraftSummary { atRiskCount: number; savingCount: number; syncedCount: number }
+export interface DraftSummary {
+  atRiskCount: number;
+  savingCount: number;
+  syncedCount: number;
+}
 
 export type LocalDrafts = Pick<AppData, 'evaluationDrafts' | 'planDrafts' | 'captureDrafts'>;
 export type DraftSyncMap = Record<string, DraftSyncInfo>;
-export interface DraftsState { drafts: LocalDrafts; draftSync: DraftSyncMap }
+export interface DraftsState {
+  drafts: LocalDrafts;
+  draftSync: DraftSyncMap;
+}
 type DraftRecord = CaptureSetDraft | EvaluationDraftRecord | PlanDraftRecord;
 type Row = { kind: DraftKind; id: string; revision: string; savedAt: string; content: DraftRecord; files: string[] };
 
@@ -37,7 +50,11 @@ export interface DraftFiles {
   clear(): void | Promise<void>;
 }
 export const memoryFiles: DraftFiles = {
-  keep: async (_name, uri) => uri, put: async (_name, url) => url, read: async (uri) => (await fetch(uri)).blob(), remove: () => {}, clear: () => {},
+  keep: async (_name, uri) => uri,
+  put: async (_name, url) => url,
+  read: async (uri) => (await fetch(uri)).blob(),
+  remove: () => {},
+  clear: () => {},
 };
 
 /** Ảnh chưa tải xong hoặc máy chủ không có tệp. Để trống thì thẻ ảnh sẽ hiện ảnh mẫu của ứng dụng. */
@@ -66,12 +83,21 @@ function toContent(record: DraftRecord): object {
   };
 }
 const fromContent = (content: DraftRecord): DraftRecord =>
-  ('shots' in content ? { ...content, shots: content.shots.map((s) => ({ ...s, uri: NO_IMAGE })) } : content);
+  'shots' in content ? { ...content, shots: content.shots.map((s) => ({ ...s, uri: NO_IMAGE })) } : content;
 
-export const draftSyncInfo = (state: DraftsState, kind: DraftKind, id: string): DraftSyncInfo | undefined => state.draftSync[keyOf(kind, id)];
+export const draftSyncInfo = (state: DraftsState, kind: DraftKind, id: string): DraftSyncInfo | undefined =>
+  state.draftSync[keyOf(kind, id)];
 /** Câu báo khi nháp chưa an toàn trên máy chủ vì mất mạng hoặc máy khác sửa. Các trạng thái khác không cần báo. */
-export const draftProblem = ({ state, error, onDevice }: Pick<DraftSyncInfo, 'state' | 'error' | 'onDevice'>): string | null =>
-  state === 'failed' ? `Chưa gửi được nháp lên máy chủ. ${onDevice ? 'Nháp đang lưu trên điện thoại này.' : 'Đừng đóng ứng dụng.'} Nháp tự gửi lại khi có mạng.` : state === 'conflict' ? error ?? 'Máy khác đã sửa nháp này.' : null;
+export const draftProblem = ({
+  state,
+  error,
+  onDevice,
+}: Pick<DraftSyncInfo, 'state' | 'error' | 'onDevice'>): string | null =>
+  state === 'failed'
+    ? `Chưa gửi được nháp lên máy chủ. ${onDevice ? 'Nháp đang lưu trên điện thoại này.' : 'Đừng đóng ứng dụng.'} Nháp tự gửi lại khi có mạng.`
+    : state === 'conflict'
+      ? (error ?? 'Máy khác đã sửa nháp này.')
+      : null;
 type Job = Pick<DraftSyncInfo, 'state' | 'onDevice'>[];
 const synced = (job: Job) => job.every((d) => d.state === 'synced');
 const safe = (job: Job) => job.every((d) => d.state === 'synced' || d.onDevice);
@@ -90,7 +116,11 @@ export const draftsOnDevice = (state: DraftsState) => jobsOf(state).filter((j) =
 export function draftSummary(state: DraftsState): DraftSummary {
   const jobs = jobsOf(state);
   const count = (match: (job: Job) => boolean) => jobs.filter(match).length;
-  return { atRiskCount: count((j) => !safe(j)), savingCount: count((j) => j.some((d) => d.state === 'saving')), syncedCount: count(synced) };
+  return {
+    atRiskCount: count((j) => !safe(j)),
+    savingCount: count((j) => j.some((d) => d.state === 'saving')),
+    syncedCount: count(synced),
+  };
 }
 
 /**
@@ -98,7 +128,20 @@ export function draftSummary(state: DraftsState): DraftSummary {
  * shelved: mã lần lưu đang được giữ trên máy này.
  * gone: đã bỏ hoặc đã hoàn tất, kết quả về muộn không tính nữa.
  */
-interface Entry { kind: DraftKind; id: string; revision: string; acked: boolean; known: string[]; overwrite: boolean; gone: boolean; touched: number; shelved?: string; running?: Promise<void>; before?: Promise<unknown>; timer?: ReturnType<typeof setTimeout> }
+interface Entry {
+  kind: DraftKind;
+  id: string;
+  revision: string;
+  acked: boolean;
+  known: string[];
+  overwrite: boolean;
+  gone: boolean;
+  touched: number;
+  shelved?: string;
+  running?: Promise<void>;
+  before?: Promise<unknown>;
+  timer?: ReturnType<typeof setTimeout>;
+}
 
 export interface DraftSyncDeps {
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
@@ -125,60 +168,116 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
   let clock = 0;
 
   const path = (e: Pick<Entry, 'kind' | 'id'>) => `/drafts/${e.kind}/${encodeURIComponent(e.id)}`;
-  const recordOf = (e: Pick<Entry, 'kind' | 'id'>) => { const now = get(); return now ? listOf(now.drafts, e.kind).find((r) => r.id === e.id) : undefined; };
+  const recordOf = (e: Pick<Entry, 'kind' | 'id'>) => {
+    const now = get();
+    return now ? listOf(now.drafts, e.kind).find((r) => r.id === e.id) : undefined;
+  };
   const alive = (e: Entry) => !stopped && !e.gone && entries.get(keyOf(e.kind, e.id)) === e && !!recordOf(e);
-  const mark = (e: Entry, state: DraftSyncState, extra: { savedAt?: string; error?: string; closed?: boolean } = {}) => {
+  const mark = (
+    e: Entry,
+    state: DraftSyncState,
+    extra: { savedAt?: string; error?: string; closed?: boolean } = {},
+  ) => {
     const now = get();
     if (!now || stopped) return;
     const key = keyOf(e.kind, e.id);
     const savedAt = extra.savedAt ?? now.draftSync[key]?.savedAt;
-    set({ draftSync: { ...now.draftSync, [key]: { kind: e.kind, id: e.id, state, ...(savedAt ? { savedAt } : {}), ...(extra.error ? { error: extra.error } : {}), ...(extra.closed ? { closed: true } : {}), ...(e.shelved === e.revision ? { onDevice: true } : {}) } } });
+    set({
+      draftSync: {
+        ...now.draftSync,
+        [key]: {
+          kind: e.kind,
+          id: e.id,
+          state,
+          ...(savedAt ? { savedAt } : {}),
+          ...(extra.error ? { error: extra.error } : {}),
+          ...(extra.closed ? { closed: true } : {}),
+          ...(e.shelved === e.revision ? { onDevice: true } : {}),
+        },
+      },
+    });
   };
   /** Giữ bản mới nhất trên máy. Không ghi được (hết dung lượng) thì nháp vẫn ở bộ nhớ và vẫn gửi, màn hình báo đừng đóng ứng dụng. */
   const keepOnDevice = (e: Entry) => {
     const record = recordOf(e);
     if (!shelf || !record) return;
     const { revision } = e;
-    void shelf.at.save(shelf.owner, {
-      kind: e.kind, id: e.id, revision, known: e.known, content: toContent(record),
-      shots: shotsOf(record).map((s) => ({ key: s.key, ext: s.ext, uri: s.uri === NO_IMAGE ? null : s.uri })),
-    }, () => !e.gone && e.revision === revision).then((saved) => {
-      const key = keyOf(e.kind, e.id);
-      const info = get()?.draftSync[key];
-      if (!saved || e.revision !== revision || !info || info.state === 'synced' || !alive(e)) return;
-      e.shelved = revision;
-      set({ draftSync: { ...get()!.draftSync, [key]: { ...info, onDevice: true } } });
-    }, () => undefined);
+    void shelf.at
+      .save(
+        shelf.owner,
+        {
+          kind: e.kind,
+          id: e.id,
+          revision,
+          known: e.known,
+          content: toContent(record),
+          shots: shotsOf(record).map((s) => ({ key: s.key, ext: s.ext, uri: s.uri === NO_IMAGE ? null : s.uri })),
+        },
+        () => !e.gone && e.revision === revision,
+      )
+      .then(
+        (saved) => {
+          const key = keyOf(e.kind, e.id);
+          const info = get()?.draftSync[key];
+          if (!saved || e.revision !== revision || !info || info.state === 'synced' || !alive(e)) return;
+          e.shelved = revision;
+          set({ draftSync: { ...get()!.draftSync, [key]: { ...info, onDevice: true } } });
+        },
+        () => undefined,
+      );
   };
-  const clearDevice = (kind: DraftKind, id: string) => { void shelf?.at.remove(shelf.owner, kind, id).catch(() => undefined); };
-  const photoOnDevice = async (id: string, key: string) => (shelf ? shelf.at.photo(shelf.owner, 'capture', id, key).catch(() => null) : null);
+  const clearDevice = (kind: DraftKind, id: string) => {
+    void shelf?.at.remove(shelf.owner, kind, id).catch(() => undefined);
+  };
+  const photoOnDevice = async (id: string, key: string) =>
+    shelf ? shelf.at.photo(shelf.owner, 'capture', id, key).catch(() => null) : null;
   const putRecord = (kind: DraftKind, record: DraftRecord) => {
     const now = get();
     if (!now) return;
     const list = listOf(now.drafts, kind);
-    set({ drafts: { ...now.drafts, [FIELD[kind]]: list.some((r) => r.id === record.id) ? list.map((r) => (r.id === record.id ? record : r)) : [...list, record] } });
+    set({
+      drafts: {
+        ...now.drafts,
+        [FIELD[kind]]: list.some((r) => r.id === record.id)
+          ? list.map((r) => (r.id === record.id ? record : r))
+          : [...list, record],
+      },
+    });
   };
   const forget = (kind: DraftKind, id: string) => {
     const e = entries.get(keyOf(kind, id));
-    if (e) { e.gone = true; clearTimeout(e.timer); entries.delete(keyOf(kind, id)); }
+    if (e) {
+      e.gone = true;
+      clearTimeout(e.timer);
+      entries.delete(keyOf(kind, id));
+    }
     clearDevice(kind, id);
     const now = get();
     if (!now) return;
     const { [keyOf(kind, id)]: _gone, ...draftSync } = now.draftSync;
     const list = listOf(now.drafts, kind);
-    files.remove(list.filter((r) => r.id === id).flatMap(shotsOf).map((s) => s.uri));
+    files.remove(
+      list
+        .filter((r) => r.id === id)
+        .flatMap(shotsOf)
+        .map((s) => s.uri),
+    );
     set({ draftSync, drafts: { ...now.drafts, [FIELD[kind]]: list.filter((r) => r.id !== id) } });
   };
-  const isConflict = (error: unknown) => error instanceof ServerError && (error.code === 'draft_conflict' || error.code === 'draft_closed');
+  const isConflict = (error: unknown) =>
+    error instanceof ServerError && (error.code === 'draft_conflict' || error.code === 'draft_closed');
   const message = (error: unknown) => (error instanceof Error ? error.message : 'Lỗi không xác định.');
 
   function fail(e: Entry, error: unknown) {
-    if (isConflict(error)) return mark(e, 'conflict', { error: message(error), closed: (error as ServerError).code === 'draft_closed' });
+    if (isConflict(error))
+      return mark(e, 'conflict', { error: message(error), closed: (error as ServerError).code === 'draft_closed' });
     mark(e, 'failed', { error: message(error) });
     // Mất mạng hoặc máy chủ bận: tự gửi lại. Lỗi khác chờ bác sĩ hoặc lần sửa sau.
     if (error instanceof ServerError && (!error.status || error.status >= 500 || error.status === 429)) {
       clearTimeout(e.timer);
-      e.timer = setTimeout(() => { if (alive(e) && !e.running) void start(e); }, retryMs);
+      e.timer = setTimeout(() => {
+        if (alive(e) && !e.running) void start(e);
+      }, retryMs);
       (e.timer as { unref?: () => void }).unref?.();
     }
   }
@@ -191,7 +290,11 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
     const uri = shot.uri === NO_IMAGE ? await photoOnDevice(e.id, key) : shot.uri;
     if (!uri) throw new Error(`Ảnh ${i + 1} của nháp chưa có trên máy chủ. Mở lại nháp để chụp lại ảnh này.`);
     let blob: Blob;
-    try { blob = await files.read(uri); } catch { throw new Error(`Không đọc được ảnh ${i + 1} của nháp trên điện thoại này. Chụp lại ảnh.`); }
+    try {
+      blob = await files.read(uri);
+    } catch {
+      throw new Error(`Không đọc được ảnh ${i + 1} của nháp trên điện thoại này. Chụp lại ảnh.`);
+    }
     const form = new FormData();
     form.append('file', blob, `${key}.${shot.ext}`);
     const { missing = [] } = await request(`${path(e)}/files/${encodeURIComponent(key)}`, 'POST', form);
@@ -209,8 +312,13 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
         // Giữ lần đã xác nhận ở đầu; máy chủ nhận tối đa 50 mã.
         if (!e.known.includes(revision)) e.known = [...e.known.slice(0, 1), ...e.known.slice(1).slice(-40), revision];
         const saved = await request(path(e), 'PUT', {
-          revision, base: e.known, scope: scopeOf(e.kind, record), content: toContent(record),
-          ...(record.patientId ? { patientId: record.patientId } : {}), ...(record.woundId ? { woundId: record.woundId } : {}), ...(overwrite ? { overwrite } : {}),
+          revision,
+          base: e.known,
+          scope: scopeOf(e.kind, record),
+          content: toContent(record),
+          ...(record.patientId ? { patientId: record.patientId } : {}),
+          ...(record.woundId ? { woundId: record.woundId } : {}),
+          ...(overwrite ? { overwrite } : {}),
         });
         e.acked = true;
         e.known = [revision, ...e.known.slice(e.known.indexOf(revision) + 1)];
@@ -232,9 +340,14 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
   }
   function start(e: Entry): Promise<void> {
     clearTimeout(e.timer);
-    if (!supported) { mark(e, 'sessionOnly'); return Promise.resolve(); }
+    if (!supported) {
+      mark(e, 'sessionOnly');
+      return Promise.resolve();
+    }
     mark(e, 'saving');
-    e.running ??= run(e).finally(() => { e.running = undefined; });
+    e.running ??= run(e).finally(() => {
+      e.running = undefined;
+    });
     return e.running;
   }
 
@@ -262,12 +375,25 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
 
   function adopt(row: Row) {
     const key = keyOf(row.kind, row.id);
-    entries.set(key, { kind: row.kind, id: row.id, revision: row.revision, acked: true, known: [row.revision], overwrite: false, gone: false, touched: ++clock });
+    entries.set(key, {
+      kind: row.kind,
+      id: row.id,
+      revision: row.revision,
+      acked: true,
+      known: [row.revision],
+      overwrite: false,
+      gone: false,
+      touched: ++clock,
+    });
     const record = fromContent(row.content);
     putRecord(row.kind, record);
     const absent = shotsOf(record).flatMap((s, i) => (row.files.includes(s.key) ? [] : [i + 1]));
     const e = entries.get(key)!;
-    if (absent.length) mark(e, 'failed', { savedAt: row.savedAt, error: `Máy chủ chưa có ảnh ${absent.join(', ')} của nháp. Hãy chụp lại ảnh này nếu điện thoại đã chụp không gửi được nữa.` });
+    if (absent.length)
+      mark(e, 'failed', {
+        savedAt: row.savedAt,
+        error: `Máy chủ chưa có ảnh ${absent.join(', ')} của nháp. Hãy chụp lại ảnh này nếu điện thoại đã chụp không gửi được nữa.`,
+      });
     else mark(e, 'synced', { savedAt: row.savedAt });
   }
 
@@ -275,7 +401,17 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
   function takeBack({ kind, id, revision, known, content }: ShelvedDraft) {
     const key = keyOf(kind, id);
     if (entries.has(key)) return;
-    entries.set(key, { kind, id, revision, shelved: revision, acked: false, known: [...new Set([...known, revision])], overwrite: false, gone: false, touched: 0 });
+    entries.set(key, {
+      kind,
+      id,
+      revision,
+      shelved: revision,
+      acked: false,
+      known: [...new Set([...known, revision])],
+      overwrite: false,
+      gone: false,
+      touched: 0,
+    });
     putRecord(kind, fromContent(content as DraftRecord));
     mark(entries.get(key)!, 'failed');
   }
@@ -309,7 +445,9 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
         for (const row of rows) {
           const e = entries.get(keyOf(row.kind, row.id));
           if (!e) {
-            const twin = listOf(get()!.drafts, row.kind).some((r) => scopeOf(row.kind, r) === scopeOf(row.kind, row.content));
+            const twin = listOf(get()!.drafts, row.kind).some(
+              (r) => scopeOf(row.kind, r) === scopeOf(row.kind, row.content),
+            );
             if (!twin && !dropped.has(keyOf(row.kind, row.id))) adopt(row);
           } else if (e.touched <= from && !e.running && !e.known.includes(row.revision)) {
             // Màn đang mở có thể còn giữ bản cũ: không thay ngầm, để bác sĩ chọn.
@@ -329,16 +467,30 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
       const now = get();
       if (!now) return;
       const next = { ...now.drafts, ...change };
-      const removed = KINDS.flatMap((kind) => listOf(now.drafts, kind).filter((r) => !listOf(next, kind).some((x) => x.id === r.id)).map((r) => ({ kind, id: r.id })));
-      const updated = KINDS.flatMap((kind) => listOf(next, kind).filter((r) => !listOf(now.drafts, kind).includes(r)).map((r) => ({ kind, id: r.id })));
-      const stale = KINDS.flatMap((kind) => listOf(now.drafts, kind)).flatMap(shotsOf).map((s) => s.uri);
+      const removed = KINDS.flatMap((kind) =>
+        listOf(now.drafts, kind)
+          .filter((r) => !listOf(next, kind).some((x) => x.id === r.id))
+          .map((r) => ({ kind, id: r.id })),
+      );
+      const updated = KINDS.flatMap((kind) =>
+        listOf(next, kind)
+          .filter((r) => !listOf(now.drafts, kind).includes(r))
+          .map((r) => ({ kind, id: r.id })),
+      );
+      const stale = KINDS.flatMap((kind) => listOf(now.drafts, kind))
+        .flatMap(shotsOf)
+        .map((s) => s.uri);
       const closing = removed.map(({ kind, id }) => {
         const e = entries.get(keyOf(kind, id));
         dropped.add(keyOf(kind, id));
         forget(kind, id);
         return e ? closeAnyway(e) : undefined;
       });
-      const inUse = new Set(KINDS.flatMap((kind) => listOf(next, kind)).flatMap(shotsOf).map((s) => s.uri));
+      const inUse = new Set(
+        KINDS.flatMap((kind) => listOf(next, kind))
+          .flatMap(shotsOf)
+          .map((s) => s.uri),
+      );
       set({ drafts: next });
       files.remove(stale.filter((uri) => !inUse.has(uri)));
       for (const { kind, id } of updated) changed(kind, id, closing.length ? Promise.all(closing) : undefined);
@@ -348,10 +500,15 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
     async drop(kind: DraftKind, id: string) {
       const e = entries.get(keyOf(kind, id));
       if (e && supported) {
-        if (!e.acked) { e.gone = true; await e.running?.catch(() => undefined); }
+        if (!e.acked) {
+          e.gone = true;
+          await e.running?.catch(() => undefined);
+        }
         if (e.known.length) {
           e.gone = true;
-          try { await request(`${path(e)}/close`, 'POST', { base: e.known }); } catch (error) {
+          try {
+            await request(`${path(e)}/close`, 'POST', { base: e.known });
+          } catch (error) {
             e.gone = false;
             fail(e, error);
             throw error;
@@ -383,15 +540,27 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
       const mine = recordOf(e);
       const rows = await pull();
       if (!alive(e) || !mine) return;
-      const row = rows.find((r) => r.kind === kind && r.id === id) ?? rows.find((r) => r.kind === kind && scopeOf(kind, r.content) === scopeOf(kind, mine));
+      const row =
+        rows.find((r) => r.kind === kind && r.id === id) ??
+        rows.find((r) => r.kind === kind && scopeOf(kind, r.content) === scopeOf(kind, mine));
       forget(kind, id);
       if (row) adopt(row);
     },
 
     /** Chép ảnh vừa chụp sang nơi giữ của phiên, để rời màn chụp vẫn gửi và xem lại được. */
     async keepShots(draft: CaptureSetDraft): Promise<CaptureSetDraft> {
-      const held = new Set(listOf(get()?.drafts ?? {}, 'capture').flatMap(shotsOf).map((s) => s.uri));
-      const shots = await Promise.all(draft.shots.map(async (s) => (s.uri === NO_IMAGE || held.has(s.uri) ? s : { ...s, uri: await files.keep(`${draft.id}-${s.key}.${s.ext}`, s.uri) })));
+      const held = new Set(
+        listOf(get()?.drafts ?? {}, 'capture')
+          .flatMap(shotsOf)
+          .map((s) => s.uri),
+      );
+      const shots = await Promise.all(
+        draft.shots.map(async (s) =>
+          s.uri === NO_IMAGE || held.has(s.uri)
+            ? s
+            : { ...s, uri: await files.keep(`${draft.id}-${s.key}.${s.ext}`, s.uri) },
+        ),
+      );
       return { ...draft, shots };
     },
 
@@ -400,21 +569,34 @@ export function createDraftSync({ request, file, files, shelf, newId, get, set, 
       const e = { kind: 'capture', id } as const;
       const stored = recordOf(e) as CaptureSetDraft | undefined;
       if (!stored) throw new Error('Không còn bản nháp này.');
-      const got = new Map(await Promise.all(stored.shots.map(async (s) => {
-        if (s.uri !== NO_IMAGE) return [s.key, s.uri] as const;
-        const name = `${id}-${s.key}.${s.ext}`;
-        const own = await photoOnDevice(id, s.key);
-        if (own) return [s.key, await files.keep(name, own)] as const;
-        const url = file ? await file(`${path(e)}/files/${encodeURIComponent(s.key)}`) : null;
-        return [s.key, url && await files.put(name, url)] as const;
-      })));
+      const got = new Map(
+        await Promise.all(
+          stored.shots.map(async (s) => {
+            if (s.uri !== NO_IMAGE) return [s.key, s.uri] as const;
+            const name = `${id}-${s.key}.${s.ext}`;
+            const own = await photoOnDevice(id, s.key);
+            if (own) return [s.key, await files.keep(name, own)] as const;
+            const url = file ? await file(`${path(e)}/files/${encodeURIComponent(s.key)}`) : null;
+            return [s.key, url && (await files.put(name, url))] as const;
+          }),
+        ),
+      );
       const latest = recordOf(e) as CaptureSetDraft | undefined;
       if (!latest || stopped) throw new Error('Không còn bản nháp này.');
-      const filled = { ...latest, shots: latest.shots.map((s) => ({ ...s, uri: s.uri === NO_IMAGE ? got.get(s.key) ?? NO_IMAGE : s.uri })) };
+      const filled = {
+        ...latest,
+        shots: latest.shots.map((s) => ({ ...s, uri: s.uri === NO_IMAGE ? (got.get(s.key) ?? NO_IMAGE) : s.uri })),
+      };
       putRecord('capture', filled);
-      const { draft, missing } = await restoreDraft({
-        get: async (key) => filled.shots.find((s) => s.key === key && s.uri !== NO_IMAGE)?.uri ?? null, put: async () => '', remove: async () => {},
-      }, { ...filled, shots: filled.shots.map((s) => ({ ...s, storedUri: s.key })) }, now);
+      const { draft, missing } = await restoreDraft(
+        {
+          get: async (key) => filled.shots.find((s) => s.key === key && s.uri !== NO_IMAGE)?.uri ?? null,
+          put: async () => '',
+          remove: async () => {},
+        },
+        { ...filled, shots: filled.shots.map((s) => ({ ...s, storedUri: s.key })) },
+        now,
+      );
       return { draft: { ...draft, shots: draft.shots.map(({ storedUri: _key, ...s }) => s) }, missing };
     },
 

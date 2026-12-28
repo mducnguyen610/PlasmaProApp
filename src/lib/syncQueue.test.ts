@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { createSyncQueue, type PushResult, type QueuedChange } from './syncQueue.ts';
 
 const memory = new Map<string, string>();
-const storage = { getItem: async (k: string) => memory.get(k) ?? null, setItem: async (k: string, v: string) => { memory.set(k, v); } };
+const storage = {
+  getItem: async (k: string) => memory.get(k) ?? null,
+  setItem: async (k: string, v: string) => {
+    memory.set(k, v);
+  },
+};
 const change = (changeId: string): QueuedChange => ({ changeId, type: 'session.create', data: {} });
 
 let online = false;
@@ -11,7 +16,12 @@ const sent: string[][] = [];
 const push = async (changes: QueuedChange[]): Promise<PushResult[]> => {
   if (!online) throw new Error('mất mạng');
   sent.push(changes.map((c) => c.changeId));
-  return changes.map((c) => ({ changeId: c.changeId, status: c.changeId === 'bad' ? 'rejected' : 'applied', message: 'sai', ...(held ? { held } : {}) }));
+  return changes.map((c) => ({
+    changeId: c.changeId,
+    status: c.changeId === 'bad' ? 'rejected' : 'applied',
+    message: 'sai',
+    ...(held ? { held } : {}),
+  }));
 };
 
 const queue = createSyncQueue(storage, 'q', push);
@@ -37,7 +47,11 @@ assert.deepEqual(sent.at(-1), ['b', 'bad']);
 held = true;
 assert.deepEqual(await reopened.flush(), { sent: 0, problems: [], pending: 0 });
 await reopened.add(change('bad'));
-assert.deepEqual(await reopened.flush(), { sent: 0, problems: [{ changeId: 'bad', message: 'sai', held: true }], pending: 0 });
+assert.deepEqual(await reopened.flush(), {
+  sent: 0,
+  problems: [{ changeId: 'bad', message: 'sai', held: true }],
+  pending: 0,
+});
 
 // Ứng dụng đóng sau khi ghi ngăn riêng, trước khi bớt hàng đợi: không gửi một bản ghi hai lần trong một lượt.
 held = false;

@@ -1,4 +1,9 @@
-export interface SmallFrame { data: Uint8Array | Uint8ClampedArray; width: number; height: number; channels: number }
+export interface SmallFrame {
+  data: Uint8Array | Uint8ClampedArray;
+  width: number;
+  height: number;
+  channels: number;
+}
 
 export function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64);
@@ -20,11 +25,19 @@ export async function grabFrame(_camera: unknown, forChart = false): Promise<Sma
   if (!video || video.readyState < 2 || !video.videoWidth) return null;
   const canvas = document.createElement('canvas');
   canvas.width = forChart ? 512 : 120;
-  canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth);
+  canvas.height = Math.round((canvas.width * video.videoHeight) / video.videoWidth);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   // Camera trước/webcam được hiển thị lật gương; lật khung theo đúng hình người dùng thấy.
-  if (frameMirrored()) { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+  if (frameMirrored()) {
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+  }
   ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-  return { data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width, height: canvas.height, channels: 4 };
+  return {
+    data: ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+    width: canvas.width,
+    height: canvas.height,
+    channels: 4,
+  };
 }

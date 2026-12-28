@@ -1,10 +1,6 @@
-// @ts-ignore TS5097: kiểm thử trực tiếp bằng Node
 import { traceOutline, type Point } from '../imageLabel.ts';
-// @ts-ignore TS5097
 import { pointInPolygon } from '../captureSteps.ts';
-// @ts-ignore TS5097
 import { polygonArea, selfIntersects } from '../tissueRegions.ts';
-// @ts-ignore TS5097
 import { woundMap } from './woundDetect.ts';
 
 const linear = Float32Array.from({ length: 256 }, (_, i) =>
@@ -56,7 +52,10 @@ export function closeGaps(mask: Uint8Array, w: number, h: number, r: number) {
   if (r < 1) return;
   // Đếm ô có giá trị v trong cửa sổ, chạy theo từng hàng rồi từng cột: nở ra r ô, rồi co lại r ô.
   const spread = (v: number) => {
-    for (const [lines, length, line, step] of [[h, w, w, 1], [w, h, 1, w]]) {
+    for (const [lines, length, line, step] of [
+      [h, w, w, 1],
+      [w, h, 1, w],
+    ]) {
       const row = new Uint8Array(length);
       for (let k = 0; k < lines; k++) {
         for (let i = 0; i < length; i++) row[i] = mask[k * line + i * step];
@@ -71,7 +70,8 @@ export function closeGaps(mask: Uint8Array, w: number, h: number, r: number) {
   };
   spread(1);
   spread(0);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) mask[y * w + x] = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) if (x < 2 || y < 2 || x >= w - 2 || y >= h - 2) mask[y * w + x] = 0;
 }
 
 // Theo mép ô từ ô trên cùng, luôn giữ phần trong ở bên phải. Bỏ lỗ bên trong.
@@ -98,7 +98,7 @@ export function traceMask(mask: Uint8Array, w: number, h: number, limit = 32): P
 }
 
 // Vết trên ảnh to nhỏ khác nhau nên thử nhiều cỡ vùng nền quanh điểm chạm và nhiều ngưỡng màu, rồi giữ đường viền tốt nhất.
-// Các số được chọn trên ảnh huấn luyện của scripts/do-vet, không chọn trên ảnh kiểm tra.
+// Các số được chọn trên ảnh huấn luyện của scripts/cong-cu/do-vet, không chọn trên ảnh kiểm tra.
 const REACH = [0.35, 0.6, 1, 1.5];
 const CUT = [0.3, 0.42, 0.55];
 const MIN_CLEAR = 0.15;
@@ -127,22 +127,37 @@ export function seedContour(data: ArrayLike<number>, w: number, h: number, seed:
 /** Độ trùng trung bình (phần chung trên phần gộp) của mỗi viền với các viền còn lại. */
 export function sharedShare(polys: Point[][], w: number, h: number): number[] {
   if (polys.length < 2) return polys.map(() => 0);
-  const cell = Math.min(w, h) / SHARED_GRID, W = Math.round(w / cell), H = Math.round(h / cell);
-  const masks = polys.map((poly) => Uint8Array.from({ length: W * H }, (_, i) =>
-    pointInPolygon([((i % W) + 0.5) / W, (Math.floor(i / W) + 0.5) / H], poly) ? 1 : 0));
+  const cell = Math.min(w, h) / SHARED_GRID,
+    W = Math.round(w / cell),
+    H = Math.round(h / cell);
+  const masks = polys.map((poly) =>
+    Uint8Array.from({ length: W * H }, (_, i) =>
+      pointInPolygon([((i % W) + 0.5) / W, (Math.floor(i / W) + 0.5) / H], poly) ? 1 : 0,
+    ),
+  );
   return masks.map((a, i) => {
     let sum = 0;
     masks.forEach((b, j) => {
       if (i === j) return;
-      let both = 0, either = 0;
-      for (let k = 0; k < a.length; k++) { both += a[k] & b[k]; either += a[k] | b[k]; }
+      let both = 0,
+        either = 0;
+      for (let k = 0; k < a.length; k++) {
+        both += a[k] & b[k];
+        either += a[k] | b[k];
+      }
       sum += either ? both / either : 0;
     });
     return sum / (masks.length - 1);
   });
 }
 
-export function findContour(data: ArrayLike<number>, w: number, h: number, seed: Point, prior?: SeedChoice | null): Candidate | null {
+export function findContour(
+  data: ArrayLike<number>,
+  w: number,
+  h: number,
+  seed: Point,
+  prior?: SeedChoice | null,
+): Candidate | null {
   const n = w * h,
     s = Math.min(w, h);
   if (s < 48 || n > 768 * 768 || data.length < n * 4 || !seed.every((v) => v > 0 && v < 1)) return null;
@@ -197,7 +212,11 @@ export function findContour(data: ArrayLike<number>, w: number, h: number, seed:
     closeGaps(mask, w, h, Math.round(CLOSE * s));
     let poly = traceMask(mask, w, h);
     const valid = (p: Point[]) =>
-      p.length >= 3 && !selfIntersects(p) && pointInPolygon(seed, p) && polygonArea(p) < 0.68 && polygonArea(p) >= 0.0008;
+      p.length >= 3 &&
+      !selfIntersects(p) &&
+      pointInPolygon(seed, p) &&
+      polygonArea(p) < 0.68 &&
+      polygonArea(p) >= 0.0008;
     if (!valid(poly)) return null;
     // Contour actif discret. Rechercher le gradient sortant sur la normale
     // et pénaliser les déplacements et les pointes entre deux voisins.
@@ -219,7 +238,8 @@ export function findContour(data: ArrayLike<number>, w: number, h: number, seed:
             v = y * h + ny * t;
           if (Math.min(u, v, w - u, h - v) <= radius) continue;
           const bend = Math.hypot(u - ((a[0] + b[0]) * w) / 2, v - ((a[1] + b[1]) * h) / 2);
-          const gain = sample(t - radius) - sample(t + radius) - (0.15 * contrast * (Math.abs(t) + bend * 0.35)) / radius;
+          const gain =
+            sample(t - radius) - sample(t + radius) - (0.15 * contrast * (Math.abs(t) + bend * 0.35)) / radius;
           if (gain > best) {
             best = gain;
             shift = t;
@@ -232,19 +252,21 @@ export function findContour(data: ArrayLike<number>, w: number, h: number, seed:
     }
     // Độ rõ của bờ: màu giảm bao nhiêu khi đi từ trong ra ngoài, tính trên phần rõ và phần mờ của chu vi.
     const step = Math.max(2, 0.02 * s);
-    const drops = poly.map(([x, y], i) => {
-      const a = poly[(i + poly.length - 1) % poly.length],
-        b = poly[(i + 1) % poly.length];
-      const dx = (b[0] - a[0]) * w,
-        dy = (b[1] - a[1]) * h,
-        len = Math.hypot(dx, dy) || 1;
-      const at = (t: number) => {
-        const u = Math.max(0, Math.min(w - 1, Math.floor(x * w + (dy / len) * t)));
-        const v = Math.max(0, Math.min(h - 1, Math.floor(y * h - (dx / len) * t)));
-        return score[v * w + u];
-      };
-      return (at(-step) - at(step)) / contrast;
-    }).sort((x, y) => x - y);
+    const drops = poly
+      .map(([x, y], i) => {
+        const a = poly[(i + poly.length - 1) % poly.length],
+          b = poly[(i + 1) % poly.length];
+        const dx = (b[0] - a[0]) * w,
+          dy = (b[1] - a[1]) * h,
+          len = Math.hypot(dx, dy) || 1;
+        const at = (t: number) => {
+          const u = Math.max(0, Math.min(w - 1, Math.floor(x * w + (dy / len) * t)));
+          const v = Math.max(0, Math.min(h - 1, Math.floor(y * h - (dx / len) * t)));
+          return score[v * w + u];
+        };
+        return (at(-step) - at(step)) / contrast;
+      })
+      .sort((x, y) => x - y);
     const clear = (drops[drops.length >> 2] + drops[drops.length >> 1]) / 2;
     return clear >= MIN_CLEAR ? { poly, clear, reach, cut } : null;
   };
@@ -256,13 +278,18 @@ export function findContour(data: ArrayLike<number>, w: number, h: number, seed:
   const agreement = (poly: Point[]) => {
     const xs = poly.map((p) => p[0]),
       ys = poly.map((p) => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const x0 = Math.min(...xs),
+      x1 = Math.max(...xs),
+      y0 = Math.min(...ys),
+      y1 = Math.max(...ys);
     const m = 0.25 * Math.max(x1 - x0, y1 - y0);
-    const sum = [0, 0], count = [0, 0];
+    const sum = [0, 0],
+      count = [0, 0];
     const skip = Math.max(1, Math.floor((Math.min(x1 - x0, y1 - y0) * Math.min(map.W, map.H)) / 12));
     for (let y = 0; y < map.H; y += skip)
       for (let x = 0; x < map.W; x += skip) {
-        const u = (x + 0.5) / map.W, v = (y + 0.5) / map.H;
+        const u = (x + 0.5) / map.W,
+          v = (y + 0.5) / map.H;
         if (u < x0 - m || u > x1 + m || v < y0 - m || v > y1 + m) continue;
         const k = pointInPolygon([u, v], poly) ? 0 : 1;
         sum[k] += map.score[y * map.W + x];
@@ -270,9 +297,16 @@ export function findContour(data: ArrayLike<number>, w: number, h: number, seed:
       }
     return count[0] && count[1] ? sum[0] / count[0] - sum[1] / count[1] : 0;
   };
-  const shared = sharedShare(found.map((c) => c.poly), w, h);
-  const rank = (c: Candidate, i: number) => CLEAR_WEIGHT * c.clear + SIZE_WEIGHT * Math.log10(polygonArea(c.poly)) +
-    MAP_WEIGHT * agreement(c.poly) + SHARED_WEIGHT * shared[i];
+  const shared = sharedShare(
+    found.map((c) => c.poly),
+    w,
+    h,
+  );
+  const rank = (c: Candidate, i: number) =>
+    CLEAR_WEIGHT * c.clear +
+    SIZE_WEIGHT * Math.log10(polygonArea(c.poly)) +
+    MAP_WEIGHT * agreement(c.poly) +
+    SHARED_WEIGHT * shared[i];
   return found.map((c, i) => ({ c, r: rank(c, i) })).reduce((a, b) => (b.r > a.r ? b : a)).c;
 }
 

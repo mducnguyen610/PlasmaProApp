@@ -1,7 +1,14 @@
 // Chạy: node src/lib/capture/stampRefine.test.ts
 // Ảnh tem dựng từ bản vẽ 15 mm với phối cảnh, nhòe và ánh sáng lệch. Biết trước bốn góc và diện tích.
 import assert from 'node:assert/strict';
-import { applyHomography, buildStampCalibration, FIXED_STAMP, homographyFrom, polygonCm2ByStamp, type Quad } from '../stampCalibration.ts';
+import {
+  applyHomography,
+  buildStampCalibration,
+  FIXED_STAMP,
+  homographyFrom,
+  polygonCm2ByStamp,
+  type Quad,
+} from '../stampCalibration.ts';
 import { colorGrids, inspectCharts } from './colorGrid.ts';
 import { stampPreview } from './liveGuidance.ts';
 import { LIVE_STAMP_SIDE, MIN_STAMP_SIDE } from './markerQuality.ts';
@@ -90,7 +97,15 @@ for (const [turn, perspective] of cases) {
   const area = (q: Quad) =>
     polygonCm2ByStamp(
       circle,
-      buildStampCalibration({ imageId: '', corners: q, size: FIXED_STAMP, imageWidth: 400, imageHeight: 400, by: '', at: '' }),
+      buildStampCalibration({
+        imageId: '',
+        corners: q,
+        size: FIXED_STAMP,
+        imageWidth: 400,
+        imageHeight: 400,
+        by: '',
+        at: '',
+      }),
     )!;
   const relative = Math.abs(area(stamps[0]) / truth - 1);
   assert.ok(relative < 0.025, 'Diện tích lệch ' + (100 * relative).toFixed(1) + '%');
@@ -120,4 +135,6 @@ for (const turn of [0, 0.4, 1.1]) {
   assert.deepEqual(colorGrids(image), []);
   assert.deepEqual(inspectCharts(image, 384, 384).stamps, []);
 }
-console.log(`PASS tinh chỉnh góc tem: diện tích lệch trung bình ${(100 * before).toFixed(1)}% → ${(100 * after).toFixed(1)}%, tem nhỏ trên khung xem`);
+console.log(
+  `PASS tinh chỉnh góc tem: diện tích lệch trung bình ${(100 * before).toFixed(1)}% → ${(100 * after).toFixed(1)}%, tem nhỏ trên khung xem`,
+);

@@ -2,7 +2,6 @@ import { confirmDanger } from '@/lib/dialog';
 import { usePreventRemove } from 'expo-router';
 import { useState } from 'react';
 
-
 /**
  * P0 SV-05: rời màn khi biểu mẫu còn dữ liệu chưa lưu thì hỏi trước. Không tự lưu.
  * Trả về hàm tắt chặn, gọi ngay trước khi màn tự điều hướng sau khi lưu xong.
@@ -13,7 +12,10 @@ export function useDiscardGuard(dirty: boolean): () => void {
     confirmDanger(
       'Bỏ dữ liệu chưa lưu?',
       'Thông tin vừa nhập sẽ mất nếu rời đi.',
-      () => { setLeaving(true); repeat(); },
+      () => {
+        setLeaving(true);
+        repeat();
+      },
       'Bỏ dữ liệu',
       'Ở lại',
     );

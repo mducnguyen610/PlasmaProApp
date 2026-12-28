@@ -5,9 +5,20 @@ import type { SendResult } from './sender';
 import type { SessionState } from './spec';
 import type { LinkState } from './transport';
 
-export const LINK_LABEL: Record<LinkState, string> = { disconnected: 'Chưa kết nối', connecting: 'Đang kết nối', connected: 'Đã kết nối', error: 'Lỗi kết nối' };
+export const LINK_LABEL: Record<LinkState, string> = {
+  disconnected: 'Chưa kết nối',
+  connecting: 'Đang kết nối',
+  connected: 'Đã kết nối',
+  error: 'Lỗi kết nối',
+};
 
-export const SESSION_LABEL: Record<SessionState, string> = { idle: 'Chờ', running: 'Đang điều trị', done: 'Đã xong', stopped: 'Đã dừng', error: 'Lỗi trên máy' };
+export const SESSION_LABEL: Record<SessionState, string> = {
+  idle: 'Chờ',
+  running: 'Đang điều trị',
+  done: 'Đã xong',
+  stopped: 'Đã dừng',
+  error: 'Lỗi trên máy',
+};
 
 export const CONFIG_ERROR_LABEL: Record<ConfigError, string> = {
   patient_id_empty: 'Hồ sơ chưa có mã.',

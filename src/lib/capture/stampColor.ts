@@ -1,6 +1,4 @@
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { applyHomography, homographyFrom, orderCorners, quadProblem, solve, type Quad } from '../stampCalibration.ts';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { MIN_STAMP_SIDE } from './markerQuality.ts';
 
 // Mã thiết kế sRGB, không lấy RGB từ WebP đã nén. Thứ tự hàng A, B, C.
@@ -61,7 +59,7 @@ export function sample(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
     q.map(([x, y]) => [x * w, y * h]),
   );
   if (!map) return null;
-  const centers: [number,number][] = [];
+  const centers: [number, number][] = [];
   const patches: RGB[] = [];
   let bad = false;
   for (let i = 0; i < 9; i++) {
@@ -78,8 +76,8 @@ export function sample(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
     const median = [0, 1, 2].map((k) => values.map((p) => p[k]).sort((a, b) => a - b)[12]) as RGB;
     // Ô cháy kênh, lóa cục bộ hoặc có nhiều điểm khác hẳn màu nền.
     if (values.filter((p) => distance(p, median) > 22 || p.some((c) => c <= 2 || c >= 253)).length > 4) bad = true;
-    const [cx,cy] = applyHomography(map,[x,y]);
-    centers.push([cx/w,cy/h]);
+    const [cx, cy] = applyHomography(map, [x, y]);
+    centers.push([cx / w, cy / h]);
     patches.push(median);
   }
   // Thử cả 4 hướng và ảnh đối xứng, xếp lại A1..C3 trước khi khớp màu.
@@ -110,7 +108,7 @@ export function sample(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
     blue[2] < blue[0] + 20
   )
     return null;
-  return { samples, bad, centers: samples.map(rgb => centers[patches.indexOf(rgb)]) };
+  return { samples, bad, centers: samples.map((rgb) => centers[patches.indexOf(rgb)]) };
 }
 
 export function matchesChart(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
@@ -150,10 +148,12 @@ function fit(samples: RGB[], omit = -1) {
 
 export function calibrateColor(image: Raster, corners: Quad[]): StampColor {
   if (!corners.length) return noColor('missing');
-  return fitSamples(corners.map(q => sample(image,q)));
+  return fitSamples(corners.map((q) => sample(image, q)));
 }
 
-export function fitSamples(readings: (Pick<NonNullable<ReturnType<typeof sample>>, 'samples' | 'bad'> | null)[]): StampColor {
+export function fitSamples(
+  readings: (Pick<NonNullable<ReturnType<typeof sample>>, 'samples' | 'bad'> | null)[],
+): StampColor {
   if (!readings.length) return noColor('missing');
   const samples: RGB[][] = [];
   for (const s of readings) {

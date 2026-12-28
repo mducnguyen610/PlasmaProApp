@@ -35,11 +35,29 @@ assert.equal(displayText('Hai bên trên ảnh'), 'Hai bên\u00a0trên ảnh');
 // Lưới phiếu đánh giá: mọi hàng kín, mục cuối kéo hết hàng.
 const nam = gridRows(['Dịch trong', 'Lẫn máu', 'Máu', 'Lẫn mủ', 'Mủ'], 360, 1);
 assert.equal(nam.columns, 3);
-assert.deepEqual(nam.rows.map((r) => r.map((x) => x.span)), [[1, 1, 1], [1, 2]]);
-assert.equal(gridRows(['Dính, phẳng', 'Không dính', 'Cuộn, dày', 'Mờ, không rõ'], 360, 1).columns, 2, 'bốn mục không xếp 3 + 1');
+assert.deepEqual(
+  nam.rows.map((r) => r.map((x) => x.span)),
+  [
+    [1, 1, 1],
+    [1, 2],
+  ],
+);
+assert.equal(
+  gridRows(['Dính, phẳng', 'Không dính', 'Cuộn, dày', 'Mờ, không rõ'], 360, 1).columns,
+  2,
+  'bốn mục không xếp 3 + 1',
+);
 assert.equal(gridRows(['Không', 'Ít', 'Vừa', 'Nhiều'], 360, 1).columns, 4);
 assert.equal(gridRows(['Khô, bong vảy', 'Chai, dày', 'Đổi sắc tố'], 290, 1.5).columns, 1, 'chữ lớn thì giảm cột');
-for (let n = 1; n <= 12; n++) for (const w of [200, 290, 360, 600]) {
-  const g = gridRows(Array.from({ length: n }, () => 'Sáu chữ'), w, 1);
-  assert.ok(g.rows.every((r) => r.reduce((a, x) => a + x.span, 0) === g.columns), `${n} mục, rộng ${w}`);
-}
+for (let n = 1; n <= 12; n++)
+  for (const w of [200, 290, 360, 600]) {
+    const g = gridRows(
+      Array.from({ length: n }, () => 'Sáu chữ'),
+      w,
+      1,
+    );
+    assert.ok(
+      g.rows.every((r) => r.reduce((a, x) => a + x.span, 0) === g.columns),
+      `${n} mục, rộng ${w}`,
+    );
+  }

@@ -1,4 +1,12 @@
-import type { Device, DeviceEvent, DeviceEventKind, DeviceLinkLog, DeviceSession, Patient, TreatmentPlan } from './types';
+import type {
+  Device,
+  DeviceEvent,
+  DeviceEventKind,
+  DeviceLinkLog,
+  DeviceSession,
+  Patient,
+  TreatmentPlan,
+} from './types';
 
 /**
  * Giai đoạn B (CN4): trạng thái máy, điều kiện giao máy, lịch sử máy. Hàm thuần, kiểm thử bằng node (deviceState.test.ts).
@@ -46,7 +54,8 @@ export function assignBlocker(
   const st = deviceStatus(dev);
   if (st === 'fault') return `Máy ${dev.code} đang báo lỗi, chưa giao được.`;
   if (st !== 'ready') return `Máy ${dev.code} chưa khử khuẩn xong, chưa giao được.`;
-  if (!hasActivePlan(plans, patient.id)) return 'Bệnh nhân chưa có phác đồ đang hoạt động. Lập và xác nhận phác đồ trước khi giao máy.';
+  if (!hasActivePlan(plans, patient.id))
+    return 'Bệnh nhân chưa có phác đồ đang hoạt động. Lập và xác nhận phác đồ trước khi giao máy.';
   return null;
 }
 
@@ -59,13 +68,15 @@ export function catalogErrors(
   devices: Pick<Device, 'id' | 'code' | 'serial'>[],
   selfId?: string,
 ): { code?: string; serial?: string } {
-  const code = input.code.trim().toUpperCase(), serial = input.serial.trim();
+  const code = input.code.trim().toUpperCase(),
+    serial = input.serial.trim();
   const others = devices.filter((d) => d.id !== selfId);
   const out: { code?: string; serial?: string } = {};
   if (!/^TB-\d{3,}$/.test(code)) out.code = 'Định dạng TB-xxx.';
   else if (others.some((d) => d.code.toUpperCase() === code)) out.code = 'Mã máy đã tồn tại.';
   if (!serial) out.serial = 'Nhập số sê-ri.';
-  else if (others.some((d) => (d.serial ?? '').trim().toUpperCase() === serial.toUpperCase())) out.serial = 'Số sê-ri đã có ở máy khác.';
+  else if (others.some((d) => (d.serial ?? '').trim().toUpperCase() === serial.toUpperCase()))
+    out.serial = 'Số sê-ri đã có ở máy khác.';
   return out;
 }
 
@@ -84,9 +95,21 @@ export const DEVICE_EVENT_LABEL: Record<DeviceEventKind | 'session' | 'load', st
   load: 'Nạp phác đồ',
 };
 
-export interface DeviceHistoryRow { key: string; at: string; kind: DeviceEventKind | 'session' | 'load'; by?: string; patientId?: string; detail?: string }
+export interface DeviceHistoryRow {
+  key: string;
+  at: string;
+  kind: DeviceEventKind | 'session' | 'load';
+  by?: string;
+  patientId?: string;
+  detail?: string;
+}
 
-const SESSION_STATUS = { completed: 'hoàn tất', interrupted: 'gián đoạn', over_limit: 'vượt giới hạn', unknown: 'chưa đủ dữ liệu' } as const;
+const SESSION_STATUS = {
+  completed: 'hoàn tất',
+  interrupted: 'gián đoạn',
+  over_limit: 'vượt giới hạn',
+  unknown: 'chưa đủ dữ liệu',
+} as const;
 
 /** D4: lịch sử máy gộp nhật ký máy, phiên điều trị (đã bỏ bản trùng mã phiên) và lần nạp phác đồ; mới trước. Chỉ xem. */
 export function deviceHistory(
@@ -97,14 +120,27 @@ export function deviceHistory(
 ): DeviceHistoryRow[] {
   const seen = new Set<string>();
   const rows: DeviceHistoryRow[] = [
-    ...events.filter((e) => e.deviceId === deviceId).map((e) => ({ key: e.id, at: e.at, kind: e.kind, by: e.by, patientId: e.patientId, detail: e.detail })),
-    ...sessions.filter((s) => s.deviceId === deviceId && !seen.has(s.sessionId) && (seen.add(s.sessionId), true)).map((s) => ({
-      key: `s-${s.sessionId}`, at: s.start, kind: 'session' as const,
-      detail: `${s.durationMin} phút, ${SESSION_STATUS[s.status]}${s.planVersion ? `, phiên bản ${s.planVersion}` : ''}`,
-    })),
-    ...links.filter((l) => l.deviceId === deviceId).map((l) => ({
-      key: l.id, at: l.at, kind: 'load' as const, by: l.by, patientId: l.patientId, detail: `Phiên bản ${l.planVersion}, kết quả ${l.result}`,
-    })),
+    ...events
+      .filter((e) => e.deviceId === deviceId)
+      .map((e) => ({ key: e.id, at: e.at, kind: e.kind, by: e.by, patientId: e.patientId, detail: e.detail })),
+    ...sessions
+      .filter((s) => s.deviceId === deviceId && !seen.has(s.sessionId) && (seen.add(s.sessionId), true))
+      .map((s) => ({
+        key: `s-${s.sessionId}`,
+        at: s.start,
+        kind: 'session' as const,
+        detail: `${s.durationMin} phút, ${SESSION_STATUS[s.status]}${s.planVersion ? `, phiên bản ${s.planVersion}` : ''}`,
+      })),
+    ...links
+      .filter((l) => l.deviceId === deviceId)
+      .map((l) => ({
+        key: l.id,
+        at: l.at,
+        kind: 'load' as const,
+        by: l.by,
+        patientId: l.patientId,
+        detail: `Phiên bản ${l.planVersion}, kết quả ${l.result}`,
+      })),
   ];
   return rows.sort((a, b) => b.at.localeCompare(a.at));
 }
@@ -120,5 +156,5 @@ export function deviceMatches(d: Pick<Device, 'code' | 'serial'>, query: string,
   const values = [d.code, d.serial ?? ''].map(norm);
   if (scan) return !!q && values.includes(q);
   const key = q.replace(/[\s-]/g, '');
-  return !q || (!!key && [...values, norm(patientCode ?? '')].some(v => v.replace(/[\s-]/g, '').includes(key)));
+  return !q || (!!key && [...values, norm(patientCode ?? '')].some((v) => v.replace(/[\s-]/g, '').includes(key)));
 }

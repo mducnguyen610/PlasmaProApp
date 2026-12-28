@@ -9,8 +9,14 @@ function load(file) {
   const full = path.resolve(__dirname, file + '.ts');
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
-  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)(name => load(path.relative(__dirname, path.resolve(path.dirname(full), name))), mod, mod.exports);
+  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('require', 'module', 'exports', code)(
+    (name) => load(path.relative(__dirname, path.resolve(path.dirname(full), name))),
+    mod,
+    mod.exports,
+  );
   cache[full] = mod.exports;
   return mod.exports;
 }
@@ -32,7 +38,8 @@ for (const v of REPLY_VECTORS) {
   const frames = createCodec(spec).createReader('device_to_app').push(fromHex(v.hex));
   assert.equal(frames.length, 1, `${v.name} (nguồn ${v.source}): cần đúng 1 khung`);
   const f = frames[0];
-  if (v.expect.kind === 'bad_checksum' || v.expect.kind === 'malformed') assert.equal(f.kind, v.expect.kind, `${v.name} (nguồn ${v.source})`);
+  if (v.expect.kind === 'bad_checksum' || v.expect.kind === 'malformed')
+    assert.equal(f.kind, v.expect.kind, `${v.name} (nguồn ${v.source})`);
   else {
     assert.equal(f.kind, 'frame', `${v.name} (nguồn ${v.source})`);
     assert.deepEqual(toDeviceMessage(f, spec), v.expect, `${v.name} (nguồn ${v.source})`);

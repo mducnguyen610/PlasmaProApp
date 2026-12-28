@@ -5,7 +5,16 @@ import { relativePose } from './relativePose.ts';
 import { cameraGuidance, type GuidanceInput } from './cameraGuidance.ts';
 import { ghostReducer, initialGhost, bandCorrelation, bandGeometry, luminanceGrid } from './ghostFrame.ts';
 import assert from 'node:assert/strict';
-import { trackingFrame, holdProgress, inspectPreview, markerHint, movement, outlinePath, SCAN_INTERVAL, stampPreview } from './liveGuidance.ts';
+import {
+  trackingFrame,
+  holdProgress,
+  inspectPreview,
+  markerHint,
+  movement,
+  outlinePath,
+  SCAN_INTERVAL,
+  stampPreview,
+} from './liveGuidance.ts';
 import type { Quad } from '../stampCalibration';
 
 assert.deepEqual(
@@ -125,10 +134,13 @@ const derive = (changes: Partial<GuidanceInput>) => cameraGuidance({ ...input, .
 assert.equal(derive({}).direction, 'left');
 for (const edge of [0, 1, 2, 3] as const) {
   const section = (index: number) => derive({ mode: 'sections', index, edge, referenceVisible: index > 0 });
-  assert.equal(section(0).tip, 'Lấy trọn bờ ' + ['trái','trên','phải','dưới'][edge] + ' và đủ tem');
-  for (const n of [1,2,3]) assert.equal(section(n).tip,
-    ['Dịch sang phải','Dịch xuống dưới','Dịch sang trái','Dịch lên trên'][edge] + ', giữ vùng chung');
-  assert.equal(section(4).tip, 'Lấy trọn bờ ' + ['phải','dưới','trái','trên'][edge] + ', giữ vùng chung');
+  assert.equal(section(0).tip, 'Lấy trọn bờ ' + ['trái', 'trên', 'phải', 'dưới'][edge] + ' và đủ tem');
+  for (const n of [1, 2, 3])
+    assert.equal(
+      section(n).tip,
+      ['Dịch sang phải', 'Dịch xuống dưới', 'Dịch sang trái', 'Dịch lên trên'][edge] + ', giữ vùng chung',
+    );
+  assert.equal(section(4).tip, 'Lấy trọn bờ ' + ['phải', 'dưới', 'trái', 'trên'][edge] + ', giữ vùng chung');
 }
 assert.equal(derive({}).stability, 'steady');
 assert.equal(derive({}).stamps.status, 'detected');
@@ -271,7 +283,7 @@ const stripes = source.map((_, i) => (i % 5 < 2 ? 90 : 180));
 assert.equal(estimateOverlap(stripes, stripes, 0)?.status, 'ambiguous');
 assert.equal(estimateOverlap(source, source, 0)?.status, 'duplicate');
 // Same field after resampling/compression can have substantially lower correlation.
-const degraded = source.map(v => 0.55*v + 0.45*randomByte());
+const degraded = source.map((v) => 0.55 * v + 0.45 * randomByte());
 const stationary = estimateOverlap(source, degraded, 0)!;
 assert.equal(stationary.status, 'duplicate');
 assert.ok(stationary.correlation < 0.9 && stationary.correlation > 0.7);
@@ -283,10 +295,17 @@ assert.equal(estimateOverlap(source, new Uint8Array(2499), 1), null);
 // Skin is smooth, so its correlation peak is broad. That alone must not read as two positions.
 const hills = Array.from({ length: 40 }, () => [randomByte(), randomByte(), randomByte()]);
 const skin = (x: number, y: number) =>
-  hills.reduce((sum, [a, b, c]) => sum + (c - 115) * Math.exp(-((x - a / 2.3 + 10) ** 2 + (y - b / 2.3 + 10) ** 2) / 60), 120);
+  hills.reduce(
+    (sum, [a, b, c]) => sum + (c - 115) * Math.exp(-((x - a / 2.3 + 10) ** 2 + (y - b / 2.3 + 10) ** 2) / 60),
+    120,
+  );
 const smooth = (dx: number, dy: number) =>
   Uint8Array.from({ length: 2500 }, (_, i) => Math.max(0, Math.min(255, skin((i % 50) + dx, Math.floor(i / 50) + dy))));
-for (const [edge, dx, dy] of [[0, 25, 2], [1, -2, 25], [0, 30, -2]] as const) {
+for (const [edge, dx, dy] of [
+  [0, 25, 2],
+  [1, -2, 25],
+  [0, 30, -2],
+] as const) {
   const shift = estimateOverlap(smooth(0, 0), smooth(dx, dy), edge)!;
   assert.equal(shift.status, 'matched', JSON.stringify({ edge, dx, dy, shift }));
   assert.ok(Math.abs(shift.dx * 50 - dx) <= 1 && Math.abs(shift.dy * 50 - dy) <= 1);
@@ -294,7 +313,14 @@ for (const [edge, dx, dy] of [[0, 25, 2], [1, -2, 25], [0, 30, -2]] as const) {
 // A strip narrower than the on-screen band needs near-identical detail.
 const narrow = offsetGrid(40, 0);
 assert.equal(estimateOverlap(source, narrow, 0)?.status, 'matched');
-assert.equal(estimateOverlap(source, narrow.map((v) => 0.62 * v + 0.38 * randomByte()), 0)?.status, 'weak');
+assert.equal(
+  estimateOverlap(
+    source,
+    narrow.map((v) => 0.62 * v + 0.38 * randomByte()),
+    0,
+  )?.status,
+  'weak',
+);
 const local = source.map((v, i) => (i < 650 ? v : 110));
 assert.equal(estimateOverlap(local, local, 0)?.status, 'insufficient');
 const section: Partial<GuidanceInput> = {
@@ -394,41 +420,76 @@ console.log('PASS tư thế AR, bốn hướng, quay tại chỗ, mất tín hi�
 const front = derive({ index: 0 });
 // Ảnh chính diện: tem dẹt rõ thì nhắc và không tự chụp; ảnh nghiêng thì không coi là lỗi.
 {
-  const flat = (deg: number) => ({ ...preview, markers: preview.markers.map(m => ({ ...m, tilt: deg })) });
+  const flat = (deg: number) => ({ ...preview, markers: preview.markers.map((m) => ({ ...m, tilt: deg })) });
   const tilted = derive({ index: 0, preview: flat(30) });
   assert.match(tilted.correction ?? '', /song song/);
   assert.equal(aligned(tilted, false), false);
-  assert.equal(aligned(derive({ index: 0, preview: flat(15) }), false), true, 'khung xem đọc góc thô nên chỉ chặn khi lệch rõ');
+  assert.equal(
+    aligned(derive({ index: 0, preview: flat(15) }), false),
+    true,
+    'khung xem đọc góc thô nên chỉ chặn khi lệch rõ',
+  );
   assert.equal(derive({ index: 1, preview: flat(30) }).correction, null);
 }
 assert.equal(aligned(front, false), true);
 assert.equal(aligned(derive({}), true), false);
 assert.equal(aligned(derive({ anchor, tracking: { event, at: 1100 } }), true), true);
 assert.equal(aligned(derive({ anchor, tracking: { event, at: 1100 }, index: 2 }), true), false);
-const two = stampPreview([marker, [[.05,.1],[.2,.1],[.2,.25],[.05,.25]]], [false,false], 1100);
-const extraStamp = derive({mode:'standard', index:0, preview:two});
-assert.equal(extraStamp.stamps.status,'detected');
+const two = stampPreview(
+  [
+    marker,
+    [
+      [0.05, 0.1],
+      [0.2, 0.1],
+      [0.2, 0.25],
+      [0.05, 0.25],
+    ],
+  ],
+  [false, false],
+  1100,
+);
+const extraStamp = derive({ mode: 'standard', index: 0, preview: two });
+assert.equal(extraStamp.stamps.status, 'detected');
 assert.ok(!extraStamp.warning);
-assert.equal(aligned(extraStamp,false),true);
-assert.equal(aligned(derive({index:0,preview:stampPreview([],[],1100)}),false),false);
-assert.equal(aligned(derive({mode:'sections',index:0,preview}),false),false);
-const three = stampPreview([...two.markers.map(m=>m.corners), [[.7,.7],[.85,.7],[.85,.85],[.7,.85]]], [false,false,false], 1100);
-assert.equal(aligned(derive({ ...section, preview:three }),false),true);
+assert.equal(aligned(extraStamp, false), true);
+assert.equal(aligned(derive({ index: 0, preview: stampPreview([], [], 1100) }), false), false);
+assert.equal(aligned(derive({ mode: 'sections', index: 0, preview }), false), false);
+const three = stampPreview(
+  [
+    ...two.markers.map((m) => m.corners),
+    [
+      [0.7, 0.7],
+      [0.85, 0.7],
+      [0.85, 0.85],
+      [0.7, 0.85],
+    ],
+  ],
+  [false, false, false],
+  1100,
+);
+assert.equal(aligned(derive({ ...section, preview: three }), false), true);
 assert.equal(aligned(derive({ ...section, preview: two }), false), true);
 assert.equal(aligned(derive({ ...section, preview: two, referenceGrid: null }), false), false);
 assert.equal(aligned(derive(section), false), false);
 let hold = emptyHold();
 for (let ms = 0; ms <= 3600; ms += 300) {
   const at = 1100 + ms;
-  const guide = derive({ index:0, guide:{...quiet, at}, now:at, preview:{...preview, at} });
+  const guide = derive({ index: 0, guide: { ...quiet, at }, now: at, preview: { ...preview, at } });
   const step = autoStep(hold, guide, true, at, false);
   assert.equal(step.fire, ms === 3000);
   hold = step.state;
   assert.equal(autoStep(hold, guide, true, at + 150, false).progress, step.progress);
 }
 const started = autoStep(emptyHold(), front, true, 1100, false).state;
-for (const change of [{allowed:false}, {busy:true}, {holding:true}, {preview:null}, {nearEdge:true},
-  {guide:null}, {preview:stampPreview([marker],[true],1100)}]) {
+for (const change of [
+  { allowed: false },
+  { busy: true },
+  { holding: true },
+  { preview: null },
+  { nearEdge: true },
+  { guide: null },
+  { preview: stampPreview([marker], [true], 1100) },
+]) {
   assert.deepEqual(autoStep(started, derive(change), true, 1100, false).state, emptyHold());
 }
 assert.deepEqual(autoStep(started, front, false, 1100, false).state, emptyHold());
@@ -437,14 +498,23 @@ console.log('PASS tự chụp một ảnh, ngắt đếm, hướng AR, tem và v
 
 // The countdown must finish on a camera that needs up to 500 ms per frame, not restart at each marker scan.
 for (const cost of [50, 200, 350, 500]) {
-  let at = 0, scanned = -Infinity, state = emptyHold(), fired = false;
+  let at = 0,
+    scanned = -Infinity,
+    state = emptyHold(),
+    fired = false;
   while (at < 12000 && !fired) {
     const began = at;
     const scan = at - scanned >= SCAN_INTERVAL;
     at += scan ? cost * 1.3 : cost;
     if (scan) scanned = at;
     const now = 1100 + at;
-    const step = autoStep(state, derive({ index: 0, now, guide: { ...quiet, at: now }, preview: { ...preview, at: 1100 + scanned } }), true, now, false);
+    const step = autoStep(
+      state,
+      derive({ index: 0, now, guide: { ...quiet, at: now }, preview: { ...preview, at: 1100 + scanned } }),
+      true,
+      now,
+      false,
+    );
     state = step.state;
     fired = step.fire;
     at += Math.max(60, 300 - (at - began));
@@ -452,24 +522,31 @@ for (const cost of [50, 200, 350, 500]) {
   assert.ok(fired, 'Tự chụp không hoàn tất khi mỗi khung mất ' + cost + ' ms');
 }
 // A marker scan between two tracking frames must not simulate movement.
-for (const channels of [3,4]) {
+for (const channels of [3, 4]) {
   const low = new Uint8Array(120 * 120 * channels);
   const high = new Uint8Array(360 * 360 * channels);
-  for (let y=0; y<360; y++) for (let x=0; x<360; x++) {
-    const i = Math.floor(y/3)*120 + Math.floor(x/3);
-    for (let c=0;c<3;c++) low[i*channels+c]=high[(y*360+x)*channels+c]=60 + (i*17)%140;
-  }
-  const normal = {width:120,height:120,channels,data:low};
-  const scan = trackingFrame({width:360,height:360,channels,data:high});
-  const first = inspectPreview(normal,null,100)!;
-  const nextScan = inspectPreview(scan,first,400)!;
+  for (let y = 0; y < 360; y++)
+    for (let x = 0; x < 360; x++) {
+      const i = Math.floor(y / 3) * 120 + Math.floor(x / 3);
+      for (let c = 0; c < 3; c++) low[i * channels + c] = high[(y * 360 + x) * channels + c] = 60 + ((i * 17) % 140);
+    }
+  const normal = { width: 120, height: 120, channels, data: low };
+  const scan = trackingFrame({ width: 360, height: 360, channels, data: high });
+  const first = inspectPreview(normal, null, 100)!;
+  const nextScan = inspectPreview(scan, first, 400)!;
   assert.deepEqual(first.grid, nextScan.grid);
-  assert.equal(inspectPreview(normal,nextScan,700)?.since,100);
+  assert.equal(inspectPreview(normal, nextScan, 700)?.since, 100);
   // Khung 3:4: ảnh nhỏ và khung lớn thu về cùng lưới, không bóp méo thành khung vuông.
   const tall = (width: number) => {
-    const height = width / 3 * 4, k = width / 120, data = new Uint8Array(width * height * channels);
+    const height = (width / 3) * 4,
+      k = width / 120,
+      data = new Uint8Array(width * height * channels);
     for (let i = 0; i < width * height; i++)
-      data.fill(60 + ((Math.floor(Math.floor(i / width) / k) * 120 + Math.floor((i % width) / k)) * 17) % 140, i * channels, (i + 1) * channels);
+      data.fill(
+        60 + (((Math.floor(Math.floor(i / width) / k) * 120 + Math.floor((i % width) / k)) * 17) % 140),
+        i * channels,
+        (i + 1) * channels,
+      );
     return { width, height, channels, data };
   };
   const fitted = trackingFrame(tall(360));

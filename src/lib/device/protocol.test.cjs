@@ -9,8 +9,14 @@ function load(file) {
   const full = path.resolve(__dirname, file + '.ts');
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
-  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)(name => load(path.relative(__dirname, path.resolve(path.dirname(full), name))), mod, mod.exports);
+  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('require', 'module', 'exports', code)(
+    (name) => load(path.relative(__dirname, path.resolve(path.dirname(full), name))),
+    mod,
+    mod.exports,
+  );
   cache[full] = mod.exports;
   return mod.exports;
 }
@@ -35,7 +41,11 @@ assert.ok(errs({ patientId: 'A'.repeat(17) }).includes('patient_id_too_long'));
 assert.ok(errs({ patientId: 'BN,01' }).includes('patient_id_charset'));
 assert.ok(errs({ minTreatmentTimeSec: 0 }).includes('time_invalid'));
 assert.ok(errs({ minTreatmentTimeSec: 12.5 }).includes('time_invalid'));
-assert.ok(errs({ minTreatmentTimeSec: 30 }, { ...caps, minTreatmentTimeSec: { min: 60, max: 1800 } }).includes('time_out_of_range'));
+assert.ok(
+  errs({ minTreatmentTimeSec: 30 }, { ...caps, minTreatmentTimeSec: { min: 60, max: 1800 } }).includes(
+    'time_out_of_range',
+  ),
+);
 assert.ok(errs({ energyLevel: 7 }).includes('energy_not_allowed'));
 assert.ok(errs({ treatmentMode: 'laser' }).includes('mode_not_allowed'));
 assert.ok(errs({ treatmentMode: 'laser' }).includes('mode_not_in_spec'));
@@ -48,7 +58,10 @@ assert.ok(errs({}, caps, short).includes('patient_id_too_long'));
 
 // Đơn vị phút: 90 giây thành 2.
 const minutes = clone(PROTOCOL);
-Object.assign(minutes.messages.config.fields.find((f) => f.name === 'min_treatment_time'), { divisor: 60, round: 'ceil' });
+Object.assign(
+  minutes.messages.config.fields.find((f) => f.name === 'min_treatment_time'),
+  { divisor: 60, round: 'ceil' },
+);
 assert.equal(configToWire({ ...good, minTreatmentTimeSec: 90 }, minutes).min_treatment_time, 2);
 
 // encodeConfig ném lỗi với mã hồ sơ sai, không ném với lỗi phụ thuộc năng lực.
@@ -94,7 +107,10 @@ r = tc.createReader('device_to_app');
 const body = 'ACK,CFG,X';
 let x = 0;
 for (const c of body) x ^= c.charCodeAt(0);
-assert.equal(r.push(asciiToBytes('$' + body + '*' + x.toString(16).toUpperCase().padStart(2, '0') + '\r\n'))[0].kind, 'malformed');
+assert.equal(
+  r.push(asciiToBytes('$' + body + '*' + x.toString(16).toUpperCase().padStart(2, '0') + '\r\n'))[0].kind,
+  'malformed',
+);
 const st = tc.createReader('device_to_app').push(asciiToBytes('$STA,1,42*71\r\n'))[0];
 assert.deepEqual(toDeviceMessage(st, PROTOCOL), { kind: 'status', state: 'running', remainingSec: 42 });
 
@@ -114,10 +130,16 @@ assert.equal(got[0].kind, 'frame');
 const { checksumBytes } = load('checksum');
 const wrongLen = new Uint8Array([0x81, 0x02, 0x01, 0x00]);
 const c1 = checksumBytes('crc16_modbus', wrongLen);
-assert.equal(bc.createReader('device_to_app').push(new Uint8Array([0xaa, 0x55, ...wrongLen, c1 & 0xff, c1 >> 8]))[0].kind, 'malformed');
+assert.equal(
+  bc.createReader('device_to_app').push(new Uint8Array([0xaa, 0x55, ...wrongLen, c1 & 0xff, c1 >> 8]))[0].kind,
+  'malformed',
+);
 const unknownCode = new Uint8Array([0x7f, 0x00]);
 const c2 = checksumBytes('crc16_modbus', unknownCode);
-assert.equal(bc.createReader('device_to_app').push(new Uint8Array([0xaa, 0x55, ...unknownCode, c2 & 0xff, c2 >> 8]))[0].kind, 'malformed');
+assert.equal(
+  bc.createReader('device_to_app').push(new Uint8Array([0xaa, 0x55, ...unknownCode, c2 & 0xff, c2 >> 8]))[0].kind,
+  'malformed',
+);
 
 // encodeQuery
 const noQuery = clone(PROTOCOL);
@@ -126,9 +148,16 @@ assert.equal(encodeQuery('query_info', noQuery), null);
 assert.equal(bytesToAscii(encodeQuery('query_info', PROTOCOL)), '$INF*41\r\n');
 
 // Năng lực đọc từ máy
-const dc = capabilitiesFromDevice({ energy_min: 1, energy_max: 3, mode_mask: 1, time_min_s: 60, time_max_s: 1800 }, PROTOCOL, 'SIM-PLASMA');
+const dc = capabilitiesFromDevice(
+  { energy_min: 1, energy_max: 3, mode_mask: 1, time_min_s: 60, time_max_s: 1800 },
+  PROTOCOL,
+  'SIM-PLASMA',
+);
 assert.deepEqual(dc.energyLevels, [1, 2, 3]);
-assert.deepEqual(dc.treatmentModes.map((m) => m.value), ['cold']);
+assert.deepEqual(
+  dc.treatmentModes.map((m) => m.value),
+  ['cold'],
+);
 assert.deepEqual(dc.minTreatmentTimeSec, { min: 60, max: 1800 });
 assert.equal(dc.source, 'device');
 // Nhiễu có header giả đứng trước các khung thật: bộ đọc nhị phân đồng bộ lại, không nuốt khung thật.

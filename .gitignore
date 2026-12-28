@@ -48,7 +48,7 @@ example
 dist-apk/
 *.apk
 
-# Ảnh lỗi do scripts/da-bo/kiem-thu-giao-dien.cjs tạo ra
+# Ảnh lỗi do kịch bản kiểm thử giao diện tạo ra
 /tc*.png
 .cache/
 

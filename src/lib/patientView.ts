@@ -1,5 +1,5 @@
 /**
- * Logic sử dụng vai trò bệnh nhân (27/11/2026, FR14, UR18): bệnh nhân xem gì trong hồ sơ của mình. Hàm thuần, chạy được bằng node.
+ * Logic sử dụng vai trò bệnh nhân (FR14, UR18): bệnh nhân xem gì trong hồ sơ của mình. Hàm thuần, chạy được bằng node.
  *
  * Ba điều kiện khác nhau, không gộp:
  * - Ảnh được duyệt cho bệnh nhân xem: bác sĩ phụ trách bấm duyệt (WoundImage.sharedWithPatientAt) và ảnh không bị "Không sử dụng".
@@ -15,12 +15,19 @@ export function patientCanSeeImage(im: Pick<WoundImage, 'sharedWithPatientAt' | 
 }
 
 /** Ảnh bệnh nhân được xem của một vết, theo ngày chụp. */
-export function patientImagesOf<T extends Pick<WoundImage, 'woundId' | 'captureDate' | 'sharedWithPatientAt' | 'status'>>(images: T[], woundId: string): T[] {
-  return images.filter((i) => i.woundId === woundId && patientCanSeeImage(i)).sort((a, b) => a.captureDate.localeCompare(b.captureDate));
+export function patientImagesOf<
+  T extends Pick<WoundImage, 'woundId' | 'captureDate' | 'sharedWithPatientAt' | 'status'>,
+>(images: T[], woundId: string): T[] {
+  return images
+    .filter((i) => i.woundId === woundId && patientCanSeeImage(i))
+    .sort((a, b) => a.captureDate.localeCompare(b.captureDate));
 }
 
 /** Đánh giá bác sĩ đã công bố của một vết, mới trước (cùng thứ tự với access.latestEvaluation). */
-export function publishedEvaluations<T extends Pick<Evaluation, 'woundId' | 'visibleToPatient' | 'date'>>(evaluations: T[], woundId: string): T[] {
+export function publishedEvaluations<T extends Pick<Evaluation, 'woundId' | 'visibleToPatient' | 'date'>>(
+  evaluations: T[],
+  woundId: string,
+): T[] {
   return evaluations
     .map((e, i) => ({ e, i }))
     .filter((x) => x.e.woundId === woundId && x.e.visibleToPatient)

@@ -1,5 +1,4 @@
 import type { CoursePhase, DeviceSession, TreatmentPlan, WoundImage } from './types';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { withStampAreas } from './stampArea.ts';
 
 /**
@@ -45,15 +44,21 @@ export function localDay(at: Date | string | number = new Date()): string {
   const t = at instanceof Date ? at.getTime() : new Date(at).getTime();
   return new Date(t + VN_OFFSET_MIN * 60000).toISOString().slice(0, 10);
 }
-export const addDays = (iso: string, n: number) => new Date(new Date(`${iso.slice(0, 10)}T00:00:00Z`).getTime() + n * MS).toISOString().slice(0, 10);
-export const dayDiff = (a: string, b: string) => Math.round((new Date(`${b.slice(0, 10)}T00:00:00Z`).getTime() - new Date(`${a.slice(0, 10)}T00:00:00Z`).getTime()) / MS);
+export const addDays = (iso: string, n: number) =>
+  new Date(new Date(`${iso.slice(0, 10)}T00:00:00Z`).getTime() + n * MS).toISOString().slice(0, 10);
+export const dayDiff = (a: string, b: string) =>
+  Math.round(
+    (new Date(`${b.slice(0, 10)}T00:00:00Z`).getTime() - new Date(`${a.slice(0, 10)}T00:00:00Z`).getTime()) / MS,
+  );
 const isoWeekday = (iso: string) => {
   const d = new Date(`${iso}T00:00:00Z`).getUTCDay();
   return d === 0 ? 7 : d;
 };
 
 export function phasesOf(plan: Pick<TreatmentPlan, 'phases' | 'startDate' | 'endDate'>): CoursePhase[] {
-  return plan.phases && plan.phases.length > 0 ? plan.phases : [{ from: plan.startDate, to: plan.endDate, pattern: 'daily', n: 1 }];
+  return plan.phases && plan.phases.length > 0
+    ? plan.phases
+    : [{ from: plan.startDate, to: plan.endDate, pattern: 'daily', n: 1 }];
 }
 
 export function phaseIndexOn(plan: Pick<TreatmentPlan, 'phases' | 'startDate' | 'endDate'>, date: string): number {
@@ -78,12 +83,17 @@ export function phaseLabel(p: CoursePhase): string {
   return `${p.n} buổi mỗi tuần (${days})`;
 }
 
-export function scheduledDays(plan: Pick<TreatmentPlan, 'phases' | 'startDate' | 'endDate'>, from?: string, to?: string): string[] {
+export function scheduledDays(
+  plan: Pick<TreatmentPlan, 'phases' | 'startDate' | 'endDate'>,
+  from?: string,
+  to?: string,
+): string[] {
   const out: string[] = [];
   const ps = phasesOf(plan);
   const start = from ?? ps[0].from;
   const end = to ?? ps[ps.length - 1].to;
-  for (let d = start, guard = 0; d <= end && guard < 3660; d = addDays(d, 1), guard++) if (isScheduled(plan, d)) out.push(d);
+  for (let d = start, guard = 0; d <= end && guard < 3660; d = addDays(d, 1), guard++)
+    if (isScheduled(plan, d)) out.push(d);
   return out;
 }
 
@@ -94,7 +104,7 @@ export interface CourseProgress {
   done: number;
   /** Buổi theo lịch đã qua, đã đối soát với nguồn đầy đủ, mà không có phiên hoàn tất. Chưa có nguồn đối soát thì luôn 0 (FR12). */
   missed: number;
-  /** 27/11/2026: buổi theo lịch đã qua, chưa có phiên hoàn tất và chưa đối soát được: "Chưa đủ dữ liệu". */
+  /** Buổi theo lịch đã qua, chưa có phiên hoàn tất và chưa đối soát được: "Chưa đủ dữ liệu". */
   noData: number;
   /** Phiên hoàn tất vào ngày nghỉ theo lịch hoặc vượt số lần mỗi buổi. */
   extra: number;
@@ -112,9 +122,12 @@ export interface CourseProgress {
 const dayOf = (s: DeviceSession) => localDay(s.start);
 
 /** UX-18 (Đợt 12): phiên tính tiến độ cho một vết thương. B04 và B05 dùng chung để cùng một đợt cho cùng một con số.
- *  27/11/2026 (FR8): chỉ phiên ghi đúng vết. Phiên không ghi vết thương (bản ghi cũ) không còn được cộng vào vết đang mở; chúng nằm
+ * FR8: chỉ phiên ghi đúng vết. Phiên không ghi vết thương (bản ghi cũ) không còn được cộng vào vết đang mở; chúng nằm
  *  trong danh sách đối soát (patientSessions.unlinkedSessions). Không có woundId thì không có phiên nào. */
-export function sessionsForWound<T extends Pick<DeviceSession, 'woundId'>>(sessions: T[], woundId: string | undefined): T[] {
+export function sessionsForWound<T extends Pick<DeviceSession, 'woundId'>>(
+  sessions: T[],
+  woundId: string | undefined,
+): T[] {
   return woundId ? sessions.filter((s) => s.woundId === woundId) : [];
 }
 
@@ -122,7 +135,12 @@ export function sessionsForWound<T extends Pick<DeviceSession, 'woundId'>>(sessi
  * reconciledThrough: ngày cuối đã đối soát đủ với nguồn dữ liệu đầy đủ (patientSessions.reconciledThrough). Trước 27/11/2026 tham số này
  * là ngày đồng bộ cuối của máy, dẫn tới đếm "bỏ lỡ" khi dữ liệu chưa về; nay buổi chưa có bản ghi là "Chưa đủ dữ liệu" (noData).
  */
-export function courseProgress(plan: TreatmentPlan, sessions: DeviceSession[], today: string, reconciledThrough: string | null): CourseProgress {
+export function courseProgress(
+  plan: TreatmentPlan,
+  sessions: DeviceSession[],
+  today: string,
+  reconciledThrough: string | null,
+): CourseProgress {
   const ps = phasesOf(plan);
   const days = scheduledDays(plan);
   const perVisit = plan.sessionsPerDay != null && plan.sessionsPerDay > 0 ? plan.sessionsPerDay : 1;
@@ -148,10 +166,24 @@ export function courseProgress(plan: TreatmentPlan, sessions: DeviceSession[], t
   }
   for (const d of days) extra += Math.max(0, count(d) - perVisit);
   const blocked = sessions.filter((s) => s.status === 'over_limit').length;
-  const todayKind: CourseProgress['today'] = today < start ? 'before' : today > end ? 'after' : scheduledSet.has(today) ? 'treat' : 'rest';
+  const todayKind: CourseProgress['today'] =
+    today < start ? 'before' : today > end ? 'after' : scheduledSet.has(today) ? 'treat' : 'rest';
   const todayCount = count(today);
   const next = days.find((d) => d > today || (d === today && todayCount < perVisit)) ?? null;
-  return { total: days.length, done: doneN, missed, noData, extra, blocked, today: todayKind, todayCount, perVisit, next, phaseIndex: phaseIndexOn(plan, today), phaseCount: ps.length };
+  return {
+    total: days.length,
+    done: doneN,
+    missed,
+    noData,
+    extra,
+    blocked,
+    today: todayKind,
+    todayCount,
+    perVisit,
+    next,
+    phaseIndex: phaseIndexOn(plan, today),
+    phaseCount: ps.length,
+  };
 }
 
 export interface CourseStatus {
@@ -164,20 +196,46 @@ export interface CourseStatus {
 export function courseStatus(pr: CourseProgress, fmt: (iso: string) => string): CourseStatus {
   const nextText = pr.next ? `Buổi tiếp theo: ${fmt(pr.next)}.` : 'Đã hết các buổi theo lịch.';
   if (pr.today === 'before') return { kind: 'before', title: 'Phác đồ chưa bắt đầu', detail: nextText };
-  if (pr.today === 'after') return { kind: 'after', title: 'Đã qua ngày dự kiến của phác đồ', detail: 'Bác sĩ sẽ xem lại vết thương và quyết định kết thúc hay kéo dài phác đồ.' };
-  if (pr.today === 'rest' && pr.todayCount > 0) return { kind: 'over', title: 'Hôm nay là ngày nghỉ theo lịch', detail: `Đã ghi nhận ${pr.todayCount} lần điều trị. Hãy báo bác sĩ phụ trách.` };
+  if (pr.today === 'after')
+    return {
+      kind: 'after',
+      title: 'Đã qua ngày dự kiến của phác đồ',
+      detail: 'Bác sĩ sẽ xem lại vết thương và quyết định kết thúc hay kéo dài phác đồ.',
+    };
+  if (pr.today === 'rest' && pr.todayCount > 0)
+    return {
+      kind: 'over',
+      title: 'Hôm nay là ngày nghỉ theo lịch',
+      detail: `Đã ghi nhận ${pr.todayCount} lần điều trị. Hãy báo bác sĩ phụ trách.`,
+    };
   if (pr.today === 'rest') return { kind: 'rest', title: 'Hôm nay nghỉ theo lịch', detail: nextText };
-  if (pr.todayCount > pr.perVisit) return { kind: 'over', title: `Đã điều trị ${pr.todayCount} lần, nhiều hơn ${pr.perVisit}`, detail: 'Hãy báo bác sĩ phụ trách.' };
-  if (pr.todayCount >= pr.perVisit) return { kind: 'done', title: 'Đã xong buổi hôm nay', detail: `Buổi ${pr.done}/${pr.total} của phác đồ. ${nextText}` };
+  if (pr.todayCount > pr.perVisit)
+    return {
+      kind: 'over',
+      title: `Đã điều trị ${pr.todayCount} lần, nhiều hơn ${pr.perVisit}`,
+      detail: 'Hãy báo bác sĩ phụ trách.',
+    };
+  if (pr.todayCount >= pr.perVisit)
+    return {
+      kind: 'done',
+      title: 'Đã xong buổi hôm nay',
+      detail: `Buổi ${pr.done}/${pr.total} của phác đồ. ${nextText}`,
+    };
   return {
     kind: 'treat',
     title: 'Hôm nay có buổi điều trị',
-    detail: pr.perVisit > 1 ? `Hôm nay là buổi ${pr.done + (pr.todayCount > 0 ? 0 : 1)}/${pr.total} · đã điều trị ${pr.todayCount}/${pr.perVisit} lần` : `Hôm nay là buổi ${pr.done + 1}/${pr.total} của phác đồ`,
+    detail:
+      pr.perVisit > 1
+        ? `Hôm nay là buổi ${pr.done + (pr.todayCount > 0 ? 0 : 1)}/${pr.total} · đã điều trị ${pr.todayCount}/${pr.perVisit} lần`
+        : `Hôm nay là buổi ${pr.done + 1}/${pr.total} của phác đồ`,
   };
 }
 
 /** Gợi ý thời gian chiếu theo diện tích (giây). Bác sĩ phải xác nhận; hệ số chờ nhóm phần cứng. */
-export function suggestDurationSec(areaCm2: number | null | undefined, secondsPerCm2: number | null | undefined): number | null {
+export function suggestDurationSec(
+  areaCm2: number | null | undefined,
+  secondsPerCm2: number | null | undefined,
+): number | null {
   if (areaCm2 == null || secondsPerCm2 == null || areaCm2 <= 0 || secondsPerCm2 <= 0) return null;
   return Math.round(areaCm2 * secondsPerCm2);
 }
@@ -202,15 +260,22 @@ export interface AreaReview {
  * Mốc xem lại hiệu quả: so diện tích đầu đợt với số đo gần nhất. Chỉ là gợi ý cho bác sĩ, không tự đổi liệu trình.
  * Ngưỡng 50% ở tuần 4 lấy từ Sheehan và cộng sự (2003) cho loét bàn chân đái tháo đường.
  */
-export function areaReview(images: WoundImage[], plan: Pick<TreatmentPlan, 'startDate' | 'reviewAtDay' | 'areaAtStart'>, today: string): AreaReview {
+export function areaReview(
+  images: WoundImage[],
+  plan: Pick<TreatmentPlan, 'startDate' | 'reviewAtDay' | 'areaAtStart'>,
+  today: string,
+): AreaReview {
   const reviewDate = addDays(plan.startDate, plan.reviewAtDay ?? DEFAULT_REVIEW_DAY);
-  const labeled = withStampAreas(images).filter((i) => i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting').sort((a, b) => a.captureDate.localeCompare(b.captureDate));
+  const labeled = withStampAreas(images)
+    .filter((i) => i.areaCm2 !== null && i.status === 'labeled' && i.setRole !== 'supporting')
+    .sort((a, b) => a.captureDate.localeCompare(b.captureDate));
   const before = labeled.filter((i) => i.captureDate <= plan.startDate);
   const baseImg = before[before.length - 1] ?? labeled[0];
   const baseline = plan.areaAtStart ?? baseImg?.areaCm2 ?? null;
   const last = labeled[labeled.length - 1];
   const latest = last && last.captureDate > plan.startDate ? last.areaCm2 : null;
-  if (baseline == null || latest == null || baseline <= 0) return { state: 'no_data', baseline, latest, reduction: null, reviewDate };
+  if (baseline == null || latest == null || baseline <= 0)
+    return { state: 'no_data', baseline, latest, reduction: null, reviewDate };
   const reduction = (baseline - latest) / baseline;
   if (today < reviewDate) return { state: 'pending', baseline, latest, reduction, reviewDate };
   return { state: reduction >= REVIEW_MIN_REDUCTION ? 'ok' : 'low', baseline, latest, reduction, reviewDate };

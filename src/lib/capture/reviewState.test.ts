@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-// @ts-ignore TS5097: Node test imports.
 import { guideSeen, unseenWarnings, warningKeys } from './reviewState.ts';
 import type { ShotWarning } from './shotWarnings';
 
@@ -13,8 +12,16 @@ assert.deepEqual(unseenWarnings(keys, list, seen), [2], 'ảnh đã xem không b
 warningKeys(keys, list, 2).forEach((k) => seen.add(k));
 assert.deepEqual(unseenWarnings(keys, list, seen), []);
 
-assert.deepEqual(unseenWarnings(['S-9', 'S-2', 'S-3'], list, seen), [0, 2], 'chụp lại ảnh 1: hỏi ảnh mới và ảnh đối chiếu với nó');
-assert.deepEqual(unseenWarnings(keys, [[w('lighting'), w('same_view', 2)], [], list[2]], seen), [0], 'ảnh cũ có cảnh báo mới thì hỏi lại');
+assert.deepEqual(
+  unseenWarnings(['S-9', 'S-2', 'S-3'], list, seen),
+  [0, 2],
+  'chụp lại ảnh 1: hỏi ảnh mới và ảnh đối chiếu với nó',
+);
+assert.deepEqual(
+  unseenWarnings(keys, [[w('lighting'), w('same_view', 2)], [], list[2]], seen),
+  [0],
+  'ảnh cũ có cảnh báo mới thì hỏi lại',
+);
 assert.deepEqual(warningKeys(keys, list, 1), []);
 
 assert.equal(guideSeen(new Set(), 'outline'), false);
