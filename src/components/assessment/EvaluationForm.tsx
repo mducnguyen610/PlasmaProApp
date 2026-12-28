@@ -107,6 +107,7 @@ import {
 } from '@/lib/capture/captureSet';
 import {
   assessmentPages,
+  formScreens,
   catalogAt,
   GROUP_TITLE,
   CRITERIA_GROUPS,
@@ -450,17 +451,19 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const currentRep = imgSet ? representativeOf(data, imgSet) : undefined;
   const cat = catalogAt(data, cd.version) ?? currentCatalog(data);
   const newerCatalog = currentCatalog(data).version !== cd.version;
-  const pages = assessmentPages(cat);
+  const pages = formScreens(cat);
   const REVIEW = pages.length;
   const tiered = isTiered(cat);
   /** Bộ câu hỏi từ 26/12/2026: mỗi câu một thẻ. Nháp dùng danh mục cũ giữ bố cục cũ. */
   const cards = isV1(cat);
   const crit = (g: GroupCode) => (tiered ? tierCriteria(cat, g, 'core') : groupCriteria(cat, g));
-  const pageOf = (g: GroupCode) =>
+  /** Màn chứa tiêu chí; mục thiếu không gắn tiêu chí thì về màn đầu của nhóm (nguồn triệu chứng ở màn có câu đau). */
+  const pageOf = (g: GroupCode, id?: string | null) =>
     Math.max(
       0,
-      pages.findIndex((x) => x.groups.includes(g)),
+      pages.findIndex((x) => (id ? x.has({ id, group: g }) : x.groups.includes(g))),
     );
+  const onPage = (i: number, x: Problem) => pageOf(x.group, x.criterionId) === i;
   const prev = w
     ? previousOf(data, w.id, image, nowIso, visit)
     : { evaluation: undefined, image: undefined, area: null, at: null };
@@ -521,9 +524,11 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   if (intakeError) problems.unshift({ group: pages[0].groups[0], criterionId: null, message: intakeError });
   const warn = showErrors || step === REVIEW;
   const marks: StepMark[] = pages.map((pg, i) => {
-    const miss = problems.some((x) => pg.groups.includes(x.group));
+    const miss = problems.some((x) => onPage(i, x));
     if (miss && warn) return 'missing';
-    const done = pg.groups.reduce((n, g) => n + groupProgress(cat, g, cd, ctx).done, 0);
+    const done = cards
+      ? cat.criteria.filter((c) => c.active && pg.has(c) && effective(c, cd, ctx).status !== 'empty').length
+      : pg.groups.reduce((n, g) => n + groupProgress(cat, g, cd, ctx).done, 0);
     return !miss && done > 0 && (i < step || step === REVIEW) ? 'done' : 'todo';
   });
   const errOf = (id: string) =>
@@ -850,7 +855,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     if (step < REVIEW)
       for (const g of pages[step].groups)
         for (const c of crit(g)) {
-          if (effective(c, cd, ctx).auto !== 'condition') usage.clock.shown.add(c.id);
+          if (pages[step].has(c) && effective(c, cd, ctx).auto !== 'condition') usage.clock.shown.add(c.id);
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, cat.version, cd.entries]);
@@ -893,7 +898,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   // ---- Nháp khác khi mở phiếu cho ảnh vừa chọn ----
   if (conflict) {
     const cn = conflict.criteria
-      ? assessmentPages(catalogAt(data, conflict.criteria.version) ?? currentCatalog(data)).length
+      ? formScreens(catalogAt(data, conflict.criteria.version) ?? currentCatalog(data)).length
       : 0;
     const st = conflict.criteria
       ? conflict.criteria.step >= cn
@@ -2406,11 +2411,11 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </View>
     );
   };
-  const cardsBody = (groups: GroupCode[]): ReactNode => {
-    const core = groups.flatMap((g) => tierCriteria(cat, g, 'core')).filter((c) => !c.link);
+  const cardsBody = ({ groups, has }: (typeof pages)[number]): ReactNode => {
+    const core = groups.flatMap((g) => tierCriteria(cat, g, 'core')).filter((c) => !c.link && has(c));
     const extras = groups
       .flatMap((g) => tierCriteria(cat, g, 'extra'))
-      .filter((c) => !c.link && !effective(c, cd, ctx).auto);
+      .filter((c) => !c.link && has(c) && !effective(c, cd, ctx).auto);
     // Độ sâu đo bằng que thăm chỉ hiện khi có hốc hoặc vết sâu, ngay dưới câu quyết định.
     const asked = extras.filter((c) => c.applyAny),
       optional = extras.filter((c) => !c.applyAny);
@@ -2426,7 +2431,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         }}
         style={{ gap: space.m }}
       >
-        {groups.includes('size') ? areaCard() : null}
+        {has({ id: 'size-area', group: 'size' }) ? areaCard() : null}
         {first.map((c) => cardOf(c))}
         {core
           .filter((c) => !first.includes(c))
@@ -2464,7 +2469,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
 
   const stepBody = (): ReactNode => {
     if (!page) return null;
-    if (cards) return cardsBody(page.groups);
+    if (cards) return cardsBody(page);
     const pageMissing = problems.filter((x) => page.groups.includes(x.group)).length;
     if (!tiered)
       return (
@@ -2500,7 +2505,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const group = x.group;
     if (x.criterionId && tiered && tierCriteria(cat, group, 'extra').some((c) => c.id === x.criterionId))
       setOpenExtras((o) => ({ ...o, [group]: true }));
-    void goTo(pageOf(x.group), x.criterionId ?? undefined);
+    void goTo(pageOf(x.group, x.criterionId), x.criterionId ?? undefined);
   };
   const missingReview = pending && !pending.ready ? pending.missingReview : null;
   const count = problems.length + (missingReview ? 1 : 0);
@@ -2539,7 +2544,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             >{`Còn ${count} mục cần hoàn thành`}</Text>
             {missingReview && <TextLink label={missingReview} onPress={focusCoverage} />}
             {pages.map((pg, i) => {
-              const missing = problems.filter((x) => pg.groups.includes(x.group));
+              const missing = problems.filter((x) => onPage(i, x));
               if (!missing.length) return null;
               return (
                 <Pressable
@@ -2610,7 +2615,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                     accessibilityLabel={`Sửa ${c.name}, từ ${before} sang ${after}`}
                     onPress={() => {
                       if (c.tier === 'extra') setOpenExtras((o) => ({ ...o, [c.group]: true }));
-                      void goTo(pageOf(c.group), c.id);
+                      void goTo(pageOf(c.group, c.id), c.id);
                     }}
                     style={{
                       minHeight: size.touch,
@@ -2666,7 +2671,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             preview={image && (image.uri || image.demoAsset != null) ? image : undefined}
             a={{ catalogVersion: cat.version, tissueCoverage: comp?.coverage, results }}
             edit={(group) => {
-              const miss = problems.filter((x) => pages[pageOf(group)].groups.includes(x.group));
+              // Mục của phiếu lưu gộp theo assessmentPages, có thể trải trên hai màn điền.
+              const part = cards ? assessmentPages(cat).find((pg) => pg.groups.includes(group)) : undefined;
+              const miss = problems.filter((x) => (part ? part.groups.includes(x.group) : onPage(pageOf(group), x)));
               return {
                 warning: miss.length ? `Còn ${miss.length} mục cần bổ sung` : undefined,
                 onPress: () =>
@@ -3059,7 +3066,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           <View key={g.code} style={{ gap: space.xxs }}>
             <Text
               style={{ ...boxText.body, color: C.text, fontWeight: '600' }}
-            >{`${pageOf(g.code) + 1}. ${g.title}`}</Text>
+            >{`${pageOf(g.code, g.items[0].criterionId) + 1}. ${g.title}`}</Text>
             {g.items.map((x, i) => (
               <Pressable
                 key={i}

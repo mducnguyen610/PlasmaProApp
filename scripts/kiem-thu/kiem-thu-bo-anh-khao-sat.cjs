@@ -135,15 +135,16 @@ async function session(b, video = 'wound.y4m') {
   await s.go('/evaluate/w-3?imageId=IMG9103', 2000);
   check(
     'B-UI-01',
-    'Phiếu V1.0: 3 màn, ẩn phiên bản khi nhập',
-    /^Bước 1\/3/.test(await s.tid('so-buoc').getAttribute('aria-label')) && !(await s.has('phien-ban-tieu-chi')),
+    'Phiếu V1.0: 5 màn, ẩn phiên bản khi nhập',
+    /^Bước 1\/5/.test(await s.tid('so-buoc').getAttribute('aria-label')) && !(await s.has('phien-ban-tieu-chi')),
     `${await s.text('so-buoc')} · ${await s.text('phien-ban-tieu-chi')}`,
   );
   check(
     'B-UI-02',
-    'Màn 1 gộp Kích thước và Nền vết thương',
-    (await s.has('ket-qua-do')) && (await s.has('tieu-chi-bed-tissue')) && (await s.has('tieu-chi-size-edge')),
+    'Màn 1 gồm diện tích và loại mô',
+    (await s.has('ket-qua-do')) && (await s.has('tieu-chi-bed-tissue')) && !(await s.has('tieu-chi-size-edge')),
   );
+  await s.clickBtn('Tiếp tục', 900);
   check(
     'B-UI-03',
     '"Bổ sung" thu gọn mặc định; chưa hỏi độ sâu cm khi chưa có hốc',
@@ -175,12 +176,11 @@ async function session(b, video = 'wound.y4m') {
       ? `${dr.criteria.usage.shown.length} tiêu chí đã hiện, mở ${dr.criteria.usage.extrasOpened}`
       : 'không có',
   );
-  await s.clickBtn('Tiếp tục', 900);
-  await s.clickBtn('Tiếp tục', 900);
+  for (let i = 0; i < 3; i++) await s.clickBtn('Tiếp tục', 900);
   check(
     'B-UI-06',
-    'Màn 3 "Triệu chứng"; nút "Xem lại"',
-    /Triệu chứng/.test(await s.p.locator('body').innerText()) && (await s.hasBtn('Xem lại')),
+    'Màn 5 "Nhiễm trùng"; nút "Xem lại"',
+    /Nhiễm trùng/.test(await s.p.locator('body').innerText()) && (await s.hasBtn('Xem lại')),
   );
   await s.clickBtn('Xem lại', 900);
   check(

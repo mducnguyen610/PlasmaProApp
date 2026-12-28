@@ -39,7 +39,7 @@ async function dien({ p, go, rec }) {
   rec(
     'PD-01',
     'Màn 1: tên màn, vị trí vết và kết quả lần trước',
-    /Diện tích và nền/.test(man1) && /Lần trước: Mô hạt, Giả mạc/.test(man1) && /Lần trước: Cuộn, dày/.test(man1),
+    /Diện tích và nền/.test(man1) && /Lần trước: Mô hạt, Giả mạc/.test(man1),
     man1,
   );
   rec(
@@ -66,6 +66,14 @@ async function dien({ p, go, rec }) {
   await anh(p, 'man-1');
   await tap(p, 'tc-bed-tissue-granulation');
   await tap(p, 'tc-bed-tissue-slough');
+  await btn(p, 'Tiếp tục').click();
+  await wait(p, 600);
+  rec(
+    'PD-20',
+    'Màn 2: bờ và độ sâu kèm kết quả lần trước',
+    /Lần trước: Cuộn, dày/.test((await body(p)).replace(/\u00a0/g, ' ')),
+  );
+  await anh(p, 'man-2');
   await tap(p, 'tc-size-edge-rolled');
   await tap(p, 'tc-size-undermining-none');
   await tap(p, 'tc-size-depth-class-superficial');
@@ -87,12 +95,11 @@ async function dien({ p, go, rec }) {
     '"Da lành" và dấu hiệu khác loại trừ nhau',
     (await id(p, 'tc-peri-skin-intact').getAttribute('aria-checked')) === 'false',
   );
-  await anh(p, 'man-2');
+  await anh(p, 'man-3');
   await btn(p, 'Tiếp tục').click();
   await wait(p, 600);
   await tap(p, 'tc-sym-pain-3');
   await tap(p, 'nguon-patient_app');
-  await tap(p, 'tc-sym-infection-erythema_2cm');
   rec(
     'PD-09',
     'Tiến triển hiện thay đổi diện tích',
@@ -100,7 +107,11 @@ async function dien({ p, go, rec }) {
     await id(p, 'tieu-chi-course-progress').innerText(),
   );
   await tap(p, 'tc-course-progress-improving');
-  await anh(p, 'man-3');
+  await anh(p, 'man-4');
+  await btn(p, 'Tiếp tục').click();
+  await wait(p, 600);
+  await tap(p, 'tc-sym-infection-erythema_2cm');
+  await anh(p, 'man-5');
   await btn(p, 'Xem lại').click();
   await wait(p, 800);
   rec(
@@ -181,11 +192,13 @@ async function boCuc({ p, go, rec }) {
   ]) {
     await p.setViewportSize({ width: w, height: h });
     await go('/evaluate/w-3?imageId=IMG-MOI', 1200);
-    await tap(p, 'doan-1');
+    await tap(p, 'doan-2');
     await wait(p, 400);
     await id(p, 'bo-sung-size').getByRole('button').click();
     await wait(p, 300);
-    for (let i = 1; i <= 3; i++) {
+    await tap(p, 'doan-1');
+    await wait(p, 400);
+    for (let i = 1; i <= 5; i++) {
       const loi = await p.evaluate(() => {
         const bad = [],
           groups = [
@@ -203,13 +216,15 @@ async function boCuc({ p, go, rec }) {
             if (b.height < 44) bad.push(e.dataset.testid + ' thấp');
             if (e.scrollWidth > e.clientWidth + 1) bad.push(e.dataset.testid + ' tràn chữ');
           }
+          const ten = g.querySelector('[data-testid^="thu-"]');
+          if (ten && ten.getBoundingClientRect().height < 44) bad.push(ten.dataset.testid + ' tên câu thấp');
           const phai = Object.values(rows).map((r) => Math.round(Math.max(...r.map((b) => b.right))));
           if (phai.some((x) => Math.abs(x - phai[0]) > 2)) bad.push(g.dataset.testid + ' lồi thụt ' + phai);
         }
         return bad;
       });
       rec(`BC-${w}-${i}`, `Rộng ${w}, màn ${i}: lưới đều, không tràn, vùng chạm từ 44`, !loi.length, loi.join('; '));
-      if (i < 3) {
+      if (i < 5) {
         await btn(p, 'Tiếp tục').click();
         await wait(p, 500);
       }

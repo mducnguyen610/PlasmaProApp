@@ -568,6 +568,16 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         }
         await shot('entered');
       } else assert.equal(await p.getByTestId('chon-nguyen-nhan').count(), 0);
+      if (sections) {
+        await p
+          .getByRole('checkbox', { name: /Mô hạt/ })
+          .last()
+          .click();
+      } else if (process.env.REGIONS) {
+        // Chọn loại mô đã vẽ: tỷ lệ của vùng được ghi kèm.
+        await tap('tc-bed-tissue-granulation');
+      } else if (!process.env.NO_TISSUE) await tap('tc-bed-tissue-granulation');
+      await click('Tiếp tục');
       await pick('tc-size-edge', 'rolled');
       await tap('tc-size-undermining-none');
       await tap('tc-size-depth-class-superficial');
@@ -580,28 +590,23 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         await p.getByTestId('so-buoc').waitFor();
         await p.waitForTimeout(1000);
         await click('Quay lại');
+        await click('Quay lại');
         await click(sections ? 'Về phiếu đánh giá' : 'Đúng');
+        if (!(await p.getByTestId('tc-size-edge-rolled').count())) await click('Tiếp tục');
         assert.equal(await p.getByTestId('tc-size-edge-rolled').last().getAttribute('aria-checked'), 'true');
       }
       if (process.env.BACK) {
+        await click('Quay lại');
         await click(sections ? 'Quay lại' : 'Chỉnh vùng mô');
         await click(sections ? 'Về phiếu đánh giá' : 'Xong');
         await p.waitForTimeout(1000);
+        if (!(await p.getByTestId('tc-size-edge-rolled').count())) await click('Tiếp tục');
         assert.equal(
           (await p.evaluate(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')))).captureDrafts.at(-1)
             .annotation.criteria.entries['size-edge'].value,
           'rolled',
         );
       }
-      if (sections) {
-        await p
-          .getByRole('checkbox', { name: /Mô hạt/ })
-          .last()
-          .click();
-      } else if (process.env.REGIONS) {
-        // Chọn loại mô đã vẽ: tỷ lệ của vùng được ghi kèm.
-        await tap('tc-bed-tissue-granulation');
-      } else if (!process.env.NO_TISSUE) await tap('tc-bed-tissue-granulation');
       await click('Tiếp tục');
       await tap('tc-exu-amount-none');
       if (process.env.FILTER) {
@@ -613,8 +618,9 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
       await click('Tiếp tục');
       await pick('nguon', 'doctor_exam');
       await tap('tc-sym-pain-3');
-      await tap('tc-sym-infection-none_observed');
       if (await p.getByTestId('tc-course-progress-insufficient').count()) await tap('tc-course-progress-insufficient');
+      await click('Tiếp tục');
+      await tap('tc-sym-infection-none_observed');
       await click('Xem lại');
       await info();
       if (process.env.BLANK) {
@@ -634,7 +640,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         for (const i of [1, 2, 3]) {
           await p.getByTestId('sua-nhom-' + i).click();
           await p
-            .getByLabel(new RegExp('^Bước ' + i + '/3'))
+            .getByLabel(new RegExp('^Bước ' + [1, 3, 4][i - 1] + '/5'))
             .last()
             .waitFor();
           await click('Xem lại');

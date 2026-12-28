@@ -791,6 +791,32 @@ export function assessmentPages(c: CriteriaCatalog): { title: string; groups: Gr
     { title: 'Triệu chứng và diễn biến', groups: ['symptom', 'course'] },
   ];
 }
+export interface FormScreen {
+  title: string;
+  groups: GroupCode[];
+  /** Tiêu chí này nằm trên màn này không. */
+  has: (x: { id: string; group: GroupCode }) => boolean;
+}
+/**
+ * Màn điền phiếu. V1.0 tách 3 màn của assessmentPages thành 5 để mỗi màn vừa một màn hình 390×844, mọi câu vẫn mở (28/12/2026).
+ * Phiếu đã lưu vẫn nhóm theo assessmentPages.
+ */
+export function formScreens(c: CriteriaCatalog): FormScreen[] {
+  const screen = (title: string, groups: GroupCode[], only: (id: string) => boolean = () => true): FormScreen => ({
+    title,
+    groups,
+    has: (x) => groups.includes(x.group) && only(x.id),
+  });
+  if (!isV1(c)) return assessmentPages(c).map((p) => screen(p.title, p.groups));
+  const first = ['size-area', 'bed-tissue'];
+  return [
+    screen('Diện tích và nền', ['size', 'bed'], (id) => first.includes(id)),
+    screen('Bờ và độ sâu', ['size', 'bed'], (id) => !first.includes(id)),
+    screen('Dịch tiết và da', ['exudate', 'periwound']),
+    screen('Đau và tiến triển', ['symptom', 'course'], (id) => id !== 'sym-infection'),
+    screen('Nhiễm trùng', ['symptom'], (id) => id === 'sym-infection'),
+  ];
+}
 /** Tiêu chí đang dùng của nhóm theo tầng (danh mục cũ: mọi tiêu chí là cốt lõi). */
 export const tierCriteria = (c: CriteriaCatalog, group: GroupCode, tier: 'core' | 'extra') =>
   groupCriteria(c, group).filter((x) => tierOf(x) === tier);

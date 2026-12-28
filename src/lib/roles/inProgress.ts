@@ -11,7 +11,7 @@
 import { STEP_LABEL, type StepName } from '../capture/captureSteps.ts';
 import { woundShortName, woundLocationText } from '../wound/woundLocation.ts';
 import { doctorWoundName } from '../wound/woundIdentity.ts';
-import { assessmentPages, catalogAt, currentCatalog } from '../assessment/criteriaCatalog.ts';
+import { formScreens, catalogAt, currentCatalog } from '../assessment/criteriaCatalog.ts';
 import { assessmentSourceProblem, markSourceProblem } from '../capture/captureSet.ts';
 import { patientTitle } from '../patient/patientIdentity.ts';
 import type { AppData } from '../types.ts';
@@ -83,7 +83,7 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
         ? woundShortName({ locationCode, location: woundLocationText(locationCode, mt) })
         : mt || 'Vết thương mới';
     const form = d.annotation?.inForm === false ? undefined : d.annotation?.criteria;
-    const pages = form ? assessmentPages(catalogAt(data, form.version) ?? currentCatalog(data)).length : 0;
+    const pages = form ? formScreens(catalogAt(data, form.version) ?? currentCatalog(data)).length : 0;
     const stage =
       form && d.shots.length === 5
         ? form.step >= pages
@@ -112,7 +112,7 @@ export function doctorInProgress(data: Data, doctorId: string | undefined, today
     if (d.imageId && assessmentSourceProblem(data, { woundId: w.id, imageId: d.imageId, visitId: d.visitId })) continue;
     const v = d.visitId ? visitOf.get(d.visitId) : undefined;
     if (v && v.patientId !== p.id) continue;
-    const steps = d.criteria ? assessmentPages(catalogAt(data, d.criteria.version) ?? currentCatalog(data)).length : 0;
+    const steps = d.criteria ? formScreens(catalogAt(data, d.criteria.version) ?? currentCatalog(data)).length : 0;
     const step = d.criteria ? (d.criteria.step >= steps ? 'Xem lại' : `Bước ${d.criteria.step + 1}/${steps}`) : null;
     out.push({
       key: `nhap-${d.id}`,

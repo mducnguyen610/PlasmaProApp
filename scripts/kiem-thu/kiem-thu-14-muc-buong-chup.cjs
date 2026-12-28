@@ -1086,7 +1086,7 @@ const CA = {
         await btn(p, 'Tiếp').click();
         await wait(p, 900);
       }
-      for (let k = 0; k < 4 && !(await btn(p, 'Lưu ảnh và phiếu').count()); k++) {
+      for (let k = 0; k < 6 && !(await btn(p, 'Lưu ảnh và phiếu').count()); k++) {
         await btn(p, (await btn(p, 'Xem lại').count()) ? 'Xem lại' : 'Tiếp tục').click();
         await wait(p, 700);
       }
