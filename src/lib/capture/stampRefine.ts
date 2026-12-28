@@ -1,5 +1,5 @@
-import type { Point } from '../photoMarks';
-import { applyHomography, homographyFrom, solve, type Homography, type Quad } from '../stampCalibration.ts';
+import type { Point } from '../images/photoMarks';
+import { applyHomography, homographyFrom, solve, type Homography, type Quad } from '../measure/stampCalibration.ts';
 import type { Raster } from './stampColor';
 
 const PLANE: Point[] = [

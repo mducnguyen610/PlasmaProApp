@@ -15,7 +15,7 @@ import {
   SCAN_INTERVAL,
   stampPreview,
 } from './liveGuidance.ts';
-import type { Quad } from '../stampCalibration';
+import type { Quad } from '../measure/stampCalibration';
 
 assert.deepEqual(
   [0, 1, 2, 3, 4].map((i) => movement(false, i, 0)),

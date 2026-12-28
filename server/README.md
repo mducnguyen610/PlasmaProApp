@@ -96,7 +96,7 @@ Tài khoản mô phỏng, mật khẩu ở dòng `DEMO_PASSWORD` trong `.env`: `
 | `PATCH /sync/held/:id` | Bác sĩ phụ trách: nhận hoặc không dùng một bản ghi đang giữ |
 | `POST /accounts` (tạo bác sĩ), `/accounts/:id/activation` (cấp mã kích hoạt hoặc đặt lại mật khẩu bác sĩ) | Quản trị |
 
-Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ và lịch sử nhưng không sửa (`src/app/patients/[id].tsx`), quản trị không mở được hồ sơ lâm sàng (`src/lib/adminView.ts`).
+Quyền xem lấy theo mã ứng dụng: bác sĩ khác xem được hồ sơ và lịch sử nhưng không sửa (`src/app/patients/[id].tsx`), quản trị không mở được hồ sơ lâm sàng (`src/lib/roles/adminView.ts`).
 
 ## Đưa lên máy chủ có tên miền
 
@@ -246,7 +246,7 @@ erDiagram
 
 ## API ghi dữ liệu phải tự kiểm
 
-Quy tắc dùng chung với ứng dụng nằm ở [`src/lib/recordRules.ts`](../src/lib/recordRules.ts), nạp qua `src/shared.ts`. Dữ liệu ứng dụng không cho lưu thì gọi API trực tiếp cũng bị từ chối bằng mã 400. API ghi mới phải gọi các hàm này trước khi `INSERT` hoặc `UPDATE`; quy tắc mới viết ở `recordRules.ts`, không viết riêng trong server.
+Quy tắc dùng chung với ứng dụng nằm ở [`src/lib/assessment/recordRules.ts`](../src/lib/assessment/recordRules.ts), nạp qua `src/shared.ts`. Dữ liệu ứng dụng không cho lưu thì gọi API trực tiếp cũng bị từ chối bằng mã 400. API ghi mới phải gọi các hàm này trước khi `INSERT` hoặc `UPDATE`; quy tắc mới viết ở `recordRules.ts`, không viết riêng trong server.
 
 | Dữ liệu | Được kiểm |
 |---|---|
@@ -254,7 +254,7 @@ Quy tắc dùng chung với ứng dụng nằm ở [`src/lib/recordRules.ts`](..
 | Mọi ảnh | Kích thước khai báo khớp tệp, thời điểm chụp, số đo không âm và trong giới hạn |
 | Phiếu | Đúng phiên bản danh mục, đủ mục bắt buộc, giá trị thuộc danh mục, diện tích và tiến triển khớp nội dung |
 | Vết thương | Mã vị trí, nguyên nhân thuộc danh mục |
-| Phác đồ | Đủ thông số máy cần và có trong bảng của dòng máy; tổng thời gian mỗi ngày không quá 24 giờ; giai đoạn đúng thứ tự, không chồng nhau, phủ hết đợt (`src/lib/planRules.ts`). Chưa có ngưỡng lâm sàng |
+| Phác đồ | Đủ thông số máy cần và có trong bảng của dòng máy; tổng thời gian mỗi ngày không quá 24 giờ; giai đoạn đúng thứ tự, không chồng nhau, phủ hết đợt (`src/lib/plan/planRules.ts`). Chưa có ngưỡng lâm sàng |
 | Phiên, lần nạp máy | Giờ từ 2020, không muộn hơn hiện tại quá 10 phút, kết thúc sau bắt đầu; phiên hoàn thành phải chạy hơn 0 giây |
 | Câu hỏi lâm sàng, câu trước khi kê | Đúng phiên bản bộ câu, đủ câu của đúng ngữ cảnh, câu trả lời thuộc lựa chọn |
 | Hồ sơ | Trùng họ tên, ngày sinh, số điện thoại |
@@ -304,7 +304,7 @@ Mọi API nằm dưới `/api/v1`, ví dụ `POST /api/v1/auth/login`. Trang `/d
 
 ## Hồ sơ máy chủ trên ứng dụng
 
-Đăng nhập bằng tài khoản bác sĩ rồi bấm **Mở hồ sơ trên máy chủ**. Trang chủ, danh sách, chi tiết hồ sơ và vết thương khi đó đọc, ghi thẳng máy chủ (`src/lib/serverWorkspace.ts`).
+Đăng nhập bằng tài khoản bác sĩ rồi bấm **Mở hồ sơ trên máy chủ**. Trang chủ, danh sách, chi tiết hồ sơ và vết thương khi đó đọc, ghi thẳng máy chủ (`src/lib/server/serverWorkspace.ts`).
 
 - Dữ liệu trên máy giữ nguyên, không trộn và không tự chuyển lên máy chủ. Hồ sơ máy chủ không ghi xuống máy: đóng ứng dụng thì đăng nhập lại.
 - Mở ứng dụng chỉ tải danh sách gọn. Bấm vào hồ sơ nào thì tải đủ hồ sơ đó; ứng dụng giữ 8 hồ sơ mở gần nhất. Lưu xong chỉ tải lại hồ sơ vừa sửa.
@@ -321,7 +321,7 @@ Mọi API nằm dưới `/api/v1`, ví dụ `POST /api/v1/auth/login`. Trang `/d
 
 ### Nháp
 
-Bảng `draft`, `draft_file` (migration 009), API `/drafts`, ứng dụng dùng `src/lib/draftSync.ts`.
+Bảng `draft`, `draft_file` (migration 009), API `/drafts`, ứng dụng dùng `src/lib/capture/draftSync.ts`.
 
 - Nháp không phải hồ sơ: không API nào khác đọc. Chỉ bác sĩ tạo nháp đọc được, và chỉ khi còn phụ trách hồ sơ. Tài khoản khác nhận 404 hoặc danh sách trống.
 - `PUT /drafts/:kind/:id` gửi nội dung kèm mã lần lưu và các mã nó dựa vào. Máy khác đã sửa thì trả 409 `draft_conflict`, đã lưu thành hồ sơ hoặc đã bỏ thì 409 `draft_closed`. `overwrite` chỉ gửi khi bác sĩ chọn giữ bản của máy mình.
@@ -332,7 +332,7 @@ Bảng `draft`, `draft_file` (migration 009), API `/drafts`, ứng dụng dùng 
 
 ## Bệnh nhân trên hồ sơ máy chủ
 
-Đăng nhập tài khoản bệnh nhân rồi bấm **Mở hồ sơ trên máy chủ**. Trang chủ, Lịch điều trị, Thiết bị, nạp phác đồ xuống máy và theo dõi phiên dùng hồ sơ máy chủ (`src/lib/serverPatient.ts`). Ảnh, phiếu và lịch sử hồ sơ chưa nối.
+Đăng nhập tài khoản bệnh nhân rồi bấm **Mở hồ sơ trên máy chủ**. Trang chủ, Lịch điều trị, Thiết bị, nạp phác đồ xuống máy và theo dõi phiên dùng hồ sơ máy chủ (`src/lib/server/serverPatient.ts`). Ảnh, phiếu và lịch sử hồ sơ chưa nối.
 
 - Ngay trước khi nạp, ứng dụng tải lại phác đồ. Không tải được thì không nạp.
 - Lần nạp, phiên và báo cáo ghi vào hàng đợi trên điện thoại rồi mới gửi. Mất mạng thì gửi ở lần tải sau.

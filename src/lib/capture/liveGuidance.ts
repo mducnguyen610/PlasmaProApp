@@ -1,7 +1,7 @@
 import { LIVE_STAMP_SIDE, markerGeometry, seamQuality } from './markerQuality.ts';
 import { stampTilt } from './protocol.ts';
 import type { Raster } from './stampColor';
-import type { Quad } from '../stampCalibration';
+import type { Quad } from '../measure/stampCalibration';
 
 // Advisory only. Never authorize capture, measure area or replace checks on the original photo.
 type Pixels = { data: Uint8Array | Uint8ClampedArray; width: number; height: number; channels: number };

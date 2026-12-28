@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { AppIcon, type AppIconName } from '@/components/AppIcon';
 import { type IconName } from '@/components/ui';
-import { DEVICE_STATUS_LABEL, type DeviceStatusKey } from '@/lib/deviceStatusView';
+import { DEVICE_STATUS_LABEL, type DeviceStatusKey } from '@/lib/equipment/deviceStatusView';
 import { LINK_LABEL } from '@/lib/device/labels';
 import type { LinkState } from '@/lib/device/transport';
 import { C, radius, semantic, T, typeScale, type Semantic, space } from '@/theme';

@@ -1,4 +1,4 @@
-import { doctorReportText } from '@/lib/reportView';
+import { doctorReportText } from '@/lib/assessment/reportView';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 

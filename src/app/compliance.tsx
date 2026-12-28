@@ -6,7 +6,7 @@ import { Text } from '@/components/Text';
 
 import { FlatRows } from '@/components/Lead';
 import { Disclosure, Header, ListCard, Notice, Screen, TextLink } from '@/components/ui';
-import { HARDWARE_STANDARDS, LEGAL_GROUPS, type LegalRef } from '@/lib/compliance';
+import { HARDWARE_STANDARDS, LEGAL_GROUPS, type LegalRef } from '@/lib/research/compliance';
 import { C, T, space } from '@/theme';
 
 /**

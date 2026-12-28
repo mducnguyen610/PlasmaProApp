@@ -15,7 +15,7 @@ import { arrows } from './LiveGuide';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
 import { shotName, type Mode } from '@/lib/capture/protocol';
-import { SET_MAX as MAX } from '@/lib/captureSet';
+import { SET_MAX as MAX } from '@/lib/capture/captureSet';
 import { numeric, primaryActionWeight, radius, space, T } from '@/theme';
 
 export interface ShotView {

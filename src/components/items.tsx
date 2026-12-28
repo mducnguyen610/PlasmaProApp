@@ -1,6 +1,6 @@
-import { doctorWoundName } from '@/lib/woundIdentity';
-import { woundShortName } from '@/lib/woundLocation';
-import { lastExams, woundCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
+import { woundShortName } from '@/lib/wound/woundLocation';
+import { lastExams, woundCareStatus, woundUpdatedAt } from '@/lib/wound/woundStatus';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -9,20 +9,20 @@ import { Text } from '@/components/Text';
 import { Disclosure, LookupRow, Chip, StatusChip, WoundPhoto } from '@/components/ui';
 import { fmtDate, LABEL_STATUS, imageCode } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
-import { IMAGE_TYPE_LABEL, LABEL_STATE, labelState } from '@/lib/imageLabel';
+import { IMAGE_TYPE_LABEL, LABEL_STATE, labelState } from '@/lib/images/imageLabel';
 import { useLookups, useStore } from '@/lib/store';
-import { activityLabel, patientCardDate, type ActivityStamp } from '@/lib/activityGroups';
+import { activityLabel, patientCardDate, type ActivityStamp } from '@/lib/roles/activityGroups';
 import { useActivityDay } from '@/components/ActivityHeading';
-import { coverImage } from '@/lib/woundImages';
+import { coverImage } from '@/lib/images/woundImages';
 import type { Patient, WoundImage } from '@/lib/types';
-import { photoName } from '@/lib/photoShape';
+import { photoName } from '@/lib/images/photoShape';
 import { C, numeric, radius, size, T, space } from '@/theme';
 import { SOURCE } from '@/theme.status';
 import { SIMILAR_TEXT } from '@/components/PatientCheck';
-import { patientTitle } from '@/lib/patientIdentity';
-import { similarRecords } from '@/lib/patientMatch';
-import { shortAreaStatus } from '@/lib/areaLabel';
-import { stampArea, withStampArea } from '@/lib/stampArea';
+import { patientTitle } from '@/lib/patient/patientIdentity';
+import { similarRecords } from '@/lib/patient/patientMatch';
+import { shortAreaStatus } from '@/lib/wound/areaLabel';
+import { stampArea, withStampArea } from '@/lib/measure/stampArea';
 
 /** Một lịch hẹn: vạch màu, ngày (đỏ nếu hôm nay), tiêu đề đậm, mô tả. Dùng chung cho Trang chủ và Lịch trình. */
 /** showOwner: thêm dòng ngữ cảnh hồ sơ và vị trí vết (B12 gom ảnh của nhiều bệnh nhân). Tên tệp chỉ xem ở B11 (A17). */

@@ -6,24 +6,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NoAccess, useCanView } from '@/components/Guard';
 import { useConnectionLog } from '@/components/useConnectionLog';
-import { needsPatientAck } from '@/lib/planVersion';
+import { needsPatientAck } from '@/lib/plan/planVersion';
 import { Text } from '@/components/Text';
 import { DeviceStatusBar } from '@/components/DeviceStatus';
 import { LiveHeader, LiveParams, LiveStatus, SessionOrb, StopPill } from '@/components/LiveSession';
 import { Button, Card, Header, InfoRow, Muted, Notice, Screen, Section, StepRow } from '@/components/ui';
-import { fmtDuration } from '@/lib/course';
+import { fmtDuration } from '@/lib/plan/course';
 import { modeLabel } from '@/lib/device/capabilities';
 import { fmtRemaining, SESSION_LABEL } from '@/lib/device/labels';
 import { stopRequestView } from '@/lib/device/stopRequest';
 import { useDeviceLink } from '@/lib/device/useDeviceLink';
-import { deviceStatusView } from '@/lib/deviceStatusView';
+import { deviceStatusView } from '@/lib/equipment/deviceStatusView';
 import { fmtClock, fmtDateTime } from '@/lib/format';
-import { clampOrb, liveSessionView, mmss, orbSize } from '@/lib/liveSessionView';
-import { sessionDisplay } from '@/lib/sessionDisplay';
-import { simStartGate } from '@/lib/simStartGate';
+import { clampOrb, liveSessionView, mmss, orbSize } from '@/lib/plan/liveSessionView';
+import { sessionDisplay } from '@/lib/plan/sessionDisplay';
+import { simStartGate } from '@/lib/plan/simStartGate';
 import { useLookups, useStore } from '@/lib/store';
 import { C, footerEdge, radius, semantic, space, T, typeScale } from '@/theme';
-import { woundShortName } from '@/lib/woundLocation';
+import { woundShortName } from '@/lib/wound/woundLocation';
 
 /**
  * Theo dõi điều trị qua bản tin trạng thái máy phát mỗi giây.

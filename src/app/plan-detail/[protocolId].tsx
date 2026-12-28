@@ -1,4 +1,4 @@
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { confirmDanger, notify, success } from '@/lib/dialog';
 /**
  * Logic chốt 25/11/2026 (TONG-HOP-LOGIC-BAC-SI.md mục 4.2; M26, M33, M35): chi tiết phác đồ, 5 nhóm. Nút "Đổi thông số" (tạo phiên bản
@@ -27,13 +27,13 @@ import {
   Section,
   StatusChip,
 } from '@/components/ui';
-import { localDay, phasesOf } from '@/lib/course';
+import { localDay, phasesOf } from '@/lib/plan/course';
 import { modeLabel } from '@/lib/device/capabilities';
 import { fmtDate, fmtDateTime, PLAN_STATUS } from '@/lib/format';
-import { changeHistory, protocolsOfWound, versionStatusLabel } from '@/lib/planLifecycle';
-import { planDeleteBlocker } from '@/lib/planVersion';
-import { weekDays } from '@/lib/planWeek';
-import { protocolSlots, slotSummary } from '@/lib/sessionSchedule';
+import { changeHistory, protocolsOfWound, versionStatusLabel } from '@/lib/plan/planLifecycle';
+import { planDeleteBlocker } from '@/lib/plan/planVersion';
+import { weekDays } from '@/lib/plan/planWeek';
+import { protocolSlots, slotSummary } from '@/lib/plan/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, space, T } from '@/theme';
 import { PLAN } from '@/theme.status';

@@ -1,12 +1,12 @@
 /** Mở hồ sơ máy chủ bằng đúng mã của ứng dụng (src/lib) và lưu một bộ ảnh giả như buồng chụp. */
 import { randomUUID } from 'node:crypto';
-import { createServerClient } from '../../src/lib/serverApi.ts';
-import { createServerWorkspace, toAppData } from '../../src/lib/serverWorkspace.ts';
-import { serverClinical } from '../../src/lib/serverClinical.ts';
-import { patientQueue, serverPatient } from '../../src/lib/serverPatient.ts';
-import { currentCatalog, newCriteriaDraft } from '../../src/lib/criteriaAssessment.ts';
-import { addShot, applySaveCaptureDraft, chooseRepresentative, draftScope, newDraft } from '../../src/lib/captureSet.ts';
-import { localDay } from '../../src/lib/course.ts';
+import { createServerClient } from '../../src/lib/server/serverApi.ts';
+import { createServerWorkspace, toAppData } from '../../src/lib/server/serverWorkspace.ts';
+import { serverClinical } from '../../src/lib/server/serverClinical.ts';
+import { patientQueue, serverPatient } from '../../src/lib/server/serverPatient.ts';
+import { currentCatalog, newCriteriaDraft } from '../../src/lib/assessment/criteriaAssessment.ts';
+import { addShot, applySaveCaptureDraft, chooseRepresentative, draftScope, newDraft } from '../../src/lib/capture/captureSet.ts';
+import { localDay } from '../../src/lib/plan/course.ts';
 import { capture, emptyData, HEIGHT, jpegUrl, now, MARKED, WIDTH } from './fixtures.mjs';
 export { jpeg, jpegUrl, now } from './fixtures.mjs';
 

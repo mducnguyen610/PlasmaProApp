@@ -1,5 +1,5 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import type { PickedPhoto } from '../photos';
+import type { PickedPhoto } from '../images/photos';
 import type { ARCaptureData } from './ar';
 import { centerCrop, cropIntrinsics } from './square';
 import { discardTempPhoto } from './tempPhoto';

@@ -1,6 +1,6 @@
 // Gán vùng mô bằng một lần chạm: tô phần cùng màu quanh điểm chạm, chỉ trong viền vết. Bác sĩ chọn loại mô, ứng dụng không đoán loại mô.
-import type { Point } from '../imageLabel';
-import { polygonProblem } from '../tissueRegions.ts';
+import type { Point } from '../images/imageLabel';
+import { polygonProblem } from '../measure/tissueRegions.ts';
 import { closeGaps, labPixels, smooth, traceMask } from './seedContour.ts';
 
 export type Pixels = { data: ArrayLike<number>; width: number; height: number };

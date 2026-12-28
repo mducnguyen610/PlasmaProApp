@@ -1,8 +1,8 @@
 // Hồ sơ mô phỏng. Ảnh lâm sàng công khai có nguồn và giấy phép trong assets/public-wounds/README.md.
-import { DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS } from './deptTemplate';
-import { ensureDefaultCampaign } from './criteriaSurvey';
+import { DEMO_ACCOUNT_DEPARTMENT, DEMO_CRITERIA, DEMO_DEPARTMENTS } from './assessment/deptTemplate';
+import { ensureDefaultCampaign } from './research/criteriaSurvey';
 import { buildFilename } from './naming';
-import { addDays, localDay, scheduledDays } from './course';
+import { addDays, localDay, scheduledDays } from './plan/course';
 import { features } from './variant';
 import type { AppData, DeviceSession, TreatmentPlan, WoundImage } from './types';
 

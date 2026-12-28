@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import jpeg from 'jpeg-js';
 import { seedContour, adjustContour, sharedShare } from './seedContour.ts';
-import { pointInPolygon, type Point } from '../captureSteps.ts';
-import { polygonArea, selfIntersects } from '../tissueRegions.ts';
+import { pointInPolygon, type Point } from './captureSteps.ts';
+import { polygonArea, selfIntersects } from '../measure/tissueRegions.ts';
 
 const pixels = new Uint8Array(240 * 180 * 4);
 function rect(x: number, y: number, w: number, h: number, rgb: number[]) {

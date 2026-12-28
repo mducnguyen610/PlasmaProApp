@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { localDay } from '../../src/lib/course.ts';
+import { localDay } from '../../src/lib/plan/course.ts';
 import { invalidPlans } from '../db/list-invalid-plans.mjs';
 import { ID } from '../db/seed.mjs';
 import { basisPhoto, CHECKS, DOSE } from './fixtures.mjs';

@@ -1,5 +1,5 @@
-import { STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL } from '@/lib/areaLabel';
-import { patientTitle } from '@/lib/patientIdentity';
+import { STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL } from '@/lib/wound/areaLabel';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { FaceMeasure } from '@/components/capture/FaceMeasure';
 import { CaptureTraining, DirectionPicker } from '@/components/capture/CaptureTraining';
 import type { Edge } from '@/lib/capture/ghostFrame';
@@ -28,7 +28,7 @@ import {
 import { CHECK_RESERVED, usePhotoFrame } from '@/components/capture/MarkingFrame';
 import { GuideOptions, ShutterRow, Spotlight } from '@/components/capture/Spotlight';
 import { confirmDanger, notify } from '@/lib/dialog';
-import { LEAVE_VISIT } from '@/lib/inProgress';
+import { LEAVE_VISIT } from '@/lib/roles/inProgress';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Asset } from 'expo-asset';
 import * as Crypto from 'expo-crypto';
@@ -90,8 +90,8 @@ import {
   TextLink,
 } from '@/components/ui';
 import EvaluationForm, { type PendingAssessment } from '@/components/assessment/EvaluationForm';
-import { captureSaveIds, previewCapture, readIndependent, withoutHalfSaved } from '@/lib/captureAssessment';
-import type { CaptureRecordInput } from '@/lib/captureRecord';
+import { captureSaveIds, previewCapture, readIndependent, withoutHalfSaved } from '@/lib/capture/captureAssessment';
+import type { CaptureRecordInput } from '@/lib/capture/captureRecord';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import {
   aiOffAfterCaptureForTest,
@@ -118,7 +118,7 @@ import { automaticMeasurement, otherRois, roiFrom } from '@/lib/capture/recognit
 import { unknownQuality, type CheckedQuality } from '@/lib/capture/quality';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { Framing, CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
-import { VERIFICATION_LABEL, verificationProblem } from '@/lib/captureRecord';
+import { VERIFICATION_LABEL, verificationProblem } from '@/lib/capture/captureRecord';
 import {
   captureSteps,
   labelEditSteps,
@@ -130,8 +130,8 @@ import {
   suggestionFit,
   withSetReview,
   type StepName,
-} from '@/lib/captureSteps';
-import { missingText } from '@/lib/draftImages';
+} from '@/lib/capture/captureSteps';
+import { missingText } from '@/lib/capture/draftImages';
 import {
   matchingCoverage,
   retainClinicalEntries,
@@ -148,10 +148,10 @@ import {
   replaceShot,
   SET_MAX,
   SET_MIN,
-} from '@/lib/captureSet';
-import { hasWoundLocation, woundIdentity } from '@/lib/woundIdentity';
-import { woundLocationText, woundLocationProblem } from '@/lib/woundLocation';
-import { onsetText, readOnset } from '@/lib/woundSites';
+} from '@/lib/capture/captureSet';
+import { hasWoundLocation, woundIdentity } from '@/lib/wound/woundIdentity';
+import { woundLocationText, woundLocationProblem } from '@/lib/wound/woundLocation';
+import { onsetText, readOnset } from '@/lib/wound/woundSites';
 import {
   causeProblem,
   causeText,
@@ -163,13 +163,13 @@ import {
   type RegionCode,
   type SideCode,
   type SiteCode,
-} from '@/lib/clinicalCatalog';
-import { deviceWarnings, readingText, type DeviceReading } from '@/lib/deviceCheck';
-import { readDevice } from '@/lib/deviceCheckRead';
-import { type Segment, angleFromPoint, FRAME_FIT_LABEL, measurable, type FrameFit } from '@/lib/photoMarks';
+} from '@/lib/assessment/clinicalCatalog';
+import { deviceWarnings, readingText, type DeviceReading } from '@/lib/equipment/deviceCheck';
+import { readDevice } from '@/lib/equipment/deviceCheckRead';
+import { type Segment, angleFromPoint, FRAME_FIT_LABEL, measurable, type FrameFit } from '@/lib/images/photoMarks';
 import { fmtDateTime } from '@/lib/format';
-import { MEASURE_METHODS } from '@/lib/measureMethod';
-import type { Point } from '@/lib/imageLabel';
+import { MEASURE_METHODS } from '@/lib/measure/measureMethod';
+import type { Point } from '@/lib/images/imageLabel';
 import { formatAreaDisplay, parseArea } from '@/lib/naming';
 import { DEMO_ASSETS } from '@/lib/seed';
 import { unseenWarnings, warningKeys } from '@/lib/capture/reviewState';
@@ -187,8 +187,8 @@ import {
   tissueSummary,
   type RegionTissue,
   type TissueRegion,
-} from '@/lib/tissueRegions';
-import { imageSourceLine } from '@/lib/woundImages';
+} from '@/lib/measure/tissueRegions';
+import { imageSourceLine } from '@/lib/images/woundImages';
 import {
   segmentCmByStamp,
   buildStampCalibration,
@@ -205,7 +205,7 @@ import {
   type StampInput,
   type StampKind,
   type StampSize,
-} from '@/lib/stampCalibration';
+} from '@/lib/measure/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, Wound, WoundImage } from '@/lib/types';
 import {
   captureUI,

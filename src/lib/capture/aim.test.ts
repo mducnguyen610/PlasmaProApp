@@ -4,7 +4,7 @@ import { followAim, startAim, type Aim } from './aim.ts';
 import { chooseAtTap, nothingAtTap, TAP_ID } from '../ai/tap.ts';
 import { V5_ID } from '../ai/v5.ts';
 import type { RecognitionResult } from '../ai/result.ts';
-import type { Point } from '../imageLabel.ts';
+import type { Point } from '../images/imageLabel.ts';
 
 const N = 120;
 /** Da phẳng, một vết đỏ tròn tại (cx, cy) bán kính r. */

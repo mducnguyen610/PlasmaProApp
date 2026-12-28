@@ -21,15 +21,15 @@ import {
   summaryText,
   type AreaPoint,
   type RangeKey,
-} from '@/lib/areaProgress';
+} from '@/lib/wound/areaProgress';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import { measurementSource } from '@/lib/measurementSource';
+import { measurementSource } from '@/lib/measure/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { Evaluation, WoundImage } from '@/lib/types';
 import { C, T, radius, space } from '@/theme';
 import { SOURCE } from '@/theme.status';
-import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
-import { stampArea } from '@/lib/stampArea';
+import { isStampMethod, shortAreaStatus } from '@/lib/wound/areaLabel';
+import { stampArea } from '@/lib/measure/stampArea';
 
 // Khoảng và nút "Hiện cả cách đo khác" giữ theo vết trong phiên dùng (đặc tả mục 5, 7.6), không lưu bền.
 const session = new Map<string, { range: RangeKey; others: boolean }>();

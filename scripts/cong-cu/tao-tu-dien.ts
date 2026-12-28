@@ -6,9 +6,9 @@ import {
   KIND_LABEL,
   onAssessmentForm,
   type CatalogCriterion,
-} from '../../src/lib/criteriaCatalog.ts';
-import { dataTables, LABEL_JSON, type Field } from '../../src/lib/dataDictionary.ts';
-import { DATASET_CODES } from '../../src/lib/datasetNames.ts';
+} from '../../src/lib/assessment/criteriaCatalog.ts';
+import { dataTables, LABEL_JSON, type Field } from '../../src/lib/research/dataDictionary.ts';
+import { DATASET_CODES } from '../../src/lib/research/datasetNames.ts';
 
 const FILE = new URL('../../docs/tu-dien-du-lieu.md', import.meta.url);
 const TYPE = {

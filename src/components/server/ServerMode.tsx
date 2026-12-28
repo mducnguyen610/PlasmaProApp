@@ -3,10 +3,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Empty, Header, Muted, Notice, Screen } from '@/components/ui';
-import { vnTimestamp } from '@/lib/captureRecord';
+import { vnTimestamp } from '@/lib/capture/captureRecord';
 import { fmtDateTime } from '@/lib/format';
-import { originalUri } from '@/lib/photoFiles';
-import { routeRecord } from '@/lib/serverWorkspace';
+import { originalUri } from '@/lib/images/photoFiles';
+import { routeRecord } from '@/lib/server/serverWorkspace';
 import { useStore } from '@/lib/store';
 import { C, space } from '@/theme';
 

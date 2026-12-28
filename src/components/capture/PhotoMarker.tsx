@@ -13,7 +13,7 @@ import {
   segmentProblem,
   type Point,
   type Segment,
-} from '@/lib/photoMarks';
+} from '@/lib/images/photoMarks';
 import { C, T, radius, space } from '@/theme';
 
 export type HeadDraft = { deg: number; source: 'doctor' | 'previous_confirmed' } | null;

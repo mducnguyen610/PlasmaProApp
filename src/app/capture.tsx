@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 
 import { NoAccess } from '@/components/Guard';
-import { canScanPatient } from '@/lib/barcodeVault';
+import { canScanPatient } from '@/lib/patient/barcodeVault';
 import { useStore } from '@/lib/store';
 
 /** Chọn vết để chụp nằm ngay trong hồ sơ (CaptureWoundSheet). Đường dẫn cũ mở hồ sơ kèm bảng chọn, chưa có bệnh nhân thì quét hoặc chọn trước. */

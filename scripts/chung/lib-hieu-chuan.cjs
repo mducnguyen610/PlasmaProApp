@@ -59,7 +59,7 @@ async function quaBoAnh(p, opts = {}) {
 // (phiên bản 3, nội dung như phiên bản 1). Khi đó phiếu mới đi theo 6 màn như trước, để kiểm lại phần logic phiếu 6 bước không đổi.
 // Đoạn mã chèn vào hàm vá dữ liệu (biến d).
 function danhMuc6Buoc() {
-  const { DEFAULT_CATALOG, TRIAL_CATALOG } = require('../../src/lib/criteriaCatalog.ts');
+  const { DEFAULT_CATALOG, TRIAL_CATALOG } = require('../../src/lib/assessment/criteriaCatalog.ts');
   const v3 = {
     ...DEFAULT_CATALOG,
     version: 3,

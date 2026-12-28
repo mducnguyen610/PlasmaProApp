@@ -24,8 +24,8 @@ import { isWhole, nearEdge, type Mode } from './protocol';
 import type { PoseAnchor } from './relativePose';
 import { useGhostFrame, usePhotoReference } from './useGhostFrame';
 import { cameraGuidance, registerFrame } from './cameraGuidance';
-import { localDay } from '../course';
-import type { PickedPhoto } from '../photos';
+import { localDay } from '../plan/course';
+import type { PickedPhoto } from '../images/photos';
 
 /** Ảnh vừa qua cổng điều kiện. Chưa thuộc hồ sơ nào: màn gọi giữ trong bộ nhớ cho tới khi lưu hoặc hủy. */
 export type CapturedPhoto = PickedPhoto & {

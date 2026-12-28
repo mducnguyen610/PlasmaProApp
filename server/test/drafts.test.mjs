@@ -5,12 +5,12 @@ import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { applySaveCaptureDraft } from '../../src/lib/captureSet.ts';
-import { applySaveCriteriaDraft } from '../../src/lib/criteriaAssessment.ts';
-import { localDay } from '../../src/lib/course.ts';
-import { draftSummary, draftSyncInfo, NO_IMAGE } from '../../src/lib/draftSync.ts';
-import { withLabelPatch } from '../../src/lib/imageLabel.ts';
-import { applySavePlanDraft } from '../../src/lib/planCard.ts';
+import { applySaveCaptureDraft } from '../../src/lib/capture/captureSet.ts';
+import { applySaveCriteriaDraft } from '../../src/lib/assessment/criteriaAssessment.ts';
+import { localDay } from '../../src/lib/plan/course.ts';
+import { draftSummary, draftSyncInfo, NO_IMAGE } from '../../src/lib/capture/draftSync.ts';
+import { withLabelPatch } from '../../src/lib/images/imageLabel.ts';
+import { applySavePlanDraft } from '../../src/lib/plan/planCard.ts';
 import { captureDraft, captureInput, jpegUrl, now, openApp, saveSet } from './app-helper.mjs';
 import { CHECKS } from './fixtures.mjs';
 import { startServer } from './helper.mjs';

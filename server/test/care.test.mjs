@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { isScheduled as appRule } from '../../src/lib/course.ts';
+import { isScheduled as appRule } from '../../src/lib/plan/course.ts';
 import { ID } from '../db/seed.mjs';
 import { basisPhoto, CHECKS, DOSE } from './fixtures.mjs';
 import { startServer } from './helper.mjs';

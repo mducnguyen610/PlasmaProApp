@@ -14,8 +14,8 @@ import { useWoundVisits } from '@/components/WoundVisits';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound } from '@/lib/types';
-import { changeLine, firstAndLatest } from '@/lib/woundPage';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { changeLine, firstAndLatest } from '@/lib/wound/woundPage';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { radius, space } from '@/theme';
 
 export default function WoundPlanScreen() {

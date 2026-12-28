@@ -1,4 +1,4 @@
-import { patientTitle } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
@@ -10,11 +10,11 @@ import { AdminNotices, PatientNotices } from '@/components/RoleNotices';
 import { WoundThumb } from '@/components/PatientCheck';
 import { Sheet } from '@/components/Sheet';
 import { Button, Empty, Header, LinkRow, ListCard, Screen, Section } from '@/components/ui';
-import { doctorTasks } from '@/lib/doctorTasks';
-import { doctorAlertRows, doctorTodo } from '@/lib/doctorTodo';
+import { doctorTasks } from '@/lib/roles/doctorTasks';
+import { doctorAlertRows, doctorTodo } from '@/lib/roles/doctorTodo';
 import { fmtDateTime } from '@/lib/format';
-import { photoName } from '@/lib/photoShape';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { photoName } from '@/lib/images/photoShape';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
 

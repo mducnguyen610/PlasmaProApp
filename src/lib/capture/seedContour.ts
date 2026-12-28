@@ -1,6 +1,6 @@
-import { traceOutline, type Point } from '../imageLabel.ts';
-import { pointInPolygon } from '../captureSteps.ts';
-import { polygonArea, selfIntersects } from '../tissueRegions.ts';
+import { traceOutline, type Point } from '../images/imageLabel.ts';
+import { pointInPolygon } from './captureSteps.ts';
+import { polygonArea, selfIntersects } from '../measure/tissueRegions.ts';
 import { woundMap } from './woundDetect.ts';
 
 const linear = Float32Array.from({ length: 256 }, (_, i) =>

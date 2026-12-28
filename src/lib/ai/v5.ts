@@ -1,7 +1,7 @@
 import type { RecognitionResult } from './result';
 import { traceMask } from '../capture/seedContour.ts';
-import { pointInPolygon, type Point } from '../captureSteps.ts';
-import { polygonArea, selfIntersects } from '../tissueRegions.ts';
+import { pointInPolygon, type Point } from '../capture/captureSteps.ts';
+import { polygonArea, selfIntersects } from '../measure/tissueRegions.ts';
 
 export const V5_ID = 'plasma_seg_v5';
 export const V5_VERSION = '5-2d5674ae-512-p50-min002-s2';

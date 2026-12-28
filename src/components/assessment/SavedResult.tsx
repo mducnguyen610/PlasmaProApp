@@ -16,18 +16,18 @@ import { WoundPlanCard } from '@/components/PlanCard';
 import { Text } from '@/components/Text';
 import { BottomActionBar, Button, Card, Header, MainCard, Muted, Screen, SectionTitle } from '@/components/ui';
 import { VisitAreaChart } from '@/components/WoundVisits';
-import { recordDay } from '@/lib/activityGroups';
-import { areaMethodText } from '@/lib/areaLabel';
-import { changedResults, type CriteriaAssessment } from '@/lib/criteriaAssessment';
-import { catalogAt } from '@/lib/criteriaCatalog';
-import { evaluationsOf } from '@/lib/evaluationView';
+import { recordDay } from '@/lib/roles/activityGroups';
+import { areaMethodText } from '@/lib/wound/areaLabel';
+import { changedResults, type CriteriaAssessment } from '@/lib/assessment/criteriaAssessment';
+import { catalogAt } from '@/lib/assessment/criteriaCatalog';
+import { evaluationsOf } from '@/lib/assessment/evaluationView';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound } from '@/lib/types';
 import { features } from '@/lib/variant';
-import { compareText, photoVisits, visitSummary, woundVisits } from '@/lib/visits';
-import { changeLine, pairDay } from '@/lib/woundPage';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { compareText, photoVisits, visitSummary, woundVisits } from '@/lib/wound/visits';
+import { changeLine, pairDay } from '@/lib/wound/woundPage';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { C, size, space, T } from '@/theme';
 
 export function SavedResult({

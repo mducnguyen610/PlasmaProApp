@@ -1,4 +1,4 @@
-import type { Point } from '../imageLabel';
+import type { Point } from '../images/imageLabel';
 import { seedContour, TAP_SIDE } from './seedContour';
 import { evaluateCandidates, unknownQuality, type CheckedQuality } from './quality';
 import { detectWound, type WoundDetection } from './woundDetect';

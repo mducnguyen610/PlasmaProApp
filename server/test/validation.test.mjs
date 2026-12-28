@@ -1,4 +1,4 @@
-/** Dữ liệu sai gửi thẳng tới API phải bị từ chối, không để lại dòng hay tệp nào. Quy tắc: src/lib/recordRules.ts và migration 010. */
+/** Dữ liệu sai gửi thẳng tới API phải bị từ chối, không để lại dòng hay tệp nào. Quy tắc: src/lib/assessment/recordRules.ts và migration 010. */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';

@@ -6,9 +6,9 @@ import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { WoundThumb } from '@/components/PatientCheck';
 import { TextLink } from '@/components/ui';
-import { activityLabel, activityStamp } from '@/lib/activityGroups';
-import type { AlertRow, DoctorTodo, TodoKind, TodoRow } from '@/lib/doctorTodo';
-import type { InProgressKind } from '@/lib/inProgress';
+import { activityLabel, activityStamp } from '@/lib/roles/activityGroups';
+import type { AlertRow, DoctorTodo, TodoKind, TodoRow } from '@/lib/roles/doctorTodo';
+import type { InProgressKind } from '@/lib/roles/inProgress';
 import { C } from '@/theme';
 
 const ICON: Record<Exclude<TodoKind, 'unfinished'>, AppIconName> = {

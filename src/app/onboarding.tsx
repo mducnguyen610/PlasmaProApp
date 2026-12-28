@@ -7,8 +7,8 @@ import { GuideSteps } from '@/components/GuideSteps';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, HeaderButton, Muted, Screen } from '@/components/ui';
 import { notify } from '@/lib/dialog';
-import { phaseLabel, phasesOf } from '@/lib/course';
-import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/planLifecycle';
+import { phaseLabel, phasesOf } from '@/lib/plan/course';
+import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/plan/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import { C, radius, space } from '@/theme';
 

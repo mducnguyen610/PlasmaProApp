@@ -23,11 +23,11 @@ import {
   type CriterionValue,
   type DraftEntry,
   type Effective,
-} from '@/lib/criteriaAssessment';
-import { activeOptions, CRITERIA_GROUPS, type CatalogCriterion } from '@/lib/criteriaCatalog';
+} from '@/lib/assessment/criteriaAssessment';
+import { activeOptions, CRITERIA_GROUPS, type CatalogCriterion } from '@/lib/assessment/criteriaCatalog';
 import { choiceColumns } from '@/lib/typography';
-import { originalUri, sourceKey, usePhotoSource } from '@/lib/photoFiles';
-import { regionPath, TISSUE_COLOR } from '@/lib/tissueRegions';
+import { originalUri, sourceKey, usePhotoSource } from '@/lib/images/photoFiles';
+import { regionPath, TISSUE_COLOR } from '@/lib/measure/tissueRegions';
 import type { WoundImage } from '@/lib/types';
 import { C, numeric, radius, size, space, T } from '@/theme';
 

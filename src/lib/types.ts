@@ -1,17 +1,23 @@
-import type { CustomAssessment, Department, DeptCriterion, DeptTemplate } from './deptTemplate';
+import type { CustomAssessment, Department, DeptCriterion, DeptTemplate } from './assessment/deptTemplate';
 import type { CaptureMetadata } from './capture/types';
 import type { SendResult } from './device/sender';
 import type { TransportKind } from './device/transport';
-import type { PatientEditEntry } from './patientIdentity';
-import type { ImageLabel, LabelEvent } from './imageLabel';
-import type { TissueLabel } from './tissueRegions';
-import type { AssessmentDraft, AssessmentField, AssessmentLabels, LocationCode, WoundCause } from './clinicalCatalog';
-import type { PwatAiPrediction } from './pwat';
-import type { CriteriaAssessment, CriteriaDraft } from './criteriaAssessment';
-import type { CriteriaCatalog } from './criteriaCatalog';
-import type { SurveyCampaign, SurveyResponse } from './criteriaSurvey';
-import type { FrameFit, HeadMark, ManualDims, MeasureLines, TargetMark } from './photoMarks';
-import type { StampCalibration, StampEstimate } from './stampCalibration';
+import type { PatientEditEntry } from './patient/patientIdentity';
+import type { ImageLabel, LabelEvent } from './images/imageLabel';
+import type { TissueLabel } from './measure/tissueRegions';
+import type {
+  AssessmentDraft,
+  AssessmentField,
+  AssessmentLabels,
+  LocationCode,
+  WoundCause,
+} from './assessment/clinicalCatalog';
+import type { PwatAiPrediction } from './assessment/pwat';
+import type { CriteriaAssessment, CriteriaDraft } from './assessment/criteriaAssessment';
+import type { CriteriaCatalog } from './assessment/criteriaCatalog';
+import type { SurveyCampaign, SurveyResponse } from './research/criteriaSurvey';
+import type { FrameFit, HeadMark, ManualDims, MeasureLines, TargetMark } from './images/photoMarks';
+import type { StampCalibration, StampEstimate } from './measure/stampCalibration';
 export type { PatientEditEntry };
 export type Role = 'doctor' | 'patient' | 'admin';
 
@@ -199,7 +205,7 @@ export interface WoundImage {
   /** Giai đoạn B (CN2): nhãn theo ảnh để huấn luyện lại mô-đun nhận diện (imageLabel.ts). Ảnh gốc và capture không đổi. */
   label?: ImageLabel;
   /** Chỉ ảnh của hồ sơ máy chủ: phiên bản nhãn nghiên cứu và lý do chưa vào bộ dữ liệu (labelSync.ts). Không ghi ngược lên máy chủ. */
-  research?: import('./labelSync').ImageResearch;
+  research?: import('./server/labelSync').ImageResearch;
   /** Lịch sử sửa và xác nhận nhãn (N6). Chỉ thêm. */
   labelHistory?: LabelEvent[];
   /** A9: ảnh sau điều trị bệnh nhân chụp, gắn phiên điều trị (DeviceSession.sessionId). */
@@ -250,7 +256,7 @@ export interface WoundImage {
     at: string;
     version: string;
     secondaryCm2: (number | null)[];
-    segment?: import('./photoMarks').Segment;
+    segment?: import('./images/photoMarks').Segment;
     distanceCm?: number;
   };
   /**
@@ -588,7 +594,7 @@ export interface TreatmentPlan {
   reviewAtDay?: number | null;
   endReason?: CourseEndReason;
   /** Câu trả lời trước khi kê phiên bản này (clinicalQuestions.ts, planQuestions). Bản cũ để trống. */
-  checks?: import('./clinicalQuestions').Answers;
+  checks?: import('./assessment/clinicalQuestions').Answers;
   /** Phiên bản không đổi liều hay tần suất, dùng câu trả lời của phiên bản này (planChecks.ts). Khi đó checks để trống. */
   checksFrom?: number;
   version: number;
@@ -824,8 +830,8 @@ export interface DeviceLinkLog {
 
 export interface AppData {
   /** Index riêng, không đưa vào Patient, WoundImage, Drive hoặc tập AI. */
-  demoBarcodeLinks?: import('./demoBarcode').DemoLink[];
-  barcodeLinks?: import('./barcode').BarcodeLink[];
+  demoBarcodeLinks?: import('./patient/demoBarcode').DemoLink[];
+  barcodeLinks?: import('./patient/barcode').BarcodeLink[];
   accounts: Account[];
   patients: Patient[];
   wounds: Wound[];
@@ -864,7 +870,7 @@ export interface AppData {
   /** Lượt khám có mã và giờ bắt đầu. Tùy chọn để dữ liệu cũ đọc được. */
   visits?: VisitRecord[];
   /** Câu hỏi theo bệnh nhân, vết, phiên và kết cục (clinicalQuestions.ts). Chỉ thêm; bản mới nhất có hiệu lực. */
-  clinicalForms?: import('./clinicalQuestions').ClinicalForm[];
+  clinicalForms?: import('./assessment/clinicalQuestions').ClinicalForm[];
   /** Bản nháp biểu mẫu phác đồ theo vết. Tùy chọn để dữ liệu cũ đọc được. */
   planDrafts?: PlanDraftRecord[];
   /**
@@ -879,7 +885,7 @@ export interface AppData {
   captureDrafts?: CaptureSetDraft[];
   /** Đợt khảo sát và phản hồi khảo sát bộ tiêu chí (criteriaSurvey.ts). Tùy chọn để dữ liệu cũ đọc được. */
   surveyCampaigns?: SurveyCampaign[];
-  experienceResponses?: import('./experienceSurvey').Experience[];
+  experienceResponses?: import('./research/experienceSurvey').Experience[];
   surveyResponses?: SurveyResponse[];
   counters: { image: number; patient: number };
 }

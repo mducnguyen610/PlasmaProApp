@@ -1,4 +1,4 @@
-import { applyShareEvaluation, type EvaluationShare } from './shareEvaluation';
+import { applyShareEvaluation, type EvaluationShare } from './assessment/shareEvaluation';
 import {
   BarcodeError,
   barcodeOwner,
@@ -8,10 +8,10 @@ import {
   nativeDecision,
   assertSameScan,
   type ScanDecision,
-} from './barcode';
-import { writeDemoPhoto, removeDemoPhoto, readDemoPhoto, pruneDemoPhotos } from './demoBarcodePhoto';
-import { demoPlan, saveDemoLink, type DemoScan } from './demoBarcode';
-import { barcodeVault, hospitalSite, demoBarcodeMode } from './barcodeVault';
+} from './patient/barcode';
+import { writeDemoPhoto, removeDemoPhoto, readDemoPhoto, pruneDemoPhotos } from './patient/demoBarcodePhoto';
+import { demoPlan, saveDemoLink, type DemoScan } from './patient/demoBarcode';
+import { barcodeVault, hospitalSite, demoBarcodeMode } from './patient/barcodeVault';
 import * as Crypto from 'expo-crypto';
 import { createWritePath } from './writePath';
 import { canAddReport, canHandleReport, canManagePatient, canResolveSyncError } from './access';
@@ -34,19 +34,19 @@ import {
 } from 'react';
 import { Platform } from 'react-native';
 
-import { reassignDevice } from './devices';
-import { cleanCue } from './patientMatch';
-import { CLOSURE_CONFIRM_DAYS, addDays, isScheduled, localDay } from './course';
-import { CARE_ITEMS, LIFECYCLE } from './maintenance';
-import { assignBlocker, catalogErrors, DEVICE_MODEL, STA_ERROR_FAULT } from './deviceState';
+import { reassignDevice } from './equipment/devices';
+import { cleanCue } from './patient/patientMatch';
+import { CLOSURE_CONFIRM_DAYS, addDays, isScheduled, localDay } from './plan/course';
+import { CARE_ITEMS, LIFECYCLE } from './equipment/maintenance';
+import { assignBlocker, catalogErrors, DEVICE_MODEL, STA_ERROR_FAULT } from './equipment/deviceState';
 import { buildFilename } from './naming';
-import { archiveBlocker, isArchived, splitDoctorPatientPatch, validateWoundLocation } from './patientRecord';
-import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } from './patientIdentity';
-import { revisitDateBlocker, woundDeleteBlocker } from './woundStatus';
-import { retakeBlocker, type ImageLabel, withLabelConfirmed, withLabelPatch } from './imageLabel';
-import { isPendingCapture } from './pendingCapture';
+import { archiveBlocker, isArchived, splitDoctorPatientPatch, validateWoundLocation } from './patient/patientRecord';
+import { isoToVn, patientEditEntries, validateNewPatient, validatePatientEdit } from './patient/patientIdentity';
+import { revisitDateBlocker, woundDeleteBlocker } from './wound/woundStatus';
+import { retakeBlocker, type ImageLabel, withLabelConfirmed, withLabelPatch } from './images/imageLabel';
+import { isPendingCapture } from './capture/pendingCapture';
 import { protocolProblem } from './capture/protocol';
-import { applyCompletedCapture, type DraftRef } from './captureAssessment';
+import { applyCompletedCapture, type DraftRef } from './capture/captureAssessment';
 import {
   applyImageMarks,
   recordReference,
@@ -58,7 +58,7 @@ import {
   nextPatientCode,
   vnTimestamp,
   type CaptureRecordInput,
-} from './captureRecord';
+} from './capture/captureRecord';
 import { gateRecordValid } from './capture/gate';
 import type {
   AssessmentDraft,
@@ -67,15 +67,15 @@ import type {
   CauseGroupCode,
   CauseSubtypeCode,
   LocationCode,
-} from './clinicalCatalog';
-import { causeProblem } from './clinicalCatalog';
+} from './assessment/clinicalCatalog';
+import { causeProblem } from './assessment/clinicalCatalog';
 import { createEmpty, createSeed } from './seed';
-import { serverClient } from './serverApi';
-import { createServerWorkspace, toAppData, type ServerState } from './serverWorkspace';
-import { serverClinical } from './serverClinical';
-import { connectPhotos } from './photoFiles';
-import { draftFiles as serverDraftFiles } from './draftFiles';
-import { createDraftShelf } from './draftShelf';
+import { serverClient } from './server/serverApi';
+import { createServerWorkspace, toAppData, type ServerState } from './server/serverWorkspace';
+import { serverClinical } from './server/serverClinical';
+import { connectPhotos } from './images/photoFiles';
+import { draftFiles as serverDraftFiles } from './capture/draftFiles';
+import { createDraftShelf } from './capture/draftShelf';
 import {
   draftsOnDevice,
   draftSummary,
@@ -83,18 +83,18 @@ import {
   type DraftKind,
   type DraftSummary,
   type DraftSyncInfo,
-} from './draftSync';
+} from './capture/draftSync';
 import { features } from './variant';
-import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './evaluationDraft';
-import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './criteriaAssessment';
+import { applyDiscardDraft, applyFinalizeDraft, applySaveDraft, type Prefill } from './assessment/evaluationDraft';
+import { applyFinalizeCriteria, applySaveCriteriaDraft, type CriteriaDraft } from './assessment/criteriaAssessment';
 import {
   applyCatalogEdit,
   applyPublishPrepared,
   currentCatalog,
   ensureTrialCatalog,
   type CatalogEdit,
-} from './criteriaCatalog';
-import { saveExperience, type Experience } from './experienceSurvey';
+} from './assessment/criteriaCatalog';
+import { saveExperience, type Experience } from './research/experienceSurvey';
 import {
   applyCampaignMin,
   applyCampaignStatus,
@@ -105,7 +105,7 @@ import {
   ensureDefaultCampaign,
   lockedVersions,
   type SurveyResponse,
-} from './criteriaSurvey';
+} from './research/criteriaSurvey';
 import {
   applyRefreshReconfirm,
   applyDisplayCover,
@@ -115,13 +115,13 @@ import {
   canAccessCaptureDraft,
   assessmentSourceProblem,
   markSourceProblem,
-} from './captureSet';
-import { draftImageBackend, webSetImages } from './draftImageBackend';
-import { draftFiles, persistDraftShots, restoreDraft, staleDraftFiles } from './draftImages';
-import { applyDiscardPlanDraft, applySavePlanDraft, planDraftOf } from './planCard';
-import { applyClinicalForm, type Answers, type FormTarget } from './clinicalQuestions';
-import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './tracking';
-import { afterSend, defaultTransport, type SendState } from './photoSend';
+} from './capture/captureSet';
+import { draftImageBackend, webSetImages } from './capture/draftImageBackend';
+import { draftFiles, persistDraftShots, restoreDraft, staleDraftFiles } from './capture/draftImages';
+import { applyDiscardPlanDraft, applySavePlanDraft, planDraftOf } from './plan/planCard';
+import { applyClinicalForm, type Answers, type FormTarget } from './assessment/clinicalQuestions';
+import { applyArchive, applyEndWound, applyReopenWound, applyRestore } from './wound/tracking';
+import { afterSend, defaultTransport, type SendState } from './images/photoSend';
 import {
   DEMO_ACCOUNT_DEPARTMENT,
   DEPT_TEMPLATES_RETIRED,
@@ -129,15 +129,15 @@ import {
   DEMO_CRITERIA,
   DEMO_DEPARTMENTS,
   type CustomAssessment,
-} from './deptTemplate';
-import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, planDeleteBlocker } from './planVersion';
-import { awaitsWrongWoundAnswer, WRONG_WOUND_WAITING, wrongWoundReports } from './wrongWound';
-import { applySavePlan } from './planSave';
-import { reportTarget, startBlocker } from './patientFlow';
-import { recordSession, sessionOwner, sessionsOfPatient as patientSessionsOf } from './patientSessions';
-import { patientCanSeeImage } from './patientView';
-import { buildDeviceLink, buildDeviceSession, type SessionEntry } from './patientDeviceRecords';
-import { patientQueue, serverPatient } from './serverPatient';
+} from './assessment/deptTemplate';
+import { canLoadPlan, inEffectVersion, loadBlocker, migratePlans, planDeleteBlocker } from './plan/planVersion';
+import { awaitsWrongWoundAnswer, WRONG_WOUND_WAITING, wrongWoundReports } from './wound/wrongWound';
+import { applySavePlan } from './plan/planSave';
+import { reportTarget, startBlocker } from './patient/patientFlow';
+import { recordSession, sessionOwner, sessionsOfPatient as patientSessionsOf } from './patient/patientSessions';
+import { patientCanSeeImage } from './patient/patientView';
+import { buildDeviceLink, buildDeviceSession, type SessionEntry } from './patient/patientDeviceRecords';
+import { patientQueue, serverPatient } from './server/serverPatient';
 import {
   applyExtension,
   extendBlocker,
@@ -146,8 +146,8 @@ import {
   protocolVersions,
   runBlocker,
   settlePlans,
-} from './planLifecycle';
-import { protocolSlots, slotChangeBlocker } from './sessionSchedule';
+} from './plan/planLifecycle';
+import { protocolSlots, slotChangeBlocker } from './plan/sessionSchedule';
 import { sharedSessionMemory } from './device/session-tracker';
 import type {
   Account,

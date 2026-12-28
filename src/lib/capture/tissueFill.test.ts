@@ -1,7 +1,7 @@
 // Chạy: node src/lib/capture/tissueFill.test.ts
 import assert from 'node:assert/strict';
 import { fillCrop, fillTissue } from './tissueFill.ts';
-import { joinRegion } from '../tissueGeometry.ts';
+import { joinRegion } from '../measure/tissueGeometry.ts';
 import {
   applyTissue,
   polygonArea,
@@ -9,9 +9,9 @@ import {
   sameRegions,
   tissueExport,
   type TissueRegion,
-} from '../tissueRegions.ts';
-import { pointInPolygon } from '../captureSteps.ts';
-import type { Point } from '../imageLabel.ts';
+} from '../measure/tissueRegions.ts';
+import { pointInPolygon } from './captureSteps.ts';
+import type { Point } from '../images/imageLabel.ts';
 
 const box = (x0: number, y0: number, x1: number, y1: number): Point[] => [
   [x0, y0],

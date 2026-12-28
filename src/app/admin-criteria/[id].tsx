@@ -23,7 +23,7 @@ import {
   type CriterionKind,
   type CriterionOption,
   type GroupCode,
-} from '@/lib/criteriaCatalog';
+} from '@/lib/assessment/criteriaCatalog';
 import { useStore } from '@/lib/store';
 import { C, radius, space, T } from '@/theme';
 

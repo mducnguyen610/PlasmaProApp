@@ -19,11 +19,11 @@ import {
   sessionContext,
   type Answers,
   type FormKind,
-} from '@/lib/clinicalQuestions';
+} from '@/lib/assessment/clinicalQuestions';
 import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
 import { todayIso, useLookups, useStore } from '@/lib/store';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { C, space } from '@/theme';
 
 const TITLE: Record<FormKind, string> = {

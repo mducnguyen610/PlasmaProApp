@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 
 import { Sheet } from '@/components/Sheet';
 import { Button, Field, InfoRow } from '@/components/ui';
-import { catalogErrors, DEVICE_MODEL } from '@/lib/deviceState';
+import { catalogErrors, DEVICE_MODEL } from '@/lib/equipment/deviceState';
 import { notify, success } from '@/lib/dialog';
 import { useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';

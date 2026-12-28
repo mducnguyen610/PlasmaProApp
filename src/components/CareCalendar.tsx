@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { dayLong } from '@/lib/patientDate';
-import { monthOf, shiftPeriod, weekOf, type DayState } from '@/lib/planWeek';
+import { dayLong } from '@/lib/patient/patientDate';
+import { monthOf, shiftPeriod, weekOf, type DayState } from '@/lib/plan/planWeek';
 import { C, numeric, radius, space, T } from '@/theme';
 
 /** Dấu của một ngày: trạng thái buổi điều trị và có ngày tái khám hay không. */

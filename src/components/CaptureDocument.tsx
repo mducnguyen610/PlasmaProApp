@@ -6,7 +6,7 @@ import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { GuideSteps, reading } from './GuideSteps';
 import { Text } from './Text';
-import { lessons, type Topic } from '@/lib/doctorHelp';
+import { lessons, type Topic } from '@/lib/roles/doctorHelp';
 import { inkFor, radius, T, space } from '@/theme';
 
 // Bản xem nhanh được kết xuất từ chính PDF. Metro cần đường dẫn tĩnh để đóng gói ngoại tuyến.

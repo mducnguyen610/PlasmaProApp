@@ -1,4 +1,4 @@
-import type { Point } from '../imageLabel';
+import type { Point } from '../images/imageLabel';
 import { smallJpeg } from './smallJpeg';
 import { seedContour, TAP_SIDE } from './seedContour';
 import type { Crop, Pixels } from './tissueFill';

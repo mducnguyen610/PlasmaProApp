@@ -12,7 +12,7 @@ import {
   type Answer,
   type Answers,
   type Question,
-} from '@/lib/clinicalQuestions';
+} from '@/lib/assessment/clinicalQuestions';
 import { maskDateInput } from '@/lib/format';
 import { C, numeric, radius, space, T } from '@/theme';
 

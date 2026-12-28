@@ -9,8 +9,8 @@ import { EndHandle } from '@/components/capture/StepMarkers';
 import { StepPrompt, type PromptTone } from '@/components/capture/StepPrompt';
 import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { clamp01, type Point } from '@/lib/photoMarks';
-import { quadProblem } from '@/lib/stampCalibration';
+import { clamp01, type Point } from '@/lib/images/photoMarks';
+import { quadProblem } from '@/lib/measure/stampCalibration';
 import { C, numeric, stage, T, radius, space } from '@/theme';
 
 const CORNER_COLOR = '#FFB020';
