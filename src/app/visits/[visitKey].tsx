@@ -1,14 +1,14 @@
-import { PhotoGallery } from '@/components/PhotoGallery';
+import { PhotoGallery } from '@/components/images/PhotoGallery';
 /** Chi tiết bộ ảnh và phiếu tương ứng. Hồ sơ cũ có thể có nhiều vết trong một lượt. */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { DoctorVisit } from '@/components/DoctorVisit';
-import { NoAccess, useCanView } from '@/components/Guard';
-import { Text } from '@/components/Text';
-import { useActivityDay } from '@/components/ActivityHeading';
+import { DoctorVisit } from '@/components/wound/DoctorVisit';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
+import { Text } from '@/components/base/Text';
+import { useActivityDay } from '@/components/base/ActivityHeading';
 import { withAreaStatus } from '@/lib/wound/areaLabel';
 import { visitMoment } from '@/lib/roles/activityGroups';
 import {
@@ -23,7 +23,7 @@ import {
   Screen,
   TextLink,
   WoundPhoto,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { isHistoricalSource } from '@/lib/capture/captureSet';
 import { draftsOf } from '@/lib/assessment/evaluationDraft';
 import { evaluationHeadline, scaleName } from '@/lib/assessment/evaluationView';

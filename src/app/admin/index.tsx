@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { useActivityDay } from '@/components/ActivityHeading';
-import { NoAccess } from '@/components/Guard';
-import { HomeBar } from '@/components/HomeShell';
-import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
-import { TabActions } from '@/components/TabActions';
-import { LinkRow, ListCard, Screen, Section } from '@/components/ui';
+import { useActivityDay } from '@/components/base/ActivityHeading';
+import { NoAccess } from '@/components/roles/Guard';
+import { HomeBar } from '@/components/roles/HomeShell';
+import { FlatRow, FlatRows, LeadBlock } from '@/components/base/Lead';
+import { TabActions } from '@/components/base/TabActions';
+import { LinkRow, ListCard, Screen, Section } from '@/components/base/ui';
 import { recordMoment } from '@/lib/roles/activityGroups';
 import { adminTasks } from '@/lib/roles/adminTasks';
 import { recentAdminActivity } from '@/lib/roles/adminView';

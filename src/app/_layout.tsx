@@ -7,11 +7,11 @@ import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { StoreProvider, useStore } from '@/lib/store';
-import { DialogHost } from '@/components/DialogHost';
-import { PersistBanner } from '@/components/PersistBanner';
+import { DialogHost } from '@/components/base/DialogHost';
+import { PersistBanner } from '@/components/base/PersistBanner';
 import { ServerBanner, ServerNotReady, ServerRecordGate } from '@/components/server/ServerMode';
-import { TopNoticeHeight } from '@/components/ui';
-import { FontScaleContext, PrimaryActionWeightContext } from '@/components/Text';
+import { TopNoticeHeight } from '@/components/base/ui';
+import { FontScaleContext, PrimaryActionWeightContext } from '@/components/base/Text';
 import { serverRouteReady } from '@/lib/server/serverWorkspace';
 import { routeAllowed } from '@/lib/variant';
 import { C, FONT_SCALE, primaryActionWeight, ROLE_SCALE } from '@/theme';

@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { OutlineEditor } from '@/components/OutlineEditor';
-import { Text } from '@/components/Text';
-import { BottomActionBar, Button, Card, InfoRow, Muted, SectionTitle } from '@/components/ui';
+import { OutlineEditor } from '@/components/images/OutlineEditor';
+import { Text } from '@/components/base/Text';
+import { BottomActionBar, Button, Card, InfoRow, Muted, SectionTitle } from '@/components/base/ui';
 import { recognizeAt, recognizePhoto, TAP_ID, V5_ID, type RecognitionResult } from '@/lib/ai';
 import { FACE_SHOTS, faceAreaOf, faceAreas, faceStamp, facesPending } from '@/lib/capture/protocol';
 import type { FaceArea } from '@/lib/capture/types';

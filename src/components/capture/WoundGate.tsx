@@ -3,8 +3,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Text } from '@/components/Text';
-import { BottomActionBar, Button, Card, Header, Muted, Screen, WoundPhoto } from '@/components/ui';
+import { Text } from '@/components/base/Text';
+import { BottomActionBar, Button, Card, Header, Muted, Screen, WoundPhoto } from '@/components/base/ui';
 import type { Patient, WoundImage } from '@/lib/types';
 import type { WoundIdentity } from '@/lib/wound/woundIdentity';
 import { C, space, T } from '@/theme';

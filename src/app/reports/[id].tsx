@@ -2,10 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { NoAccess } from '@/components/Guard';
-import { LeadBlock } from '@/components/Lead';
-import { WoundThumb } from '@/components/PatientCheck';
-import { Section, Button, Header, LinkRow, ListCard, Screen } from '@/components/ui';
+import { NoAccess } from '@/components/roles/Guard';
+import { LeadBlock } from '@/components/base/Lead';
+import { WoundThumb } from '@/components/patient/PatientCheck';
+import { Section, Button, Header, LinkRow, ListCard, Screen } from '@/components/base/ui';
 import { canHandleReport, reportsVisibleTo } from '@/lib/access';
 import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';

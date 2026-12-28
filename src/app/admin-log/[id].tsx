@@ -2,12 +2,12 @@ import { notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { useActivityDay } from '@/components/ActivityHeading';
-import { NoAccess } from '@/components/Guard';
-import { Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section } from '@/components/ui';
+import { useActivityDay } from '@/components/base/ActivityHeading';
+import { NoAccess } from '@/components/roles/Guard';
+import { Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section } from '@/components/base/ui';
 import { recordMoment } from '@/lib/roles/activityGroups';
 import { useStore } from '@/lib/store';
-import { Text } from '@/components/Text';
+import { Text } from '@/components/base/Text';
 import { C, T } from '@/theme';
 
 // Q04b Chi tiết một bản ghi lỗi (Stage 6). Chỉ đọc; thao tác duy nhất là "Đánh dấu đã xử lý" như ở danh sách Q04.

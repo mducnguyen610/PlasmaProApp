@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { NoAccess, useCanManage } from '@/components/Guard';
-import { Button, Card, Field, Header, Muted, Screen, SectionTitle } from '@/components/ui';
+import { NoAccess, useCanManage } from '@/components/roles/Guard';
+import { Button, Card, Field, Header, Muted, Screen, SectionTitle } from '@/components/base/ui';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient } from '@/lib/types';
 

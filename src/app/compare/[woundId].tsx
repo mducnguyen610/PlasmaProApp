@@ -4,14 +4,14 @@ import { WoundContextLine, usePairHeading } from '@/components/assessment/WoundC
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { FullWoundPhoto } from '@/components/PhotoGallery';
-import { ExpandBadge } from '@/components/PhotoViewer';
-import { Text } from '@/components/Text';
+import { FullWoundPhoto } from '@/components/images/PhotoGallery';
+import { ExpandBadge } from '@/components/images/PhotoViewer';
+import { Text } from '@/components/base/Text';
 
 import { woundShortName } from '@/lib/wound/woundLocation';
 import { doctorWoundName } from '@/lib/wound/woundIdentity';
-import { NoAccess, useCanView } from '@/components/Guard';
-import { HistoryPhotoTile } from '@/components/history';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
+import { HistoryPhotoTile } from '@/components/base/history';
 import {
   BottomActionBar,
   Button,
@@ -26,9 +26,9 @@ import {
   StatusChip,
   SwitchRow,
   WoundPhoto,
-} from '@/components/ui';
-import { InfoTip } from '@/components/InfoTip';
-import { hasOverlay, OverlayPhoto } from '@/components/OverlayPhoto';
+} from '@/components/base/ui';
+import { InfoTip } from '@/components/base/InfoTip';
+import { hasOverlay, OverlayPhoto } from '@/components/images/OverlayPhoto';
 import { alignRotation } from '@/lib/images/photoMarks';
 import { fmtDate, fmtDateTime, imageCode } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measure/measurementSource';
@@ -49,7 +49,7 @@ import { groupImagesByDay, resolvePair } from '@/lib/wound/woundHistory';
 import { C, inkFor, numeric, radius, space, T } from '@/theme';
 
 import { SOURCE } from '@/theme.status';
-import { SurfaceContext } from '@/components/surface';
+import { SurfaceContext } from '@/components/base/surface';
 import { recordDay } from '@/lib/roles/activityGroups';
 import { localDay } from '@/lib/plan/course';
 import { angleName, photoName } from '@/lib/images/photoShape';

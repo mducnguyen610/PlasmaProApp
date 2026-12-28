@@ -3,8 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CompactTextContext, FontScaleContext, Text } from '@/components/Text';
-import { boxText } from '@/components/ui';
+import { CompactTextContext, FontScaleContext, Text } from '@/components/base/Text';
+import { boxText } from '@/components/base/ui';
 import { guideSeen } from '@/lib/capture/reviewState';
 import { captureGuidance } from '@/lib/store';
 import { captureUI, space, APP_SCALE, primaryActionWeight, radius, stage, T } from '@/theme';

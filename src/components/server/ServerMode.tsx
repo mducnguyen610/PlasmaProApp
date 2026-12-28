@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Empty, Header, Muted, Notice, Screen } from '@/components/ui';
+import { Button, Empty, Header, Muted, Notice, Screen } from '@/components/base/ui';
 import { vnTimestamp } from '@/lib/capture/captureRecord';
 import { fmtDateTime } from '@/lib/format';
 import { originalUri } from '@/lib/images/photoFiles';

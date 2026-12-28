@@ -3,17 +3,17 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { NoAccess, useCanView } from '@/components/Guard';
-import { useConnectionLog } from '@/components/useConnectionLog';
-import { Text } from '@/components/Text';
-import { BeforeChecklist } from '@/components/BeforeChecklist';
-import { MoreMenu } from '@/components/MoreMenu';
-import { PlanAckCard, useAckPlan } from '@/components/PlanAckCard';
-import { OwnWoundQuestion } from '@/components/PatientCheck';
-import { DoseGrid } from '@/components/PlanWeek';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
+import { useConnectionLog } from '@/components/equipment/useConnectionLog';
+import { Text } from '@/components/base/Text';
+import { BeforeChecklist } from '@/components/capture/BeforeChecklist';
+import { MoreMenu } from '@/components/base/MoreMenu';
+import { PlanAckCard, useAckPlan } from '@/components/plan/PlanAckCard';
+import { OwnWoundQuestion } from '@/components/patient/PatientCheck';
+import { DoseGrid } from '@/components/plan/PlanWeek';
 import { EXPIRED_TEXT, hasExpiredPlan } from '@/lib/plan/planLifecycle';
 import { needsPatientAck } from '@/lib/plan/planVersion';
-import { LinkDiagram } from '@/components/DeviceStatus';
+import { LinkDiagram } from '@/components/equipment/DeviceStatus';
 import {
   Button,
   Card,
@@ -25,7 +25,7 @@ import {
   StepRow,
   TextLink,
   type IconName,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { fmtDuration, localDay } from '@/lib/plan/course';
 import { fmtClock, fmtDate } from '@/lib/format';
 import { planToConfig, PROTOCOL } from '@/lib/device';

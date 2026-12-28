@@ -2,11 +2,11 @@ import { doctorReportText } from '@/lib/assessment/reportView';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { DeviceForm } from '@/components/DeviceForm';
-import { DeviceView, type DeviceTab } from '@/components/DeviceView';
-import { NoAccess } from '@/components/Guard';
-import { MoreMenu } from '@/components/MoreMenu';
-import { Card, Header, InfoRow, Screen, SectionTitle, Segmented } from '@/components/ui';
+import { DeviceForm } from '@/components/equipment/DeviceForm';
+import { DeviceView, type DeviceTab } from '@/components/equipment/DeviceView';
+import { NoAccess } from '@/components/roles/Guard';
+import { MoreMenu } from '@/components/base/MoreMenu';
+import { Card, Header, InfoRow, Screen, SectionTitle, Segmented } from '@/components/base/ui';
 import { reportsVisibleTo } from '@/lib/access';
 import { fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';

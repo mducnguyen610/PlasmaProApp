@@ -2,9 +2,9 @@ import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { NoAccess } from '@/components/Guard';
-import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
-import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Screen, Section } from '@/components/ui';
+import { NoAccess } from '@/components/roles/Guard';
+import { MoreMenu, type MenuItem } from '@/components/base/MoreMenu';
+import { Button, Card, Chip, Disclosure, Header, InfoRow, Muted, Screen, Section } from '@/components/base/ui';
 import { ACCOUNT_STATUS, accountDisplayName, accountStatus, ROLE_LABEL, ROLE_PERMISSIONS } from '@/lib/roles/adminView';
 import { useStore } from '@/lib/store';
 import type { Account } from '@/lib/types';

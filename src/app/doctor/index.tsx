@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { useActivityDay } from '@/components/ActivityHeading';
-import { DoctorAlert, DoctorTodoRows } from '@/components/DoctorTodoList';
-import { HomeBar } from '@/components/HomeShell';
-import { FlatRow, FlatRows } from '@/components/Lead';
+import { useActivityDay } from '@/components/base/ActivityHeading';
+import { DoctorAlert, DoctorTodoRows } from '@/components/roles/DoctorTodoList';
+import { HomeBar } from '@/components/roles/HomeShell';
+import { FlatRow, FlatRows } from '@/components/base/Lead';
 import { StuckDrafts } from '@/components/server/ServerDrafts';
-import { TabActions } from '@/components/TabActions';
-import { Button, Empty, Screen, SectionTitle } from '@/components/ui';
+import { TabActions } from '@/components/base/TabActions';
+import { Button, Empty, Screen, SectionTitle } from '@/components/base/ui';
 import { canScanPatient } from '@/lib/patient/barcodeVault';
 import { doctorSurveyState, surveyReminder } from '@/lib/research/criteriaSurvey';
 import { doctorTodo } from '@/lib/roles/doctorTodo';

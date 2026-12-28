@@ -5,9 +5,9 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppMark } from '@/components/AppMark';
-import { Text } from '@/components/Text';
-import { Button, Card, Field, Muted, TextLink, type IconName } from '@/components/ui';
+import { AppMark } from '@/components/base/AppMark';
+import { Text } from '@/components/base/Text';
+import { Button, Card, Field, Muted, TextLink, type IconName } from '@/components/base/ui';
 import { availableDemo } from '@/lib/auth';
 import { useStore } from '@/lib/store';
 import type { Role } from '@/lib/types';

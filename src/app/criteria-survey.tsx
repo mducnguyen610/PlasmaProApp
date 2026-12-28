@@ -6,8 +6,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View, type ScrollViewInstance } from 'react-native';
 
 import { Options } from '@/components/assessment/CriteriaParts';
-import { NoAccess } from '@/components/Guard';
-import { Text } from '@/components/Text';
+import { NoAccess } from '@/components/roles/Guard';
+import { Text } from '@/components/base/Text';
 import {
   BottomActionBar,
   Button,
@@ -20,7 +20,7 @@ import {
   Notice,
   Screen,
   TextLink,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { catalogAt, catalogName, GROUP_TITLE } from '@/lib/assessment/criteriaCatalog';
 import {
   doctorSurveyState,

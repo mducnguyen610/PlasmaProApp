@@ -2,10 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { NoAccess } from '@/components/Guard';
-import { LeadBlock } from '@/components/Lead';
-import { ReasonSheet } from '@/components/RecordParts';
-import { Button, Card, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section } from '@/components/ui';
+import { NoAccess } from '@/components/roles/Guard';
+import { LeadBlock } from '@/components/base/Lead';
+import { ReasonSheet } from '@/components/wound/RecordParts';
+import { Button, Card, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section } from '@/components/base/ui';
 import { canHandleReport } from '@/lib/access';
 import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';

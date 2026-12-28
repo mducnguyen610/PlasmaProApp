@@ -1,26 +1,26 @@
 import { AssessmentReport } from '@/components/assessment/AssessmentReport';
 import { STAMP_REVIEWED_LABEL } from '@/lib/wound/areaLabel';
 import { patientTitle } from '@/lib/patient/patientIdentity';
-import { hasOverlay } from '@/components/OverlayPhoto';
-import { FlatRows } from '@/components/Lead';
-import { MoreMenu } from '@/components/MoreMenu';
-import { PhotoGallery } from '@/components/PhotoGallery';
-import { PhotoPreview } from '@/components/PhotoViewer';
+import { hasOverlay } from '@/components/images/OverlayPhoto';
+import { FlatRows } from '@/components/base/Lead';
+import { MoreMenu } from '@/components/base/MoreMenu';
+import { PhotoGallery } from '@/components/images/PhotoGallery';
+import { PhotoPreview } from '@/components/images/PhotoViewer';
 import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { markSourceProblem, setImages } from '@/lib/capture/captureSet';
-import { CaptureQualityCard } from '@/components/CaptureQualityCard';
+import { CaptureQualityCard } from '@/components/capture/CaptureQualityCard';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, View, type ScrollViewInstance } from 'react-native';
-import { MONO, Text } from '@/components/Text';
+import { MONO, Text } from '@/components/base/Text';
 
 import { woundShortName } from '@/lib/wound/woundLocation';
 import { doctorWoundName } from '@/lib/wound/woundIdentity';
-import { NoAccess, useCanView } from '@/components/Guard';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
 import { patientCanSeeImage } from '@/lib/patient/patientView';
-import { ImageLabelCard, LabelHistory, labelActionText, startLabeling } from '@/components/ImageLabelCard';
+import { ImageLabelCard, LabelHistory, labelActionText, startLabeling } from '@/components/images/ImageLabelCard';
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
-import { useDiscardGuard } from '@/components/useDiscardGuard';
+import { useDiscardGuard } from '@/components/base/useDiscardGuard';
 import {
   BottomActionBar,
   Button,
@@ -38,7 +38,7 @@ import {
   StatusChip,
   SwitchRow,
   TextLink,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { measurementSource, previousMeasuredImage } from '@/lib/measure/measurementSource';
 import { fmtDate, fmtDateTime, imageCode } from '@/lib/format';
 import {

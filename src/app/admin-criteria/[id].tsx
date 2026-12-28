@@ -4,11 +4,22 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { NoAccess } from '@/components/Guard';
-import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
-import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { Text } from '@/components/Text';
-import { Button, Card, Choices, Disclosure, Field, Header, Muted, Notice, Screen, SwitchRow } from '@/components/ui';
+import { NoAccess } from '@/components/roles/Guard';
+import { MoreMenu, type MenuItem } from '@/components/base/MoreMenu';
+import { useDiscardGuard } from '@/components/base/useDiscardGuard';
+import { Text } from '@/components/base/Text';
+import {
+  Button,
+  Card,
+  Choices,
+  Disclosure,
+  Field,
+  Header,
+  Muted,
+  Notice,
+  Screen,
+  SwitchRow,
+} from '@/components/base/ui';
 import {
   canConfigureCatalog,
   criterionProblems,

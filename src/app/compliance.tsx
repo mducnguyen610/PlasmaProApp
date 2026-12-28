@@ -2,10 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Text } from '@/components/Text';
+import { Text } from '@/components/base/Text';
 
-import { FlatRows } from '@/components/Lead';
-import { Disclosure, Header, ListCard, Notice, Screen, TextLink } from '@/components/ui';
+import { FlatRows } from '@/components/base/Lead';
+import { Disclosure, Header, ListCard, Notice, Screen, TextLink } from '@/components/base/ui';
 import { HARDWARE_STANDARDS, LEGAL_GROUPS, type LegalRef } from '@/lib/research/compliance';
 import { C, T, space } from '@/theme';
 

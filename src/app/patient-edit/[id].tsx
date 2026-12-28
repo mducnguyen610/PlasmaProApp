@@ -3,9 +3,9 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@/theme';
 
-import { NoAccess, useCanView } from '@/components/Guard';
-import { useDiscardGuard } from '@/components/useDiscardGuard';
-import { Section, Button, Card, Field, Header, InfoRow, Muted, Notice, Screen } from '@/components/ui';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
+import { useDiscardGuard } from '@/components/base/useDiscardGuard';
+import { Section, Button, Card, Field, Header, InfoRow, Muted, Notice, Screen } from '@/components/base/ui';
 import { localDay } from '@/lib/plan/course';
 import { confirm, success } from '@/lib/dialog';
 import { maskDateInput } from '@/lib/format';

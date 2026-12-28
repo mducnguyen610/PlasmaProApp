@@ -1,3 +1,3 @@
-import { AccountScreen } from '@/components/AccountScreen';
+import { AccountScreen } from '@/components/roles/AccountScreen';
 
 export default AccountScreen;

@@ -7,10 +7,10 @@ import { useRef, useState } from 'react';
 import { type ScrollViewInstance, View } from 'react-native';
 
 import { QuestionList } from '@/components/assessment/QuestionList';
-import { NoAccess, useCanManage } from '@/components/Guard';
-import { Text } from '@/components/Text';
-import { Button, Header, Muted, Screen, TextLink } from '@/components/ui';
-import { useDiscardGuard } from '@/components/useDiscardGuard';
+import { NoAccess, useCanManage } from '@/components/roles/Guard';
+import { Text } from '@/components/base/Text';
+import { Button, Header, Muted, Screen, TextLink } from '@/components/base/ui';
+import { useDiscardGuard } from '@/components/base/useDiscardGuard';
 import {
   FACTORS,
   latestForm,

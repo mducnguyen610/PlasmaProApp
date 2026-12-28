@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { useActivityDay } from '@/components/ActivityHeading';
-import { AppIcon } from '@/components/AppIcon';
-import { NoAccess } from '@/components/Guard';
-import { TabActions } from '@/components/TabActions';
-import { Text } from '@/components/Text';
-import { TodaySessions, usePatientToday } from '@/components/TodaySessions';
-import { Button, Card, Chip, Empty, Header, InfoRow, Muted, Notice, Screen, Section } from '@/components/ui';
+import { useActivityDay } from '@/components/base/ActivityHeading';
+import { AppIcon } from '@/components/base/AppIcon';
+import { NoAccess } from '@/components/roles/Guard';
+import { TabActions } from '@/components/base/TabActions';
+import { Text } from '@/components/base/Text';
+import { TodaySessions, usePatientToday } from '@/components/plan/TodaySessions';
+import { Button, Card, Chip, Empty, Header, InfoRow, Muted, Notice, Screen, Section } from '@/components/base/ui';
 import { recordMoment } from '@/lib/roles/activityGroups';
 import { useDeviceLink } from '@/lib/device/useDeviceLink';
 import { confirm, notify, success } from '@/lib/dialog';

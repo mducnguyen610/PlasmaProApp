@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { DeviceList } from '@/components/DeviceList';
-import { NoAccess } from '@/components/Guard';
+import { DeviceList } from '@/components/equipment/DeviceList';
+import { NoAccess } from '@/components/roles/Guard';
 import { useStore } from '@/lib/store';
 
 export default function DoctorDevices({ tab }: { tab?: boolean } = {}) {

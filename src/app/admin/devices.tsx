@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { DeviceForm } from '@/components/DeviceForm';
-import { DeviceList } from '@/components/DeviceList';
-import { NoAccess } from '@/components/Guard';
-import { Muted, SimBadge } from '@/components/ui';
+import { DeviceForm } from '@/components/equipment/DeviceForm';
+import { DeviceList } from '@/components/equipment/DeviceList';
+import { NoAccess } from '@/components/roles/Guard';
+import { Muted, SimBadge } from '@/components/base/ui';
 import { useStore } from '@/lib/store';
 
 /** Danh mục máy của quản trị viên. Giao, thu hồi, khử khuẩn và xử lý lỗi do bác sĩ làm; quản trị viên đăng ký và sửa thông tin máy. */

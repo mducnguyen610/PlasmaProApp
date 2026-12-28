@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { ActivityCard } from '@/components/ActivityHeading';
-import { AppIcon } from '@/components/AppIcon';
-import { NoAccess } from '@/components/Guard';
-import { MONO, Text } from '@/components/Text';
-import { UsbLinkStatus } from '@/components/UsbLinkStatus';
+import { ActivityCard } from '@/components/base/ActivityHeading';
+import { AppIcon } from '@/components/base/AppIcon';
+import { NoAccess } from '@/components/roles/Guard';
+import { MONO, Text } from '@/components/base/Text';
+import { UsbLinkStatus } from '@/components/equipment/UsbLinkStatus';
 import {
   Button,
   Card,
@@ -19,7 +19,7 @@ import {
   Section,
   TextLink,
   Empty,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { PROTOCOL, setTransportPreference, transportPreference, usbAndroidAvailable } from '@/lib/device';
 import { LINK_LABEL, sendResultLabel } from '@/lib/device/labels';
 import { checkSpec } from '@/lib/device/spec-check';

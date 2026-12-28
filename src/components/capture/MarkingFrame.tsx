@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 
-import { useInk } from '@/components/surface';
-import { Text } from '@/components/Text';
+import { useInk } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
 import { radius, stage, T } from '@/theme';
 
 // Chừa chỗ cho thanh tiêu đề, hai lựa chọn phạm vi, công cụ tem và nút xác nhận.

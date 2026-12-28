@@ -2,8 +2,8 @@ import { radius, space } from '@/theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable } from 'react-native';
 
-import { useInk } from '@/components/surface';
-import { Text } from '@/components/Text';
+import { useInk } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
 
 /**
  * Ô tích một dòng của buồng chụp (xác nhận vùng mô, xác nhận số đo độc lập), màu theo bề mặt (nền tối hoặc trắng).

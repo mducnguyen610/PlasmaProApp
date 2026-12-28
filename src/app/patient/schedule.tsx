@@ -1,3 +1,3 @@
-import { PatientSchedule } from '@/components/PatientSchedule';
+import { PatientSchedule } from '@/components/patient/PatientSchedule';
 
 export default PatientSchedule;
