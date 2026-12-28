@@ -69,7 +69,7 @@ jobs:
 
       - name: Dựng APK release
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
       - name: Ký lại bằng khóa riêng (nếu có secret)
         if: env.HAS_KEY == 'true'
