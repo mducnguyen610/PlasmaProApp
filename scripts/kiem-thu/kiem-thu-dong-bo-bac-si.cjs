@@ -139,7 +139,9 @@ async function run() {
 
       await go('/evaluate/w-3');
       await primary('Tiếp tục');
-      for (const id of ['doan-1', 'doan-2', 'doan-3']) assert.ok((await tid(id).boundingBox()).height >= 44);
+      for (const id of ['doan-1', 'doan-2', 'doan-3', 'doan-4', 'doan-5'])
+        assert.ok((await tid(id).boundingBox()).height >= 44);
+      await tid('doan-2').click();
       assert.ok((await tid('tc-size-edge-unable').boundingBox()).height >= 44);
       await shot('phieu-' + width);
       await go('/evaluate/w-3?imageId=IMG9103');

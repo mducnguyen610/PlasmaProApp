@@ -378,7 +378,7 @@ Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong m
 | Khoảng cách | Mục 3.2 |
 | Câu hỏi của phiếu | Một câu một thẻ bóng, thu gọn được; câu thiếu có viền đỏ |
 
-Các phần giữ nguyên tính năng: khung 3:4 và dải năm ảnh, cung chỉ hướng, vòng đếm trên nút chụp, năm chấm mô và Tẩy, phiếu ba nhóm, biểu đồ tròn tỷ lệ mô, ảnh lần đầu cạnh ảnh gần nhất, vòng "Còn lại" của phiên và nút dừng riêng.
+Các phần giữ nguyên tính năng: khung 3:4 và dải năm ảnh, cung chỉ hướng, vòng đếm trên nút chụp, năm chấm mô và Tẩy, phiếu ba nhóm điền trên năm màn, biểu đồ tròn tỷ lệ mô, ảnh lần đầu cạnh ảnh gần nhất, vòng "Còn lại" của phiên và nút dừng riêng.
 
 ## 2. Màu sắc
 

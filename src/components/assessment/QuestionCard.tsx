@@ -186,7 +186,8 @@ export function QuestionCard({
           style={{
             flexGrow: 1,
             flexShrink: 1,
-            minHeight: 36,
+            minHeight: size.touch,
+            marginVertical: -space.xs,
             flexDirection: 'row',
             alignItems: 'center',
             gap: space.xs,

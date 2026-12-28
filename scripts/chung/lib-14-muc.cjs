@@ -237,6 +237,8 @@ async function dienPhieu(p, { sections } = {}) {
     await btn(p, 'Ghi lý do không khoanh được').click();
     await p.getByLabel('Lý do không khoanh được vùng mô').last().fill('Ranh giới mô không rõ');
   }
+  await btn(p, 'Tiếp tục').click();
+  await wait(p);
   await tap(p, 'tc-size-edge-rolled');
   await tap(p, 'tc-size-undermining-none');
   await tap(p, 'tc-size-depth-class-superficial');
@@ -248,8 +250,10 @@ async function dienPhieu(p, { sections } = {}) {
   await wait(p);
   await tap(p, 'nguon-doctor_exam');
   await tap(p, 'tc-sym-pain-3');
-  await tap(p, 'tc-sym-infection-none_observed');
   if (await mot(p, 'tc-course-progress-insufficient')) await tap(p, 'tc-course-progress-insufficient');
+  await btn(p, 'Tiếp tục').click();
+  await wait(p);
+  await tap(p, 'tc-sym-infection-none_observed');
   await btn(p, 'Xem lại').click();
   await wait(p, 900);
 }
