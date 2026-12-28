@@ -12,8 +12,8 @@ import {
 } from 'react-native';
 
 import { arrows } from './LiveGuide';
-import { useInk } from '@/components/surface';
-import { Text } from '@/components/Text';
+import { useInk } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
 import { shotName, type Mode } from '@/lib/capture/protocol';
 import { SET_MAX as MAX } from '@/lib/capture/captureSet';
 import { numeric, primaryActionWeight, radius, space, T } from '@/theme';

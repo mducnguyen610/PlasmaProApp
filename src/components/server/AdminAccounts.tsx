@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { space } from '@/theme';
 
-import { ActivationCode } from '@/components/ActivationCode';
+import { ActivationCode } from '@/components/patient/ActivationCode';
 import { AdminLog, BackupStatus } from '@/components/server/AdminLog';
-import { Button, Card, Chip, Disclosure, Field, InfoRow } from '@/components/ui';
+import { Button, Card, Chip, Disclosure, Field, InfoRow } from '@/components/base/ui';
 import { vnTimestamp } from '@/lib/capture/captureRecord';
 import { confirmDanger } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';

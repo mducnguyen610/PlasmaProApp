@@ -1,8 +1,8 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { DoctorWound } from '@/components/DoctorWound';
-import { NoAccess, useCanView } from '@/components/Guard';
-import { PatientWoundDashboard } from '@/components/PatientWoundDashboard';
+import { DoctorWound } from '@/components/wound/DoctorWound';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
+import { PatientWoundDashboard } from '@/components/patient/PatientWoundDashboard';
 import { useLookups, useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
 import { woundVisits } from '@/lib/wound/visits';

@@ -4,8 +4,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Polygon } from 'react-native-svg';
 
-import { useSurface } from '@/components/surface';
-import { Text } from '@/components/Text';
+import { useSurface } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
 import { clamp01, type Point, type Segment } from '@/lib/images/photoMarks';
 import { C, stage, T, radius, space } from '@/theme';
 

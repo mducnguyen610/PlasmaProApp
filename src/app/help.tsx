@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 
-import { Guide } from '@/components/HelpGuide';
+import { Guide } from '@/components/roles/HelpGuide';
 import { useStore } from '@/lib/store';
 import { C } from '@/theme';
 

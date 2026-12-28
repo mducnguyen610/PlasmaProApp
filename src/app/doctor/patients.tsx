@@ -1,15 +1,15 @@
 import { canScanPatient } from '@/lib/patient/barcodeVault';
-import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
+import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/base/ActivityHeading';
 import { byPeriod, patientActivity, periods } from '@/lib/roles/activityGroups';
-import { PatientScanRow } from '@/components/SearchRow';
+import { PatientScanRow } from '@/components/base/SearchRow';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, View, type ScrollViewInstance } from 'react-native';
 
-import { DoctorPatientCard } from '@/components/items';
-import { Text } from '@/components/Text';
-import { useDoctorListFilters } from '@/components/useDoctorListFilters';
-import { DoctorQuickTabs } from '@/components/DoctorQuickTabs';
+import { DoctorPatientCard } from '@/components/base/items';
+import { Text } from '@/components/base/Text';
+import { useDoctorListFilters } from '@/components/roles/useDoctorListFilters';
+import { DoctorQuickTabs } from '@/components/roles/DoctorQuickTabs';
 import {
   ActiveFilters,
   activeFilterCount,
@@ -18,16 +18,16 @@ import {
   NoFilterResults,
   type FilterDef,
   type FilterValues,
-} from '@/components/Filters';
+} from '@/components/base/Filters';
 import { doctorInProgress } from '@/lib/roles/inProgress';
 import { doctorTasks } from '@/lib/roles/doctorTasks';
-import { Button, Empty, Header, Muted, Screen } from '@/components/ui';
+import { Button, Empty, Header, Muted, Screen } from '@/components/base/ui';
 import { useStore } from '@/lib/store';
 import { paginate } from '@/lib/patient/patientIdentity';
 import { features } from '@/lib/variant';
 import { lastExams, woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/wound/woundStatus';
 import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/wound/visits';
-import { TabActions } from '@/components/TabActions';
+import { TabActions } from '@/components/base/TabActions';
 import type { Patient } from '@/lib/types';
 import { C, space, T } from '@/theme';
 

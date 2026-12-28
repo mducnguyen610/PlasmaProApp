@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Options } from '@/components/assessment/CriteriaParts';
-import { NoAccess } from '@/components/Guard';
-import { Text } from '@/components/Text';
+import { NoAccess } from '@/components/roles/Guard';
+import { Text } from '@/components/base/Text';
 import {
   Button,
   Card,
@@ -18,7 +18,7 @@ import {
   Section,
   SectionTitle,
   Segmented,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { catalogAt, catalogList, catalogName, currentCatalog } from '@/lib/assessment/criteriaCatalog';
 import {
   campaignsOf,

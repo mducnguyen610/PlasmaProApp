@@ -2,13 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ActivityCard } from '@/components/ActivityHeading';
-import { ActiveFilters, FilterSheet, type FilterDef } from '@/components/Filters';
-import { NoAccess } from '@/components/Guard';
-import { SearchRow } from '@/components/SearchRow';
-import { Sheet } from '@/components/Sheet';
-import { TabActions } from '@/components/TabActions';
-import { Text } from '@/components/Text';
+import { ActivityCard } from '@/components/base/ActivityHeading';
+import { ActiveFilters, FilterSheet, type FilterDef } from '@/components/base/Filters';
+import { NoAccess } from '@/components/roles/Guard';
+import { SearchRow } from '@/components/base/SearchRow';
+import { Sheet } from '@/components/base/Sheet';
+import { TabActions } from '@/components/base/TabActions';
+import { Text } from '@/components/base/Text';
 import {
   boxText,
   Bullets,
@@ -25,7 +25,7 @@ import {
   Section,
   Segmented,
   TextLink,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import {
   ACCOUNT_STATUS,
   accountDisplayName,

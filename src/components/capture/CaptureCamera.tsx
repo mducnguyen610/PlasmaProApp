@@ -12,12 +12,12 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Svg, { Circle } from 'react-native-svg';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 
-import { IssueNotice } from '@/components/RecordParts';
-import { ARCameraView, arViewInBuild } from '@/components/ARCameraView';
-import { useInk, useSurface } from '@/components/surface';
-import { Text } from '@/components/Text';
-import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/ui';
-import { WoundOverlay } from '@/components/WoundOverlay';
+import { IssueNotice } from '@/components/wound/RecordParts';
+import { ARCameraView, arViewInBuild } from '@/components/capture/ARCameraView';
+import { useInk, useSurface } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
+import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/base/ui';
+import { WoundOverlay } from '@/components/wound/WoundOverlay';
 import { movement } from '@/lib/capture/liveGuidance';
 import { arcSpot, messagePlace, pointsBox, type Place } from '@/lib/capture/stageLayout';
 import { coverMap } from '@/lib/capture/woundDetect';

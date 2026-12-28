@@ -6,7 +6,7 @@ import type { CameraReference } from '@/lib/capture/useGhostFrame';
 import type { CameraGuidance } from '@/lib/capture/cameraGuidance';
 import type { StampPreview } from '@/lib/capture/liveGuidance';
 import type { arcSpot, Direction } from '@/lib/capture/stageLayout';
-import { Text } from '@/components/Text';
+import { Text } from '@/components/base/Text';
 import { space, stage, T } from '@/theme';
 
 export function ReferenceBand({

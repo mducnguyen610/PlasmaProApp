@@ -1,5 +1,5 @@
-import { PendingCount } from '@/components/TabActions';
-import { RoleTabs } from '@/components/RoleTabs';
+import { PendingCount } from '@/components/base/TabActions';
+import { RoleTabs } from '@/components/roles/RoleTabs';
 import { doctorTasks } from '@/lib/roles/doctorTasks';
 import { useStore } from '@/lib/store';
 import { features } from '@/lib/variant';

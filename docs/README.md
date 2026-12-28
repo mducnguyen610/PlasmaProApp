@@ -22,4 +22,4 @@
 
 ## Báo cáo lịch sử
 
-Báo cáo từng đợt, kế hoạch cũ và ảnh minh họa nằm trong [lich-su](lich-su/README.md). Chỉ đọc khi cần biết lý do của một quyết định cũ.
+Báo cáo từng đợt và ảnh minh họa cũ đã gỡ khỏi cây thư mục. Xem lại trong lịch sử git ở commit `bf6bf9f`, thư mục `docs/lich-su/`.

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Text } from '@/components/Text';
-import { Button, Header, Screen } from '@/components/ui';
+import { Text } from '@/components/base/Text';
+import { Button, Header, Screen } from '@/components/base/ui';
 import { captureUI, radius, space, stage, T } from '@/theme';
 import { MODE_NAME, SHOT_ORDER, shotInstruction, stampRule } from '@/lib/capture/protocol';
 import type { Edge } from '@/lib/capture/ghostFrame';

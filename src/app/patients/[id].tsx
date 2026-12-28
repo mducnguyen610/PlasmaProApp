@@ -3,20 +3,20 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { PatientLoginCode } from '@/components/server/PatientLoginCode';
-import { Text } from '@/components/Text';
-import { useActivityDay } from '@/components/ActivityHeading';
+import { Text } from '@/components/base/Text';
+import { useActivityDay } from '@/components/base/ActivityHeading';
 import { captureTimeAt, recordDay } from '@/lib/roles/activityGroups';
 
-import { CaptureVisitButton } from '@/components/CaptureWoundSheet';
-import { HomeAlert } from '@/components/HomeShell';
-import { FlatRow, FlatRows } from '@/components/Lead';
+import { CaptureVisitButton } from '@/components/capture/CaptureWoundSheet';
+import { HomeAlert } from '@/components/roles/HomeShell';
+import { FlatRow, FlatRows } from '@/components/base/Lead';
 import { FACTORS, latestForm, missingCount, patientQuestions } from '@/lib/assessment/clinicalQuestions';
-import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
-import { Sheet } from '@/components/Sheet';
+import { MoreMenu, type MenuItem } from '@/components/base/MoreMenu';
+import { Sheet } from '@/components/base/Sheet';
 import { canScanPatient, demoBarcodeMode } from '@/lib/patient/barcodeVault';
-import { PatientBarcode } from '@/components/PatientBarcode';
-import { noteNeedsAttention, noteText } from '@/components/SessionNoteForm';
-import { NoAccess, useCanView } from '@/components/Guard';
+import { PatientBarcode } from '@/components/patient/PatientBarcode';
+import { noteNeedsAttention, noteText } from '@/components/plan/SessionNoteForm';
+import { NoAccess, useCanView } from '@/components/roles/Guard';
 import {
   Button,
   Card,
@@ -31,7 +31,7 @@ import {
   Screen,
   SectionTitle,
   TextLink,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { formatAreaDisplay } from '@/lib/naming';
 import { unlinkedSessions } from '@/lib/patient/patientSessions';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
@@ -48,10 +48,10 @@ import { openReportsFor, reportTitle } from '@/lib/assessment/reportView';
 import type { Wound } from '@/lib/types';
 import { CARE_STATUS, lastExams, patientCareStatus, woundUpdatedAt } from '@/lib/wound/woundStatus';
 import { protocolsOfWound } from '@/lib/plan/planLifecycle';
-import { ArchiveSheet, ReasonSheet, UndoNotice } from '@/components/RecordParts';
-import { PatientCheck, SIMILAR_TEXT, SimilarPhotos } from '@/components/PatientCheck';
+import { ArchiveSheet, ReasonSheet, UndoNotice } from '@/components/wound/RecordParts';
+import { PatientCheck, SIMILAR_TEXT, SimilarPhotos } from '@/components/patient/PatientCheck';
 import { CUE_MAX, similarRecords } from '@/lib/patient/patientMatch';
-import { WoundRecordCard } from '@/components/WoundRecordCard';
+import { WoundRecordCard } from '@/components/wound/WoundRecordCard';
 import { woundShortName } from '@/lib/wound/woundLocation';
 import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import {

@@ -4,11 +4,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { NoAccess } from '@/components/Guard';
-import { MoreMenu } from '@/components/MoreMenu';
-import { FlatRows } from '@/components/Lead';
-import { Text } from '@/components/Text';
-import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, Segmented } from '@/components/ui';
+import { NoAccess } from '@/components/roles/Guard';
+import { MoreMenu } from '@/components/base/MoreMenu';
+import { FlatRows } from '@/components/base/Lead';
+import { Text } from '@/components/base/Text';
+import { Button, Card, Chip, Disclosure, Header, Muted, Notice, Screen, Segmented } from '@/components/base/ui';
 import {
   canConfigureCatalog,
   catalogList,

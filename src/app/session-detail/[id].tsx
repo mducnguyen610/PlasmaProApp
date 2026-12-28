@@ -7,11 +7,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { NoAccess, useCanManage, useCanView } from '@/components/Guard';
-import { noteText } from '@/components/SessionNoteForm';
-import { SessionNotePanel, SessionPhotoButton } from '@/components/SessionHistory';
-import { useActivityDay } from '@/components/ActivityHeading';
-import { Text } from '@/components/Text';
+import { NoAccess, useCanManage, useCanView } from '@/components/roles/Guard';
+import { noteText } from '@/components/plan/SessionNoteForm';
+import { SessionNotePanel, SessionPhotoButton } from '@/components/plan/SessionHistory';
+import { useActivityDay } from '@/components/base/ActivityHeading';
+import { Text } from '@/components/base/Text';
 import {
   Button,
   Card,
@@ -27,7 +27,7 @@ import {
   Section,
   SectionTitle,
   TextLink,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { answerText, latestForm, sessionContext, sessionQuestions } from '@/lib/assessment/clinicalQuestions';
 import { fmtDuration } from '@/lib/plan/course';
 import { fmtDateTime } from '@/lib/format';

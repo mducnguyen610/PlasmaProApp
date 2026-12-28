@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Button, Card, Header, Muted, Screen } from '@/components/ui';
+import { Button, Card, Header, Muted, Screen } from '@/components/base/ui';
 import { useStore } from '@/lib/store';
 import { C, radius, space } from '@/theme';
 

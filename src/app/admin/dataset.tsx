@@ -1,11 +1,11 @@
-import { PhotoPreview, photoSource } from '@/components/PhotoViewer';
+import { PhotoPreview, photoSource } from '@/components/images/PhotoViewer';
 import { notify, success } from '@/lib/dialog';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { NoAccess } from '@/components/Guard';
-import { TabActions } from '@/components/TabActions';
-import { MONO, Text } from '@/components/Text';
+import { NoAccess } from '@/components/roles/Guard';
+import { TabActions } from '@/components/base/TabActions';
+import { MONO, Text } from '@/components/base/Text';
 import {
   Button,
   Card,
@@ -18,7 +18,7 @@ import {
   Screen,
   SectionTitle,
   Segmented,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { referenceArea, selectedName, type DatasetMode } from '@/lib/research/datasetNames';
 import { colorSets } from '@/lib/research/colorDataset';
 import { buildCsv, exportColorSets, exportDataset } from '@/lib/research/export';

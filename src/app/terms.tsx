@@ -1,7 +1,7 @@
 import { View } from 'react-native';
-import { Text } from '@/components/Text';
+import { Text } from '@/components/base/Text';
 import { features } from '@/lib/variant';
-import { Card, Disclosure, Divider, Header, Notice, Screen } from '@/components/ui';
+import { Card, Disclosure, Divider, Header, Notice, Screen } from '@/components/base/ui';
 import { TERMS_VERSION } from '@/lib/access';
 import { C, space } from '@/theme';
 

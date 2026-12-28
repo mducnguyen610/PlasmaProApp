@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, InfoRow, Muted, Notice, SectionTitle } from '@/components/ui';
+import { Button, InfoRow, Muted, Notice, SectionTitle } from '@/components/base/ui';
 import type { ServerWound } from '@/lib/server/serverApi';
 import { care, PLAN_STATUS, SESSION_STATUS, type CareDevice, type CarePlan, type CareReport, type CareSession } from '@/lib/server/serverCare';
 

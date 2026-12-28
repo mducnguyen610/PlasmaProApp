@@ -4,13 +4,13 @@ import { patientTitle } from '@/lib/patient/patientIdentity';
 import { Image } from 'expo-image';
 import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
-import { ExpandBadge, WoundPhotoPreview } from '@/components/PhotoViewer';
+import { ExpandBadge, WoundPhotoPreview } from '@/components/images/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
 import { LEAVE_VISIT } from '@/lib/roles/inProgress';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ServerDraftNotice, useDraftState } from '@/components/server/ServerDrafts';
-import { OverlayPhoto } from '@/components/OverlayPhoto';
-import { FullWoundPhoto } from '@/components/PhotoGallery';
+import { OverlayPhoto } from '@/components/images/OverlayPhoto';
+import { FullWoundPhoto } from '@/components/images/PhotoGallery';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -23,7 +23,7 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 
-import { TissueDonut } from '@/components/TissueDonut';
+import { TissueDonut } from '@/components/wound/TissueDonut';
 import { slicesOfComposition } from '@/lib/measure/tissueChart';
 import { ReportPhoto, ReportResults } from '@/components/assessment/AssessmentReport';
 import {
@@ -35,18 +35,18 @@ import {
   type StepMark,
 } from '@/components/assessment/CriteriaParts';
 import { cardError, ChoiceGrid, CriterionCard, QuestionCard } from '@/components/assessment/QuestionCard';
-import { Guide } from '@/components/HelpGuide';
-import { NoAccess, useCanManage } from '@/components/Guard';
-import { LastPhotoCompare } from '@/components/PatientCheck';
+import { Guide } from '@/components/roles/HelpGuide';
+import { NoAccess, useCanManage } from '@/components/roles/Guard';
+import { LastPhotoCompare } from '@/components/patient/PatientCheck';
 import { areaWarning } from '@/lib/assessment/plausibility';
-import { Sheet } from '@/components/Sheet';
+import { Sheet } from '@/components/base/Sheet';
 import { CheckRow } from '@/components/capture/CheckRow';
 import { readIndependent } from '@/lib/capture/captureAssessment';
 import { MEASURE_METHODS } from '@/lib/measure/measureMethod';
 import { missingMeasure, confirmedArea } from '@/lib/assessment/assessmentMeasurement';
-import { SetThumbnail } from '@/components/SetThumbnail';
-import { Text } from '@/components/Text';
-import { MenuRows } from '@/components/MoreMenu';
+import { SetThumbnail } from '@/components/images/SetThumbnail';
+import { Text } from '@/components/base/Text';
+import { MenuRows } from '@/components/base/MoreMenu';
 import {
   BottomActionBar,
   boxText,
@@ -63,9 +63,9 @@ import {
   SwitchRow,
   TextLink,
   IdentityLine,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import { CausePicker } from './AssessmentForm';
-import { Onset } from '@/components/Onset';
+import { Onset } from '@/components/wound/Onset';
 import { readOnset, onsetText } from '@/lib/wound/woundSites';
 import { causeProblem, causeText, SYMPTOM_SOURCES, type SymptomSourceCode } from '@/lib/assessment/clinicalCatalog';
 import {

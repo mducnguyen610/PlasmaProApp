@@ -123,5 +123,5 @@ Giả định: dữ liệu bác sĩ lưu ở bước 2 nằm trong bộ nhớ c�
 
 ## Tài liệu tham khảo
 
-1. Mã nguồn `mducnguyen610/PlasmaProApp`, nhánh `trien-khai/giai-doan-2`, commit `a2719c8`: `src/components/RoleTabs.tsx`, `src/app/*/_layout.tsx`, `src/components/Guard.tsx`.
+1. Mã nguồn `mducnguyen610/PlasmaProApp`, nhánh `trien-khai/giai-doan-2`, commit `a2719c8`: `src/components/roles/RoleTabs.tsx`, `src/app/*/_layout.tsx`, `src/components/roles/Guard.tsx`.
 2. [10-thiet-ke-chi-tiet.md](10-thiet-ke-chi-tiet.md), mục 10.1 và 10.2 (máy trạng thái kết nối và phiên).

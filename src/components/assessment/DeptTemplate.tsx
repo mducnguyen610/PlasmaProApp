@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Text } from '@/components/Text';
-import { Card, Chip, Muted } from '@/components/ui';
+import { Text } from '@/components/base/Text';
+import { Card, Chip, Muted } from '@/components/base/ui';
 import { itemState, resultText, type CustomAssessment } from '@/lib/assessment/deptTemplate';
 import { PWAT_MAX } from '@/lib/assessment/pwat';
 import { doctorOption, C, T, radius, space } from '@/theme';

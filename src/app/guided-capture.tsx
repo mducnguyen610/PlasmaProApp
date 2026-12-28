@@ -4,7 +4,7 @@ import { FaceMeasure } from '@/components/capture/FaceMeasure';
 import { CaptureTraining, DirectionPicker } from '@/components/capture/CaptureTraining';
 import type { Edge } from '@/lib/capture/ghostFrame';
 import { CaptureSyncLine, ServerDraftNotice } from '@/components/server/ServerDrafts';
-import { Sheet } from '@/components/Sheet';
+import { Sheet } from '@/components/base/Sheet';
 import { CoverageReview, WarningShown, type Coverage } from '@/components/capture/CoverageReview';
 import { PreparePhoto, FramingReview, StampRetry, StampLabels } from '@/components/capture/FramingReview';
 import {
@@ -66,12 +66,12 @@ import {
   type TissueEditorControl,
   type TissuePhase,
 } from '@/components/capture/TissueRegionEditor';
-import { IssueNotice } from '@/components/RecordParts';
-import { OutlineEditor } from '@/components/OutlineEditor';
-import { NoAccess, useCanManage } from '@/components/Guard';
-import { SurfaceContext, useInk } from '@/components/surface';
-import { NavCircle } from '@/components/NavCircle';
-import { CompactTextContext, FontScaleContext, Text } from '@/components/Text';
+import { IssueNotice } from '@/components/wound/RecordParts';
+import { OutlineEditor } from '@/components/images/OutlineEditor';
+import { NoAccess, useCanManage } from '@/components/roles/Guard';
+import { SurfaceContext, useInk } from '@/components/base/surface';
+import { NavCircle } from '@/components/base/NavCircle';
+import { CompactTextContext, FontScaleContext, Text } from '@/components/base/Text';
 import {
   BottomActionBar,
   Button,
@@ -88,11 +88,11 @@ import {
   Screen,
   SectionTitle,
   TextLink,
-} from '@/components/ui';
+} from '@/components/base/ui';
 import EvaluationForm, { type PendingAssessment } from '@/components/assessment/EvaluationForm';
 import { captureSaveIds, previewCapture, readIndependent, withoutHalfSaved } from '@/lib/capture/captureAssessment';
 import type { CaptureRecordInput } from '@/lib/capture/captureRecord';
-import { useDiscardGuard } from '@/components/useDiscardGuard';
+import { useDiscardGuard } from '@/components/base/useDiscardGuard';
 import {
   aiOffAfterCaptureForTest,
   getRecognizer,
@@ -219,7 +219,7 @@ import {
   stage,
   T,
 } from '@/theme';
-import { AppIcon, type AppIconName } from '@/components/AppIcon';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 
 function estimateFor(photo: CapturedPhoto | null, found: RecognitionResult | null) {
   const hit = photo?.ar?.centerHit;

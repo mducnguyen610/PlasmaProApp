@@ -10,7 +10,7 @@ Kết quả gộp: trong 18 FR có 9 FR đạt phần lớn, 8 FR đạt một p
 
 | FR | Mức đáp ứng | Mã liên quan | Còn thiếu so với FR |
 |---|---|---|---|
-| FR1 Việc điều trị hôm nay | Phần lớn | `src/app/patient/index.tsx` (thẻ Hôm nay), `src/lib/plan/course.ts`, `src/components/CourseCard.tsx` (có chế độ, `src/lib/types.ts` trường `treatmentMode`) | Chưa thử với người bệnh (V4) |
+| FR1 Việc điều trị hôm nay | Phần lớn | `src/app/patient/index.tsx` (thẻ Hôm nay), `src/lib/plan/course.ts`, `src/components/plan/CourseCard.tsx` (có chế độ, `src/lib/types.ts` trường `treatmentMode`) | Chưa thử với người bệnh (V4) |
 | FR2 Nạp liệu trình qua USB, tự ngắt | Một phần | `src/lib/device/` (đặc tả khai báo `protocol.config.ts`, bộ mã hóa khung, `sender.ts` gửi lại khi hết giờ, dựng lại ngày giờ ở mỗi lần gửi, chặn gửi khi máy chưa trả `INF`), `src/app/connect-device.tsx` (chỉ gửi khi hồ sơ đã được giao máy), USB thật trên Android (`modules/plasma-usb`, `usb-android-core.ts`) | Chưa thử với mạch; iOS chưa có; giao thức chưa được firmware xác nhận (`confirmed: false`); máy thật không trả `CAP` thì dùng bảng dự phòng không giới hạn thời gian chiếu (mục A3 của rà soát, để lại theo quyết định ngày 11/11/2026); máy chưa biết số phiên hay hạn dùng của cấu hình (mục C4, để lại) |
 | FR3 Liều J/cm² | Chưa có | `doseLevel`, `durationSec`, `secondsPerCm2`, `targetEnergyWh` trong `src/lib/types.ts` | Chưa tính J/cm²; chờ mật độ công suất từ WCMD |
 | FR4 Đọc nhật ký phiên | Một phần | `src/lib/device/session-tracker.ts` (nhận ra phiên kết thúc từ chuỗi `STA`), `recordDeviceSession` trong `store.tsx`, `src/app/session-monitor.tsx` | Chỉ ghi khi màn theo dõi đang mở; mất kết nối giữa phiên thì không ghi; chưa có mức, chế độ thực phát và chưa đọc nhật ký lưu trong máy (chờ câu F11 của ICD) |
@@ -27,13 +27,13 @@ Kết quả gộp: trong 18 FR có 9 FR đạt phần lớn, 8 FR đạt một p
 | FR17 Quản lý ảnh | Phần lớn | `src/app/doctor/dataset.tsx` (lọc chưa có, đã có, đã loại), `src/app/wounds/[id].tsx` (album theo ngày) | Chưa tìm theo bệnh nhân trên toàn bộ ảnh |
 | FR18 Quản lý hồ sơ người bệnh | Một phần | `src/app/doctor/patients.tsx` (tìm kiếm), `patients/new.tsx`, `patients/[id].tsx`; `addPatient` (mã `BN` + 3 số, chặn trùng số điện thoại, mã kích hoạt), `updatePatient`, `issueActivation`, `addWound` trong `src/lib/store.tsx` | Bác sĩ chưa sửa được họ tên, năm sinh, số điện thoại; chưa lưu lịch sử sửa hồ sơ; đồng ý chỉ giữ bản mới nhất |
 | FR13 Gán máy và đầu phát, thu hồi | Phần lớn | Bác sĩ phụ trách giao và thu hồi máy ở mục "Giao máy" của `patients/[id].tsx` (`assignDevice`, `setLifecycle` kiểm `requireDoctor`); `src/lib/equipment/devices.ts` (một máy một người); quản trị chỉ đăng ký và xem (`admin/devices.tsx`) | Chưa gán bằng quét mã |
-| FR14 Vòng đời máy, bảo dưỡng | Phần lớn | `src/lib/equipment/maintenance.ts`, `src/components/DeviceView.tsx` | Chu kỳ bảo dưỡng là số tạm, chờ WCMD |
+| FR14 Vòng đời máy, bảo dưỡng | Phần lớn | `src/lib/equipment/maintenance.ts`, `src/components/equipment/DeviceView.tsx` | Chu kỳ bảo dưỡng là số tạm, chờ WCMD |
 
 ## NFR
 
 | NFR | Mức đáp ứng | Mã liên quan | Còn thiếu |
 |---|---|---|---|
-| NFR1 Mã hóa, phân quyền ở máy chủ | Chưa có | `src/lib/access.ts`, `src/components/Guard.tsx` kiểm ở phía ứng dụng | Máy chủ, mã hóa, tự đăng xuất, nhật ký truy cập |
+| NFR1 Mã hóa, phân quyền ở máy chủ | Chưa có | `src/lib/access.ts`, `src/components/roles/Guard.tsx` kiểm ở phía ứng dụng | Máy chủ, mã hóa, tự đăng xuất, nhật ký truy cập |
 | NFR2 IEC 62304, ISO 14971, IEC 62366-1 | Một phần | 26 tệp kiểm thử trong `npm test` (`package.json`); `src/lib/research/compliance.ts` liệt kê căn cứ | Hồ sơ rủi ro, hồ sơ vòng đời phần mềm |
 | NFR3 Hợp đồng thiết bị và thiết bị giả lập | Có | `src/lib/device/transport.ts` (hợp đồng), `simulated.ts` (giả lập), `usb-android-core.ts` và mô-đun gốc `modules/plasma-usb` (USB thật), `getTransport` trong `index.ts` | Bản USB Android chưa thử với mạch thật; chưa có bản iOS |
 | NFR4 Giao diện dễ đọc | Phần lớn | `src/theme.ts`, `src/theme.contrast.test.ts` | Chưa thử với người bệnh trên 60 tuổi |

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@/theme';
 
-import { ActivationCode } from '@/components/ActivationCode';
-import { Button, Notice } from '@/components/ui';
+import { ActivationCode } from '@/components/patient/ActivationCode';
+import { Button, Notice } from '@/components/base/ui';
 import { confirmDanger } from '@/lib/dialog';
 import { serverClient } from '@/lib/server/serverApi';
 import type { Activation } from '@/lib/store';

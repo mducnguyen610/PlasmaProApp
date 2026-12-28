@@ -3,9 +3,9 @@ import { confirmDanger } from '@/lib/dialog';
 import { patientTitle } from '@/lib/patient/patientIdentity';
 import { useStore } from '@/lib/store';
 import { doctorWoundName } from '@/lib/wound/woundIdentity';
-import { Text } from '@/components/Text';
-import { Card, Notice, TextLink } from '@/components/ui';
-import { useInk } from '@/components/surface';
+import { Text } from '@/components/base/Text';
+import { Card, Notice, TextLink } from '@/components/base/ui';
+import { useInk } from '@/components/base/surface';
 import { View } from 'react-native';
 
 import { space } from '@/theme';

@@ -2,8 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
 
-import { useInk } from '@/components/surface';
-import { Text } from '@/components/Text';
+import { useInk } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
 import type { FrameFit } from '@/lib/images/photoMarks';
 import { T, radius, space } from '@/theme';
 

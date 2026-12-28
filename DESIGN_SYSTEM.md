@@ -9,7 +9,7 @@ Token nằm trong mã. Khi tài liệu và mã khác số, mã đúng; sửa l�
 | `src/theme.ts` | Màu `C`, `stage`, `semantic`; khoảng cách `space`; bo góc `radius`, `radiusExtra`; bóng `elevation`, `groupCard`; cỡ chữ `T`, `typeScale`; kích thước `size`, `navigation`; `footerEdge`, `interaction` |
 | `src/theme.status.ts` | Màu và biểu tượng cho trạng thái thiết bị, điều trị, kết quả AI, nhãn ảnh |
 | `src/theme.contrast.test.ts`, `src/theme.status.test.ts` | Kiểm tương phản WCAG 2.2, tên biểu tượng, nghĩa màu. Chạy trong `npm test` |
-| `src/components/ui.tsx`, `src/components/Lead.tsx` | Component dùng chung và ba mức thông tin |
+| `src/components/base/ui.tsx`, `src/components/base/Lead.tsx` | Component dùng chung và ba mức thông tin |
 
 ## Tóm tắt ngôn ngữ thiết kế
 
@@ -38,7 +38,7 @@ Mẫu để đối chiếu khi dựng màn mới:
 | Loại màn | Màn mẫu |
 | --- | --- |
 | Màn vào của vai trò | `src/app/doctor/index.tsx`, `src/app/patient/index.tsx` |
-| Hồ sơ, chi tiết | `src/app/patients/[id].tsx`, `src/components/DoctorWound.tsx` |
+| Hồ sơ, chi tiết | `src/app/patients/[id].tsx`, `src/components/wound/DoctorWound.tsx` |
 | Danh sách tra cứu | `src/app/doctor/patients.tsx` |
 | Biểu mẫu nhiều bước | `src/app/plan/[patientId].tsx`, `src/components/assessment/EvaluationForm.tsx` |
 | Màn chụp nền tối | `src/app/guided-capture.tsx` |
@@ -205,7 +205,7 @@ Quy tắc riêng cho quản trị viên:
 Thứ tự nội dung: ảnh lần đầu cạnh ảnh gần nhất, thay đổi diện tích, thẻ phác đồ (chỉ bản đầy đủ), danh sách lần khám. Màn của bệnh nhân đặt lời dặn của bác sĩ và phiên tiếp theo lên trước ảnh.
 
 - Hai bản ứng dụng dùng chung một màn. Bản đầy đủ thêm đúng một thẻ `WoundPlanCard` theo `features.plan`, chạm mở màn `/wound-plan`. Không viết màn riêng cho từng bản.
-- `PhotoPair` (`src/components/PhotoPair.tsx`) hiện ảnh trọn khung, không cắt. Một lần chụp thì hiện một ảnh.
+- `PhotoPair` (`src/components/images/PhotoPair.tsx`) hiện ảnh trọn khung, không cắt. Một lần chụp thì hiện một ảnh.
 - `ChangeSummary` chỉ hiện phần trăm khi hai lần đo so được với nhau. Thiếu số đo hoặc khác cách đo thì nêu lý do. Mũi tên chỉ chiều tăng giảm của diện tích, dùng màu trung tính, không phải kết luận liền hay nặng.
 - Không gắn nhãn "Cải thiện", "Xấu đi" ở màn tóm tắt. Nhận định diễn biến do bác sĩ ghi và chỉ đọc trong phiếu. Bệnh nhân không thấy nhận định này và không thấy phần trăm tăng giảm, vì vết nhỏ đi chưa chắc là tốt hơn (người dùng chốt 26/12/2026).
 - Nút chính ở đầu màn (`Screen topAction`) theo việc còn thiếu của lần khám gần nhất (`visitFooter`). Khi việc đó không phải là chụp, có thêm nút phụ "Chụp".
@@ -425,7 +425,7 @@ Quy tắc:
 
 ### 3.1 Typography (`typeScale`)
 
-Một họ chữ: Plasma Pro Sans, dựng từ Josefin Sans bằng `scripts/cong-cu/tao-font.py` (thêm chữ số cùng bề rộng, tăng chiều cao dòng cho dấu tiếng Việt; đổi tên vì giấy phép OFL giữ riêng tên gốc). Chữ thường của font này thấp hơn font hệ thống 15 đến 19% nên `faceSize` bù 17% cho cỡ từ 18 trở xuống và 12% cho cỡ lớn hơn. Chiều cao dòng tối thiểu 1,27 lần cỡ chữ. Buồng chụp trên máy hẹp dưới 340 dp bỏ phần bù (`CompactTextContext`) để khung ngắm không bị thu nhỏ. Ba độ đậm: 400 (Regular), 600 (Medium), 700 (Bold); `src/components/Text.tsx` tự chọn tệp. Không dùng 800. Mã cũ còn ghi 500, cùng tệp với 600; đổi thành 600 khi sửa tới chỗ đó. Chữ đơn cách `MONO` chỉ cho mã giao thức. Dùng token cỡ gốc trong component. `Text`, `TextInput` và `useScaledSize` áp dụng `displaySize` một lần. Cỡ tối thiểu là 14 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
+Một họ chữ: Plasma Pro Sans, dựng từ Josefin Sans bằng `scripts/cong-cu/tao-font.py` (thêm chữ số cùng bề rộng, tăng chiều cao dòng cho dấu tiếng Việt; đổi tên vì giấy phép OFL giữ riêng tên gốc). Chữ thường của font này thấp hơn font hệ thống 15 đến 19% nên `faceSize` bù 17% cho cỡ từ 18 trở xuống và 12% cho cỡ lớn hơn. Chiều cao dòng tối thiểu 1,27 lần cỡ chữ. Buồng chụp trên máy hẹp dưới 340 dp bỏ phần bù (`CompactTextContext`) để khung ngắm không bị thu nhỏ. Ba độ đậm: 400 (Regular), 600 (Medium), 700 (Bold); `src/components/base/Text.tsx` tự chọn tệp. Không dùng 800. Mã cũ còn ghi 500, cùng tệp với 600; đổi thành 600 khi sửa tới chỗ đó. Chữ đơn cách `MONO` chỉ cho mã giao thức. Dùng token cỡ gốc trong component. `Text`, `TextInput` và `useScaledSize` áp dụng `displaySize` một lần. Cỡ tối thiểu là 14 trước khi áp dụng cỡ chữ trợ năng của thiết bị.
 
 | Thành phần | Token gốc | Cỡ gốc | Chưa đăng nhập, buồng chụp | Trong phiên của ba vai trò |
 | --- | --- | --- | --- | --- |

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { Text } from '@/components/Text';
-import { Button, Card, Disclosure, Muted, Notice, Segmented } from '@/components/ui';
+import { Text } from '@/components/base/Text';
+import { Button, Card, Disclosure, Muted, Notice, Segmented } from '@/components/base/ui';
 import { actionText, backupState, LOG_GROUPS, logTarget, type BackupRun, type LogGroup, type LogRow } from '@/lib/roles/adminLog';
 import { vnTimestamp } from '@/lib/capture/captureRecord';
 import { fmtDateTime } from '@/lib/format';

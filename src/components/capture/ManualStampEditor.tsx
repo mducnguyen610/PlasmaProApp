@@ -1,5 +1,5 @@
 import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
-import { AppIcon, type AppIconName } from '@/components/AppIcon';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -7,8 +7,8 @@ import Svg, { Line, Polygon } from 'react-native-svg';
 
 import { EndHandle } from '@/components/capture/StepMarkers';
 import { StepPrompt, type PromptTone } from '@/components/capture/StepPrompt';
-import { useInk, useSurface } from '@/components/surface';
-import { Text } from '@/components/Text';
+import { useInk, useSurface } from '@/components/base/surface';
+import { Text } from '@/components/base/Text';
 import { clamp01, type Point } from '@/lib/images/photoMarks';
 import { quadProblem } from '@/lib/measure/stampCalibration';
 import { C, numeric, stage, T, radius, space } from '@/theme';

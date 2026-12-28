@@ -3,8 +3,8 @@ import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Svg, { Circle, Line, Polygon, Text as SvgText } from 'react-native-svg';
 
-import { Text } from '@/components/Text';
-import { Button, Segmented } from '@/components/ui';
+import { Text } from '@/components/base/Text';
+import { Button, Segmented } from '@/components/base/ui';
 import {
   angleFromPoint,
   clamp01,
