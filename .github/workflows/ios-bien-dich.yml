@@ -1,0 +1,49 @@
+# Kiểm mã gốc iPhone có biên dịch được không, không cần tài khoản Apple và không ký. Không tạo tệp cài đặt.
+# Chạy tay ở tab Actions hoặc đẩy nhánh ios/*. Bản cài lên iPhone dựng bằng EAS, xem docs/huong-dan/testflight-ios.md.
+name: iOS biên dịch
+
+on:
+  push:
+    branches: ['ios/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ios-bien-dich-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Apple chỉ nhận bản tải lên dựng bằng Xcode 26 trở lên.
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        ban: [day-du, thu-thap]
+    env:
+      EXPO_PUBLIC_APP_VARIANT: ${{ matrix.ban }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cài thư viện
+        run: npm ci --no-audit --no-fund
+
+      - name: Sinh mã iOS và cài pod
+        run: npx expo prebuild -p ios --clean
+
+      - name: Biên dịch Release cho iPhone, không ký
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          WORKSPACE=$(ls -d *.xcworkspace)
+          set -o pipefail
+          xcodebuild -workspace "$WORKSPACE" -scheme "${WORKSPACE%.xcworkspace}" -configuration Release \
+            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*Plasma|BUILD " || { tail -60 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }

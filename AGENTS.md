@@ -96,7 +96,8 @@ git diff origin/master -U0 -- src | grep -E "^\+" | grep -nE "(gap|[pP]adding[A-
 
 - `modules/plasma-usb` (USB/UART, chỉ Android) và `modules/plasma-ar` (AR) là mã gốc viết tay, được sửa. Mã JS nạp chúng bằng `requireOptionalNativeModule`, nên Expo Go và bản web vẫn chạy nhưng không có USB thật hay AR; khi thêm chỗ gọi mô-đun gốc, giữ đường lùi đó.
 - Thư mục `/ios`, `/android` ở gốc repo do Expo sinh ra (Continuous Native Generation) và nằm trong `.gitignore`; cấu hình gốc đặt trong `app.json` và config plugin.
-- Dựng APK thử USB: `npx eas-cli@latest build -p android --profile usb-thu` (hồ sơ duy nhất trong `eas.json`). Hướng dẫn đầy đủ: `docs/huong-dan/chay-usb-android.md`.
+- Dựng APK thử USB: `npx eas-cli@latest build -p android --profile usb-thu`. Hướng dẫn đầy đủ: `docs/huong-dan/chay-usb-android.md`.
+- Gửi bản iPhone lên TestFlight: hồ sơ `testflight-*` trong `eas.json`, xem `docs/huong-dan/testflight-ios.md`.
 
 ## Định dạng mã và chú thích
 
