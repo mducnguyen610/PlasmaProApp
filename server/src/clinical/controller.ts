@@ -1,4 +1,4 @@
-/** Câu hỏi lâm sàng ngoài phiếu đánh giá. Bộ câu hỏi và cách kiểm lấy từ src/lib/clinicalQuestions.ts. */
+/** Câu hỏi lâm sàng ngoài phiếu đánh giá. Bộ câu hỏi và cách kiểm lấy từ src/lib/assessment/clinicalQuestions.ts. */
 import { BadRequestException, Body, ConflictException, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsIn, IsInt, IsObject, IsOptional, IsUUID } from 'class-validator';

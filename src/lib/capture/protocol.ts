@@ -1,5 +1,5 @@
 import type { CaptureMetadata, Framing } from './types';
-import type { Point, Segment } from '../photoMarks';
+import type { Point, Segment } from '../images/photoMarks';
 import {
   orderCorners,
   buildStampCalibration,
@@ -9,7 +9,7 @@ import {
   segmentCmByStamp,
   type StampCalibration,
   type Quad,
-} from '../stampCalibration.ts';
+} from '../measure/stampCalibration.ts';
 
 export const ANGLES = ['Chính diện', 'Từ trái', 'Từ phải', 'Từ trên', 'Từ dưới'] as const;
 export type Mode = Framing['mode'];

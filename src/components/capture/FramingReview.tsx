@@ -14,8 +14,8 @@ import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
 import type { CaptureShot } from '@/lib/types';
 import { distinct, quickFrame, requiredStamps, type Mode } from '@/lib/capture/protocol';
 import type { Framing } from '@/lib/capture/types';
-import type { Point } from '@/lib/photoMarks';
-import { type Quad } from '@/lib/stampCalibration';
+import type { Point } from '@/lib/images/photoMarks';
+import { type Quad } from '@/lib/measure/stampCalibration';
 import { stage, radius, space, T } from '@/theme';
 
 import { Placement } from './ShotGuide';

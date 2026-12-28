@@ -4,8 +4,8 @@ import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Card, Chip, Muted } from '@/components/ui';
-import { itemState, resultText, type CustomAssessment } from '@/lib/deptTemplate';
-import { PWAT_MAX } from '@/lib/pwat';
+import { itemState, resultText, type CustomAssessment } from '@/lib/assessment/deptTemplate';
+import { PWAT_MAX } from '@/lib/assessment/pwat';
 import { doctorOption, C, T, radius, space } from '@/theme';
 
 /**

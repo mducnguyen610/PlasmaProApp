@@ -5,7 +5,7 @@ import { NoAccess, useCanView } from '@/components/Guard';
 import { PatientWoundDashboard } from '@/components/PatientWoundDashboard';
 import { useLookups, useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
-import { woundVisits } from '@/lib/visits';
+import { woundVisits } from '@/lib/wound/visits';
 
 // BS04 Chi tiết vết thương. Bệnh nhân: tổng quan theo tác vụ (N05). Bác sĩ: một trang.
 export default function WoundDetail() {

@@ -1,4 +1,4 @@
-import { patientTitle } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { confirmDanger, inform, notify, success } from '@/lib/dialog';
 /**
  * 26/12/2026 (phương án A, người dùng duyệt): trang vết thương của bác sĩ là một trang, thay ba tab Ảnh, Đánh giá, Phác đồ.
@@ -11,7 +11,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { useVisitWork, visitFooter, visitRecords } from '@/components/WoundSets';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { ClosureActions, useClosure } from '@/components/ClosureActions';
@@ -20,16 +20,16 @@ import { ChangeSummary, PhotoPair } from '@/components/PhotoPair';
 import { WoundPlanCard } from '@/components/PlanCard';
 import { Text } from '@/components/Text';
 import { useWoundVisits, VisitAreaChart, VisitHistory } from '@/components/WoundVisits';
-import { recordDay } from '@/lib/activityGroups';
-import { areaMethodText } from '@/lib/areaLabel';
-import { draftsOf } from '@/lib/evaluationDraft';
+import { recordDay } from '@/lib/roles/activityGroups';
+import { areaMethodText } from '@/lib/wound/areaLabel';
+import { draftsOf } from '@/lib/assessment/evaluationDraft';
 import { formatAreaDisplay } from '@/lib/naming';
-import { areaStats, compareText } from '@/lib/visits';
-import { localDay } from '@/lib/course';
-import { pairDay, changeLine, firstAndLatest } from '@/lib/woundPage';
+import { areaStats, compareText } from '@/lib/wound/visits';
+import { localDay } from '@/lib/plan/course';
+import { pairDay, changeLine, firstAndLatest } from '@/lib/wound/woundPage';
 import { FormPrompt } from '@/components/FormPrompt';
 import { ReasonSheet, RevisitSheet, UndoNotice } from '@/components/RecordParts';
-import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/tracking';
+import { activeEndEvent, END_REASON_SUGGESTIONS, endWoundBlocker } from '@/lib/wound/tracking';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import {
   Card,
@@ -51,15 +51,15 @@ import {
   outcomeQuestions,
   visibleQuestions,
   woundQuestions,
-} from '@/lib/clinicalQuestions';
-import { causeText } from '@/lib/clinicalCatalog';
+} from '@/lib/assessment/clinicalQuestions';
+import { causeText } from '@/lib/assessment/clinicalCatalog';
 import { fmtDate, fmtDateTime, imageCode, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
-import { isOpenStatus, protocolsOfWound } from '@/lib/planLifecycle';
+import { isOpenStatus, protocolsOfWound } from '@/lib/plan/planLifecycle';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, Wound, WoundImage } from '@/lib/types';
 import { features } from '@/lib/variant';
-import { CARE_STATUS, lastExams, revisitFlagged, woundCareStatus, woundDeleteBlocker } from '@/lib/woundStatus';
-import { onsetText } from '@/lib/woundSites';
+import { CARE_STATUS, lastExams, revisitFlagged, woundCareStatus, woundDeleteBlocker } from '@/lib/wound/woundStatus';
+import { onsetText } from '@/lib/wound/woundSites';
 import { C, space } from '@/theme';
 import { WOUND } from '@/theme.status';
 

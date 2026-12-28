@@ -34,7 +34,7 @@ import {
   ROLE_LABEL,
   ROLE_PERMISSIONS,
   type AccountStatus,
-} from '@/lib/adminView';
+} from '@/lib/roles/adminView';
 import { confirm } from '@/lib/dialog';
 import { useStore } from '@/lib/store';
 import type { Account, Role } from '@/lib/types';

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { ID } from '../db/seed.mjs';
-import { latestForm, QUESTION_VERSION } from '../../src/lib/clinicalQuestions.ts';
+import { latestForm, QUESTION_VERSION } from '../../src/lib/assessment/clinicalQuestions.ts';
 import { openApp } from './app-helper.mjs';
 import { startServer } from './helper.mjs';
 

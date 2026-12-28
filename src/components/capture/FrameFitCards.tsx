@@ -4,7 +4,7 @@ import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
 
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import type { FrameFit } from '@/lib/photoMarks';
+import type { FrameFit } from '@/lib/images/photoMarks';
 import { T, radius, space } from '@/theme';
 
 /** Hình minh họa nhỏ: khung ảnh (chữ nhật nét đứt) và vết thương. */

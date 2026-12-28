@@ -13,7 +13,7 @@ import { HELD, HELD_FOR_DOCTOR } from '../sync/ops.js';
 import { SUMMARY, SUMMARY_SKIPS } from './summary.js';
 import type { AddDemographic, ArchivePatient, CreatePatient, UpdatePatient } from './dto.js';
 
-// Cùng cách so khớp với normalizeName, normalizePhone trong src/lib/patientIdentity.ts.
+// Cùng cách so khớp với normalizeName, normalizePhone trong src/lib/patient/patientIdentity.ts.
 const normalizeName = (s: string) => s.normalize('NFC').trim().replace(/\s+/g, ' ');
 const normalizePhone = (s: string) => s.replace(/\s/g, '');
 
@@ -86,7 +86,7 @@ export class PatientsService {
     });
   }
 
-  /** Hồ sơ đủ nội dung, dạng ServerRecord trong src/lib/serverWorkspace.ts. Không kiểm quyền: nơi gọi phải kiểm trước. */
+  /** Hồ sơ đủ nội dung, dạng ServerRecord trong src/lib/server/serverWorkspace.ts. Không kiểm quyền: nơi gọi phải kiểm trước. */
   async records(tx: Queryable, ids: string[], summary = false): Promise<any[]> {
     const { rows: records } = await tx.query(`${RECORD} WHERE p.id = ANY ($1) ORDER BY p.code`, [ids]);
     const children: Record<string, string> = {
@@ -205,7 +205,7 @@ export class PatientsService {
     return this.get(user, id);
   }
 
-  /** Lưu trữ (xóa mềm) và khôi phục, có lý do và lịch sử như src/lib/tracking.ts. */
+  /** Lưu trữ (xóa mềm) và khôi phục, có lý do và lịch sử như src/lib/wound/tracking.ts. */
   async setArchived(user: User, id: string, archived: boolean, input: ArchivePatient) {
     await this.db.transaction(async (tx) => {
       const patient = await lockOwnedPatient(tx, user, id, { allowArchived: true });

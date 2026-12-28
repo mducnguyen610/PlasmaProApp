@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import type { DeviceSession, TreatmentPlan } from './types.ts';
 
 process.env.TZ = 'Asia/Ho_Chi_Minh';
-const { localDay, courseProgress } = await import('./course.ts');
+const { localDay, courseProgress } = await import('./plan/course.ts');
 const { fmtDateTime } = await import('./format.ts');
 
 const morning = '2026-11-07T23:30:00.000Z'; // 06:30 ngày 08/11 giờ Việt Nam

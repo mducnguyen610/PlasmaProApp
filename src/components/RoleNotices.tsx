@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { NoAccess } from '@/components/Guard';
 import { Button, Empty, Header, LinkRow, ListCard, Muted, Screen, Section } from '@/components/ui';
-import { recordMoment } from '@/lib/activityGroups';
-import { adminTasks } from '@/lib/adminTasks';
+import { recordMoment } from '@/lib/roles/activityGroups';
+import { adminTasks } from '@/lib/roles/adminTasks';
 import { notify, success } from '@/lib/dialog';
-import { dayLong } from '@/lib/patientDate';
-import { patientTasks } from '@/lib/patientTasks';
-import { computeReminders, scheduleReminders } from '@/lib/reminders';
+import { dayLong } from '@/lib/patient/patientDate';
+import { patientTasks } from '@/lib/patient/patientTasks';
+import { computeReminders, scheduleReminders } from '@/lib/plan/reminders';
 import { useLookups, useStore } from '@/lib/store';
-import { woundInline } from '@/lib/woundLocation';
+import { woundInline } from '@/lib/wound/woundLocation';
 
 /**
  * Thông báo của bệnh nhân: việc cần làm và các mốc dự kiến, cùng cách xếp nhóm và dòng với Thông báo của bác sĩ.

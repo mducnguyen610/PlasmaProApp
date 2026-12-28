@@ -1,4 +1,4 @@
-import { applyHomography, homographyFrom, type Quad } from '../stampCalibration.ts';
+import { applyHomography, homographyFrom, type Quad } from '../measure/stampCalibration.ts';
 import type { Raster } from './stampColor';
 
 /** Cạnh tem nhỏ nhất (pixel) để đo và lấy mẫu màu trên ảnh đã lưu. */

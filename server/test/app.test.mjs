@@ -4,13 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { CHECKS, capture, emptyData, HEIGHT, jpegUrl, now, MARKED, WIDTH } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
-import { createServerClient } from '../../src/lib/serverApi.ts';
-import { createServerWorkspace, toAppData } from '../../src/lib/serverWorkspace.ts';
-import { serverClinical } from '../../src/lib/serverClinical.ts';
-import { currentCatalog, newCriteriaDraft, applySaveCriteriaDraft, draftFromAssessment } from '../../src/lib/criteriaAssessment.ts';
-import { addShot, applySaveCaptureDraft, chooseRepresentative, draftScope, newDraft } from '../../src/lib/captureSet.ts';
-import { withLabelConfirmed, withLabelPatch } from '../../src/lib/imageLabel.ts';
-import { localDay } from '../../src/lib/course.ts';
+import { createServerClient } from '../../src/lib/server/serverApi.ts';
+import { createServerWorkspace, toAppData } from '../../src/lib/server/serverWorkspace.ts';
+import { serverClinical } from '../../src/lib/server/serverClinical.ts';
+import { currentCatalog, newCriteriaDraft, applySaveCriteriaDraft, draftFromAssessment } from '../../src/lib/assessment/criteriaAssessment.ts';
+import { addShot, applySaveCaptureDraft, chooseRepresentative, draftScope, newDraft } from '../../src/lib/capture/captureSet.ts';
+import { withLabelConfirmed, withLabelPatch } from '../../src/lib/images/imageLabel.ts';
+import { localDay } from '../../src/lib/plan/course.ts';
 
 // Ứng dụng đọc ảnh tải về bằng FileReader, node không có sẵn.
 globalThis.FileReader ??= class {

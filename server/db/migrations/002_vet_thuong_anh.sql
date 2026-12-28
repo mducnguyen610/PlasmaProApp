@@ -7,7 +7,7 @@ CREATE TABLE wound (
   patient_id uuid NOT NULL REFERENCES patient (id),
   code text NOT NULL,
   location text NOT NULL,
-  -- Mã theo danh mục trong src/lib/clinicalCatalog.ts. Danh mục còn thay đổi nên máy chủ kiểm, không CHECK ở đây.
+  -- Mã theo danh mục trong src/lib/assessment/clinicalCatalog.ts. Danh mục còn thay đổi nên máy chủ kiểm, không CHECK ở đây.
   location_code jsonb,
   start_date date NOT NULL,
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'paused', 'awaiting_closure', 'follow_up', 'closed')),
@@ -186,7 +186,7 @@ CREATE TABLE image_label (
   recorded_at timestamptz NOT NULL,
   PRIMARY KEY (image_id, version),
   CHECK (outline IS NULL OR jsonb_typeof(outline) = 'array'),
-  -- Cùng điều kiện với missingForConfirm trong src/lib/imageLabel.ts, trừ đủ 5 tính chất do máy chủ kiểm.
+  -- Cùng điều kiện với missingForConfirm trong src/lib/images/imageLabel.ts, trừ đủ 5 tính chất do máy chủ kiểm.
   -- coalesce để giá trị trống không lọt qua CHECK.
   CHECK (NOT confirmed OR coalesce(
     image_type IS NOT NULL AND confidence IS NOT NULL AND quality = 'pass'

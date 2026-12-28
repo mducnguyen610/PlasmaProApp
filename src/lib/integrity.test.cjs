@@ -26,7 +26,7 @@ const { checkIntegrity } = load('integrity');
 const { createSeed } = load('seed');
 
 const seed = createSeed();
-const { exportBlockers } = load('imageLabel');
+const { exportBlockers } = load('images/imageLabel');
 const examples = seed.images.filter((im) => im.demoAsset != null);
 assert.equal(examples.length, 6);
 assert.equal(new Set(examples.map((im) => im.woundId)).size, examples.length);

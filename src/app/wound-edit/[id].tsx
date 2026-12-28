@@ -7,18 +7,18 @@ import { space } from '@/theme';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { Section, BottomActionBar, Button, Card, Field, Header, InfoRow, Notice, Screen } from '@/components/ui';
-import { validateWoundLocation } from '@/lib/patientRecord';
+import { validateWoundLocation } from '@/lib/patient/patientRecord';
 import { SiteChooser } from '@/components/WoundSitePicker';
-import { locationProblem, locationText, type LocationCode } from '@/lib/clinicalCatalog';
+import { locationProblem, locationText, type LocationCode } from '@/lib/assessment/clinicalCatalog';
 import {
   DETAIL_MAX,
   woundShortName,
   sameLocationWounds,
   woundLocationProblem,
   woundLocationText,
-} from '@/lib/woundLocation';
-import { doctorWoundName } from '@/lib/woundIdentity';
-import { draftToLocation, isOtherSite, locationToDraft, type SiteDraft } from '@/lib/woundSites';
+} from '@/lib/wound/woundLocation';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
+import { draftToLocation, isOtherSite, locationToDraft, type SiteDraft } from '@/lib/wound/woundSites';
 import { useLookups, useStore } from '@/lib/store';
 
 // B05a – Chỉnh sửa vị trí vết thương (bác sĩ phụ trách). Sửa đúng vết đang mở: mã vết, bệnh nhân, ảnh, số đo, đánh giá, đợt và buổi điều trị giữ nguyên.

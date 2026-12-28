@@ -13,17 +13,17 @@ import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { usePatientToday } from '@/components/TodaySessions';
 import { Card, Disclosure, Header, Muted, Screen, Section, TextLink } from '@/components/ui';
-import { courseProgress, followUpDates, localDay, sessionsForWound } from '@/lib/course';
+import { courseProgress, followUpDates, localDay, sessionsForWound } from '@/lib/plan/course';
 import { fmtDateTime, PLAN_STATUS } from '@/lib/format';
-import { dayAhead, dayLong, dayPast, dayShort } from '@/lib/patientDate';
-import { reconciledThrough } from '@/lib/patientSessions';
-import { timeWindowText } from '@/lib/patientToday';
-import { dayState } from '@/lib/planWeek';
-import { computeReminders, type Reminder } from '@/lib/reminders';
-import { scheduleItems, SLOT_STATUS, type ScheduleItem } from '@/lib/sessionSchedule';
+import { dayAhead, dayLong, dayPast, dayShort } from '@/lib/patient/patientDate';
+import { reconciledThrough } from '@/lib/patient/patientSessions';
+import { timeWindowText } from '@/lib/patient/patientToday';
+import { dayState } from '@/lib/plan/planWeek';
+import { computeReminders, type Reminder } from '@/lib/plan/reminders';
+import { scheduleItems, SLOT_STATUS, type ScheduleItem } from '@/lib/plan/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
 import type { DeviceSession } from '@/lib/types';
-import { woundDisplayName, woundInline } from '@/lib/woundLocation';
+import { woundDisplayName, woundInline } from '@/lib/wound/woundLocation';
 import { C, numeric, space, T } from '@/theme';
 
 /** Một lần máy chạy trong ngày đang chọn: giờ, thời lượng, cảm giác đã ghi và nút ghi hoặc sửa tại chỗ. */

@@ -1,6 +1,6 @@
 import { Sheet } from '@/components/Sheet';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { frequentCauses, managedWounds, searchCauses, type CauseOption } from '@/lib/woundSuggestions';
+import { frequentCauses, managedWounds, searchCauses, type CauseOption } from '@/lib/wound/woundSuggestions';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -25,7 +25,7 @@ import {
   type AssessmentLabels,
   type CauseGroupCode,
   type CauseSubtypeCode,
-} from '@/lib/clinicalCatalog';
+} from '@/lib/assessment/clinicalCatalog';
 import {
   PWAT_FIELDS,
   PWAT_MAX,
@@ -41,7 +41,7 @@ import {
   type PwatField,
   type PwatScore,
   type SkinChoice,
-} from '@/lib/pwat';
+} from '@/lib/assessment/pwat';
 import { SEVERITY } from '@/lib/access';
 import { todayIso, useStore } from '@/lib/store';
 import { fmtDate, TREND } from '@/lib/format';

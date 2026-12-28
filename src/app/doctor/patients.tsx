@@ -1,6 +1,6 @@
-import { canScanPatient } from '@/lib/barcodeVault';
+import { canScanPatient } from '@/lib/patient/barcodeVault';
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
-import { byPeriod, patientActivity, periods } from '@/lib/activityGroups';
+import { byPeriod, patientActivity, periods } from '@/lib/roles/activityGroups';
 import { PatientScanRow } from '@/components/SearchRow';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -19,14 +19,14 @@ import {
   type FilterDef,
   type FilterValues,
 } from '@/components/Filters';
-import { doctorInProgress } from '@/lib/inProgress';
-import { doctorTasks } from '@/lib/doctorTasks';
+import { doctorInProgress } from '@/lib/roles/inProgress';
+import { doctorTasks } from '@/lib/roles/doctorTasks';
 import { Button, Empty, Header, Muted, Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
-import { paginate } from '@/lib/patientIdentity';
+import { paginate } from '@/lib/patient/patientIdentity';
 import { features } from '@/lib/variant';
-import { lastExams, woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/woundStatus';
-import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/visits';
+import { lastExams, woundCareStatus, CARE_STATUS, patientCareStatus, type CareStatus } from '@/lib/wound/woundStatus';
+import { lastVisitDate, PATIENT_SORT_LABEL, sortPatients, type PatientSort } from '@/lib/wound/visits';
 import { TabActions } from '@/components/TabActions';
 import type { Patient } from '@/lib/types';
 import { C, space, T } from '@/theme';

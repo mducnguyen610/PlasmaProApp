@@ -30,11 +30,11 @@ flowchart LR
 | --- | --- |
 | Lưu và đọc hồ sơ trên máy | `src/lib/store.tsx`, kiểu dữ liệu ở `src/lib/types.ts` |
 | Quyền theo vai trò | `src/lib/access.ts` |
-| Hồ sơ máy chủ trên ứng dụng | `src/lib/serverWorkspace.ts`, `src/lib/serverClinical.ts`, `src/lib/serverPatient.ts` |
-| Phác đồ, lịch buổi điều trị | `src/lib/planRules.ts`, `src/lib/planLifecycle.ts`, `src/lib/sessionSchedule.ts` |
+| Hồ sơ máy chủ trên ứng dụng | `src/lib/server/serverWorkspace.ts`, `src/lib/server/serverClinical.ts`, `src/lib/server/serverPatient.ts` |
+| Phác đồ, lịch buổi điều trị | `src/lib/plan/planRules.ts`, `src/lib/plan/planLifecycle.ts`, `src/lib/plan/sessionSchedule.ts` |
 | Buồng chụp 5 ảnh | `src/app/guided-capture.tsx`, quy tắc ở `src/lib/capture/protocol.ts` |
-| Đo diện tích bằng tem | `src/lib/stampCalibration.ts`, `src/lib/stampArea.ts` |
-| Phiếu đánh giá | `src/components/assessment/EvaluationForm.tsx`, `src/lib/criteriaCatalog.ts` |
+| Đo diện tích bằng tem | `src/lib/measure/stampCalibration.ts`, `src/lib/measure/stampArea.ts` |
+| Phiếu đánh giá | `src/components/assessment/EvaluationForm.tsx`, `src/lib/assessment/criteriaCatalog.ts` |
 | Giao tiếp với máy plasma | `src/lib/device/`, [đặc tả USB/UART](thiet-ke/icd-usb-uart.md) |
 | Khác biệt giữa hai bản ứng dụng | `src/lib/variant.ts` |
 
@@ -51,7 +51,7 @@ flowchart LR
 
 ## Việc còn mở
 
-- Ở hồ sơ máy chủ, bệnh nhân chưa xem được lịch sử hồ sơ, vết thương và ảnh. Danh sách màn đã mở nằm ở `src/lib/serverWorkspace.ts`.
+- Ở hồ sơ máy chủ, bệnh nhân chưa xem được lịch sử hồ sơ, vết thương và ảnh. Danh sách màn đã mở nằm ở `src/lib/server/serverWorkspace.ts`.
 - Máy chủ chỉ yêu cầu mật khẩu từ 8 ký tự, chưa chặn mật khẩu phổ biến.
 - Hồ sơ trên máy chưa mã hóa riêng và chưa có mã khóa ứng dụng.
 - Bệnh nhân mẫu có buổi điều trị vào thứ hai, tư, sáu. Trình diễn vào ngày khác thì bác sĩ đổi lịch phác đồ trước.

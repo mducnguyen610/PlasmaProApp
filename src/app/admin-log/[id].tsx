@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useActivityDay } from '@/components/ActivityHeading';
 import { NoAccess } from '@/components/Guard';
 import { Button, Card, Chip, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Section } from '@/components/ui';
-import { recordMoment } from '@/lib/activityGroups';
+import { recordMoment } from '@/lib/roles/activityGroups';
 import { useStore } from '@/lib/store';
 import { Text } from '@/components/Text';
 import { C, T } from '@/theme';

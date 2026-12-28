@@ -8,9 +8,9 @@ import { BottomActionBar, Button, Card, InfoRow, Muted, SectionTitle } from '@/c
 import { recognizeAt, recognizePhoto, TAP_ID, V5_ID, type RecognitionResult } from '@/lib/ai';
 import { FACE_SHOTS, faceAreaOf, faceAreas, faceStamp, facesPending } from '@/lib/capture/protocol';
 import type { FaceArea } from '@/lib/capture/types';
-import { STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL } from '@/lib/areaLabel';
+import { STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL } from '@/lib/wound/areaLabel';
 import { formatAreaDisplay } from '@/lib/naming';
-import type { Point } from '@/lib/photoMarks';
+import type { Point } from '@/lib/images/photoMarks';
 import type { CaptureShot } from '@/lib/types';
 import { numeric, space, stage, T } from '@/theme';
 import { StampLabels } from './FramingReview';

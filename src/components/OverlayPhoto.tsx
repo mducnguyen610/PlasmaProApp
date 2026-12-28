@@ -4,8 +4,8 @@ import { View } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { PhotoError } from '@/components/PhotoViewer';
-import { sourceKey, usePhotoSource } from '@/lib/photoFiles';
-import { regionPath, TISSUE_COLOR } from '@/lib/tissueRegions';
+import { sourceKey, usePhotoSource } from '@/lib/images/photoFiles';
+import { regionPath, TISSUE_COLOR } from '@/lib/measure/tissueRegions';
 import type { WoundImage } from '@/lib/types';
 import { stage } from '@/theme';
 

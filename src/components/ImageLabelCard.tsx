@@ -1,5 +1,5 @@
-import { withAreaStatus } from '@/lib/areaLabel';
-import { methodOfArea } from '@/lib/visits';
+import { withAreaStatus } from '@/lib/wound/areaLabel';
+import { methodOfArea } from '@/lib/wound/visits';
 import { confirm, notify, success } from '@/lib/dialog';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -39,10 +39,10 @@ import {
   type Point,
   type TraitKey,
   type TraitLevel,
-} from '@/lib/imageLabel';
+} from '@/lib/images/imageLabel';
 import { useLookups, useStore } from '@/lib/store';
 import type { Patient, WoundImage } from '@/lib/types';
-import { REGION_CHOICES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
+import { REGION_CHOICES, TISSUE_COLOR, tissueState } from '@/lib/measure/tissueRegions';
 import { features } from '@/lib/variant';
 import { C, radius, size, space, T } from '@/theme';
 

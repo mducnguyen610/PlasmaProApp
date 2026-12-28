@@ -6,7 +6,7 @@ import { useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { Text } from '@/components/Text';
-import { pctLabel, type TissueSlice } from '@/lib/tissueChart';
+import { pctLabel, type TissueSlice } from '@/lib/measure/tissueChart';
 import { C, numeric, radius, size, space, T } from '@/theme';
 
 const BOX = 100,

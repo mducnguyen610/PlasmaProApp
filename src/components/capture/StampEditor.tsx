@@ -6,7 +6,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
 import { StepPrompt } from '@/components/capture/StepPrompt';
 import type { StampResult } from '@/lib/capture/stampDetect';
-import type { Point } from '@/lib/photoMarks';
+import type { Point } from '@/lib/images/photoMarks';
 import { stage, space } from '@/theme';
 
 const messages = {

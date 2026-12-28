@@ -27,23 +27,23 @@ import {
 } from '@/components/ui';
 import { WoundTimeline } from '@/components/WoundTimeline';
 import { useWoundVisits } from '@/components/WoundVisits';
-import { noPointsText, progressInput, progressSummary, splitByMethod, summaryText } from '@/lib/areaProgress';
-import { confirmedArea } from '@/lib/assessmentMeasurement';
-import { sessionsForWound } from '@/lib/course';
+import { noPointsText, progressInput, progressSummary, splitByMethod, summaryText } from '@/lib/wound/areaProgress';
+import { confirmedArea } from '@/lib/assessment/assessmentMeasurement';
+import { sessionsForWound } from '@/lib/plan/course';
 import { WOUND_STATUS } from '@/lib/format';
-import { dayLong, dayPast, dayShort } from '@/lib/patientDate';
-import { measurementSource } from '@/lib/measurementSource';
+import { dayLong, dayPast, dayShort } from '@/lib/patient/patientDate';
+import { measurementSource } from '@/lib/measure/measurementSource';
 import { formatAreaDisplay } from '@/lib/naming';
-import { unlinkedSessions } from '@/lib/patientSessions';
-import { NO_DOCTOR_EVALUATION } from '@/lib/patientView';
+import { unlinkedSessions } from '@/lib/patient/patientSessions';
+import { NO_DOCTOR_EVALUATION } from '@/lib/patient/patientView';
 import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
-import { firstAndLatest } from '@/lib/woundPage';
-import { woundDisplayName, woundShortName } from '@/lib/woundLocation';
+import { firstAndLatest } from '@/lib/wound/woundPage';
+import { woundDisplayName, woundShortName } from '@/lib/wound/woundLocation';
 import { C, numeric, space, T } from '@/theme';
 import { WOUND } from '@/theme.status';
-import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
-import { stampArea, STAMP_METHOD } from '@/lib/stampArea';
+import { isStampMethod, shortAreaStatus } from '@/lib/wound/areaLabel';
+import { stampArea, STAMP_METHOD } from '@/lib/measure/stampArea';
 
 /** Trang chính, hoặc một phần mở riêng từ trang chính. Giá trị nằm trên đường dẫn (?the=) vì các màn khác dẫn thẳng tới đây. */
 type Part = 'anh' | 'nhan-xet';

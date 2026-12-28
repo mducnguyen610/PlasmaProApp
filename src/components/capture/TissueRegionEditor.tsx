@@ -1,4 +1,4 @@
-import { tissueComposition } from '@/lib/criteriaAssessment';
+import { tissueComposition } from '@/lib/assessment/criteriaAssessment';
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { TissuePainter, type PaintNotice, type PaintTool } from '@/components/capture/TissuePainter';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -11,9 +11,9 @@ import Svg, { Path, Polygon } from 'react-native-svg';
 import { OutlineEditor } from '@/components/OutlineEditor';
 import { useInk, useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { pointInPolygon } from '@/lib/captureSteps';
-import { traceOutline, type Point } from '@/lib/imageLabel';
-import { cutRegion, eraseRegions, placeRegion, restOf } from '@/lib/tissueGeometry';
+import { pointInPolygon } from '@/lib/capture/captureSteps';
+import { traceOutline, type Point } from '@/lib/images/imageLabel';
+import { cutRegion, eraseRegions, placeRegion, restOf } from '@/lib/measure/tissueGeometry';
 import {
   centroid,
   inRegion,
@@ -27,7 +27,7 @@ import {
   TISSUE_LABEL,
   type RegionTissue,
   type TissueRegion,
-} from '@/lib/tissueRegions';
+} from '@/lib/measure/tissueRegions';
 import { cropPixels } from '@/lib/capture/analyzeImage';
 import { fillCrop, fillDetail, fillTissue, type Crop, type Pixels } from '@/lib/capture/tissueFill';
 import { C as LIGHT, stage, T, radius, space } from '@/theme';

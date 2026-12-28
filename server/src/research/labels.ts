@@ -25,7 +25,7 @@ export function labelContent(label: Record<string, any> | null | undefined): str
 const same = (a: Record<string, any> | null | undefined, aConfirmed: boolean, b: Record<string, any> | null | undefined, bConfirmed: boolean) =>
   aConfirmed === bConfirmed && labelContent(a) === labelContent(b);
 
-/** Đủ phần để xác nhận nghiên cứu. Cùng điều kiện với missingForConfirm trong src/lib/imageLabel.ts. */
+/** Đủ phần để xác nhận nghiên cứu. Cùng điều kiện với missingForConfirm trong src/lib/images/imageLabel.ts. */
 function check(body: Label) {
   if (body.outline?.some((p) => !Array.isArray(p) || p.length !== 2 || !p.every((v) => typeof v === 'number' && v >= 0 && v <= 1))) {
     throw new BadRequestException('Mỗi điểm của vùng vết là [x, y] từ 0 đến 1.');

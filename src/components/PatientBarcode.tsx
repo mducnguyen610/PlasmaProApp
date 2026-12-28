@@ -1,9 +1,9 @@
-import { patientTitle } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { confirm, notify, success } from '@/lib/dialog';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Image, View } from 'react-native';
-import { demoBarcodeMode } from '@/lib/barcodeVault';
+import { demoBarcodeMode } from '@/lib/patient/barcodeVault';
 import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import type { Patient } from '@/lib/types';

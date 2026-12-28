@@ -5,17 +5,17 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 
 import { Chip, WoundPhoto } from '@/components/ui';
-import { activityTime, recordTime } from '@/lib/activityGroups';
-import { localDay } from '@/lib/course';
+import { activityTime, recordTime } from '@/lib/roles/activityGroups';
+import { localDay } from '@/lib/plan/course';
 import { fmtDate, imageCode } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import type { WoundImage } from '@/lib/types';
-import type { RecordKind, SaveState } from '@/lib/woundHistory';
+import type { RecordKind, SaveState } from '@/lib/wound/woundHistory';
 import { C, T, radius, space, type Tone } from '@/theme';
-import { photoKindText, photoMeasureText } from '@/lib/captureSteps';
-import { shortAreaStatus } from '@/lib/areaLabel';
-import { withStampArea } from '@/lib/stampArea';
-import { angleName } from '@/lib/photoShape';
+import { photoKindText, photoMeasureText } from '@/lib/capture/captureSteps';
+import { shortAreaStatus } from '@/lib/wound/areaLabel';
+import { withStampArea } from '@/lib/measure/stampArea';
+import { angleName } from '@/lib/images/photoShape';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 

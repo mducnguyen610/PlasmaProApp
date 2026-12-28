@@ -20,8 +20,8 @@ import {
   type CriterionValue,
   type DraftEntry,
   type Effective,
-} from '@/lib/criteriaAssessment';
-import { activeOptions, type CatalogCriterion } from '@/lib/criteriaCatalog';
+} from '@/lib/assessment/criteriaAssessment';
+import { activeOptions, type CatalogCriterion } from '@/lib/assessment/criteriaCatalog';
 import { gridRows } from '@/lib/typography';
 import { C, numeric, radius, size, space, T } from '@/theme';
 

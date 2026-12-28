@@ -28,15 +28,15 @@ import {
   SectionTitle,
   TextLink,
 } from '@/components/ui';
-import { answerText, latestForm, sessionContext, sessionQuestions } from '@/lib/clinicalQuestions';
-import { fmtDuration } from '@/lib/course';
+import { answerText, latestForm, sessionContext, sessionQuestions } from '@/lib/assessment/clinicalQuestions';
+import { fmtDuration } from '@/lib/plan/course';
 import { fmtDateTime } from '@/lib/format';
-import { recordMoment } from '@/lib/activityGroups';
-import { LINK_ISSUE_TEXT, sessionResultLabel, sessionsOfPatient, syncText } from '@/lib/patientSessions';
-import { sessionFlags } from '@/lib/recordRules';
-import { sessionEndedAt } from '@/lib/sessionSchedule';
-import { woundShortName } from '@/lib/woundLocation';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { recordMoment } from '@/lib/roles/activityGroups';
+import { LINK_ISSUE_TEXT, sessionResultLabel, sessionsOfPatient, syncText } from '@/lib/patient/patientSessions';
+import { sessionFlags } from '@/lib/assessment/recordRules';
+import { sessionEndedAt } from '@/lib/plan/sessionSchedule';
+import { woundShortName } from '@/lib/wound/woundLocation';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, space, T } from '@/theme';
 

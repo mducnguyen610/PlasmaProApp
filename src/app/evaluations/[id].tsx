@@ -1,8 +1,8 @@
-import { withAreaStatus } from '@/lib/areaLabel';
+import { withAreaStatus } from '@/lib/wound/areaLabel';
 import { WoundPhotoPreview } from '@/components/PhotoViewer';
 import { useState } from 'react';
 import { useActivityDay } from '@/components/ActivityHeading';
-import { doctorSurveyState } from '@/lib/criteriaSurvey';
+import { doctorSurveyState } from '@/lib/research/criteriaSurvey';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
@@ -11,16 +11,16 @@ import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { CustomResultView } from '@/components/assessment/DeptTemplate';
 import { AssessmentReport } from '@/components/assessment/AssessmentReport';
 import { MoreMenu } from '@/components/MoreMenu';
-import { catalogAt } from '@/lib/criteriaCatalog';
-import { criteriaSummary, revisionsOf } from '@/lib/criteriaAssessment';
-import { customSummary } from '@/lib/deptTemplate';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { catalogAt } from '@/lib/assessment/criteriaCatalog';
+import { criteriaSummary, revisionsOf } from '@/lib/assessment/criteriaAssessment';
+import { customSummary } from '@/lib/assessment/deptTemplate';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, FoldCard, Header, InfoRow, Muted, Screen, SectionTitle } from '@/components/ui';
 import { canManagePatient } from '@/lib/access';
-import { reconfirmReasons, setOf } from '@/lib/captureSet';
-import { VERIFICATION_LABEL } from '@/lib/captureRecord';
+import { reconfirmReasons, setOf } from '@/lib/capture/captureSet';
+import { VERIFICATION_LABEL } from '@/lib/capture/captureRecord';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import {
   CATALOG_DISCLAIMER,
@@ -30,15 +30,15 @@ import {
   labelOf,
   PROGRESS_LEVELS,
   SEVERITY_LEVELS,
-} from '@/lib/clinicalCatalog';
-import { PWAT_NOTE } from '@/lib/pwat';
+} from '@/lib/assessment/clinicalCatalog';
+import { PWAT_NOTE } from '@/lib/assessment/pwat';
 import { fmtDate, fmtDateTime, TREND } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
 import { VisitAreaChart } from '@/components/WoundVisits';
-import { woundVisits } from '@/lib/visits';
+import { woundVisits } from '@/lib/wound/visits';
 import { C, numeric, size, T, space } from '@/theme';
-import { evaluationHeadline, evaluationWhen, latestEvaluation } from '@/lib/evaluationView';
+import { evaluationHeadline, evaluationWhen, latestEvaluation } from '@/lib/assessment/evaluationView';
 
 /** Chi tiết một lần đánh giá: nhãn, ảnh tham chiếu, dữ liệu lúc đánh giá, tiến triển của vết theo thời gian. */
 export default function EvaluationDetail() {

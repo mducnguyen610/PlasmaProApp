@@ -1,12 +1,18 @@
 import { router } from 'expo-router';
 
 import { BottomActionBar, Button } from '@/components/ui';
-import { captureDraftVisit, isHistoricalSource, activeAssessment, markSourceProblem, setOf } from '@/lib/captureSet';
-import { draftsOf } from '@/lib/evaluationDraft';
-import { evaluationsOf } from '@/lib/evaluationView';
+import {
+  captureDraftVisit,
+  isHistoricalSource,
+  activeAssessment,
+  markSourceProblem,
+  setOf,
+} from '@/lib/capture/captureSet';
+import { draftsOf } from '@/lib/assessment/evaluationDraft';
+import { evaluationsOf } from '@/lib/assessment/evaluationView';
 import { useStore } from '@/lib/store';
 import type { AppData, Wound } from '@/lib/types';
-import { visitPhoto, type Visit } from '@/lib/visits';
+import { visitPhoto, type Visit } from '@/lib/wound/visits';
 
 /** Ảnh nguồn, bộ ảnh, phiếu hiện hành và phiếu nháp của một lần khám. Danh sách lần khám và màn một lần khám dùng chung. */
 export function visitRecords(data: AppData, meId: string | undefined, w: Wound, visit?: Visit) {

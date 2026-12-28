@@ -2,9 +2,9 @@ import * as Crypto from 'expo-crypto';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Button, Card, Empty, Field, InfoRow, Muted, Notice, SectionTitle, Segmented } from '@/components/ui';
-import { care, PLAN_STATUS, queueFor, simulatedSession, TODAY_STATUS, type CareDevice, type CarePlan, type TodayItem } from '@/lib/serverCare';
+import { care, PLAN_STATUS, queueFor, simulatedSession, TODAY_STATUS, type CareDevice, type CarePlan, type TodayItem } from '@/lib/server/serverCare';
 import { queueStorage } from '@/lib/store';
-import { problemText, type ChangeType } from '@/lib/syncQueue';
+import { problemText, type ChangeType } from '@/lib/server/syncQueue';
 import { space } from '@/theme';
 
 interface Data { items: TodayItem[]; plans: CarePlan[]; device?: CareDevice }

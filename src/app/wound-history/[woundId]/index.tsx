@@ -1,12 +1,12 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { useActivityDay } from '@/components/ActivityHeading';
-import { recordDay, recordMoment } from '@/lib/activityGroups';
+import { recordDay, recordMoment } from '@/lib/roles/activityGroups';
 import { Text } from '@/components/Text';
 
 import { AreaProgress } from '@/components/AreaProgress';
-import { woundShortName } from '@/lib/woundLocation';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { woundShortName } from '@/lib/wound/woundLocation';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { KIND_META, SaveStateChip, SESSION_SOURCE, SESSION_STATUS } from '@/components/history';
 import {
@@ -23,18 +23,18 @@ import {
   StatusChip,
   TextLink,
 } from '@/components/ui';
-import { isOpenStatus } from '@/lib/planLifecycle';
+import { isOpenStatus } from '@/lib/plan/planLifecycle';
 import { features } from '@/lib/variant';
-import { localDay, sessionsForWound } from '@/lib/course';
+import { localDay, sessionsForWound } from '@/lib/plan/course';
 import { fmtDate, PLAN_STATUS } from '@/lib/format';
-import { angleName } from '@/lib/photoShape';
+import { angleName } from '@/lib/images/photoShape';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
-import { buildTimeline, measurementHistory, type MeasurementEntry, type TimelineEntry } from '@/lib/woundHistory';
+import { buildTimeline, measurementHistory, type MeasurementEntry, type TimelineEntry } from '@/lib/wound/woundHistory';
 import { C, T, space } from '@/theme';
 import { SOURCE } from '@/theme.status';
-import { isStampMethod, shortAreaStatus } from '@/lib/areaLabel';
-import { stampArea, withStampArea } from '@/lib/stampArea';
+import { isStampMethod, shortAreaStatus } from '@/lib/wound/areaLabel';
+import { stampArea, withStampArea } from '@/lib/measure/stampArea';
 
 /**
  * Bác sĩ: dòng thời gian của một vết (đánh giá, ảnh, phác đồ, buổi điều trị), mỗi dòng mở đúng màn gốc của bản ghi.

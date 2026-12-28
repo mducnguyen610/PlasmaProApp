@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { featuresOf, routeAllowed, variantOf } from './variant.ts';
-import { exportBlockers } from './imageLabel.ts';
+import { exportBlockers } from './images/imageLabel.ts';
 
 const root = new URL('../../', import.meta.url);
 // Không đặt biến, hoặc giá trị lạ trong gói JS, luôn là bản đầy đủ. app.config.js từ chối giá trị lạ lúc dựng.

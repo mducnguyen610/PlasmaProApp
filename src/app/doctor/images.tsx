@@ -1,8 +1,8 @@
-import { patientTitle } from '@/lib/patientIdentity';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { patientTitle } from '@/lib/patient/patientIdentity';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
-import { activityTime, byPeriod, photoTime, recordTime, type Period } from '@/lib/activityGroups';
-import { localDay } from '@/lib/course';
+import { activityTime, byPeriod, photoTime, recordTime, type Period } from '@/lib/roles/activityGroups';
+import { localDay } from '@/lib/plan/course';
 import { PatientScanRow } from '@/components/SearchRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -24,15 +24,21 @@ import {
   type FilterValues,
 } from '@/components/Filters';
 import { Card, Empty, Header, Muted, Screen, TextLink, useLayoutTier } from '@/components/ui';
-import { DATA_STATUS_LABEL, dataStatus, datasetCounts, VERIFICATION_LABEL, type DataStatus } from '@/lib/captureRecord';
-import { CAUSE_GROUPS } from '@/lib/clinicalCatalog';
-import { imageRow, inRange, type RangeKey } from '@/lib/imageRows';
+import {
+  DATA_STATUS_LABEL,
+  dataStatus,
+  datasetCounts,
+  VERIFICATION_LABEL,
+  type DataStatus,
+} from '@/lib/capture/captureRecord';
+import { CAUSE_GROUPS } from '@/lib/assessment/clinicalCatalog';
+import { imageRow, inRange, type RangeKey } from '@/lib/images/imageRows';
 import type { VerificationStatus } from '@/lib/types';
 import { formatAreaDisplay } from '@/lib/naming';
-import { photoVisits, visitTime, woundVisits } from '@/lib/visits';
+import { photoVisits, visitTime, woundVisits } from '@/lib/wound/visits';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
-import { evaluationList } from '@/lib/evaluationList';
+import { evaluationList } from '@/lib/assessment/evaluationList';
 import { EvaluationLegend } from '@/components/EvaluationMark';
 import { EVALUATION_TODO } from '@/theme.status';
 import { features } from '@/lib/variant';

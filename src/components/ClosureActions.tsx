@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
 import { Button, Card, Muted } from '@/components/ui';
-import { addDays, CLOSURE_CONFIRM_DAYS, followUpDates, localDay } from '@/lib/course';
+import { addDays, CLOSURE_CONFIRM_DAYS, followUpDates, localDay } from '@/lib/plan/course';
 import { confirm, notify } from '@/lib/dialog';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';

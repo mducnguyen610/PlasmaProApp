@@ -91,7 +91,7 @@ Ghi góc chụp hoặc phần cần chụp trong nhãn trợ năng của dải �
 
 Phiếu đánh giá dùng `QuestionCard` và `ChoiceGrid`: mỗi câu là một thẻ bóng mở sẵn, chạm tên câu để thu (thẻ đã thu vẫn hiện câu trả lời, câu thiếu luôn mở), lựa chọn xếp lưới 2, 3 hoặc 4 cột bằng nhau, mục cuối kéo hết hàng. Ô nhìn thấy cao 40, vùng chạm 48, chữ 14. Trả lời xong chỉ thêm dấu tích cạnh tên câu, khối không đổi màu. Còn thiếu thì viền đỏ và chữ “Chưa chọn”. Kết quả lần trước ghi dưới tên câu, không điền sẵn. Tiêu chí mới thêm vào nhóm có sẵn, không thêm màn. Trạng thái lưu, xem ảnh và hướng dẫn nằm trong menu ba chấm. Phiếu mở riêng, ngoài chuỗi chụp, có thêm "Lưu nháp" trong menu này.
 
-Câu hỏi ngoài phiếu (`src/lib/clinicalQuestions.ts`) dùng `QuestionList`, cùng kiểu thẻ: một lần mỗi bệnh nhân, một lần mỗi vết theo nguyên nhân, bước “Trước khi kê” của phác đồ, sau phiên, kết cục. Không hỏi lại điều máy đã báo hoặc hồ sơ đã có. Câu một lần còn thiếu thì nhắc bằng `FormPrompt`, đủ rồi chỉ còn trong menu ba chấm.
+Câu hỏi ngoài phiếu (`src/lib/assessment/clinicalQuestions.ts`) dùng `QuestionList`, cùng kiểu thẻ: một lần mỗi bệnh nhân, một lần mỗi vết theo nguyên nhân, bước “Trước khi kê” của phác đồ, sau phiên, kết cục. Không hỏi lại điều máy đã báo hoặc hồ sơ đã có. Câu một lần còn thiếu thì nhắc bằng `FormPrompt`, đủ rồi chỉ còn trong menu ba chấm.
 
 Bước đo toàn vết hỏi một câu “Viền đã đúng chưa?” với hai nút cố định “Sửa” và “Đúng”. “Sửa” mở các cách sửa phép đo. Chi tiết hiệu chuẩn chỉ hiện khi có từ 2 tem. Phiếu hỏi “Loại mô thấy được”, cho chọn nhiều loại. Tỷ lệ chỉ lấy từ vùng đã vẽ, không ghi 0% cho loại chưa vẽ. Bác sĩ chọn loại mô để vẽ ngay. Chỉ cho lưu chính thức cả bộ ảnh và phiếu khi đã điền đủ các tiêu chí bắt buộc. Không yêu cầu kế hoạch theo dõi trên phiếu. Khi đã có ảnh, "Thoát lần khám" nằm trong menu ba chấm; ảnh và dấu đã tự lưu (mục 1.14). Lỗi lưu phải hiện ngay cả khi menu đóng. Ảnh chưa gửi được ở hồ sơ máy chủ được giữ trên điện thoại tới khi gửi xong; nơi hiện tình trạng này là `ServerDraftNotice` và `StuckDrafts` (`src/components/server/ServerDrafts.tsx`).
 
@@ -210,11 +210,11 @@ Thứ tự nội dung: ảnh lần đầu cạnh ảnh gần nhất, thay đổi
 - Không gắn nhãn "Cải thiện", "Xấu đi" ở màn tóm tắt. Nhận định diễn biến do bác sĩ ghi và chỉ đọc trong phiếu. Bệnh nhân không thấy nhận định này và không thấy phần trăm tăng giảm, vì vết nhỏ đi chưa chắc là tốt hơn (người dùng chốt 26/12/2026).
 - Nút chính ở đầu màn (`Screen topAction`) theo việc còn thiếu của lần khám gần nhất (`visitFooter`). Khi việc đó không phải là chụp, có thêm nút phụ "Chụp".
 - Việc ít dùng nằm trong menu ba chấm: lịch sử đầy đủ, đánh dấu đã liền, kết thúc, mở lại theo dõi. Vết đã kết thúc hiện thêm nút "Mở lại theo dõi" ngay trên màn.
-- "Cần tái khám" do bác sĩ đặt, ngày hẹn không bắt buộc, và tự hết khi lưu lần khám mới của vết đó (`revisitFlagged` trong `src/lib/woundStatus.ts`).
+- "Cần tái khám" do bác sĩ đặt, ngày hẹn không bắt buộc, và tự hết khi lưu lần khám mới của vết đó (`revisitFlagged` trong `src/lib/wound/woundStatus.ts`).
 - Không hiện thẻ trống khi trạng thái trống khác đã nói cùng nội dung.
 - Màn so sánh dùng nền tối (`SurfaceContext` = `stage`), kết quả nằm ở tiêu đề.
 
-Biểu đồ tròn tỷ lệ mô (`TissueDonut`, `src/lib/tissueChart.ts`) chỉ hiện với bác sĩ. Mỗi lát có tên và số bên cạnh. Phần chưa khoanh là lát "Chưa phân loại", không quy thành 100%. Không vẽ khi vùng mô chồng nhau hoặc nằm ngoài bờ vết. Phiếu đã lưu đọc số trong phiếu, không đọc lại từ ảnh.
+Biểu đồ tròn tỷ lệ mô (`TissueDonut`, `src/lib/measure/tissueChart.ts`) chỉ hiện với bác sĩ. Mỗi lát có tên và số bên cạnh. Phần chưa khoanh là lát "Chưa phân loại", không quy thành 100%. Không vẽ khi vùng mô chồng nhau hoặc nằm ngoài bờ vết. Phiếu đã lưu đọc số trong phiếu, không đọc lại từ ảnh.
 
 ### Tab trong màn và xem ảnh
 
@@ -246,7 +246,7 @@ Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `P
   - Nhãn mở màn và tên màn dùng chung từ khóa; nhãn tab được ngắn hơn.
   - Hai loại màn khác nhau của một vai trò không dùng chung tên.
 - Người dùng nhận ra hồ sơ và ảnh theo nội dung, không theo mã: bác sĩ thấy giới tính, tuổi (`patientTitle`) cùng vị trí và ảnh vết, không thấy mã nội bộ hay ngày tạo hồ sơ; ảnh gọi theo ngày chụp và góc chụp; bệnh nhân thấy vị trí vết. Mã vết chỉ xuất hiện khi hai vết của một người trùng vị trí (`woundDisplayName`). Quản trị viên chỉ thấy mã.
-- Giới, tuổi và ảnh vết không phải thông tin định danh, hai người có thể trùng. `similarRecords` (`src/lib/patientMatch.ts`) tìm hồ sơ cùng bác sĩ, cùng vị trí vết, không khác giới, chênh không quá 10 tuổi để nhắc so ảnh. Ngưỡng 10 tuổi là đề xuất.
+- Giới, tuổi và ảnh vết không phải thông tin định danh, hai người có thể trùng. `similarRecords` (`src/lib/patient/patientMatch.ts`) tìm hồ sơ cùng bác sĩ, cùng vị trí vết, không khác giới, chênh không quá 10 tuổi để nhắc so ảnh. Ngưỡng 10 tuổi là đề xuất.
 - Trước khi lưu phác đồ và trước khi giao máy, hỏi “Đúng bệnh nhân này?” bằng `PatientCheck`: ảnh vết lớn, giới, tuổi, vị trí, lần khám gần nhất; có hồ sơ tương tự thì đặt ảnh cạnh nhau. “Chưa chắc” không lưu và giữ dữ liệu đã nhập. Không dùng hộp này cho việc khác, vì hỏi nhiều thì bác sĩ bấm theo thói quen. Hộp gia hạn và tiếp tục phác đồ chỉ thêm hàng `PatientRow`.
 - Bệnh nhân trả lời “Đây có phải vết thương của bạn?” (`OwnWoundQuestion`) trước khi xác nhận đã đọc phác đồ mới. Chỉ hiện ảnh bác sĩ đã cho xem. Trả lời “Không” rồi báo thì phác đồ khóa tới khi bác sĩ trả lời ở màn báo cáo bằng một trong hai nút “Sai vết, kết thúc phác đồ” và “Phác đồ đúng vết”, cả hai đều hỏi xác nhận.
 - Thông tin phục vụ nghiên cứu (điều kiện xuất, kiểm chứng, AI) nằm trong mục mở rộng "Dữ liệu nghiên cứu", đóng sẵn ở bản đầy đủ và mở sẵn ở bản thu thập. Không có dữ liệu thì không hiện dòng trống.
@@ -284,7 +284,7 @@ Ba mức thông tin trên mỗi màn (cập nhật 27/12/2026):
 
 Thẻ đã thu còn tên và tóm tắt. Màn có nhiều thẻ thu được thì có “Thu gọn tất cả”. Biểu đồ diện tích ở màn vết thương mở sẵn khi có từ hai lần đo.
 
-Ngày ở màn của bệnh nhân lấy từ `src/lib/patientDate.ts`:
+Ngày ở màn của bệnh nhân lấy từ `src/lib/patient/patientDate.ts`:
 
 - Sắp tới: "Hôm nay, thứ ba 22/12", "Ngày mai, thứ tư 23/12", sau đó "Thứ sáu, 25/12". Khác năm hiện tại thì thêm năm.
 - Đã qua: "6/12, 16 ngày trước".
@@ -716,10 +716,10 @@ Quy tắc của buồng chụp bác sĩ:
 
 - Lệnh di chuyển và mũi tên luôn nói về ảnh sắp chụp. Cảnh báo của ảnh đã chụp nằm trong khung camera, thay chỗ câu hướng dẫn, nêu số ảnh và lý do, không ra lệnh di chuyển.
 - Lúc ngắm chỉ đánh dấu tem, không vẽ viền vết. Viền gợi ý chỉ hiện trên ảnh đã chụp để bác sĩ xác nhận.
-- Diện tích đo theo tem luôn ghi “Ước tính theo tem” (`src/lib/areaLabel.ts`). Trước khi bác sĩ bấm “Đúng” ghi thêm “Chưa kiểm chứng”, sau đó ghi “Bác sĩ đã duyệt viền”. Không ghi “Đã kiểm chứng”.
+- Diện tích đo theo tem luôn ghi “Ước tính theo tem” (`src/lib/wound/areaLabel.ts`). Trước khi bác sĩ bấm “Đúng” ghi thêm “Chưa kiểm chứng”, sau đó ghi “Bác sĩ đã duyệt viền”. Không ghi “Đã kiểm chứng”.
 - Ô ảnh, chip và biểu đồ dùng dạng ngắn “· Ước tính”; chi tiết số đo giữ nhãn đầy đủ. Bệnh nhân chỉ thấy “Số ước tính”, không thấy tên phương pháp và người nhập.
-- Màn đọc số đo lấy qua `src/lib/stampArea.ts`, không đọc thẳng `areaCm2`. Ảnh góc bổ sung ghi tên góc, không ghi “Chưa đo”.
-- Tên vết ở màn bác sĩ lấy từ `src/lib/woundIdentity.ts`, không hiện mã vết.
+- Màn đọc số đo lấy qua `src/lib/measure/stampArea.ts`, không đọc thẳng `areaCm2`. Ảnh góc bổ sung ghi tên góc, không ghi “Chưa đo”.
+- Tên vết ở màn bác sĩ lấy từ `src/lib/wound/woundIdentity.ts`, không hiện mã vết.
 - Số tem của từng chế độ lấy từ `stampRule` (`src/lib/capture/protocol.ts`): toàn vết mỗi ảnh ít nhất 1 tem, từng phần mỗi ảnh ít nhất 2 tem riêng biệt. Không viết lại con số này ở bài học, trợ giúp hoặc màn chuẩn bị.
 
 - Khi sửa component dùng chung hoặc màn của bệnh nhân, quản trị viên: chạy `scripts/kiem-thu/kiem-thu-ba-vai-tro-bo-cuc.cjs` (mọi màn, khung 320 × 568, 360 × 800, 390 × 844, 414 × 896, 430 × 932, chữ 100, 115 và 130%) và `scripts/kiem-thu/kiem-thu-ba-vai-tro.cjs` (luồng thao tác, quyền truy cập, danh sách dài và trống). So ảnh màn bác sĩ trước và sau bằng `scripts/chup-anh/chup-ba-vai-tro.cjs`.

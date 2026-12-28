@@ -1,8 +1,8 @@
 // Chạm vào vết trên khung xem, giống chạm lấy nét của camera điện thoại: giữ điểm chạm, tìm viền quanh điểm đó và bám theo vết.
-import type { Point } from '../imageLabel';
-import { pointInPolygon } from '../captureSteps.ts';
-import type { Quad } from '../stampCalibration';
-import { polygonArea } from '../tissueRegions.ts';
+import type { Point } from '../images/imageLabel';
+import { pointInPolygon } from './captureSteps.ts';
+import type { Quad } from '../measure/stampCalibration';
+import { polygonArea } from '../measure/tissueRegions.ts';
 import { findContour, type SeedChoice } from './seedContour.ts';
 import type { WoundDetection } from './woundDetect';
 

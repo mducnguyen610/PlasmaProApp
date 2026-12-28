@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { ID } from '../db/seed.mjs';
 import { today } from '../dist/src/access.js';
-import { withLabelPatch } from '../../src/lib/imageLabel.ts';
+import { withLabelPatch } from '../../src/lib/images/imageLabel.ts';
 import { jpeg, now, openApp, saveSet } from './app-helper.mjs';
 import { basisPhoto, capture, CHECKS, DOSE, imageMeta } from './fixtures.mjs';
 import { startServer } from './helper.mjs';

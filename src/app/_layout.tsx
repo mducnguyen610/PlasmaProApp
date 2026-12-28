@@ -12,7 +12,7 @@ import { PersistBanner } from '@/components/PersistBanner';
 import { ServerBanner, ServerNotReady, ServerRecordGate } from '@/components/server/ServerMode';
 import { TopNoticeHeight } from '@/components/ui';
 import { FontScaleContext, PrimaryActionWeightContext } from '@/components/Text';
-import { serverRouteReady } from '@/lib/serverWorkspace';
+import { serverRouteReady } from '@/lib/server/serverWorkspace';
 import { routeAllowed } from '@/lib/variant';
 import { C, FONT_SCALE, primaryActionWeight, ROLE_SCALE } from '@/theme';
 

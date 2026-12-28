@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useScaledSize } from '@/components/Text';
 import Svg, { Circle, Line, Polyline, Rect, Polygon, Text as SvgText } from 'react-native-svg';
 
-import { chartLabel, dayDiff, niceAxis, xScale, type AreaPoint } from '@/lib/areaProgress';
+import { chartLabel, dayDiff, niceAxis, xScale, type AreaPoint } from '@/lib/wound/areaProgress';
 import { C, F } from '@/theme';
 
 /** Vạch ngày bắt đầu đợt (PP-08), chỉ màn bác sĩ. Chỉ là mốc thời gian, không mang ý nghĩa đánh giá. */

@@ -20,9 +20,9 @@ import {
   KIND_LABEL,
   LINK_LABEL,
   type CatalogCriterion,
-} from '@/lib/criteriaCatalog';
+} from '@/lib/assessment/criteriaCatalog';
 import { fmtDateTime } from '@/lib/format';
-import { lockedVersions } from '@/lib/criteriaSurvey';
+import { lockedVersions } from '@/lib/research/criteriaSurvey';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, radius, space, T } from '@/theme';
 

@@ -21,6 +21,6 @@ export interface WoundRecognizer {
     width: number,
     height: number,
     channels?: number,
-    stamps?: import('../stampCalibration').Quad[],
+    stamps?: import('../measure/stampCalibration').Quad[],
   ): WoundDetection;
 }

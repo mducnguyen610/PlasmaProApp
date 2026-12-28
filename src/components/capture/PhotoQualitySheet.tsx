@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { Button, Choices, Muted, TextLink } from '@/components/ui';
-import { QUALITY_REASONS } from '@/lib/imageLabel';
+import { QUALITY_REASONS } from '@/lib/images/imageLabel';
 import { features } from '@/lib/variant';
 import { radius, space } from '@/theme';
 

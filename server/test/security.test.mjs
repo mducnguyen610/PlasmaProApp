@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { erasePatient } from '../db/erase-patient.mjs';
 import { ID, lockDemo } from '../db/seed.mjs';
-import { createServerClient } from '../../src/lib/serverApi.ts';
+import { createServerClient } from '../../src/lib/server/serverApi.ts';
 import { openApp, saveSet } from './app-helper.mjs';
 import { DEMO_PASSWORD, startServer } from './helper.mjs';
 

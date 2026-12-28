@@ -8,7 +8,7 @@ import { NoAccess } from '@/components/Guard';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { Chip, Empty, Header, LookupRow, Muted, Screen, SearchField, Segmented } from '@/components/ui';
-import { activityTime, byPeriod, recordMoment } from '@/lib/activityGroups';
+import { activityTime, byPeriod, recordMoment } from '@/lib/roles/activityGroups';
 import { useStore } from '@/lib/store';
 import { C, size, space } from '@/theme';
 

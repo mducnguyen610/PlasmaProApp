@@ -1,12 +1,12 @@
-import { methodOfArea } from '@/lib/visits';
-import { areaMethodText, isStampMethod, stampLabel } from '@/lib/areaLabel';
-import { patientTitle } from '@/lib/patientIdentity';
+import { methodOfArea } from '@/lib/wound/visits';
+import { areaMethodText, isStampMethod, stampLabel } from '@/lib/wound/areaLabel';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { Image } from 'expo-image';
 import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
 import { ExpandBadge, WoundPhotoPreview } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
-import { LEAVE_VISIT } from '@/lib/inProgress';
+import { LEAVE_VISIT } from '@/lib/roles/inProgress';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ServerDraftNotice, useDraftState } from '@/components/server/ServerDrafts';
 import { OverlayPhoto } from '@/components/OverlayPhoto';
@@ -24,7 +24,7 @@ import {
 } from 'react-native';
 
 import { TissueDonut } from '@/components/TissueDonut';
-import { slicesOfComposition } from '@/lib/tissueChart';
+import { slicesOfComposition } from '@/lib/measure/tissueChart';
 import { ReportPhoto, ReportResults } from '@/components/assessment/AssessmentReport';
 import {
   AssessPhoto,
@@ -38,12 +38,12 @@ import { cardError, ChoiceGrid, CriterionCard, QuestionCard } from '@/components
 import { Guide } from '@/components/HelpGuide';
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { LastPhotoCompare } from '@/components/PatientCheck';
-import { areaWarning } from '@/lib/plausibility';
+import { areaWarning } from '@/lib/assessment/plausibility';
 import { Sheet } from '@/components/Sheet';
 import { CheckRow } from '@/components/capture/CheckRow';
-import { readIndependent } from '@/lib/captureAssessment';
-import { MEASURE_METHODS } from '@/lib/measureMethod';
-import { missingMeasure, confirmedArea } from '@/lib/assessmentMeasurement';
+import { readIndependent } from '@/lib/capture/captureAssessment';
+import { MEASURE_METHODS } from '@/lib/measure/measureMethod';
+import { missingMeasure, confirmedArea } from '@/lib/assessment/assessmentMeasurement';
 import { SetThumbnail } from '@/components/SetThumbnail';
 import { Text } from '@/components/Text';
 import { MenuRows } from '@/components/MoreMenu';
@@ -66,8 +66,8 @@ import {
 } from '@/components/ui';
 import { CausePicker } from './AssessmentForm';
 import { Onset } from '@/components/Onset';
-import { readOnset, onsetText } from '@/lib/woundSites';
-import { causeProblem, causeText, SYMPTOM_SOURCES, type SymptomSourceCode } from '@/lib/clinicalCatalog';
+import { readOnset, onsetText } from '@/lib/wound/woundSites';
+import { causeProblem, causeText, SYMPTOM_SOURCES, type SymptomSourceCode } from '@/lib/assessment/clinicalCatalog';
 import {
   aiArea,
   conditionMet,
@@ -96,7 +96,7 @@ import {
   type DraftEntry,
   type FormUsage,
   type Problem,
-} from '@/lib/criteriaAssessment';
+} from '@/lib/assessment/criteriaAssessment';
 import {
   isHistoricalSource,
   assessmentSourceProblem,
@@ -104,7 +104,7 @@ import {
   setDraft,
   setImages,
   setOf,
-} from '@/lib/captureSet';
+} from '@/lib/capture/captureSet';
 import {
   assessmentPages,
   catalogAt,
@@ -117,15 +117,15 @@ import {
   tierCriteria,
   type CatalogCriterion,
   type GroupCode,
-} from '@/lib/criteriaCatalog';
+} from '@/lib/assessment/criteriaCatalog';
 import { fmtDate, imageCode } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 
 import { todayIso, useLookups, useStore } from '@/lib/store';
-import { REGION_TISSUES, TISSUE_COLOR, tissueState } from '@/lib/tissueRegions';
+import { REGION_TISSUES, TISSUE_COLOR, tissueState } from '@/lib/measure/tissueRegions';
 import type { EvaluationDraftRecord, WoundImage } from '@/lib/types';
-import { imageSourceLine, imageWhen, woundImagesNewest, coverImage } from '@/lib/woundImages';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { imageSourceLine, imageWhen, woundImagesNewest, coverImage } from '@/lib/images/woundImages';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { C, numeric, radius, size, space, T } from '@/theme';
 
 /**
@@ -160,7 +160,7 @@ function savedLabel(at: string, now = new Date().toISOString()): string {
 export interface PendingAssessment {
   /** Nháp bộ ảnh đang giữ phiếu này. */
   draftId?: string;
-  preview: import('@/lib/captureRecord').CaptureRecordResult;
+  preview: import('@/lib/capture/captureRecord').CaptureRecordResult;
   criteria?: CriteriaDraft;
   ready: boolean;
   reviewKey: string;

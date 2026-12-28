@@ -55,7 +55,7 @@ export async function recognizeAt(
   base: RecognitionResult | null,
   photo: { uri: string; width: number; height: number },
   target: [number, number],
-  stamps: import('@/lib/stampCalibration').Quad[] = [],
+  stamps: import('@/lib/measure/stampCalibration').Quad[] = [],
   cancelled = () => false,
 ) {
   if (onStamp(target, stamps)) return null;
