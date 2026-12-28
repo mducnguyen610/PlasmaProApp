@@ -1,6 +1,6 @@
 {
   "cli": {
-    "appVersionSource": "local"
+    "appVersionSource": "remote"
   },
   "build": {
     "usb-thu": {
@@ -8,6 +8,24 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "testflight-thu-thap": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_APP_VARIANT": "thu-thap"
+      }
+    },
+    "testflight-day-du": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_APP_VARIANT": "day-du"
+      }
     }
+  },
+  "submit": {
+    "testflight-thu-thap": {},
+    "testflight-day-du": {}
   }
 }
