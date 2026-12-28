@@ -1,4 +1,4 @@
-import { recordLabel } from '@/lib/patientMatch';
+import { recordLabel } from '@/lib/patient/patientMatch';
 import { AppIcon } from '@/components/AppIcon';
 import { TabActions } from '@/components/TabActions';
 import { ActivityCard } from '@/components/ActivityHeading';
@@ -15,7 +15,7 @@ import type { MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
 import { Text } from '@/components/Text';
 import { Button, LookupRow, Empty, Header, Muted, Screen } from '@/components/ui';
-import { DEVICE_STATUS, deviceMatches, deviceStatus, type DeviceStatus } from '@/lib/deviceState';
+import { DEVICE_STATUS, deviceMatches, deviceStatus, type DeviceStatus } from '@/lib/equipment/deviceState';
 import { fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';

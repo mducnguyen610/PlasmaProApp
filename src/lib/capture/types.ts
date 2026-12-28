@@ -52,7 +52,7 @@ export interface Framing {
   whole: boolean;
   /** planes: vị trí trong bộ, từ 0. Toàn vết: góc chụp theo ANGLES, 0 là chính diện; bộ trước 26/12/2026 không ghi. */
   view?: number;
-  stamps: import('../stampCalibration').Quad[];
+  stamps: import('../measure/stampCalibration').Quad[];
 }
 /** Số đo một mặt của vết nằm trên hai mặt phẳng, tính theo tem nằm trên chính mặt đó. */
 export interface FaceArea {

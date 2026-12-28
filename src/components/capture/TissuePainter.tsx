@@ -7,8 +7,14 @@ import { AppIcon } from '@/components/AppIcon';
 import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { clamp01, type Point } from '@/lib/imageLabel';
-import { REGION_CHOICES, regionPath, TISSUE_COLOR, type RegionTissue, type TissueRegion } from '@/lib/tissueRegions';
+import { clamp01, type Point } from '@/lib/images/imageLabel';
+import {
+  REGION_CHOICES,
+  regionPath,
+  TISSUE_COLOR,
+  type RegionTissue,
+  type TissueRegion,
+} from '@/lib/measure/tissueRegions';
 import { space, stage, T, radius } from '@/theme';
 
 /** Ngón tay xê dịch trong khoảng này vẫn là chạm, không phải nét vẽ. */

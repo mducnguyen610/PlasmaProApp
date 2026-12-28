@@ -1,6 +1,6 @@
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { Onset } from '@/components/Onset';
-import { readOnset, onsetText } from '@/lib/woundSites';
+import { readOnset, onsetText } from '@/lib/wound/woundSites';
 import { router, useLocalSearchParams } from 'expo-router';
 import { notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
@@ -10,7 +10,7 @@ import { CausePicker, type CauseDraft } from '@/components/assessment/Assessment
 import { NoAccess, useCanManage } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { Button, Card, Header, InfoRow, Muted, Notice, Screen, SectionTitle } from '@/components/ui';
-import { causeProblem, causeText } from '@/lib/clinicalCatalog';
+import { causeProblem, causeText } from '@/lib/assessment/clinicalCatalog';
 import { fmtDateTime } from '@/lib/format';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import { C, space } from '@/theme';

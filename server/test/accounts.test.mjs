@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { ID } from '../db/seed.mjs';
-import { createServerClient } from '../../src/lib/serverApi.ts';
+import { createServerClient } from '../../src/lib/server/serverApi.ts';
 import { startServer } from './helper.mjs';
 
 let server, admin, doctor, patient;

@@ -24,6 +24,7 @@ Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Sửa `serv
 ## Cấu trúc và ranh giới tầng
 
 - `src/app/`: chỉ chứa màn hình Expo Router (`_layout.tsx` là navigator). Component dùng chung ở `src/components/`, nghiệp vụ ở `src/lib/`.
+- `src/lib/` chia theo việc: `patient/` hồ sơ bệnh nhân và mã vạch; `wound/` vết thương, lượt khám, diện tích theo thời gian; `capture/` chụp, bộ ảnh, nháp ảnh; `images/` ảnh đã lưu và nhãn; `measure/` tem, số đo, vùng mô; `assessment/` phiếu, tiêu chí, kiểm dữ liệu; `plan/` phác đồ, lịch, phiên; `equipment/` quản lý máy; `device/` giao thức và đường truyền; `server/` hồ sơ máy chủ; `research/` bộ dữ liệu, xuất, khảo sát; `roles/` việc và hướng dẫn theo vai trò; `ai/`. Tệp ở gốc `lib/` là phần nền dùng chung (store, types, persistence, quyền, định dạng).
 - `src/lib/architecture.test.cjs` kiểm ranh giới tầng trên câu import thật. Đọc tệp đó trước khi thêm import chéo tầng. Tóm tắt: AsyncStorage chỉ dùng trong `lib/store.tsx` và `lib/persistence.ts`; giao diện gọi thiết bị qua lớp trên, không gọi `lib/device/` tầng giao thức, mã hóa khung, đường truyền (ngoại lệ duy nhất `app/device-diagnostics.tsx`); `lib/` không import `app/` hay `components/`; `lib/device/` không import `lib/store`.
 
 ## Hai bản ứng dụng

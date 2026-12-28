@@ -1,6 +1,6 @@
-import { patientTitle } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { ActivityCard, ActivityHeading, useActivityDay } from '@/components/ActivityHeading';
-import { activityTime, byPeriod, recordDay, recordMoment, recordTime } from '@/lib/activityGroups';
+import { activityTime, byPeriod, recordDay, recordMoment, recordTime } from '@/lib/roles/activityGroups';
 import { PatientScanRow } from '@/components/SearchRow';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentProps } from 'react';
@@ -21,13 +21,13 @@ import { EvaluationFrame } from '@/components/EvaluationMark';
 import { TabActions } from '@/components/TabActions';
 import { Text } from '@/components/Text';
 import { LookupRow, Empty, Header, Screen, WoundPhoto } from '@/components/ui';
-import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/criteriaSurvey';
-import { evaluationList, savedArea, type EvaluationRow } from '@/lib/evaluationList';
-import { dayDiff, localDay } from '@/lib/course';
+import { doctorSurveyState, SURVEY_STATUS_LABEL, surveyReminder } from '@/lib/research/criteriaSurvey';
+import { evaluationList, savedArea, type EvaluationRow } from '@/lib/assessment/evaluationList';
+import { dayDiff, localDay } from '@/lib/plan/course';
 import { formatAreaDisplay } from '@/lib/naming';
-import { inRange, type RangeKey } from '@/lib/imageRows';
+import { inRange, type RangeKey } from '@/lib/images/imageRows';
 import { useStore } from '@/lib/store';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { C, navigation, numeric, radius, size, space, T } from '@/theme';
 import { EVALUATION_TODO } from '@/theme.status';
 

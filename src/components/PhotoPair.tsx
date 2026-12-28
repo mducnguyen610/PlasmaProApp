@@ -9,10 +9,10 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 
 import { Text } from '@/components/Text';
-import { usePhotoSource } from '@/lib/photoFiles';
-import type { ChangeLine } from '@/lib/woundPage';
+import { usePhotoSource } from '@/lib/images/photoFiles';
+import type { ChangeLine } from '@/lib/wound/woundPage';
 import type { WoundImage } from '@/lib/types';
-import type { Visit } from '@/lib/visits';
+import type { Visit } from '@/lib/wound/visits';
 import { bar, C, numeric, radius, size, space, stage, T } from '@/theme';
 
 export type PairItem = { image: WoundImage; label: string; area?: string; onPress: () => void };

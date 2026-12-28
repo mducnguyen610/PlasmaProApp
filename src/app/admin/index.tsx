@@ -7,11 +7,11 @@ import { HomeBar } from '@/components/HomeShell';
 import { FlatRow, FlatRows, LeadBlock } from '@/components/Lead';
 import { TabActions } from '@/components/TabActions';
 import { LinkRow, ListCard, Screen, Section } from '@/components/ui';
-import { recordMoment } from '@/lib/activityGroups';
-import { adminTasks } from '@/lib/adminTasks';
-import { recentAdminActivity } from '@/lib/adminView';
-import { DEVICE_EVENT_LABEL } from '@/lib/deviceState';
-import { eligibleImages } from '@/lib/imageLabel';
+import { recordMoment } from '@/lib/roles/activityGroups';
+import { adminTasks } from '@/lib/roles/adminTasks';
+import { recentAdminActivity } from '@/lib/roles/adminView';
+import { DEVICE_EVENT_LABEL } from '@/lib/equipment/deviceState';
+import { eligibleImages } from '@/lib/images/imageLabel';
 import { useStore } from '@/lib/store';
 import { space } from '@/theme';
 

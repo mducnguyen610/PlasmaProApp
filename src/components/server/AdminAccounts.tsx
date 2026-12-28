@@ -4,10 +4,10 @@ import { space } from '@/theme';
 import { ActivationCode } from '@/components/ActivationCode';
 import { AdminLog, BackupStatus } from '@/components/server/AdminLog';
 import { Button, Card, Chip, Disclosure, Field, InfoRow } from '@/components/ui';
-import { vnTimestamp } from '@/lib/captureRecord';
+import { vnTimestamp } from '@/lib/capture/captureRecord';
 import { confirmDanger } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
-import { serverClient } from '@/lib/serverApi';
+import { serverClient } from '@/lib/server/serverApi';
 import type { Activation } from '@/lib/store';
 
 interface Account { id: string; role: 'doctor' | 'patient' | 'admin'; name: string; username: string; locked: boolean; activated: boolean; lockedUntil: string | null }

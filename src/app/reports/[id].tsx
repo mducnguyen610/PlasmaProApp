@@ -9,12 +9,12 @@ import { Section, Button, Header, LinkRow, ListCard, Screen } from '@/components
 import { canHandleReport, reportsVisibleTo } from '@/lib/access';
 import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
-import { doctorReportText, reportTimeLines, reportTitle } from '@/lib/reportView';
+import { doctorReportText, reportTimeLines, reportTitle } from '@/lib/assessment/reportView';
 import { useLookups, useStore } from '@/lib/store';
-import { woundShortName } from '@/lib/woundLocation';
-import { doctorWoundName } from '@/lib/woundIdentity';
-import type { WrongWoundOutcome } from '@/lib/wrongWound';
-import { isOpenStatus } from '@/lib/planLifecycle';
+import { woundShortName } from '@/lib/wound/woundLocation';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
+import type { WrongWoundOutcome } from '@/lib/wound/wrongWound';
+import { isOpenStatus } from '@/lib/plan/planLifecycle';
 import { space } from '@/theme';
 
 /**

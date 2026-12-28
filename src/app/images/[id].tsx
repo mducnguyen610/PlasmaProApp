@@ -1,23 +1,23 @@
 import { AssessmentReport } from '@/components/assessment/AssessmentReport';
-import { STAMP_REVIEWED_LABEL } from '@/lib/areaLabel';
-import { patientTitle } from '@/lib/patientIdentity';
+import { STAMP_REVIEWED_LABEL } from '@/lib/wound/areaLabel';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { hasOverlay } from '@/components/OverlayPhoto';
 import { FlatRows } from '@/components/Lead';
 import { MoreMenu } from '@/components/MoreMenu';
 import { PhotoGallery } from '@/components/PhotoGallery';
 import { PhotoPreview } from '@/components/PhotoViewer';
 import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
-import { markSourceProblem, setImages } from '@/lib/captureSet';
+import { markSourceProblem, setImages } from '@/lib/capture/captureSet';
 import { CaptureQualityCard } from '@/components/CaptureQualityCard';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, View, type ScrollViewInstance } from 'react-native';
 import { MONO, Text } from '@/components/Text';
 
-import { woundShortName } from '@/lib/woundLocation';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { woundShortName } from '@/lib/wound/woundLocation';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { NoAccess, useCanView } from '@/components/Guard';
-import { patientCanSeeImage } from '@/lib/patientView';
+import { patientCanSeeImage } from '@/lib/patient/patientView';
 import { ImageLabelCard, LabelHistory, labelActionText, startLabeling } from '@/components/ImageLabelCard';
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
@@ -39,7 +39,7 @@ import {
   SwitchRow,
   TextLink,
 } from '@/components/ui';
-import { measurementSource, previousMeasuredImage } from '@/lib/measurementSource';
+import { measurementSource, previousMeasuredImage } from '@/lib/measure/measurementSource';
 import { fmtDate, fmtDateTime, imageCode } from '@/lib/format';
 import {
   buildFilename,
@@ -49,24 +49,24 @@ import {
   parseArea,
   type AreaUnit,
 } from '@/lib/naming';
-import { areaWarning, previousArea } from '@/lib/plausibility';
-import { MEASURE_METHODS, previousMethod } from '@/lib/measureMethod';
-import { usePhotoSource } from '@/lib/photoFiles';
+import { areaWarning, previousArea } from '@/lib/assessment/plausibility';
+import { MEASURE_METHODS, previousMethod } from '@/lib/measure/measureMethod';
+import { usePhotoSource } from '@/lib/images/photoFiles';
 import { useLookups, useStore } from '@/lib/store';
-import { woundLooseImages } from '@/lib/visits';
+import { woundLooseImages } from '@/lib/wound/visits';
 import { C, numeric, T, radius, space } from '@/theme';
 import { AI_CONFIDENCE, SOURCE, aiConfidenceLevel } from '@/theme.status';
 import type { WoundImage } from '@/lib/types';
-import { DATA_STATUS_LABEL, dataStatus, exportReasons, VERIFICATION_LABEL } from '@/lib/captureRecord';
+import { DATA_STATUS_LABEL, dataStatus, exportReasons, VERIFICATION_LABEL } from '@/lib/capture/captureRecord';
 import { features } from '@/lib/variant';
-import { EXPORT_BLOCKER_LABEL, labelState } from '@/lib/imageLabel';
-import { evaluationBadge } from '@/lib/clinicalCatalog';
+import { EXPORT_BLOCKER_LABEL, labelState } from '@/lib/images/imageLabel';
+import { evaluationBadge } from '@/lib/assessment/clinicalCatalog';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { faceAreas } from '@/lib/capture/protocol';
 import { MarksOverlay } from '@/components/capture/PhotoMarker';
-import { FRAME_FIT_LABEL, NO_CALIBRATION_TEXT } from '@/lib/photoMarks';
-import { photoKindText, photoMeasureText } from '@/lib/captureSteps';
-import { stampArea } from '@/lib/stampArea';
+import { FRAME_FIT_LABEL, NO_CALIBRATION_TEXT } from '@/lib/images/photoMarks';
+import { photoKindText, photoMeasureText } from '@/lib/capture/captureSteps';
+import { stampArea } from '@/lib/measure/stampArea';
 
 type Mode = 'area' | 'full';
 

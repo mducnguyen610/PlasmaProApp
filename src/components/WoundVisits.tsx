@@ -12,14 +12,14 @@ import { Pressable, ScrollView, type ScrollViewInstance, useWindowDimensions, Vi
 import Svg, { Circle, Line, Rect, G, Text as SvgText } from 'react-native-svg';
 
 import { useActivityDay } from '@/components/ActivityHeading';
-import { areaMethodText, withAreaStatus } from '@/lib/areaLabel';
-import { captureTimeAt, recordDay, visitMoment } from '@/lib/activityGroups';
+import { areaMethodText, withAreaStatus } from '@/lib/wound/areaLabel';
+import { captureTimeAt, recordDay, visitMoment } from '@/lib/roles/activityGroups';
 import { Text, useScaledSize } from '@/components/Text';
 import { Sheet } from '@/components/Sheet';
 import { Chip, Disclosure, Muted, Segmented, WoundPhoto } from '@/components/ui';
 import { visitRecords } from '@/components/WoundSets';
-import { isHistoricalSource } from '@/lib/captureSet';
-import { shortChange, VISIT_STATE, visitState } from '@/lib/woundPage';
+import { isHistoricalSource } from '@/lib/capture/captureSet';
+import { shortChange, VISIT_STATE, visitState } from '@/lib/wound/woundPage';
 import { fmtDate } from '@/lib/format';
 import { formatAreaDisplay } from '@/lib/naming';
 import { useLookups, useStore } from '@/lib/store';
@@ -32,7 +32,7 @@ import {
   woundLooseImages,
   woundVisits,
   type Visit,
-} from '@/lib/visits';
+} from '@/lib/wound/visits';
 import { bar, C, F, numeric, radius, size, space, T } from '@/theme';
 
 const H = 200;

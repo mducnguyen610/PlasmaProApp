@@ -37,7 +37,7 @@ interface ClinicalQuestions {
 interface Research {
   imageSize(bytes: Uint8Array): { width: number; height: number } | null;
 }
-/** DatasetItem trong src/lib/serverPackage.ts. */
+/** DatasetItem trong src/lib/server/serverPackage.ts. */
 export interface DatasetItem { imageId: string; seq: number; subject: string; bytes: Uint8Array; ext: string; width: number; height: number; label: Row }
 interface ServerPackage {
   writeServerPackage(zip: JSZip, data: Row, items: DatasetItem[], options: { sha256(bytes: Uint8Array): Promise<string>; created: string }): Promise<void>;
@@ -47,11 +47,11 @@ interface ServerWorkspace { toAppData(state: { user: Row; records: Row[] }, empt
 // Từ dist/src lên ba cấp là thư mục chứa src/ của ứng dụng: gốc kho mã khi chạy tại chỗ, "/" trong Docker (docker-compose.yml gắn ../src vào /src).
 const load = <T>(file: string) => import(new URL(`../../../src/lib/${file}`, import.meta.url).href) as Promise<T>;
 
-export const rules = await load<RecordRules>('recordRules.ts');
-export const { planProblem } = await load<PlanRules>('planRules.ts');
-export const { reusableChecks } = await load<PlanChecks>('planChecks.ts');
-export const { planPhotoCandidates } = await load<PlanVersion>('planVersion.ts');
-export const questions = await load<ClinicalQuestions>('clinicalQuestions.ts');
-export const { imageSize } = await load<Research>('research.ts');
-export const { toAppData } = await load<ServerWorkspace>('serverWorkspace.ts');
-export const { writeServerPackage } = await load<ServerPackage>('serverPackage.ts');
+export const rules = await load<RecordRules>('assessment/recordRules.ts');
+export const { planProblem } = await load<PlanRules>('plan/planRules.ts');
+export const { reusableChecks } = await load<PlanChecks>('plan/planChecks.ts');
+export const { planPhotoCandidates } = await load<PlanVersion>('plan/planVersion.ts');
+export const questions = await load<ClinicalQuestions>('assessment/clinicalQuestions.ts');
+export const { imageSize } = await load<Research>('research/research.ts');
+export const { toAppData } = await load<ServerWorkspace>('server/serverWorkspace.ts');
+export const { writeServerPackage } = await load<ServerPackage>('server/serverPackage.ts');

@@ -1,7 +1,7 @@
 // Chọn viền gợi ý khi bác sĩ đã chỉ vết bằng một lần chạm.
 import type { RecognitionResult } from './result';
-import { pointInPolygon, type Point } from '../captureSteps.ts';
-import { polygonArea } from '../tissueRegions.ts';
+import { pointInPolygon, type Point } from '../capture/captureSteps.ts';
+import { polygonArea } from '../measure/tissueRegions.ts';
 import { V5_ID } from './v5.ts';
 
 export const TAP_ID = 'tap_lab_v1';

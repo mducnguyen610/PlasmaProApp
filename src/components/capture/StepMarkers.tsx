@@ -6,7 +6,7 @@ import Svg, { Circle, Line, Path, Polygon } from 'react-native-svg';
 
 import { useSurface } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { clamp01, type Point, type Segment } from '@/lib/photoMarks';
+import { clamp01, type Point, type Segment } from '@/lib/images/photoMarks';
 import { C, stage, T, radius, space } from '@/theme';
 
 /** Đánh dấu hiện trên ảnh (tọa độ 0..1 theo ảnh gốc). */

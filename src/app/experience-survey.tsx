@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import { NoAccess } from '@/components/Guard';
 import { Text } from '@/components/Text';
 import { BottomActionBar, Button, Card, Field, Header, Muted, Screen } from '@/components/ui';
-import { issuesFor, questions, toggleIssue, type Experience } from '@/lib/experienceSurvey';
+import { issuesFor, questions, toggleIssue, type Experience } from '@/lib/research/experienceSurvey';
 import { fmtDateTime } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import { C, radius, size, space, T } from '@/theme';

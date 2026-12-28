@@ -19,7 +19,7 @@ import {
   SectionTitle,
   Segmented,
 } from '@/components/ui';
-import { catalogAt, catalogList, catalogName, currentCatalog } from '@/lib/criteriaCatalog';
+import { catalogAt, catalogList, catalogName, currentCatalog } from '@/lib/assessment/criteriaCatalog';
 import {
   campaignsOf,
   canManageSurvey,
@@ -35,9 +35,9 @@ import {
   campaignUsage,
   WOUND_GROUPS,
   type SurveyCampaign,
-} from '@/lib/criteriaSurvey';
-import { exportTextFile } from '@/lib/export';
-import { experienceCsv } from '@/lib/experienceSurvey';
+} from '@/lib/research/criteriaSurvey';
+import { exportTextFile } from '@/lib/research/export';
+import { experienceCsv } from '@/lib/research/experienceSurvey';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import { bar, C, numeric, space, T } from '@/theme';

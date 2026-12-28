@@ -2,7 +2,7 @@ import { Redirect } from 'expo-router';
 
 import { RoleTabs } from '@/components/RoleTabs';
 import { PendingCount } from '@/components/TabActions';
-import { patientTasks } from '@/lib/patientTasks';
+import { patientTasks } from '@/lib/patient/patientTasks';
 import { useStore } from '@/lib/store';
 
 /** Bốn tab chính xếp theo thứ tự dùng trong ngày: xem việc hôm nay, xem lịch, dùng máy, tra hồ sơ. Cùng thanh điều hướng với bác sĩ. Cài đặt mở từ biểu tượng ba chấm hoặc từ cuối Trang chủ. */

@@ -5,15 +5,15 @@ import { View } from 'react-native';
 import { PatientLoginCode } from '@/components/server/PatientLoginCode';
 import { Text } from '@/components/Text';
 import { useActivityDay } from '@/components/ActivityHeading';
-import { captureTimeAt, recordDay } from '@/lib/activityGroups';
+import { captureTimeAt, recordDay } from '@/lib/roles/activityGroups';
 
 import { CaptureVisitButton } from '@/components/CaptureWoundSheet';
 import { HomeAlert } from '@/components/HomeShell';
 import { FlatRow, FlatRows } from '@/components/Lead';
-import { FACTORS, latestForm, missingCount, patientQuestions } from '@/lib/clinicalQuestions';
+import { FACTORS, latestForm, missingCount, patientQuestions } from '@/lib/assessment/clinicalQuestions';
 import { MoreMenu, type MenuItem } from '@/components/MoreMenu';
 import { Sheet } from '@/components/Sheet';
-import { canScanPatient, demoBarcodeMode } from '@/lib/barcodeVault';
+import { canScanPatient, demoBarcodeMode } from '@/lib/patient/barcodeVault';
 import { PatientBarcode } from '@/components/PatientBarcode';
 import { noteNeedsAttention, noteText } from '@/components/SessionNoteForm';
 import { NoAccess, useCanView } from '@/components/Guard';
@@ -33,34 +33,34 @@ import {
   TextLink,
 } from '@/components/ui';
 import { formatAreaDisplay } from '@/lib/naming';
-import { unlinkedSessions } from '@/lib/patientSessions';
+import { unlinkedSessions } from '@/lib/patient/patientSessions';
 import { fmtDate, fmtDateTime, PLAN_STATUS, WOUND_STATUS } from '@/lib/format';
-import { deviceStatus, hasActivePlan } from '@/lib/deviceState';
+import { deviceStatus, hasActivePlan } from '@/lib/equipment/deviceState';
 import { useLookups, useStore } from '@/lib/store';
 import { C, numeric, space, T } from '@/theme';
-import { patientVisits } from '@/lib/visits';
+import { patientVisits } from '@/lib/wound/visits';
 import { features } from '@/lib/variant';
 import { CLOUD_LINK, cloudState } from '@/theme.status';
-import { localDay } from '@/lib/course';
-import { patientTitle } from '@/lib/patientIdentity';
-import { heldFor, heldTitle } from '@/lib/heldView';
-import { openReportsFor, reportTitle } from '@/lib/reportView';
+import { localDay } from '@/lib/plan/course';
+import { patientTitle } from '@/lib/patient/patientIdentity';
+import { heldFor, heldTitle } from '@/lib/assessment/heldView';
+import { openReportsFor, reportTitle } from '@/lib/assessment/reportView';
 import type { Wound } from '@/lib/types';
-import { CARE_STATUS, lastExams, patientCareStatus, woundUpdatedAt } from '@/lib/woundStatus';
-import { protocolsOfWound } from '@/lib/planLifecycle';
+import { CARE_STATUS, lastExams, patientCareStatus, woundUpdatedAt } from '@/lib/wound/woundStatus';
+import { protocolsOfWound } from '@/lib/plan/planLifecycle';
 import { ArchiveSheet, ReasonSheet, UndoNotice } from '@/components/RecordParts';
 import { PatientCheck, SIMILAR_TEXT, SimilarPhotos } from '@/components/PatientCheck';
-import { CUE_MAX, similarRecords } from '@/lib/patientMatch';
+import { CUE_MAX, similarRecords } from '@/lib/patient/patientMatch';
 import { WoundRecordCard } from '@/components/WoundRecordCard';
-import { woundShortName } from '@/lib/woundLocation';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { woundShortName } from '@/lib/wound/woundLocation';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import {
   ARCHIVE_REASON_SUGGESTIONS,
   archiveBlockerOf,
   openPlansOf,
   TRACKING_KIND_LABEL,
   trackingHistory,
-} from '@/lib/tracking';
+} from '@/lib/wound/tracking';
 
 // BS03 – Hồ sơ bệnh nhân: thông tin, bác sĩ phụ trách, thiết bị, liệu trình, vết thương.
 const IDENTITY_FIELDS = ['Họ tên', 'Ngày sinh', 'Giới tính', 'Số điện thoại'];

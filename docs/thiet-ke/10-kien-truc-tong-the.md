@@ -33,7 +33,7 @@ Ba vai trò dùng chung một ứng dụng, phân màn theo vai trò: bác sĩ l
 | Điều hướng | Expo Router, mỗi tệp trong `src/app/` là một màn | `AGENTS.md` của repo |
 | Lưu cục bộ | AsyncStorage, khóa `plasmapro.demo.v2`; ảnh lưu bằng `expo-file-system` | `src/lib/store.tsx` |
 | Camera, ảnh | `expo-camera`, `expo-image-picker`, `expo-image-manipulator` | `package.json` |
-| Thông báo nhắc lịch | `expo-notifications` | `package.json`, `src/lib/reminders.ts` |
+| Thông báo nhắc lịch | `expo-notifications` | `package.json`, `src/lib/plan/reminders.ts` |
 | USB trên Android | Mô-đun gốc `modules/plasma-usb` dùng USB Host API với trình điều khiển CP210x tự viết theo AN571; cần bản dựng Android (Expo Go chỉ có mô-đun gốc đóng sẵn) | `AGENTS.md`; mã giai đoạn 2, chưa biên dịch và thử với mạch |
 | USB trên iOS | Chưa chọn; CP2102N không có trình điều khiển cho iOS [2] | Câu F4 trong [icd-usb-uart.md](icd-usb-uart.md) |
 
@@ -92,12 +92,12 @@ Quy tắc phụ thuộc:
 |---|---|---|---|---|
 | Xác thực, vai trò | `src/lib/auth.ts`, `src/components/Guard.tsx`, `src/app/register.tsx`, `activate.tsx` | Đăng nhập, kích hoạt tài khoản người bệnh, kiểm quyền xem hồ sơ | TR7 (phía ứng dụng), NFR1 | Có sẵn |
 | Store | `src/lib/store.tsx`, `src/lib/types.ts`, `src/lib/seed.ts` | Dữ liệu ứng dụng, hành động có kiểm quyền, lưu cục bộ | TR5 | Có sẵn; thêm nhật ký gửi máy ở GĐ1 |
-| Liệu trình và lịch | `src/lib/course.ts`, `planWeek.ts`, `reminders.ts`, `src/app/plan/[patientId].tsx`, `schedule.tsx` | Soạn liệu trình theo vết thương có phiên bản, lịch hôm nay, nhắc lịch | TR6, TR11, FR1, FR9 | Có sẵn; thêm chế độ điều trị ở GĐ1 |
+| Liệu trình và lịch | `src/lib/plan/course.ts`, `planWeek.ts`, `reminders.ts`, `src/app/plan/[patientId].tsx`, `schedule.tsx` | Soạn liệu trình theo vết thương có phiên bản, lịch hôm nay, nhắc lịch | TR6, TR11, FR1, FR9 | Có sẵn; thêm chế độ điều trị ở GĐ1 |
 | Lớp thiết bị | `src/lib/device/*` | Đặc tả giao thức, mã hóa khung, gửi có xác nhận, hỏi máy, giả lập, bản ghi hex | TR3, TR4, FR2, NFR3 | GĐ1 |
 | Màn thiết bị | `connect-device.tsx`, `session-monitor.tsx`, `device-diagnostics.tsx`, `patient/device.tsx`, `devices/[id].tsx` | Nạp liệu trình xuống máy, theo dõi phiên, chẩn đoán | FR2, FR13 | GĐ1 (màn mới), Có sẵn (màn cũ) |
 | Ảnh và nhận diện | `src/lib/capture/*`, `src/lib/ai/*`, `guided-capture.tsx`, `capture.tsx`, `images/[id].tsx` | Chụp có hướng dẫn, kiểm chất lượng, nhận diện, diện tích | TR10, TR13, FR5, FR11 | Có sẵn; tách `src/lib/ai/` ở GĐ1 |
 | Gán nhãn và bộ dữ liệu | `src/lib/naming.ts`, `research.ts`, `export.ts`, `doctor/dataset.tsx`, `admin/dataset.tsx` | Đặt tên ảnh, lưu vết nhãn, xuất bộ dữ liệu giả danh hóa | TR13, FR12, FR15 đến FR17 | Có sẵn một phần; màn gán nhãn theo phương pháp bác sĩ chọn là GĐ sau |
-| Tổng quan bác sĩ | `src/lib/attention.ts`, `doctor/index.tsx` | Xếp người bệnh theo mức cần chú ý, trạng thái hôm nay | TR12, FR10 | GĐ1 |
+| Tổng quan bác sĩ | `src/lib/assessment/attention.ts`, `doctor/index.tsx` | Xếp người bệnh theo mức cần chú ý, trạng thái hôm nay | TR12, FR10 | GĐ1 |
 | Triệu chứng | `report.tsx`, `patient/index.tsx`, hành động trong store | Báo đau, biến cố | FR6 | Có sẵn |
 | Báo cáo in | `src/lib/report.ts` | Xuất báo cáo diễn biến dạng PDF | FR7 | Có sẵn |
 | Đồng bộ với máy chủ | chưa có | Đẩy, kéo dữ liệu giữa các điện thoại | KT1, TR5, FR8 | Làm khi có backend, database |

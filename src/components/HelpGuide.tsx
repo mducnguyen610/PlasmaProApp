@@ -21,10 +21,10 @@ import { CaptureLessons } from './capture/CaptureLessons';
 import { CaptureDocument } from './CaptureDocument';
 import { NavCircle } from './NavCircle';
 import { FontScaleContext, Text, TextInput } from './Text';
-import { DEVICE_THRESHOLDS } from '@/lib/deviceCheck';
-import { captureTopics, type Topic } from '@/lib/doctorHelp';
-import { hasHelp, helpBook, type HelpTopic } from '@/lib/help';
-import { searchBook, type HelpBook } from '@/lib/helpBook';
+import { DEVICE_THRESHOLDS } from '@/lib/equipment/deviceCheck';
+import { captureTopics, type Topic } from '@/lib/roles/doctorHelp';
+import { hasHelp, helpBook, type HelpTopic } from '@/lib/roles/help';
+import { searchBook, type HelpBook } from '@/lib/roles/helpBook';
 import { useStore } from '@/lib/store';
 import {
   C,

@@ -1,4 +1,4 @@
-/** Ngày có phiên theo phác đồ. Cùng quy tắc với src/lib/course.ts của ứng dụng; test/care.test.mjs so hai bên. */
+/** Ngày có phiên theo phác đồ. Cùng quy tắc với src/lib/plan/course.ts của ứng dụng; test/care.test.mjs so hai bên. */
 export interface Phase { from: string; to: string; pattern: 'daily' | 'every_n_days' | 'n_per_week'; n: number }
 
 const WEEK_DAYS: Record<number, number[]> = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6], 7: [1, 2, 3, 4, 5, 6, 7] };

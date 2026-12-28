@@ -7,10 +7,10 @@ import { after, before, test } from 'node:test';
 import { openApp, saveSet } from './app-helper.mjs';
 import { CHECKS } from './fixtures.mjs';
 import { startServer } from './helper.mjs';
-import { localDay } from '../../src/lib/course.ts';
-import { withLabelPatch } from '../../src/lib/imageLabel.ts';
-import { protocolLastDay } from '../../src/lib/sessionSchedule.ts';
-import { lastExams, revisitFlagged, woundCareStatus } from '../../src/lib/woundStatus.ts';
+import { localDay } from '../../src/lib/plan/course.ts';
+import { withLabelPatch } from '../../src/lib/images/imageLabel.ts';
+import { protocolLastDay } from '../../src/lib/plan/sessionSchedule.ts';
+import { lastExams, revisitFlagged, woundCareStatus } from '../../src/lib/wound/woundStatus.ts';
 
 let server, storage;
 before(async () => {

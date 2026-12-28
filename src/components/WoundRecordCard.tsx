@@ -1,5 +1,5 @@
 import { MainCard, TextLink } from '@/components/ui';
-import { withAreaStatus } from '@/lib/areaLabel';
+import { withAreaStatus } from '@/lib/wound/areaLabel';
 import { formatAreaDisplay } from '@/lib/naming';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
@@ -9,16 +9,16 @@ import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { fmtDate, WOUND_STATUS } from '@/lib/format';
-import { usePhotoSource } from '@/lib/photoFiles';
+import { usePhotoSource } from '@/lib/images/photoFiles';
 import { useLookups, useStore } from '@/lib/store';
 import type { Wound, WoundImage } from '@/lib/types';
-import { dayPast } from '@/lib/patientDate';
-import { visitMoment } from '@/lib/activityGroups';
-import { woundVisits } from '@/lib/visits';
-import { coverImage } from '@/lib/woundImages';
-import { woundDisplayName } from '@/lib/woundLocation';
-import { doctorWoundName, hasWoundLocation } from '@/lib/woundIdentity';
-import { lastExams, woundCareStatus } from '@/lib/woundStatus';
+import { dayPast } from '@/lib/patient/patientDate';
+import { visitMoment } from '@/lib/roles/activityGroups';
+import { woundVisits } from '@/lib/wound/visits';
+import { coverImage } from '@/lib/images/woundImages';
+import { woundDisplayName } from '@/lib/wound/woundLocation';
+import { doctorWoundName, hasWoundLocation } from '@/lib/wound/woundIdentity';
+import { lastExams, woundCareStatus } from '@/lib/wound/woundStatus';
 import { C, numeric, radius, groupCard, space, T } from '@/theme';
 
 function Thumbnail({ image, wide }: { image?: WoundImage; wide?: boolean }) {

@@ -143,7 +143,7 @@ export class CareService {
     return this.plan(tx, id);
   }
 
-  /** Thông số có trên máy và lịch không mâu thuẫn: cùng quy tắc với màn kê (src/lib/planRules.ts). */
+  /** Thông số có trên máy và lịch không mâu thuẫn: cùng quy tắc với màn kê (src/lib/plan/planRules.ts). */
   private async assertPlan(tx: Queryable, patientId: string, plan: Record<string, any>) {
     const { rows: [device] } = await tx.query('SELECT d.model FROM device_assignment a JOIN device d ON d.id = a.device_id WHERE a.patient_id = $1 AND a.returned_at IS NULL', [patientId]);
     const problem = planProblem(plan, device?.model);

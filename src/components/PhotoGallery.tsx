@@ -9,7 +9,7 @@ import { Text } from '@/components/Text';
 import { photoDay } from '@/components/history';
 import type { WoundImage } from '@/lib/types';
 import { C, numeric, radius, stage, T, space } from '@/theme';
-import { angleName } from '@/lib/photoShape';
+import { angleName } from '@/lib/images/photoShape';
 
 type Props = {
   images: WoundImage[];

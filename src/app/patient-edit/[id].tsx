@@ -6,10 +6,10 @@ import { space } from '@/theme';
 import { NoAccess, useCanView } from '@/components/Guard';
 import { useDiscardGuard } from '@/components/useDiscardGuard';
 import { Section, Button, Card, Field, Header, InfoRow, Muted, Notice, Screen } from '@/components/ui';
-import { localDay } from '@/lib/course';
+import { localDay } from '@/lib/plan/course';
 import { confirm, success } from '@/lib/dialog';
 import { maskDateInput } from '@/lib/format';
-import { isoToVn, patientFormDirty, validatePatientEdit, type PatientFormErrors } from '@/lib/patientIdentity';
+import { isoToVn, patientFormDirty, validatePatientEdit, type PatientFormErrors } from '@/lib/patient/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 
 // B04a – Chỉnh sửa hồ sơ (bác sĩ phụ trách): họ tên, ngày sinh (Giai đoạn B, XN-11), số điện thoại. Giới tính và bác sĩ phụ trách chỉ xem.

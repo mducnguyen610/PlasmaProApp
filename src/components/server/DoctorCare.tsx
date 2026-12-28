@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, InfoRow, Muted, Notice, SectionTitle } from '@/components/ui';
-import type { ServerWound } from '@/lib/serverApi';
-import { care, PLAN_STATUS, SESSION_STATUS, type CareDevice, type CarePlan, type CareReport, type CareSession } from '@/lib/serverCare';
+import type { ServerWound } from '@/lib/server/serverApi';
+import { care, PLAN_STATUS, SESSION_STATUS, type CareDevice, type CarePlan, type CareReport, type CareSession } from '@/lib/server/serverCare';
 
 const at = (iso: string) => new Date(iso).toLocaleString('vi-VN');
 

@@ -1,11 +1,11 @@
 /**
- * Liệt kê phác đồ đang mở không đạt quy tắc thông số và lịch (src/lib/planRules.ts). Chỉ đọc. Chạy trước khi cập nhật máy chủ:
+ * Liệt kê phác đồ đang mở không đạt quy tắc thông số và lịch (src/lib/plan/planRules.ts). Chỉ đọc. Chạy trước khi cập nhật máy chủ:
  *   node db/list-invalid-plans.mjs
  * Phác đồ trong danh sách vẫn tạm dừng, kết thúc được; muốn dùng tiếp thì bác sĩ tạo phiên bản mới có đủ thông số.
  */
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
-import { planProblem } from '../../src/lib/planRules.ts';
+import { planProblem } from '../../src/lib/plan/planRules.ts';
 import { databaseUrl } from './config.mjs';
 
 export async function invalidPlans(url = databaseUrl) {

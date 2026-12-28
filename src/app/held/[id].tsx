@@ -9,8 +9,8 @@ import { Button, Card, Header, InfoRow, LinkRow, ListCard, Muted, Screen, Sectio
 import { canHandleReport } from '@/lib/access';
 import { notify, success } from '@/lib/dialog';
 import { fmtDateTime } from '@/lib/format';
-import { heldFor, heldRows, heldTitle } from '@/lib/heldView';
-import { patientTitle } from '@/lib/patientIdentity';
+import { heldFor, heldRows, heldTitle } from '@/lib/assessment/heldView';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import { space } from '@/theme';
 

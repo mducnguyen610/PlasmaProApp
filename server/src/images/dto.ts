@@ -23,7 +23,7 @@ export class CaptureSetMeta {
   @IsISO8601() capturedAt!: string;
   /** Thứ tự ảnh đại diện trong 5 tệp, từ 1. */
   @IsInt() @Min(1) @Max(5) representative!: number;
-  /** Bộ mới phải đủ 5 ảnh (SET_MIN trong src/lib/captureSet.ts). */
+  /** Bộ mới phải đủ 5 ảnh (SET_MIN trong src/lib/capture/captureSet.ts). */
   @IsArray() @ArrayMinSize(5) @ArrayMaxSize(5) @ValidateNested({ each: true }) @Type(() => SetImageMeta) images!: SetImageMeta[];
 }
 

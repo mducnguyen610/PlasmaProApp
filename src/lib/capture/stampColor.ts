@@ -1,4 +1,11 @@
-import { applyHomography, homographyFrom, orderCorners, quadProblem, solve, type Quad } from '../stampCalibration.ts';
+import {
+  applyHomography,
+  homographyFrom,
+  orderCorners,
+  quadProblem,
+  solve,
+  type Quad,
+} from '../measure/stampCalibration.ts';
 import { MIN_STAMP_SIDE } from './markerQuality.ts';
 
 // Mã thiết kế sRGB, không lấy RGB từ WebP đã nén. Thứ tự hàng A, B, C.

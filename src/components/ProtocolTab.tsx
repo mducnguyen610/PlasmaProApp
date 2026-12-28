@@ -28,10 +28,10 @@ import {
   StatusChip,
   TextLink,
 } from '@/components/ui';
-import { fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound } from '@/lib/course';
-import { sessionsOfPatient } from '@/lib/patientSessions';
-import { planDraftOf } from '@/lib/planCard';
-import { planPhotoCandidates } from '@/lib/planVersion';
+import { fmtDuration, localDay, phaseLabel, phasesOf, sessionsForWound } from '@/lib/plan/course';
+import { sessionsOfPatient } from '@/lib/patient/patientSessions';
+import { planDraftOf } from '@/lib/plan/planCard';
+import { planPhotoCandidates } from '@/lib/plan/planVersion';
 import { modeLabel } from '@/lib/device/capabilities';
 import { fmtDate, fmtDateTime, maskDateInput, PLAN_STATUS } from '@/lib/format';
 import {
@@ -40,8 +40,8 @@ import {
   protocolsOfWound,
   versionStatusLabel,
   type ProtocolView,
-} from '@/lib/planLifecycle';
-import { protocolSlots, slotChangeBlocker, slotSummary, SLOT_STATUS, type Slot } from '@/lib/sessionSchedule';
+} from '@/lib/plan/planLifecycle';
+import { protocolSlots, slotChangeBlocker, slotSummary, SLOT_STATUS, type Slot } from '@/lib/plan/sessionSchedule';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device, DeviceEvent, DeviceSession, Patient, TreatmentPlan, Wound } from '@/lib/types';
 import { bar, C, numeric, radius, T, space } from '@/theme';

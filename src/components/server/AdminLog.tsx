@@ -3,10 +3,10 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Button, Card, Disclosure, Muted, Notice, Segmented } from '@/components/ui';
-import { actionText, backupState, LOG_GROUPS, logTarget, type BackupRun, type LogGroup, type LogRow } from '@/lib/adminLog';
-import { vnTimestamp } from '@/lib/captureRecord';
+import { actionText, backupState, LOG_GROUPS, logTarget, type BackupRun, type LogGroup, type LogRow } from '@/lib/roles/adminLog';
+import { vnTimestamp } from '@/lib/capture/captureRecord';
 import { fmtDateTime } from '@/lib/format';
-import { serverClient } from '@/lib/serverApi';
+import { serverClient } from '@/lib/server/serverApi';
 import { C, space, T } from '@/theme';
 
 const at = (iso: string) => fmtDateTime(vnTimestamp(Date.parse(iso)));

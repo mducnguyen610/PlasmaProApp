@@ -8,7 +8,7 @@ import {
   homographyFrom,
   polygonCm2ByStamp,
   type Quad,
-} from '../stampCalibration.ts';
+} from '../measure/stampCalibration.ts';
 import { colorGrids, inspectCharts } from './colorGrid.ts';
 import { stampPreview } from './liveGuidance.ts';
 import { LIVE_STAMP_SIDE, MIN_STAMP_SIDE } from './markerQuality.ts';

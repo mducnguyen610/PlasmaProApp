@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { HelpButton } from './HelpGuide';
 import { MoreMenu, type MenuItem } from './MoreMenu';
-import type { HelpTopic } from '@/lib/help';
+import type { HelpTopic } from '@/lib/roles/help';
 import { useStore } from '@/lib/store';
 import { C, radius, size, space } from '@/theme';
 

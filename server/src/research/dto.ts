@@ -15,7 +15,7 @@ class Trait {
   @ApiProperty({ ...opt, enum: LEVELS }) @IsOptional() @IsIn(LEVELS) level?: string;
   @ApiProperty(opt) @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
-/** Năm tính chất trong TRAITS của src/lib/imageLabel.ts. */
+/** Năm tính chất trong TRAITS của src/lib/images/imageLabel.ts. */
 export const TRAITS = ['granulation', 'necrosis', 'exudate', 'periwound', 'infection'] as const;
 class Traits {
   @ApiProperty(opt) @IsOptional() @IsObject() @ValidateNested() @Type(() => Trait) granulation?: Trait;

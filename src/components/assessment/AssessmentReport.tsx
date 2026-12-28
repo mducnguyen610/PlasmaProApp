@@ -5,19 +5,19 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { TissueDonut } from '@/components/TissueDonut';
 import { FoldCard, InfoRow, MainCard, Muted, SectionTitle, TextLink } from '@/components/ui';
-import { areaMethodText } from '@/lib/areaLabel';
-import { assessmentPages, catalogAt, isV1, type GroupCode } from '@/lib/criteriaCatalog';
+import { areaMethodText } from '@/lib/wound/areaLabel';
+import { assessmentPages, catalogAt, isV1, type GroupCode } from '@/lib/assessment/criteriaCatalog';
 import {
   resultText,
   savedGroups,
   SOURCE_LABEL,
   type CriteriaAssessment,
   type ReportData,
-} from '@/lib/criteriaAssessment';
-import { slicesOfSaved } from '@/lib/tissueChart';
-import { REGION_CHOICES } from '@/lib/tissueRegions';
+} from '@/lib/assessment/criteriaAssessment';
+import { slicesOfSaved } from '@/lib/measure/tissueChart';
+import { REGION_CHOICES } from '@/lib/measure/tissueRegions';
 import type { AppData, WoundImage } from '@/lib/types';
-import { methodOfArea } from '@/lib/visits';
+import { methodOfArea } from '@/lib/wound/visits';
 import { C, numeric, space, T, typeScale } from '@/theme';
 
 export function ReportPhoto({ image, compact = false }: { image: WoundImage; compact?: boolean }) {

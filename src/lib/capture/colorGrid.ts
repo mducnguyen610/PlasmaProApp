@@ -1,5 +1,5 @@
-import type { Point } from '../photoMarks';
-import { applyHomography, homographyFrom, orderCorners, type Quad } from '../stampCalibration.ts';
+import type { Point } from '../images/photoMarks';
+import { applyHomography, homographyFrom, orderCorners, type Quad } from '../measure/stampCalibration.ts';
 import { markerGeometry, MIN_STAMP_SIDE, seamQuality } from './markerQuality.ts';
 import { refineCorners } from './stampRefine.ts';
 import { fitSamples, matchesChart, sample, type Raster } from './stampColor.ts';

@@ -2,8 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { AppState, View } from 'react-native';
 import { Text } from '@/components/Text';
-import { localDay } from '@/lib/course';
-import type { Period } from '@/lib/activityGroups';
+import { localDay } from '@/lib/plan/course';
+import type { Period } from '@/lib/roles/activityGroups';
 import { C, GROUP_GAP, space, T } from '@/theme';
 
 // Đổi nhóm khi qua nửa đêm tại Việt Nam, kể cả khi máy vừa sáng lại.

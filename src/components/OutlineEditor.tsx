@@ -9,8 +9,8 @@ import { StepPrompt } from '@/components/capture/StepPrompt';
 import { useMarkInk } from '@/components/capture/StepMarkers';
 import { useInk } from '@/components/surface';
 import { Text } from '@/components/Text';
-import { clamp01, traceOutline, type Point } from '@/lib/imageLabel';
-import { usePhotoSource } from '@/lib/photoFiles';
+import { clamp01, traceOutline, type Point } from '@/lib/images/imageLabel';
+import { usePhotoSource } from '@/lib/images/photoFiles';
 import type { WoundImage } from '@/lib/types';
 import { C as LIGHT, T, radius, space } from '@/theme';
 

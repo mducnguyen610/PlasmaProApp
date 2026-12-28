@@ -9,7 +9,7 @@ import { TabActions } from '@/components/TabActions';
 import { Card, Disclosure, Empty, Header, InfoRow, Muted, Screen, Section } from '@/components/ui';
 import { WoundRecordCard } from '@/components/WoundRecordCard';
 import { fmtDate } from '@/lib/format';
-import { birthLabel, ownName } from '@/lib/patientIdentity';
+import { birthLabel, ownName } from '@/lib/patient/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import { space } from '@/theme';
 

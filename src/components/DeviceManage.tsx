@@ -1,4 +1,4 @@
-import { recordLabel } from '@/lib/patientMatch';
+import { recordLabel } from '@/lib/patient/patientMatch';
 import { AppIcon } from '@/components/AppIcon';
 import { confirm, notify, success } from '@/lib/dialog';
 import { useRef, useState } from 'react';
@@ -6,9 +6,9 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/Text';
 import { Button, Card, Chip, Disclosure, Field, InfoRow, Muted, Notice, SectionTitle } from '@/components/ui';
-import { DEVICE_EVENT_LABEL, DEVICE_STATUS, deviceHistory, deviceStatus } from '@/lib/deviceState';
+import { DEVICE_EVENT_LABEL, DEVICE_STATUS, deviceHistory, deviceStatus } from '@/lib/equipment/deviceState';
 import { fmtDate, fmtDateTime } from '@/lib/format';
-import { CARE_ITEMS, LIFECYCLE } from '@/lib/maintenance';
+import { CARE_ITEMS, LIFECYCLE } from '@/lib/equipment/maintenance';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';
 import { C, size, space, T } from '@/theme';

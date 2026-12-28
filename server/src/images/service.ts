@@ -39,7 +39,7 @@ export class ImagesService {
     const [wound] = await this.db.query('SELECT patient_id FROM wound WHERE id = $1', [woundId]);
     if (!wound) throw notFound();
     assertCanRead(user, wound.patient_id);
-    // Bệnh nhân chỉ thấy ảnh bác sĩ đã duyệt (patientCanSeeImage trong src/lib/patientView.ts).
+    // Bệnh nhân chỉ thấy ảnh bác sĩ đã duyệt (patientCanSeeImage trong src/lib/patient/patientView.ts).
     const visible = user.role === 'patient' ? 'AND i.shared_at IS NOT NULL AND i.excluded_at IS NULL' : '';
     const rows = await this.db.query(`SELECT ${IMAGE_COLUMNS} ${IMAGE_FROM} WHERE i.wound_id = $1 ${visible} ORDER BY i.captured_at, i.set_seq`, [woundId]);
     // Phần bác sĩ gán trên ảnh và metadata lúc chụp không gửi cho bệnh nhân.

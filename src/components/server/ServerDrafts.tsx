@@ -1,8 +1,8 @@
-import { draftProblem, type DraftKind, type DraftSyncState } from '@/lib/draftSync';
+import { draftProblem, type DraftKind, type DraftSyncState } from '@/lib/capture/draftSync';
 import { confirmDanger } from '@/lib/dialog';
-import { patientTitle } from '@/lib/patientIdentity';
+import { patientTitle } from '@/lib/patient/patientIdentity';
 import { useStore } from '@/lib/store';
-import { doctorWoundName } from '@/lib/woundIdentity';
+import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { Text } from '@/components/Text';
 import { Card, Notice, TextLink } from '@/components/ui';
 import { useInk } from '@/components/surface';

@@ -1,6 +1,6 @@
 import { seamQuality, markerGeometry } from './markerQuality.ts';
 import assert from 'node:assert/strict';
-import { FIXED_STAMP, stampFromInput } from '../stampCalibration.ts';
+import { FIXED_STAMP, stampFromInput } from '../measure/stampCalibration.ts';
 import { detectStamp, STAMP_DETECTOR } from './stampDetect.ts';
 import { colorGrids, inspectCharts, readCharts, stampCrop } from './colorGrid.ts';
 import { fitSamples, calibrateColor, correctPixels, STAMP_SRGB } from './stampColor.ts';

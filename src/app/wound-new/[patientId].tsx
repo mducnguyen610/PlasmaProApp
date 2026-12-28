@@ -1,4 +1,4 @@
-import { coverImage } from '@/lib/woundImages';
+import { coverImage } from '@/lib/images/woundImages';
 import { Onset } from '@/components/Onset';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -10,12 +10,12 @@ import { CausePicker, type CauseDraft } from '@/components/assessment/Assessment
 
 import { SiteChooser, DuplicateSheet, SiteProgress } from '@/components/WoundSitePicker';
 import { BottomActionBar, Button, Field, Header, Notice, Screen } from '@/components/ui';
-import { causeProblem } from '@/lib/clinicalCatalog';
+import { causeProblem } from '@/lib/assessment/clinicalCatalog';
 import { notify } from '@/lib/dialog';
 import { todayIso, useLookups, useStore } from '@/lib/store';
 import type { Wound } from '@/lib/types';
-import { DETAIL_MAX, trackedSameLocation, woundLocationText, woundShortName } from '@/lib/woundLocation';
-import { isOtherSite, draftToLocation, readOnset, siteDraftProblem, type SiteDraft } from '@/lib/woundSites';
+import { DETAIL_MAX, trackedSameLocation, woundLocationText, woundShortName } from '@/lib/wound/woundLocation';
+import { isOtherSite, draftToLocation, readOnset, siteDraftProblem, type SiteDraft } from '@/lib/wound/woundSites';
 
 export default function WoundLocationScreen() {
   const { patientId, chup } = useLocalSearchParams<{ patientId: string; chup?: string }>();

@@ -21,7 +21,7 @@ import {
   Screen,
   TextLink,
 } from '@/components/ui';
-import { catalogAt, catalogName, GROUP_TITLE } from '@/lib/criteriaCatalog';
+import { catalogAt, catalogName, GROUP_TITLE } from '@/lib/assessment/criteriaCatalog';
 import {
   doctorSurveyState,
   LIKERT_ITEMS,
@@ -41,7 +41,7 @@ import {
   type Placement,
   type SurveyResponse,
   type SurveySection,
-} from '@/lib/criteriaSurvey';
+} from '@/lib/research/criteriaSurvey';
 import { fmtDate } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import { C, numeric, radius, size, space, T } from '@/theme';

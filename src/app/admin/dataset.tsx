@@ -19,9 +19,9 @@ import {
   SectionTitle,
   Segmented,
 } from '@/components/ui';
-import { referenceArea, selectedName, type DatasetMode } from '@/lib/datasetNames';
-import { colorSets } from '@/lib/colorDataset';
-import { buildCsv, exportColorSets, exportDataset } from '@/lib/export';
+import { referenceArea, selectedName, type DatasetMode } from '@/lib/research/datasetNames';
+import { colorSets } from '@/lib/research/colorDataset';
+import { buildCsv, exportColorSets, exportDataset } from '@/lib/research/export';
 import {
   canExportResearch,
   eligibleImages,
@@ -30,9 +30,9 @@ import {
   type ExportBlocker,
   IMAGE_TYPE_LABEL,
   trainingImages,
-} from '@/lib/imageLabel';
+} from '@/lib/images/imageLabel';
 import { formatAreaDisplay } from '@/lib/naming';
-import { researchFilename, researchPhoto } from '@/lib/research';
+import { researchFilename, researchPhoto } from '@/lib/research/research';
 import { useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
 import { C, radius, space, T } from '@/theme';

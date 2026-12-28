@@ -1,6 +1,6 @@
 import { RoleTabs } from '@/components/RoleTabs';
 import { PendingCount } from '@/components/TabActions';
-import { adminTasks } from '@/lib/adminTasks';
+import { adminTasks } from '@/lib/roles/adminTasks';
 import { useStore } from '@/lib/store';
 
 /** Năm tab chính, cùng thanh điều hướng với bác sĩ. Cài đặt mở từ biểu tượng ba chấm. */
