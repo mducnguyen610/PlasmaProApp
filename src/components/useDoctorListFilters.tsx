@@ -43,24 +43,52 @@ export function useDoctorListFilters(tabs: ReactNode, label: string, active: boo
   };
 
   const compact = mode !== 'top' && (
-    <Pressable testID="loc-thu-gon" accessibilityRole="button" accessibilityLabel={label}
-      accessibilityState={{ selected: active }} onPress={open}
-      style={({ pressed }) => ({ width: size.touch, height: size.input, alignItems: 'center', justifyContent: 'center',
-        opacity: pressed ? 0.7 : 1 })}>
+    <Pressable
+      testID="loc-thu-gon"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: active }}
+      onPress={open}
+      style={({ pressed }) => ({
+        width: size.touch,
+        height: size.input,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
       <View style={{ padding: space.xs, borderRadius: radius.m, backgroundColor: active ? C.primary : C.primarySoft }}>
         <Ionicons name="options-outline" size={size.icon.l} color={active ? C.onPrimary : C.primary} />
       </View>
     </Pressable>
   );
   // Giữ chỗ cho hàng gốc khi chuyển các tab lên trên để danh sách không nhảy.
-  const quick = <View onLayout={({ nativeEvent: { layout: box } }) => {
-    tabsTop.current = box.y + (tier === 'phone' ? space.l : space.xl);
-    setHeight(box.height);
-  }}>{mode === 'quick' ? <View style={{ height }} /> : tabs}</View>;
+  const quick = (
+    <View
+      onLayout={({ nativeEvent: { layout: box } }) => {
+        tabsTop.current = box.y + (tier === 'phone' ? space.l : space.xl);
+        setHeight(box.height);
+      }}
+    >
+      {mode === 'quick' ? <View style={{ height }} /> : tabs}
+    </View>
+  );
   const overlay = !!tabs && mode === 'quick' && (
-    <View testID="loc-nhanh-khi-cuon" style={{ backgroundColor: C.card, paddingHorizontal: layout.gutter[tier],
-      alignItems: 'center', position: 'absolute', top: 0, left: 0, right: 0 }}>
-      <View style={{ width: '100%', maxWidth: tier === 'desktop' ? layout.maxContentWide : size.maxContent }}>{tabs}</View>
+    <View
+      testID="loc-nhanh-khi-cuon"
+      style={{
+        backgroundColor: C.card,
+        paddingHorizontal: layout.gutter[tier],
+        alignItems: 'center',
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+      }}
+    >
+      <View style={{ width: '100%', maxWidth: tier === 'desktop' ? layout.maxContentWide : size.maxContent }}>
+        {tabs}
+      </View>
     </View>
   );
   return { compact, quick, reset, tools: { onScroll, overlay } };

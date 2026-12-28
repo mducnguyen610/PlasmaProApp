@@ -11,26 +11,54 @@ assert.deepEqual(mid, { frame: { width: 390, height: 520 }, cell: 52, spare: 0 }
 // Thiếu nhiều: ô ảnh ở mức tối thiểu, khung thu cả hai chiều.
 for (const available of [300, 388, 460]) {
   const { frame, cell, spare } = stageLayout({ width: 360, available, ratio: 3 / 4, gap: 8 });
-  assert.equal(cell, CELL.min); assert.equal(spare, 0);
-  near(frame.width / 3 * 4, frame.height); near(frame.height + cell + 8, available);
+  assert.equal(cell, CELL.min);
+  assert.equal(spare, 0);
+  near((frame.width / 3) * 4, frame.height);
+  near(frame.height + cell + 8, available);
 }
 assert.equal(stageLayout({ width: 390, available: 660, ratio: 1, gap: 8 }).frame.height, 390);
 
-const W = 390, H = 520;
+const W = 390,
+  H = 520;
 const inside = { x: 0, y: 0, width: W, height: H };
 for (const side of ['trái', 'phải', 'lên', 'xuống'] as Direction[]) {
   const { box, arrow } = arcSpot(W, H, side, []);
   assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= W && box.y + box.height <= H, side);
   assert.ok(overlaps(box, inside));
-  assert.ok({ trái: arrow.x < W / 3, phải: arrow.x > W * 2 / 3, lên: arrow.y < H / 3, xuống: arrow.y > H * 2 / 3 }[side], side);
+  assert.ok(
+    { trái: arrow.x < W / 3, phải: arrow.x > (W * 2) / 3, lên: arrow.y < H / 3, xuống: arrow.y > (H * 2) / 3 }[side],
+    side,
+  );
   // Tem nằm đúng giữa cạnh thì cung trượt đi chỗ khác.
   const stamp = { x: arrow.x - 20, y: arrow.y - 20, width: 40, height: 40 };
   assert.ok(!overlaps(arcSpot(W, H, side, [stamp]).box, stamp), side);
 }
 
 const pill = { width: 240, height: 40 };
-const low = pointsBox([[0.5, 0.9], [0.6, 0.98]], W, H), high = pointsBox([[0.5, 0.02], [0.6, 0.08]], W, H);
-const wound = pointsBox([[0.2, 0.3], [0.8, 0.95]], W, H);
+const low = pointsBox(
+    [
+      [0.5, 0.9],
+      [0.6, 0.98],
+    ],
+    W,
+    H,
+  ),
+  high = pointsBox(
+    [
+      [0.5, 0.02],
+      [0.6, 0.08],
+    ],
+    W,
+    H,
+  );
+const wound = pointsBox(
+  [
+    [0.2, 0.3],
+    [0.8, 0.95],
+  ],
+  W,
+  H,
+);
 assert.equal(messagePlace('bottom', inside, pill, 12, [], []), 'bottom');
 assert.equal(messagePlace('bottom', inside, pill, 12, [low], []), 'top');
 assert.equal(messagePlace('top', inside, pill, 12, [], []), 'bottom');

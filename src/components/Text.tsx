@@ -1,4 +1,12 @@
-import { Platform, StyleSheet, Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps, type TextStyle } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  Text as RNText,
+  TextInput as RNTextInput,
+  type TextInputProps,
+  type TextProps,
+  type TextStyle,
+} from 'react-native';
 
 import { createContext, useContext } from 'react';
 
@@ -41,15 +49,19 @@ function scaled(style: TextStyle, k: number, compact: boolean, reading = false):
   const size = style.fontSize ?? T.body;
   const out = displaySize(size, k, compact);
   const ratio = out / size;
-  const line = style.lineHeight != null ? Math.max(Math.round(style.lineHeight * ratio), Math.ceil(out * MIN_LINE_RATIO))
-    : reading && !style.height && style.fontFamily !== MONO ? readingLine(out) : undefined;
+  const line =
+    style.lineHeight != null
+      ? Math.max(Math.round(style.lineHeight * ratio), Math.ceil(out * MIN_LINE_RATIO))
+      : reading && !style.height && style.fontFamily !== MONO
+        ? readingLine(out)
+        : undefined;
   return line == null ? { ...style, fontSize: out } : { ...style, fontSize: out, lineHeight: line };
 }
 
 export function Text({ style, children, ...props }: TextProps) {
   const k = useContext(FontScaleContext);
   const compact = useContext(CompactTextContext);
-  // 14/12/2026: màu chữ mặc định theo bề mặt (chữ sáng trong buồng chụp nền tối).
+  // Màu chữ mặc định theo bề mặt (chữ sáng trong buồng chụp nền tối).
   const ink = useInk();
   const face = withAppFont(style, { color: ink.textBody });
   // Giữ nguyên mã kỹ thuật, nội dung có thể sao chép và cây Text lồng nhau.
@@ -57,10 +69,26 @@ export function Text({ style, children, ...props }: TextProps) {
   const content = prose && typeof children === 'string' ? displayText(children) : children;
   // Trình duyệt hỗ trợ pretty có thể cân lại dòng cuối. Không đổi kiểu cắt dòng của nhãn giới hạn dòng.
   const wrap = Platform.OS === 'web' && prose && !props.numberOfLines ? { textWrap: 'pretty' } : undefined;
-  return <RNText textBreakStrategy="highQuality" {...props} style={[scaled(face, k, compact, true), wrap as TextStyle | undefined]}>{content}</RNText>;
+  return (
+    <RNText
+      textBreakStrategy="highQuality"
+      {...props}
+      style={[scaled(face, k, compact, true), wrap as TextStyle | undefined]}
+    >
+      {content}
+    </RNText>
+  );
 }
 
-export function TextInput({ style, ...props }: TextInputProps & { ref?: React.Ref<import('react-native').TextInputInstance> }) {
+export function TextInput({
+  style,
+  ...props
+}: TextInputProps & { ref?: React.Ref<import('react-native').TextInputInstance> }) {
   const k = useContext(FontScaleContext);
-  return <RNTextInput {...props} style={scaled(withAppFont(style, {}), k, useContext(CompactTextContext), !!props.multiline)} />;
+  return (
+    <RNTextInput
+      {...props}
+      style={scaled(withAppFont(style, {}), k, useContext(CompactTextContext), !!props.multiline)}
+    />
+  );
 }

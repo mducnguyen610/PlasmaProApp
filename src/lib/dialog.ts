@@ -11,11 +11,13 @@ export interface DialogRequest {
 
 const pending: DialogRequest[] = [];
 const subscribers = new Set<() => void>();
-const publish = () => subscribers.forEach(fn => fn());
+const publish = () => subscribers.forEach((fn) => fn());
 
 export function subscribeDialog(fn: () => void) {
   subscribers.add(fn);
-  return () => { subscribers.delete(fn); };
+  return () => {
+    subscribers.delete(fn);
+  };
 }
 export const currentDialog = (): DialogRequest | undefined => pending[0];
 
@@ -32,7 +34,9 @@ export function settleDialog(request: DialogRequest, accepted: boolean) {
   if (accepted && request.onOk) {
     try {
       Promise.resolve(request.onOk()).catch(reportFailure);
-    } catch (error) { reportFailure(error); }
+    } catch (error) {
+      reportFailure(error);
+    }
   }
 }
 
@@ -53,5 +57,12 @@ export function inform(title: string, msg?: string) {
   enqueue({ kind: 'info', title, msg, okLabel: 'Đóng' });
 }
 export function notify(title: string, msg?: string, retry?: () => void) {
-  enqueue({ kind: 'error', title, msg, okLabel: retry ? 'Thử lại' : 'Đóng', cancelLabel: retry ? 'Đóng' : undefined, onOk: retry });
+  enqueue({
+    kind: 'error',
+    title,
+    msg,
+    okLabel: retry ? 'Thử lại' : 'Đóng',
+    cancelLabel: retry ? 'Đóng' : undefined,
+    onOk: retry,
+  });
 }

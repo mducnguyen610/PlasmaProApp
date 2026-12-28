@@ -5,9 +5,9 @@
 export const C = {
   /** Xanh y tế dùng cho hành động và trạng thái chọn (đặc tả #2878B8, làm tối để chữ trắng và nền nhạt đạt 5,3:1 trở lên). */
   primary: '#1F67A3',
-  /** Nền nút chính (26/12/2026, theo logo). Navy chỉ dành cho nút và chữ; primary dành cho liên kết và mục đang chọn. */
+  /** Nền nút chính (theo logo). Navy chỉ dành cho nút và chữ; primary dành cho liên kết và mục đang chọn. */
   action: '#17324D',
-  /** Nền khối việc hôm nay (26/12/2026, DESIGN_SYSTEM.md mục 1.11). Chữ primary trên nền này đạt 4,9:1. */
+  /** Nền khối việc hôm nay (DESIGN_SYSTEM.md mục 1.11). Chữ primary trên nền này đạt 4,9:1. */
   todaySoft: '#DCECF9',
   primaryDark: '#17324D',
   /** Navy sâu: thanh nhận diện, tiêu đề, nút giữa thanh tab. */
@@ -29,7 +29,7 @@ export const C = {
   /** Viền và trạng thái nhấn rất nhẹ trên nền navy. */
   onNavyHairline: 'rgba(255,255,255,0.07)',
   periwinkle: '#2878B8',
-  /** 10/12/2026 (nền trắng toàn ứng dụng): màn nội dung và thẻ cùng nền trắng; nhóm tách bằng khoảng cách, bóng nhẹ, viền rất mảnh. Trước đây #F5F8FB. */
+  /** Màn nội dung và thẻ cùng nền trắng; nhóm tách bằng khoảng cách, bóng nhẹ, viền rất mảnh. Trước đây #F5F8FB. */
   bg: '#FFFFFF',
   /** Viền rất mảnh của thẻ bao ngoài trên nền trắng (đi cùng bóng nhẹ). */
   hairline: '#E8EDF3',
@@ -42,7 +42,7 @@ export const C = {
   border: '#E2E8F0',
   /** Viền khung nội dung và ô nhập (3:1 không bắt buộc cho viền trang trí; ô nhập dùng inputBorder). */
   cardBorder: '#D6DEE8',
-  /** Nền thanh tiêu đề khối thông tin (SectionHeader, 02/12/2026): xanh rất nhạt, không dùng nền đậm của nút chính. */
+  /** Nền thanh tiêu đề khối thông tin (SectionHeader): xanh rất nhạt, không dùng nền đậm của nút chính. */
   sectionHeaderBg: '#EAF3FB',
   /** Viền nhẹ của khối có SectionHeader. */
   sectionBorder: '#D7E6F5',
@@ -86,7 +86,7 @@ export const bar = {
 } as const;
 
 /**
- * 14/12/2026: vòng đếm ngược ở màn "Đang điều trị" của bệnh nhân (ảnh mẫu Plasma Pro). Chỉ dùng cho vòng này.
+ * Vòng đếm ngược ở màn "Đang điều trị" của bệnh nhân (ảnh mẫu Plasma Pro). Chỉ dùng cho vòng này.
  * Chữ trắng đặt ở giữa vòng (điểm dừng mid): 4,5:1 trở lên; điểm dừng light ở rìa trên trái chỉ có cung tiến độ và chữ số cỡ lớn (3:1).
  * Kiểm ở src/theme.contrast.test.ts.
  */
@@ -106,7 +106,7 @@ export const orb = {
 } as const;
 
 /**
- * 14/12/2026: nền tối của buồng chụp bác sĩ (từ "Chụp và đánh dấu" tới hết "Xem lại", kiểu màn Face ID).
+ * Nền tối của buồng chụp bác sĩ (từ "Chụp và đánh dấu" tới hết "Xem lại", kiểu màn Face ID).
  * Chỉ dùng qua SurfaceContext = 'stage' (src/components/surface.ts); các màn khác giữ nền trắng.
  * Chữ trên bg và surface kiểm ở src/theme.contrast.test.ts (4,5:1 trở lên).
  */
@@ -148,11 +148,31 @@ export const stage = {
  */
 export const STAGE_C = {
   ...C,
-  bg: stage.bg, card: stage.surface, surfaceMuted: stage.surfaceHi, neutralSoft: stage.surfaceHi, sectionHeaderBg: stage.surfaceHi,
-  text: stage.text, textBody: stage.textBody, textSoft: stage.textSoft, textFaint: stage.textSoft, grey: stage.textSoft,
-  border: stage.border, cardBorder: stage.border, hairline: stage.hairline, divider: stage.hairline, sectionBorder: stage.border,
-  primary: stage.accent, primarySoft: stage.accentSoft, teal: stage.accent, tealSoft: stage.accentSoft,
-  green: stage.green, greenSoft: stage.greenSoft, amber: stage.amber, amberSoft: stage.amberSoft, red: stage.red, redSoft: stage.redSoft,
+  bg: stage.bg,
+  card: stage.surface,
+  surfaceMuted: stage.surfaceHi,
+  neutralSoft: stage.surfaceHi,
+  sectionHeaderBg: stage.surfaceHi,
+  text: stage.text,
+  textBody: stage.textBody,
+  textSoft: stage.textSoft,
+  textFaint: stage.textSoft,
+  grey: stage.textSoft,
+  border: stage.border,
+  cardBorder: stage.border,
+  hairline: stage.hairline,
+  divider: stage.hairline,
+  sectionBorder: stage.border,
+  primary: stage.accent,
+  primarySoft: stage.accentSoft,
+  teal: stage.accent,
+  tealSoft: stage.accentSoft,
+  green: stage.green,
+  greenSoft: stage.greenSoft,
+  amber: stage.amber,
+  amberSoft: stage.amberSoft,
+  red: stage.red,
+  redSoft: stage.redSoft,
   photoPlaceholder: stage.bg,
 } as const;
 export type Ink = { [K in keyof typeof C]: string };
@@ -179,28 +199,28 @@ export const gradient = G.fab;
  * nhìn trên iPhone thành các thẻ cạnh nhau không đều).
  * s: chip nhỏ, ô tích; m: khối trong thẻ, ô nhập, ảnh; card: mọi thẻ; sheet: thanh tiêu đề và thanh tab.
  */
-// 15/12/2026 (cải thiện giao diện bác sĩ): thẻ bo 16 (trước 12) theo nguyên tắc thiết kế chung; áp dụng cho mọi thẻ dùng radius.card.
+// Thẻ bo 16 (trước 12) theo nguyên tắc thiết kế chung; áp dụng cho mọi thẻ dùng radius.card.
 export const radius = { s: 6, m: 10, card: 16, sheet: 16 } as const;
 
 /** Hình dạng thẻ: bo đều bốn góc theo radius.card. */
 export const cardShape = () => ({ borderRadius: radius.card });
 
 /**
- * Bóng của thẻ bao ngoài (27/12/2026). Hai lớp: lớp sát mép vẽ rõ cả bốn cạnh trên nền trắng, lớp dưới tạo độ nổi.
+ * Bóng của thẻ bao ngoài. Hai lớp: lớp sát mép vẽ rõ cả bốn cạnh trên nền trắng, lớp dưới tạo độ nổi.
  * Độ lan tối đa 10, ngắn hơn khoảng cách 16 giữa hai thẻ và lề màn, nên bóng không chồng lên thẻ kế và không bị cắt ở mép.
  * Dùng boxShadow thay cho shadow* (chỉ iOS) và elevation (Android tự vẽ) để hai hệ máy và web ra cùng một bóng. Android 8 trở xuống không vẽ.
  */
 export const shadow = { boxShadow: '0px 0px 2px rgba(23, 50, 77, 0.16), 0px 3px 8px rgba(23, 50, 77, 0.12)' } as const;
 
-/** Kiểu thẻ bao ngoài (10/12/2026): viền rất mảnh cộng bóng nhẹ. Dùng cho khối tự vẽ đóng vai thẻ (ô Trang chủ, lựa chọn lớn); thẻ lồng không dùng. */
-// 15/12/2026: thẻ tách nhau bằng bóng nhẹ, bỏ viền mảnh (hạn chế đường viền không cần thiết). Giữ borderWidth 0 để thẻ cũ có viền ghi đè vẫn đúng.
+/** Kiểu thẻ bao ngoài: viền rất mảnh cộng bóng nhẹ. Dùng cho khối tự vẽ đóng vai thẻ (ô Trang chủ, lựa chọn lớn); thẻ lồng không dùng. */
+// Thẻ tách nhau bằng bóng nhẹ, bỏ viền mảnh (hạn chế đường viền không cần thiết). Giữ borderWidth 0 để thẻ cũ có viền ghi đè vẫn đúng.
 export const raised = { borderWidth: 0, borderColor: C.hairline, ...shadow } as const;
 
 /** Bóng cho nhóm ngoài cùng, dùng chung ba vai trò. Các ô lựa chọn bên trong vẫn dùng viền. */
 export const groupCard = { ...raised, borderRadius: radius.card } as const;
 export const doctorOption = { borderWidth: 1, borderColor: C.divider, borderRadius: radius.card } as const;
 
-/** Josefin Sans đã thêm chữ số cùng bề rộng và chiều cao dòng cho dấu tiếng Việt (scripts/tao-font.py). */
+/** Josefin Sans đã thêm chữ số cùng bề rộng và chiều cao dòng cho dấu tiếng Việt (scripts/cong-cu/tao-font.py). */
 export const F = {
   regular: 'PlasmaProSans-Regular',
   medium: 'PlasmaProSans-Medium',
@@ -208,7 +228,7 @@ export const F = {
 } as const;
 
 /**
- * Thang cỡ chữ dùng chung (đề xuất 1 của bản góp ý cỡ chữ, 03/11/2026).
+ * Thang cỡ chữ dùng chung (đề xuất 1 của bản góp ý cỡ chữ).
  * Tham chiếu: Apple HIG chữ thân bài mặc định 17 pt; Material 3 "body large" 16 sp.
  * Không chữ nào nhỏ hơn T.min (Text tự chặn dưới).
  */
@@ -232,7 +252,7 @@ export const T = {
 
 /** Màn chưa đăng nhập dùng hệ số 1. Cỡ chữ trợ năng vẫn áp dụng sau khi quy đổi. */
 export const FONT_SCALE = 1;
-/** 22/12/2026: cả ba vai trò dùng chung thang chữ của giao diện bác sĩ (chữ nội dung 18). */
+/** Cả ba vai trò dùng chung thang chữ của giao diện bác sĩ (chữ nội dung 18). */
 export const APP_SCALE = 1.125;
 export const ROLE_SCALE = { patient: APP_SCALE, doctor: APP_SCALE, admin: APP_SCALE } as const;
 // Nút chính của ba vai trò dùng đúng tệp Bold. Mức 600 hiện dùng tệp Medium.
@@ -337,7 +357,7 @@ export const size = {
   /** Cột ngày dd/mm/yyyy của dòng thời gian. */
   timeColumn: 112,
   input: 48,
-  /** 15/12/2026: nút cao 52 (nguyên tắc 52 đến 56 cho nút chính); vùng chạm tối thiểu vẫn 44. */
+  /** Nút cao 52 (nguyên tắc 52 đến 56 cho nút chính); vùng chạm tối thiểu vẫn 44. */
   button: 52,
   buttonDanger: 56,
   icon: { s: 16, m: 20, l: 24 },
@@ -363,7 +383,8 @@ export const elevation = {
 
 /** Trạng thái tương tác dùng chung. disabled không dùng opacity: nền neutral + chữ textSoft (6,58:1) và luôn kèm lý do. */
 export const interaction = {
-  actionDelayMs: 350, dragTolerance: 10,
+  actionDelayMs: 350,
+  dragTolerance: 10,
   pressedOpacity: 0.8,
   focusRing: { color: C.primary, width: 2, offset: 2 },
   disabled: { bg: C.neutralSoft, fg: C.textSoft, border: C.border },
@@ -389,19 +410,24 @@ export const layout = {
  */
 export const footerEdge = {
   bottom: (inset: number, height: number) => Math.max(inset + space.m, height < 640 ? space.l : space.xl),
-  sideExtra: (width: number) => width < 360 || width >= layout.breakpoint.tablet ? 0 : space.xl - layout.gutter.phone,
+  sideExtra: (width: number) => (width < 360 || width >= layout.breakpoint.tablet ? 0 : space.xl - layout.gutter.phone),
 } as const;
 
 /** Chữ số đều bề rộng cho số liệu lâm sàng, giờ, mã (cột số thẳng hàng). */
-export const numeric = { fontVariant: ['tabular-nums'] as ('tabular-nums')[] };
+export const numeric = { fontVariant: ['tabular-nums'] as 'tabular-nums'[] };
 
 export const navigation = {
-  height: 56, touch: 48, circle: 40,
+  height: 56,
+  touch: 48,
+  circle: 40,
 } as const;
 
 // Buồng chụp dùng cùng kích thước cho nút ở chân màn, menu và hướng dẫn.
 export const captureUI = {
-  touch: navigation.touch, shutter: 76, disc: 60, icon: 22,
+  touch: navigation.touch,
+  shutter: 76,
+  disc: 60,
+  icon: 22,
   card: { borderRadius: radius.card, padding: space.m, gap: space.s, backgroundColor: stage.surfaceHi },
   action: { minHeight: navigation.touch, minWidth: navigation.touch, alignItems: 'center', justifyContent: 'center' },
   label: { color: stage.accent, fontSize: T.small, fontWeight: '600', textAlign: 'center' },

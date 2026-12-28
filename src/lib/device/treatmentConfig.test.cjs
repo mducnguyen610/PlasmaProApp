@@ -9,8 +9,14 @@ function load(file) {
   const full = path.resolve(__dirname, file + '.ts');
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
-  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)(name => load(path.relative(__dirname, path.resolve(path.dirname(full), name))), mod, mod.exports);
+  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('require', 'module', 'exports', code)(
+    (name) => load(path.relative(__dirname, path.resolve(path.dirname(full), name))),
+    mod,
+    mod.exports,
+  );
   cache[full] = mod.exports;
   return mod.exports;
 }
@@ -47,5 +53,9 @@ for (const [name, prepared, c] of cases) {
 assert.deepEqual(checkTreatmentConfig({ missing: ['duration'] }, caps, PROTOCOL).missing, ['duration']);
 assert.equal(checkTreatmentConfig(good, caps, PROTOCOL).missing, null);
 assert.ok(checkTreatmentConfig(good, caps, PROTOCOL).wire, 'cấu hình hợp lệ có giá trị trên dây');
-assert.equal(checkTreatmentConfig({ ...good, energyLevel: 7 }, caps, PROTOCOL).wire, null, 'còn lỗi thì không có giá trị trên dây');
+assert.equal(
+  checkTreatmentConfig({ ...good, energyLevel: 7 }, caps, PROTOCOL).wire,
+  null,
+  'còn lỗi thì không có giá trị trên dây',
+);
 console.log('treatmentConfig.test: đạt');

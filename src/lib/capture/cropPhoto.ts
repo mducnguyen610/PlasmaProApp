@@ -25,11 +25,22 @@ export async function cropPhoto(photo: Shot, ratio: number): Promise<Shot> {
       try {
         const result = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 1 });
         output = result.uri;
-        if (result.width !== crop.width || result.height !== crop.height) throw new Error('Ảnh chưa đúng khung ngắm. Hãy chụp lại.');
-        return { ...photo, uri: output, ext: 'jpg', width: result.width, height: result.height,
-          ar: ar && { ...ar, intrinsics: cropIntrinsics(ar.intrinsics, width, height, ratio) } };
-      } finally { rendered.release(); }
-    } finally { context.release(); }
+        if (result.width !== crop.width || result.height !== crop.height)
+          throw new Error('Ảnh chưa đúng khung ngắm. Hãy chụp lại.');
+        return {
+          ...photo,
+          uri: output,
+          ext: 'jpg',
+          width: result.width,
+          height: result.height,
+          ar: ar && { ...ar, intrinsics: cropIntrinsics(ar.intrinsics, width, height, ratio) },
+        };
+      } finally {
+        rendered.release();
+      }
+    } finally {
+      context.release();
+    }
   } catch (error) {
     await discardShot(photo);
     if (output) await discardTempPhoto([output]);

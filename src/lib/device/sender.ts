@@ -30,13 +30,21 @@ export const realTimer: Timer = {
   clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
 };
 
-export type RequestResult = { kind: 'reply'; message: DeviceMessage; attempts: number } | { kind: 'timeout' | 'corrupted' | 'disconnected'; attempts: number };
+export type RequestResult =
+  | { kind: 'reply'; message: DeviceMessage; attempts: number }
+  | { kind: 'timeout' | 'corrupted' | 'disconnected'; attempts: number };
 
 /**
  * Gửi một khung, chờ bản tin mà `accept` nhận; hết giờ thì gửi lại tối đa spec.maxRetries lần.
  * `frame` là hàm thì được gọi lại ở mỗi lần gửi, để khung mang dữ liệu mới (ví dụ đồng hồ) ở từng lần.
  */
-export function request(t: DeviceTransport, frame: Uint8Array | (() => Uint8Array), accept: (m: DeviceMessage) => boolean, spec: ProtocolSpec, timer: Timer = realTimer): Promise<RequestResult> {
+export function request(
+  t: DeviceTransport,
+  frame: Uint8Array | (() => Uint8Array),
+  accept: (m: DeviceMessage) => boolean,
+  spec: ProtocolSpec,
+  timer: Timer = realTimer,
+): Promise<RequestResult> {
   return new Promise((resolve) => {
     const reader = createCodec(spec).createReader('device_to_app');
     let attempts = 0;
@@ -93,9 +101,16 @@ export function request(t: DeviceTransport, frame: Uint8Array | (() => Uint8Arra
 }
 
 export type DeviceInfo = Extract<DeviceMessage, { kind: 'info' }>;
-export type DeviceIdentity = { kind: 'known'; info: DeviceInfo | null; caps: DeviceCapabilities | null } | { kind: 'no_reply' } | { kind: 'disconnected' };
+export type DeviceIdentity =
+  | { kind: 'known'; info: DeviceInfo | null; caps: DeviceCapabilities | null }
+  | { kind: 'no_reply' }
+  | { kind: 'disconnected' };
 
-export async function identifyDevice(t: DeviceTransport, spec: ProtocolSpec, timer: Timer = realTimer): Promise<DeviceIdentity> {
+export async function identifyDevice(
+  t: DeviceTransport,
+  spec: ProtocolSpec,
+  timer: Timer = realTimer,
+): Promise<DeviceIdentity> {
   const q = encodeQuery('query_info', spec);
   if (!q) return { kind: 'known', info: null, caps: null };
   const r = await request(t, q, (m) => m.kind === 'info', spec, timer);
@@ -107,7 +122,8 @@ export async function identifyDevice(t: DeviceTransport, spec: ProtocolSpec, tim
   if (qc) {
     const rc = await request(t, qc, (m) => m.kind === 'caps', spec, timer);
     if (rc.kind === 'disconnected') return { kind: 'disconnected' };
-    if (rc.kind === 'reply' && rc.message.kind === 'caps') caps = capabilitiesFromDevice(rc.message.values, spec, info.model);
+    if (rc.kind === 'reply' && rc.message.kind === 'caps')
+      caps = capabilitiesFromDevice(rc.message.values, spec, info.model);
   }
   return { kind: 'known', info, caps };
 }
@@ -123,15 +139,28 @@ export interface SendOptions {
   now?: () => Date;
 }
 
-export async function sendConfig(t: DeviceTransport, cfg: TreatmentConfig, caps: DeviceCapabilities | null, spec: ProtocolSpec, opts: SendOptions = {}): Promise<SendResult> {
+export async function sendConfig(
+  t: DeviceTransport,
+  cfg: TreatmentConfig,
+  caps: DeviceCapabilities | null,
+  spec: ProtocolSpec,
+  opts: SendOptions = {},
+): Promise<SendResult> {
   const errors = validateConfig(cfg, caps, spec);
   if (errors.length) return { kind: 'invalid', errors };
   const dv = opts.deviceVersion;
   if (dv === null && spec.messages.query_info) return { kind: 'unidentified' };
-  if (dv !== null && dv !== undefined && dv !== spec.protocolVersion) return { kind: 'incompatible', deviceVersion: dv, appVersion: spec.protocolVersion };
+  if (dv !== null && dv !== undefined && dv !== spec.protocolVersion)
+    return { kind: 'incompatible', deviceVersion: dv, appVersion: spec.protocolVersion };
   const now = opts.now;
   const frame = now ? () => encodeConfig({ ...cfg, at: now() }, spec) : encodeConfig(cfg, spec);
-  const r = await request(t, frame, (m) => (m.kind === 'ack' || m.kind === 'nak') && m.command === 'config', spec, opts.timer);
+  const r = await request(
+    t,
+    frame,
+    (m) => (m.kind === 'ack' || m.kind === 'nak') && m.command === 'config',
+    spec,
+    opts.timer,
+  );
   if (r.kind !== 'reply') return { kind: r.kind, attempts: r.attempts };
   if (r.message.kind === 'nak') return { kind: 'nacked', code: r.message.code, attempts: r.attempts };
   return { kind: 'acked', attempts: r.attempts };

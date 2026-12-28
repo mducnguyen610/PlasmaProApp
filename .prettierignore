@@ -1,0 +1,11 @@
+# Máy chủ là gói riêng, tài liệu viết tay và tệp sinh tự động không định dạng ở đây.
+server/
+docs/
+*.md
+assets/
+package-lock.json
+dist*/
+.expo/
+.cache/
+test-results/
+src/lib/capture/woundWeights.ts

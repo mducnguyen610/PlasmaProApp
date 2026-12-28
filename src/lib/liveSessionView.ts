@@ -2,7 +2,7 @@ import type { SessionState } from './device/spec.ts';
 import type { SessionView } from './sessionDisplay.ts';
 
 /**
- * 14/12/2026: màn "Đang điều trị" của bệnh nhân (theo ảnh mẫu Plasma Pro): vòng đếm ngược, dòng trạng thái và cung tiến độ.
+ * Màn "Đang điều trị" của bệnh nhân (theo ảnh mẫu Plasma Pro): vòng đếm ngược, dòng trạng thái và cung tiến độ.
  * Hàm thuần, chỉ đọc dữ liệu đã nhận từ máy (bản tin STA) và thông số đợt; không gửi lệnh, không đổi ngưỡng.
  * - Bố cục này chỉ dùng khi bản tin cuối của máy là "running" (kể cả khi bản tin đã cũ hoặc mất kết nối giữa phiên).
  *   Máy báo kết thúc (done, stopped, error) thì màn trở về bố cục kết quả hiện có.
@@ -52,7 +52,16 @@ export function liveSessionView(x: LiveSessionInput): LiveSessionOut {
   const show = x.state === 'running';
   const unknown = x.view === 'stale' || x.view === 'lost';
   const stopLocked = x.stopWaitSec !== null;
-  const tone: LiveTone = x.view === 'lost' ? 'lost' : x.view === 'stale' ? 'stale' : stopLocked ? (x.stopWaitSec! > x.stopWarnAfterSec ? 'stopWait' : 'stopping') : 'running';
+  const tone: LiveTone =
+    x.view === 'lost'
+      ? 'lost'
+      : x.view === 'stale'
+        ? 'stale'
+        : stopLocked
+          ? x.stopWaitSec! > x.stopWarnAfterSec
+            ? 'stopWait'
+            : 'stopping'
+          : 'running';
   const status = {
     lost: 'Mất kết nối với máy',
     stale: `Chưa nhận được tin từ máy${x.ageSec != null ? ` ${x.ageSec} giây` : ''}`,
@@ -61,7 +70,8 @@ export function liveSessionView(x: LiveSessionInput): LiveSessionOut {
     running: 'Đang điều trị',
   }[tone];
   const total = x.totalSec && x.totalSec > 0 ? x.totalSec : null;
-  const progress = unknown || x.remainingSec == null || !total ? null : Math.min(1, Math.max(0, 1 - x.remainingSec / total));
+  const progress =
+    unknown || x.remainingSec == null || !total ? null : Math.min(1, Math.max(0, 1 - x.remainingSec / total));
   return {
     show,
     tone,
@@ -87,6 +97,12 @@ export function clampOrb(availableHeight: number, windowWidth: number): number {
  * Màn thấp thì vòng nhỏ lại (tối thiểu ORB_MIN) để nút Dừng luôn thấy mà không cần cuộn.
  */
 export function orbSize(windowHeight: number, windowWidth: number, extraBody = 0): number {
-  const reserved = 76 /* đầu màn */ + 56 /* trạng thái */ + 104 /* thẻ thông số */ + 104 /* chân màn */ + 72 /* khoảng cách */ + extraBody;
+  const reserved =
+    76 /* đầu màn */ +
+    56 /* trạng thái */ +
+    104 /* thẻ thông số */ +
+    104 /* chân màn */ +
+    72 /* khoảng cách */ +
+    extraBody;
   return clampOrb(windowHeight - reserved, windowWidth);
 }

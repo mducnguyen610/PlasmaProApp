@@ -1,6 +1,4 @@
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { areaMethodText } from './areaLabel.ts';
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { withStampAreas } from './stampArea.ts';
 /**
  * P2-02a: dữ liệu cho biểu đồ đường "Tiến triển diện tích" (đặc tả PLASMA_PRO_P2_WOUND_PROGRESS_CHART_SPEC mục 3 đến 7).
@@ -11,12 +9,20 @@ import { withStampAreas } from './stampArea.ts';
  */
 
 type Img = {
-  id: string; woundId: string; status: string; areaCm2: number | null; captureDate: string; source: 'doctor' | 'patient' | 'demo';
+  id: string;
+  woundId: string;
+  status: string;
+  areaCm2: number | null;
+  captureDate: string;
+  source: 'doctor' | 'patient' | 'demo';
   frameFit?: string;
   measureMethod?: string;
   setRole?: 'representative' | 'supporting';
   history: { at: string; by: string; toArea: number | null }[];
-  capture?: { sourceDateKnown?: boolean; manualReference?: { areaCm2: number | null; confirmedBy: string | null; confirmedAt: string | null } };
+  capture?: {
+    sourceDateKnown?: boolean;
+    manualReference?: { areaCm2: number | null; confirmedBy: string | null; confirmedAt: string | null };
+  };
 };
 type Ev = { id: string; woundId: string; imageId?: string; date: string; visibleToPatient: boolean };
 
@@ -34,7 +40,13 @@ export interface AreaPoint {
   evaluationId: string | null;
 }
 /** Ảnh không thành điểm, đếm theo lý do (V1 đến V6). rejected: ảnh bác sĩ đã loại (status excluded). */
-export interface ExcludedCount { unmeasured: number; unknownDate: number; invalid: number; sameDayHidden: number; rejected: number }
+export interface ExcludedCount {
+  unmeasured: number;
+  unknownDate: number;
+  invalid: number;
+  sameDayHidden: number;
+  rejected: number;
+}
 export interface ProgressInput {
   points: AreaPoint[];
   /** Ảnh hợp lệ nhưng cùng ngày với điểm đã chọn (mã lớn hơn): không vẽ, vẫn liệt kê trong danh sách lần đo. */
@@ -45,28 +57,58 @@ export interface ProgressInput {
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const validDay = (d: string) => ISO.test(d) && !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+const validDay = (d: string) =>
+  ISO.test(d) &&
+  !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) &&
+  new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 
 /** Khóa nhóm phương pháp: chuỗi đã trim, không phân biệt hoa thường; trống là nhóm "Chưa ghi phương pháp". Không gộp chuỗi khác nhau. */
-export function methodKey(method?: string | null): string { return (method ?? '').trim().toLowerCase(); }
-export function methodLabel(method?: string | null): string { return areaMethodText(method) ?? 'Chưa ghi phương pháp'; }
+export function methodKey(method?: string | null): string {
+  return (method ?? '').trim().toLowerCase();
+}
+export function methodLabel(method?: string | null): string {
+  return areaMethodText(method) ?? 'Chưa ghi phương pháp';
+}
 
-export function progressInput<T extends Img>(images: T[], woundId: string, today: string, evaluations: Ev[] = [], sourceOf: (im: T) => { by: string; at: string | null } | null = () => null): ProgressInput {
+export function progressInput<T extends Img>(
+  images: T[],
+  woundId: string,
+  today: string,
+  evaluations: Ev[] = [],
+  sourceOf: (im: T) => { by: string; at: string | null } | null = () => null,
+): ProgressInput {
   const excluded: ExcludedCount = { unmeasured: 0, unknownDate: 0, invalid: 0, sameDayHidden: 0, rejected: 0 };
   const unmeasuredDates = new Set<string>();
   const valid: T[] = [];
   for (const im of withStampAreas(images)) {
     if (im.woundId !== woundId) continue; // V1
-    if (im.status === 'excluded') { excluded.rejected++; continue; }
-    // 16/12/2026 (review PR 101, P0-01): ảnh bổ sung của bộ ảnh (kể cả ảnh đại diện cũ đã đổi, còn giữ số đo làm lịch sử) không là điểm đo.
-    if (im.setRole === 'supporting' || (im.frameFit && im.frameFit !== 'within')) continue;
-    if (im.status !== 'labeled' || im.areaCm2 === null) { // V2
-      excluded.unmeasured++;
-      if (im.capture?.sourceDateKnown !== false && validDay(im.captureDate) && im.captureDate <= today) unmeasuredDates.add(im.captureDate);
+    if (im.status === 'excluded') {
+      excluded.rejected++;
       continue;
     }
-    if (im.capture?.sourceDateKnown === false) { excluded.unknownDate++; continue; } // V4
-    if (typeof im.areaCm2 !== 'number' || !Number.isFinite(im.areaCm2) || im.areaCm2 < 0 || !validDay(im.captureDate) || im.captureDate > today) { excluded.invalid++; continue; } // V3, V5
+    // Ảnh bổ sung của bộ ảnh (kể cả ảnh đại diện cũ đã đổi, còn giữ số đo làm lịch sử) không là điểm đo.
+    if (im.setRole === 'supporting' || (im.frameFit && im.frameFit !== 'within')) continue;
+    if (im.status !== 'labeled' || im.areaCm2 === null) {
+      // V2
+      excluded.unmeasured++;
+      if (im.capture?.sourceDateKnown !== false && validDay(im.captureDate) && im.captureDate <= today)
+        unmeasuredDates.add(im.captureDate);
+      continue;
+    }
+    if (im.capture?.sourceDateKnown === false) {
+      excluded.unknownDate++;
+      continue;
+    } // V4
+    if (
+      typeof im.areaCm2 !== 'number' ||
+      !Number.isFinite(im.areaCm2) ||
+      im.areaCm2 < 0 ||
+      !validDay(im.captureDate) ||
+      im.captureDate > today
+    ) {
+      excluded.invalid++;
+      continue;
+    } // V3, V5
     valid.push(im);
   }
   const published = evaluations.filter((e) => e.woundId === woundId && e.visibleToPatient && e.imageId);
@@ -74,14 +116,30 @@ export function progressInput<T extends Img>(images: T[], woundId: string, today
     const src = sourceOf(im);
     const ev = published.filter((e) => e.imageId === im.id).sort((a, b) => b.date.localeCompare(a.date))[0];
     const method = im.measureMethod?.trim() || null;
-    return { imageId: im.id, woundId: im.woundId, date: im.captureDate, areaCm2: im.areaCm2!, method, methodKey: methodKey(method), source: im.source,
-      enteredBy: src?.by ?? null, enteredAt: src?.at ?? null, evaluationId: ev?.id ?? null };
+    return {
+      imageId: im.id,
+      woundId: im.woundId,
+      date: im.captureDate,
+      areaCm2: im.areaCm2!,
+      method,
+      methodKey: methodKey(method),
+      source: im.source,
+      enteredBy: src?.by ?? null,
+      enteredAt: src?.at ?? null,
+      evaluationId: ev?.id ?? null,
+    };
   };
   // V6: mỗi ngày một điểm, ảnh có mã nhỏ nhất (cùng quy tắc chartPoints, woundSummary.ts).
   const byDate = new Map<string, T>();
-  for (const im of valid) { const prev = byDate.get(im.captureDate); if (!prev || im.id < prev.id) byDate.set(im.captureDate, im); }
+  for (const im of valid) {
+    const prev = byDate.get(im.captureDate);
+    if (!prev || im.id < prev.id) byDate.set(im.captureDate, im);
+  }
   const chosen = new Set([...byDate.values()].map((i) => i.id));
-  const sameDay = valid.filter((i) => !chosen.has(i.id)).map(toPoint).sort((a, b) => a.date.localeCompare(b.date) || a.imageId.localeCompare(b.imageId));
+  const sameDay = valid
+    .filter((i) => !chosen.has(i.id))
+    .map(toPoint)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.imageId.localeCompare(b.imageId));
   excluded.sameDayHidden = sameDay.length;
   const points = [...byDate.values()].map(toPoint).sort((a, b) => a.date.localeCompare(b.date));
   return { points, sameDay, unmeasuredDates: [...unmeasuredDates].sort(), excluded };
@@ -93,7 +151,10 @@ export function progressInput<T extends Img>(images: T[], woundId: string, today
  */
 export function noPointsText(x: ExcludedCount, imageCount: number): string {
   const measured = x.unknownDate + x.invalid;
-  const head = measured > 0 ? `Chưa có lần đo nào vẽ được trên biểu đồ. Ảnh đã chụp: ${imageCount}.` : `Chưa có lần đo diện tích. Ảnh đã chụp: ${imageCount}.`;
+  const head =
+    measured > 0
+      ? `Chưa có lần đo nào vẽ được trên biểu đồ. Ảnh đã chụp: ${imageCount}.`
+      : `Chưa có lần đo diện tích. Ảnh đã chụp: ${imageCount}.`;
   const ex = measured > 0 ? excludedText(x) : null;
   return ex ? `${head} ${ex}` : head;
 }
@@ -123,7 +184,9 @@ export function addMonths(day: string, n: number): string {
   t.setUTCDate(Math.min(d, last));
   return t.toISOString().slice(0, 10);
 }
-export function rangeStart(range: RangeKey, today: string): string | null { return range === 'all' ? null : addMonths(today, -MONTHS[range]); }
+export function rangeStart(range: RangeKey, today: string): string | null {
+  return range === 'all' ? null : addMonths(today, -MONTHS[range]);
+}
 export function inRange<T extends { date: string }>(points: T[], range: RangeKey, today: string): T[] {
   const from = rangeStart(range, today);
   return from ? points.filter((p) => p.date >= from) : points;
@@ -131,16 +194,29 @@ export function inRange<T extends { date: string }>(points: T[], range: RangeKey
 /** Lựa chọn N tháng chỉ hiện khi khoảng có ít nhất 1 điểm và có điểm nằm ngoài khoảng. Chỉ còn "Toàn bộ" thì trả mảng một phần tử (ẩn bộ chọn). */
 export function rangeOptions(points: { date: string }[], today: string): RangeKey[] {
   const out: RangeKey[] = [];
-  for (const r of ['m1', 'm3', 'm6'] as const) { const n = inRange(points, r, today).length; if (n >= 1 && n < points.length) out.push(r); }
+  for (const r of ['m1', 'm3', 'm6'] as const) {
+    const n = inRange(points, r, today).length;
+    if (n >= 1 && n < points.length) out.push(r);
+  }
   return [...out, 'all'];
 }
 
 // Nhóm phương pháp (mục 7, QĐ-P2-1 = C).
-export interface MethodSplit { mainKey: string | null; mainLabel: string | null; main: AreaPoint[]; others: AreaPoint[] }
+export interface MethodSplit {
+  mainKey: string | null;
+  mainLabel: string | null;
+  main: AreaPoint[];
+  others: AreaPoint[];
+}
 export function splitByMethod(points: AreaPoint[]): MethodSplit {
   const last = points[points.length - 1];
   if (!last) return { mainKey: null, mainLabel: null, main: [], others: [] };
-  return { mainKey: last.methodKey, mainLabel: methodLabel(last.method), main: points.filter((p) => p.methodKey === last.methodKey), others: points.filter((p) => p.methodKey !== last.methodKey) };
+  return {
+    mainKey: last.methodKey,
+    mainLabel: methodLabel(last.method),
+    main: points.filter((p) => p.methodKey === last.methodKey),
+    others: points.filter((p) => p.methodKey !== last.methodKey),
+  };
 }
 
 // Tóm tắt và phần trăm (mục 6): luôn trong nhóm chính.
@@ -156,26 +232,42 @@ export function progressSummary(points: AreaPoint[]): ProgressSummary {
   if (points.length === 0) return { kind: 'none' };
   if (points.length === 1) return { kind: 'one', point: points[0] };
   if (main.length < 2) return { kind: 'mixed', point: main[main.length - 1] };
-  const base = main[0], current = main[main.length - 1];
+  const base = main[0],
+    current = main[main.length - 1];
   if (base.areaCm2 === 0) return { kind: 'zeroBase', base, current };
   const delta = current.areaCm2 - base.areaCm2;
-  return { kind: 'change', base, current, delta, pct: (delta / base.areaCm2) * 100, days: dayDiff(base.date, current.date) };
+  return {
+    kind: 'change',
+    base,
+    current,
+    delta,
+    pct: (delta / base.areaCm2) * 100,
+    days: dayDiff(base.date, current.date),
+  };
 }
 
 /** Phần trăm tuyệt đối, 1 chữ số thập phân, dấu phẩy: 32,8%. */
-export function fmtPct(pct: number): string { return `${(Math.round(Math.abs(pct) * 10) / 10).toFixed(1).replace('.', ',')}%`; }
+export function fmtPct(pct: number): string {
+  return `${(Math.round(Math.abs(pct) * 10) / 10).toFixed(1).replace('.', ',')}%`;
+}
 /** Diện tích 1 chữ số thập phân, dấu phẩy (cùng cách hiển thị formatAreaDisplay). */
 const fmtArea = (a: number) => `${(Math.round(a * 10) / 10).toFixed(1).replace('.', ',')} cm²`;
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-export function dayDiff(a: string, b: string): number { return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000); }
+export function dayDiff(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+}
 
 /** Câu chữ mục 6.3, 6.4. headline null khi không có dòng nổi bật. Không có từ đánh giá ("lành", "hồi phục", "tốt lên"…). */
 export function summaryText(s: ProgressSummary): { headline: string | null; detail: string | null } {
   switch (s.kind) {
-    case 'none': return { headline: null, detail: null };
-    case 'one': return { headline: null, detail: 'Mới có 1 lần đo. Cần thêm lần đo để thấy sự thay đổi.' };
-    case 'mixed': return { headline: null, detail: 'Các lần đo dùng phương pháp khác nhau nên không so phần trăm.' };
-    case 'zeroBase': return { headline: null, detail: 'Không tính phần trăm vì lần đo đầu bằng 0 cm².' };
+    case 'none':
+      return { headline: null, detail: null };
+    case 'one':
+      return { headline: null, detail: 'Mới có 1 lần đo. Cần thêm lần đo để thấy sự thay đổi.' };
+    case 'mixed':
+      return { headline: null, detail: 'Các lần đo dùng phương pháp khác nhau nên không so phần trăm.' };
+    case 'zeroBase':
+      return { headline: null, detail: 'Không tính phần trăm vì lần đo đầu bằng 0 cm².' };
     case 'change': {
       const { base, current, delta, pct, days } = s;
       if (delta === 0) return { headline: null, detail: `Diện tích không đổi so với lần đo ngày ${ddmm(base.date)}.` };
@@ -213,11 +305,16 @@ export function xScale(date: string, from: string, to: string, x0: number, x1: n
 
 const MONTH_DAY = (d: string) => `ngày ${Number(d.slice(8, 10))} tháng ${Number(d.slice(5, 7))}`;
 /** Ngày viết đầy đủ cho trình đọc màn hình: "ngày 1 tháng 10 năm 2026". */
-export function spokenDate(d: string): string { return `${MONTH_DAY(d)} năm ${d.slice(0, 4)}`; }
+export function spokenDate(d: string): string {
+  return `${MONTH_DAY(d)} năm ${d.slice(0, 4)}`;
+}
 /** Nhãn tóm tắt của cả biểu đồ (mục 11): ngày đầy đủ, không từ chủ quan. */
 export function chartLabel(code: string, drawn: AreaPoint[], axisMax: number): string {
   if (drawn.length === 0) return `Biểu đồ đường diện tích vết thương ${code}. Chưa có lần đo.`;
-  const a = drawn[0], b = drawn[drawn.length - 1];
-  return `Biểu đồ đường diện tích vết thương ${code}. ${drawn.length} lần đo từ ${spokenDate(a.date)} đến ${spokenDate(b.date)}. `
-    + `Trục dọc từ 0 đến ${String(axisMax).replace('.', ',')} xăng ti mét vuông. Lần đầu ${fmtArea(a.areaCm2).replace(' cm²', '')}, gần nhất ${fmtArea(b.areaCm2).replace(' cm²', '')}.`;
+  const a = drawn[0],
+    b = drawn[drawn.length - 1];
+  return (
+    `Biểu đồ đường diện tích vết thương ${code}. ${drawn.length} lần đo từ ${spokenDate(a.date)} đến ${spokenDate(b.date)}. ` +
+    `Trục dọc từ 0 đến ${String(axisMax).replace('.', ',')} xăng ti mét vuông. Lần đầu ${fmtArea(a.areaCm2).replace(' cm²', '')}, gần nhất ${fmtArea(b.areaCm2).replace(' cm²', '')}.`
+  );
 }

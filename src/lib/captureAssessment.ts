@@ -1,10 +1,6 @@
-// @ts-ignore TS5097
 import { applyCaptureRecord, previewRecord, independentAreaProblem, type CaptureRecordInput } from './captureRecord.ts';
-// @ts-ignore TS5097
 import { applyDropCaptureDraft, canAccessCaptureDraft, measureBlocker } from './captureSet.ts';
-// @ts-ignore TS5097
 import { applyFinalizeCriteria, applySaveCriteriaDraft } from './criteriaAssessment.ts';
-// @ts-ignore TS5097
 import { parseArea } from './naming.ts';
 import type { CriteriaDraft } from './criteriaAssessment.ts';
 import type { Account, AppData, CaptureSetDraft } from './types.ts';
@@ -20,12 +16,19 @@ export function readIndependent(draft: CriteriaDraft['independent'], accepting =
 
 export type DraftRef = Pick<CaptureSetDraft, 'id' | 'updatedAt'>;
 
-export interface CaptureSaveIds { woundId: string; setId: string; evaluationId: string; visitId: string; imageIds: string[] }
+export interface CaptureSaveIds {
+  woundId: string;
+  setId: string;
+  evaluationId: string;
+  visitId: string;
+  imageIds: string[];
+}
 /** Mã các bản ghi của một lần lưu lên máy chủ, suy ra từ mã nháp (uuid). null khi mã nháp không có uuid. */
 export function captureSaveIds(draftId: string): CaptureSaveIds | null {
   const base = /[0-9a-f]{8}-[0-9a-f-]{27}$/i.exec(draftId)?.[0];
   if (!base) return null;
-  const id = (n: number) => base.slice(0, -4) + ((parseInt(base.slice(-4), 16) + n) % 0x10000).toString(16).padStart(4, '0');
+  const id = (n: number) =>
+    base.slice(0, -4) + ((parseInt(base.slice(-4), 16) + n) % 0x10000).toString(16).padStart(4, '0');
   return { woundId: id(1), setId: id(2), evaluationId: id(3), visitId: id(4), imageIds: [5, 6, 7, 8, 9].map(id) };
 }
 /**
@@ -35,45 +38,78 @@ export function captureSaveIds(draftId: string): CaptureSaveIds | null {
 export function withoutHalfSaved(d: AppData, ids: CaptureSaveIds | null): AppData {
   if (!ids || !d.captureSets?.some((s) => s.id === ids.setId && !s.assessmentId)) return d;
   return {
-    ...d, captureSets: d.captureSets.filter((s) => s.id !== ids.setId), images: d.images.filter((i) => i.captureSetId !== ids.setId),
-    wounds: d.wounds.filter((w) => w.id !== ids.woundId), visits: d.visits?.filter((v) => v.id !== ids.visitId),
+    ...d,
+    captureSets: d.captureSets.filter((s) => s.id !== ids.setId),
+    images: d.images.filter((i) => i.captureSetId !== ids.setId),
+    wounds: d.wounds.filter((w) => w.id !== ids.woundId),
+    visits: d.visits?.filter((v) => v.id !== ids.visitId),
   };
 }
 
 /** Dựng đúng số đo, nhãn và ảnh tham khảo cho phiếu. Không ghi mã tạm vào kho. */
 export function previewCapture(d: AppData, input: CaptureRecordInput, actor: Account, now: string, today: string) {
   if (!input.set) throw new Error('Chưa đủ bộ ảnh.');
-  const set = { ...input.set, id: 'pending-set', supporting: input.set.supporting.map((s, i) => ({ ...s, id: 'pending-' + i })) };
-  const ids = { patientId: 'pending-patient', researchCode: 'pending', woundId: 'pending-wound', imageId: 'pending-image', evaluationId: 'pending-eval' };
+  const set = {
+    ...input.set,
+    id: 'pending-set',
+    supporting: input.set.supporting.map((s, i) => ({ ...s, id: 'pending-' + i })),
+  };
+  const ids = {
+    patientId: 'pending-patient',
+    researchCode: 'pending',
+    woundId: 'pending-wound',
+    imageId: 'pending-image',
+    evaluationId: 'pending-eval',
+  };
   const result = previewRecord(d, { ...input, set }, { actor, now, today, ids });
   if (result.duplicate) throw new Error('Bộ ảnh này đã được lưu.');
   return result;
 }
 
 /** Chỉ trả về trạng thái có cả bộ ảnh và phiếu chính thức. Nếu lỗi, nháp gốc vẫn còn. */
-export function applyCompletedCapture(d: AppData, input: CaptureRecordInput, ctx: Parameters<typeof applyCaptureRecord>[2], ref: DraftRef) {
+export function applyCompletedCapture(
+  d: AppData,
+  input: CaptureRecordInput,
+  ctx: Parameters<typeof applyCaptureRecord>[2],
+  ref: DraftRef,
+) {
   if (!input.set || input.labels) throw new Error('Cần đánh giá trên bộ ảnh đại diện.');
   const result = applyCaptureRecord(d, input, ctx);
   if (result.duplicate) {
-    const set = d.captureSets?.find(s => s.representativeImageId === result.imageId);
-    const existing = d.evaluations.find(e => e.id === set?.assessmentId && e.imageId === result.imageId && e.criteria);
+    const set = d.captureSets?.find((s) => s.representativeImageId === result.imageId);
+    const existing = d.evaluations.find(
+      (e) => e.id === set?.assessmentId && e.imageId === result.imageId && e.criteria,
+    );
     if (!existing) throw new Error('Ảnh đã được lưu trước đó. Kiểm tra lại hồ sơ.');
     return { ...result, evaluationId: existing.id };
   }
-  const dr = d.captureDrafts?.find(x => x.id === ref.id && x.updatedAt === ref.updatedAt);
+  const dr = d.captureDrafts?.find((x) => x.id === ref.id && x.updatedAt === ref.updatedAt);
   const rep = input.photo.capture.captureId;
-  if (!dr || !canAccessCaptureDraft(d, dr, ctx.actor) || measureBlocker(dr) ||
-      dr.patientId !== result.patientId || dr.woundId !== (input.wound.kind === 'existing' ? result.woundId : null) ||
-      dr.shots[input.set.repSeq - 1]?.key !== dr.representativeKey ||
-      dr.shots[input.set.repSeq - 1]?.capture.captureId !== rep || dr.annotation?.captureId !== rep ||
-      input.set.supporting.some(s => dr.shots[s.seq - 1]?.capture.captureId !== s.photo.capture.captureId)) {
+  if (
+    !dr ||
+    !canAccessCaptureDraft(d, dr, ctx.actor) ||
+    measureBlocker(dr) ||
+    dr.patientId !== result.patientId ||
+    dr.woundId !== (input.wound.kind === 'existing' ? result.woundId : null) ||
+    dr.shots[input.set.repSeq - 1]?.key !== dr.representativeKey ||
+    dr.shots[input.set.repSeq - 1]?.capture.captureId !== rep ||
+    dr.annotation?.captureId !== rep ||
+    input.set.supporting.some((s) => dr.shots[s.seq - 1]?.capture.captureId !== s.photo.capture.captureId)
+  ) {
     throw new Error('Bộ ảnh đã thay đổi. Kiểm tra lại ảnh đại diện và phiếu.');
   }
   const criteria = dr.annotation?.criteria;
   if (!criteria) throw new Error('Điền phiếu đánh giá trước khi lưu.');
-  const tmp = applySaveCriteriaDraft(result.data, {
-    woundId: result.woundId, imageId: result.imageId, visitId: null, criteria,
-  }, { ...ctx, ids: { draftId: 'dr-' + ctx.ids.evaluationId, evaluationId: ctx.ids.evaluationId } });
+  const tmp = applySaveCriteriaDraft(
+    result.data,
+    {
+      woundId: result.woundId,
+      imageId: result.imageId,
+      visitId: null,
+      criteria,
+    },
+    { ...ctx, ids: { draftId: 'dr-' + ctx.ids.evaluationId, evaluationId: ctx.ids.evaluationId } },
+  );
   const done = applyFinalizeCriteria(tmp.data, tmp.draftId, ctx);
   return { ...result, data: applyDropCaptureDraft(done.data, dr.id, ctx.actor), evaluationId: done.evaluationId };
 }

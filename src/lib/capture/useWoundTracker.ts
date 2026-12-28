@@ -1,6 +1,14 @@
 import { luminanceGrid } from './ghostFrame';
 import { colorGrids } from './colorGrid';
-import { trackingFrame, inspectPreview, stampPreview, SCAN_INTERVAL, STAMP_TTL, type GuideSample, type StampPreview } from './liveGuidance';
+import {
+  trackingFrame,
+  inspectPreview,
+  stampPreview,
+  SCAN_INTERVAL,
+  STAMP_TTL,
+  type GuideSample,
+  type StampPreview,
+} from './liveGuidance';
 import { sample as readPatch } from './stampColor';
 import { LIVE_STAMP_SIDE } from './markerQuality';
 import { cropFrame, SQUARE_RATIO } from './square';
@@ -16,31 +24,51 @@ import { getRecognizer } from '@/lib/ai';
 import { bounded, nextMetering, type Metering } from './metering';
 import { coverMap, smoothDetection, type WoundDetection } from './woundDetect';
 
-const meter = Platform.OS === 'android' ? requireOptionalNativeModule<{
-  meter(tag: number, x: number, y: number, focus: boolean): Promise<boolean>;
-}>('PlasmaMetering') : null;
+const meter =
+  Platform.OS === 'android'
+    ? requireOptionalNativeModule<{
+        meter(tag: number, x: number, y: number, focus: boolean): Promise<boolean>;
+      }>('PlasmaMetering')
+    : null;
 
 const TRACK_INTERVAL = 500;
 
 /** Điểm chạm đang hiện trên khung xem. missed: chưa thấy bờ rõ ở điểm đó. */
-export interface AimView { x: number; y: number; status: 'searching' | 'found' | 'missed' }
+export interface AimView {
+  x: number;
+  y: number;
+  status: 'searching' | 'found' | 'missed';
+}
 
-export interface TrackedWound { detection: WoundDetection; at: number }
+export interface TrackedWound {
+  detection: WoundDetection;
+  at: number;
+}
 
 /**
  * Bám theo vết thương trên khung xem trực tiếp.
  * - AR: khung nhỏ đến từ phiên AR (pushBase64Frame).
  * - Camera thường: lấy khung định kỳ (web đọc video, Expo Go chụp ảnh nhỏ im lặng).
  */
-export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: RefObject<CameraView | null>,
-  view: { width: number; height: number }, shutter: RefObject<{ readonly locked: boolean }>, guideKey?: string, referenceUri?: string, ratio: number = SQUARE_RATIO) {
+export function useWoundTracker(
+  active: boolean,
+  mode: 'ar' | 'camera',
+  camera: RefObject<CameraView | null>,
+  view: { width: number; height: number },
+  shutter: RefObject<{ readonly locked: boolean }>,
+  guideKey?: string,
+  referenceUri?: string,
+  ratio: number = SQUARE_RATIO,
+) {
   const [tracked, setTracked] = useState<TrackedWound | null>(null);
   // A new step/reference must never register the last frame of the preceding step,
   // including the render before the sampling effect has had a chance to reset.
-  const scope = useMemo(() => ({active, mode, guideKey, referenceUri}), [active, mode, guideKey, referenceUri]);
-  const [preview, setPreview] = useState<{scope: typeof scope; value: StampPreview} | null>(null);
+  const scope = useMemo(() => ({ active, mode, guideKey, referenceUri }), [active, mode, guideKey, referenceUri]);
+  const [preview, setPreview] = useState<{ scope: typeof scope; value: StampPreview } | null>(null);
   const lastChart = useRef<StampPreview | null>(null);
-  const [guide, setGuide] = useState<{scope: typeof scope; value: GuideSample & {band:Uint8Array|null}} | null>(null);
+  const [guide, setGuide] = useState<{ scope: typeof scope; value: GuideSample & { band: Uint8Array | null } } | null>(
+    null,
+  );
   const prior = useRef<GuideSample | null>(null);
   const lastPreview = useRef(0);
   const lastTrack = useRef(0);
@@ -64,75 +92,98 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
     return () => clearTimeout(timer);
   }, [aimView]);
   const waitForIdle = async () => {
-    if (pending.current && !await bounded(pending.current.then(() => true), 2500, false)) {
+    if (
+      pending.current &&
+      !(await bounded(
+        pending.current.then(() => true),
+        2500,
+        false,
+      ))
+    ) {
       throw new Error('Camera đang bận. Giữ máy ổn định và thử lại.');
     }
   };
   const busy = useRef(false);
 
-  const accept = useCallback((frame: SmallFrame) => {
-    // Gọi bộ dò qua giao diện WoundRecognizer (TR10); mô-đun không có trackFrame thì không bám.
-    const track = getRecognizer().trackFrame;
+  const accept = useCallback(
+    (frame: SmallFrame) => {
+      // Gọi bộ dò qua giao diện WoundRecognizer (TR10); mô-đun không có trackFrame thì không bám.
+      const track = getRecognizer().trackFrame;
 
-    let visible = cropFrame(frame, ratio);
-    // Dùng chung một lần lấy khung. Số tem xem trước không quyết định điều kiện chụp hay màu lưu.
-    if (visible.width>=320 && visible.channels===4 && (mode === 'ar' || Date.now()-lastPreview.current>=SCAN_INTERVAL)) {
-      lastPreview.current=Date.now();
-      const raster = visible;
-      const corners = colorGrids(raster, LIVE_STAMP_SIDE);
-      const uneven = corners.map(q => readPatch(raster,q,LIVE_STAMP_SIDE)?.bad === true);
-      lastChart.current = stampPreview(corners,uneven,Date.now(),raster);
-      setPreview({scope, value: lastChart.current});
-    }
-    visible = trackingFrame(visible);
-    const at=Date.now();
-    const chart=lastChart.current;
-    // Ô đỏ của tem không được tính là vết thương.
-    const stamps=chart && at-chart.at<STAMP_TTL ? chart.corners : [];
-    if (guideKey !== undefined) {
-      const next=inspectPreview(visible, prior.current, at, stamps);
-      prior.current=next;
-      setGuide(next ? {scope, value: {...next,band:luminanceGrid(cropFrame(visible, SQUARE_RATIO))}} : null);
-    }
-    if (!track) return;
-    // Dò vết tốn nhiều hơn phần còn lại. Trên điện thoại chỉ dò cách khung, kết quả vẫn mới hơn WOUND_MAX_AGE_MS.
-    if (Platform.OS !== 'web' && at - lastTrack.current < TRACK_INTERVAL) return;
-    lastTrack.current = at;
-    if (aim.current) {
-      const before = aim.current;
-      const step = followAim(before, visible, stamps, at);
-      aim.current = step.aim;
-      if (step.aim && step.detection) {
-        previous.current = smoothDetection(previous.current, step.detection, 0.75);
-        setTracked({ detection: previous.current, at: Date.now() });
-        setAimView({ x: step.aim.point[0], y: step.aim.point[1], status: 'found' });
-      } else if (!step.aim) {
-        previous.current = null;
-        setAimView(before.seen === null ? { x: before.point[0], y: before.point[1], status: 'missed' } : null);
+      let visible = cropFrame(frame, ratio);
+      // Dùng chung một lần lấy khung. Số tem xem trước không quyết định điều kiện chụp hay màu lưu.
+      if (
+        visible.width >= 320 &&
+        visible.channels === 4 &&
+        (mode === 'ar' || Date.now() - lastPreview.current >= SCAN_INTERVAL)
+      ) {
+        lastPreview.current = Date.now();
+        const raster = visible;
+        const corners = colorGrids(raster, LIVE_STAMP_SIDE);
+        const uneven = corners.map((q) => readPatch(raster, q, LIVE_STAMP_SIDE)?.bad === true);
+        lastChart.current = stampPreview(corners, uneven, Date.now(), raster);
+        setPreview({ scope, value: lastChart.current });
       }
-      return;
-    }
-    const raw = track(visible.data, visible.width, visible.height, visible.channels, stamps);
-    // Giữ vị trí cũ một nhịp khi lỡ mất dấu để khung không nhấp nháy.
-    const next = smoothDetection(previous.current, raw, 0.75);
-    previous.current = next.found ? next : null;
-    setTracked({ detection: next, at: Date.now() });
-  }, [guideKey, mode, ratio, scope]);
+      visible = trackingFrame(visible);
+      const at = Date.now();
+      const chart = lastChart.current;
+      // Ô đỏ của tem không được tính là vết thương.
+      const stamps = chart && at - chart.at < STAMP_TTL ? chart.corners : [];
+      if (guideKey !== undefined) {
+        const next = inspectPreview(visible, prior.current, at, stamps);
+        prior.current = next;
+        setGuide(next ? { scope, value: { ...next, band: luminanceGrid(cropFrame(visible, SQUARE_RATIO)) } } : null);
+      }
+      if (!track) return;
+      // Dò vết tốn nhiều hơn phần còn lại. Trên điện thoại chỉ dò cách khung, kết quả vẫn mới hơn WOUND_MAX_AGE_MS.
+      if (Platform.OS !== 'web' && at - lastTrack.current < TRACK_INTERVAL) return;
+      lastTrack.current = at;
+      if (aim.current) {
+        const before = aim.current;
+        const step = followAim(before, visible, stamps, at);
+        aim.current = step.aim;
+        if (step.aim && step.detection) {
+          previous.current = smoothDetection(previous.current, step.detection, 0.75);
+          setTracked({ detection: previous.current, at: Date.now() });
+          setAimView({ x: step.aim.point[0], y: step.aim.point[1], status: 'found' });
+        } else if (!step.aim) {
+          previous.current = null;
+          setAimView(before.seen === null ? { x: before.point[0], y: before.point[1], status: 'missed' } : null);
+        }
+        return;
+      }
+      const raw = track(visible.data, visible.width, visible.height, visible.channels, stamps);
+      // Giữ vị trí cũ một nhịp khi lỡ mất dấu để khung không nhấp nháy.
+      const next = smoothDetection(previous.current, raw, 0.75);
+      previous.current = next.found ? next : null;
+      setTracked({ detection: next, at: Date.now() });
+    },
+    [guideKey, mode, ratio, scope],
+  );
 
-  const pushBase64Frame = useCallback((frame: { width: number; height: number; channels: number; data: string }) => {
-    if (!active || mode !== 'ar' || busy.current) return;
-    busy.current = true;
-    try { accept({ ...frame, data: base64ToBytes(frame.data) }); } catch { /* bỏ qua khung lỗi */ } finally { busy.current = false; }
-  }, [accept, active, mode]);
+  const pushBase64Frame = useCallback(
+    (frame: { width: number; height: number; channels: number; data: string }) => {
+      if (!active || mode !== 'ar' || busy.current) return;
+      busy.current = true;
+      try {
+        accept({ ...frame, data: base64ToBytes(frame.data) });
+      } catch {
+        /* bỏ qua khung lỗi */
+      } finally {
+        busy.current = false;
+      }
+    },
+    [accept, active, mode],
+  );
 
   useEffect(() => {
     previous.current = null;
     aim.current = null;
     lastMeter.current = null;
-    lastPreview.current=0;
-    lastTrack.current=0;
-    lastChart.current=null;
-    prior.current=null;
+    lastPreview.current = 0;
+    lastTrack.current = 0;
+    lastChart.current = null;
+    prior.current = null;
     if (!active) return;
     let cancelled = false;
     const interval = Platform.OS === 'web' ? 120 : 300;
@@ -141,9 +192,11 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
       if (!current || shutter.current.locked) return;
       if (meter && view.width && view.height) {
         const d = previous.current;
-        const point = aim.current ? { x: aim.current.point[0], y: aim.current.point[1] } : d?.found && d.center
-          ? coverMap(d.width, d.height, view.width, view.height).toViewNormalized(d.center.x, d.center.y)
-          : null;
+        const point = aim.current
+          ? { x: aim.current.point[0], y: aim.current.point[1] }
+          : d?.found && d.center
+            ? coverMap(d.width, d.height, view.width, view.height).toViewNormalized(d.center.x, d.center.y)
+            : null;
         const request = nextMetering(point, lastMeter.current, Date.now());
         if (request) {
           lastMeter.current = request;
@@ -153,30 +206,44 @@ export function useWoundTracker(active: boolean, mode: 'ar' | 'camera', camera: 
               if (request.focus) setTracked(null);
               await bounded(meter.meter(tag, request.x, request.y, request.focus), 1100, false);
             }
-          } catch { /* CameraX không hỗ trợ đo theo điểm, giữ chế độ tự động. */ }
+          } catch {
+            /* CameraX không hỗ trợ đo theo điểm, giữ chế độ tự động. */
+          }
         }
       }
       if (cancelled || shutter.current.locked || current !== camera.current) return;
-      const scan = Date.now()-lastPreview.current>=SCAN_INTERVAL;
-      const frame = await grabFrame(current,scan);
+      const scan = Date.now() - lastPreview.current >= SCAN_INTERVAL;
+      const frame = await grabFrame(current, scan);
       if (frame && !cancelled && current === camera.current && !shutter.current.locked) accept(frame);
     };
     const loop = async () => {
       await Promise.resolve();
-      if (!cancelled) { setTracked(null); setPreview(null); setGuide(null); setAimView(null); }
+      if (!cancelled) {
+        setTracked(null);
+        setPreview(null);
+        setGuide(null);
+        setAimView(null);
+      }
       if (mode !== 'camera') return;
       while (!cancelled) {
         const started = Date.now();
         if (!pending.current && !shutter.current.locked) {
-          pending.current = sample().catch(() => { /* thử lại ở khung sau */ })
-            .finally(() => { pending.current = null; });
+          pending.current = sample()
+            .catch(() => {
+              /* thử lại ở khung sau */
+            })
+            .finally(() => {
+              pending.current = null;
+            });
           await pending.current;
         }
-        await new Promise(resolve => setTimeout(resolve, Math.max(60, interval - (Date.now() - started))));
+        await new Promise((resolve) => setTimeout(resolve, Math.max(60, interval - (Date.now() - started))));
       }
     };
     void loop();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [accept, active, camera, mode, shutter, view.height, view.width, referenceUri]);
 
   return {

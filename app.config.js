@@ -3,7 +3,8 @@
 module.exports = ({ config }) => {
   const variant = process.env.EXPO_PUBLIC_APP_VARIANT || 'day-du';
   if (variant === 'day-du') return config;
-  if (variant !== 'thu-thap') throw new Error(`EXPO_PUBLIC_APP_VARIANT không hợp lệ: ${variant}. Chọn day-du hoặc thu-thap.`);
+  if (variant !== 'thu-thap')
+    throw new Error(`EXPO_PUBLIC_APP_VARIANT không hợp lệ: ${variant}. Chọn day-du hoặc thu-thap.`);
   return {
     ...config,
     name: 'Plasma Pro Thu thập',
@@ -22,7 +23,10 @@ module.exports = ({ config }) => {
         monochromeImage: './assets/images/thu-thap/android-icon-foreground.png',
       },
     },
-    plugins: config.plugins.map((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-splash-screen'
-      ? [plugin[0], { ...plugin[1], backgroundColor: '#0F5F59', image: './assets/images/thu-thap/splash-icon.png' }] : plugin),
+    plugins: config.plugins.map((plugin) =>
+      Array.isArray(plugin) && plugin[0] === 'expo-splash-screen'
+        ? [plugin[0], { ...plugin[1], backgroundColor: '#0F5F59', image: './assets/images/thu-thap/splash-icon.png' }]
+        : plugin,
+    ),
   };
 };

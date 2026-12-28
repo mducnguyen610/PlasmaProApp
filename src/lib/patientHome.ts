@@ -1,6 +1,6 @@
 /**
  * Stage 9C (gói B, L-07): quy tắc chọn đợt và vết thương hiển thị ở trang chủ bệnh nhân (N02).
- * 27/11/2026 (FR6, UR1): bỏ quy tắc "lấy đợt active đầu tiên theo thứ tự mảng". Khi có nhiều vết đang điều trị, trang chủ liệt kê
+ * FR6, UR1: bỏ quy tắc "lấy đợt active đầu tiên theo thứ tự mảng". Khi có nhiều vết đang điều trị, trang chủ liệt kê
  * tất cả (treatingAll), sắp theo mã vết để thứ tự ổn định; không tự chọn vết nào phải điều trị trước. Chỉ khi có đúng một vết đang
  * điều trị thì treating là vết đó (thẻ tiến độ một đợt như trước).
  */
@@ -12,7 +12,10 @@ export interface HomeCourse<W, P> {
 const byCode = <W extends { code?: string; id?: string }>(a: { w: W }, b: { w: W }) =>
   (a.w.code ?? '').localeCompare(b.w.code ?? '') || (a.w.id ?? '').localeCompare(b.w.id ?? '');
 
-export function patientHomeCourses<W extends { status: string; code?: string; id?: string }, P extends { status: string }>(courses: HomeCourse<W, P>[]) {
+export function patientHomeCourses<
+  W extends { status: string; code?: string; id?: string },
+  P extends { status: string },
+>(courses: HomeCourse<W, P>[]) {
   const sorted = [...courses].sort(byCode);
   const treatingAll = sorted.filter((c) => c.plan?.status === 'active');
   return {

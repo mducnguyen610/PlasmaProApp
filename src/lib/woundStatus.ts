@@ -9,7 +9,6 @@
  * - Chưa điều trị: chưa từng có phác đồ (bản nháp không tính).
  * Trạng thái quy trình liền thương (WoundStatus) giữ nguyên, chỉ dùng để suy ra; không đổi quy tắc 2 lần khám cách 14 ngày.
  */
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node
 import { planEndTime } from './planLifecycle.ts';
 import type { AppData, TreatmentPlan, Wound } from './types.ts';
 
@@ -26,12 +25,14 @@ export const CARE_STATUS: Record<CareStatus, { label: string; tone: 'gray' | 'bl
 /** Thứ tự ưu tiên cho trạng thái chung (H7): đang điều trị > cần tái khám > chưa điều trị > đã tái khám > đã kết thúc. */
 export const CARE_PRIORITY: CareStatus[] = ['treating', 'revisit', 'not_treated', 'examined', 'ended'];
 
-type CarePlan = Pick<TreatmentPlan, 'woundId' | 'status'> & Partial<Pick<TreatmentPlan, 'statusLog' | 'endedAt' | 'endDate' | 'supersededBy'>>;
+type CarePlan = Pick<TreatmentPlan, 'woundId' | 'status'> &
+  Partial<Pick<TreatmentPlan, 'statusLog' | 'endedAt' | 'endDate' | 'supersededBy'>>;
 type ExamData = Pick<AppData, 'evaluations' | 'captureSets'>;
 /** Mã vết → lúc khám gần nhất (mili giây). */
 export type LastExams = ReadonlyMap<string, number>;
 
-let cached: { evaluations: ExamData['evaluations']; captureSets: ExamData['captureSets']; exams: LastExams } | null = null;
+let cached: { evaluations: ExamData['evaluations']; captureSets: ExamData['captureSets']; exams: LastExams } | null =
+  null;
 /**
  * Lần khám gần nhất của từng vết. Chỉ tính lần đã lưu phiếu: bộ ảnh thiếu phiếu và phiếu nháp không tính.
  * Lấy giờ chụp của bộ ảnh, không lấy giờ lưu phiếu: ghi phiếu cho ảnh chụp trước lúc đặt dấu thì chưa phải khám lại.
@@ -45,7 +46,11 @@ export function lastExams({ evaluations, captureSets }: ExamData): LastExams {
   const exams = new Map<string, number>();
   for (const e of evaluations) {
     const set = byForm.get(e.id) ?? byId.get(e.criteria?.captureSetId ?? '');
-    const at = Date.parse(set ? set.capturedAt ?? set.createdAt : e.evaluatedAt ?? (e.date.length === 10 ? `${e.date}T00:00:00+07:00` : e.date));
+    const at = Date.parse(
+      set
+        ? (set.capturedAt ?? set.createdAt)
+        : (e.evaluatedAt ?? (e.date.length === 10 ? `${e.date}T00:00:00+07:00` : e.date)),
+    );
     if (Number.isFinite(at) && at > (exams.get(e.woundId) ?? -Infinity)) exams.set(e.woundId, at);
   }
   cached = { evaluations, captureSets, exams };
@@ -65,7 +70,11 @@ function planEndedAt(p: CarePlan): number {
   return Math.min(...times);
 }
 
-export function woundCareStatus(w: Pick<Wound, 'id' | 'status' | 'revisitAt'>, plans: CarePlan[], exams: LastExams): CareStatus {
+export function woundCareStatus(
+  w: Pick<Wound, 'id' | 'status' | 'revisitAt'>,
+  plans: CarePlan[],
+  exams: LastExams,
+): CareStatus {
   if (w.status === 'follow_up' || w.status === 'closed') return 'ended';
   const mine = plans.filter((p) => p.woundId === w.id);
   if (mine.some((p) => p.status === 'active' || p.status === 'paused')) return 'treating';
@@ -74,11 +83,17 @@ export function woundCareStatus(w: Pick<Wound, 'id' | 'status' | 'revisitAt'>, p
   const ended = mine.filter((p) => p.status === 'ended' || p.status === 'expired');
   if (!ended.length) return 'not_treated';
   const own = ended.filter((p) => !p.supersededBy);
-  return (exams.get(w.id) ?? -Infinity) > Math.max(...(own.length ? own : ended).map(planEndedAt)) ? 'examined' : 'revisit';
+  return (exams.get(w.id) ?? -Infinity) > Math.max(...(own.length ? own : ended).map(planEndedAt))
+    ? 'examined'
+    : 'revisit';
 }
 
 /** Trạng thái chung của bệnh nhân theo thứ tự ưu tiên; chưa có vết thương thì Chưa điều trị. */
-export function patientCareStatus(wounds: Pick<Wound, 'id' | 'status' | 'revisitAt'>[], plans: CarePlan[], exams: LastExams): CareStatus {
+export function patientCareStatus(
+  wounds: Pick<Wound, 'id' | 'status' | 'revisitAt'>[],
+  plans: CarePlan[],
+  exams: LastExams,
+): CareStatus {
   if (wounds.length === 0) return 'not_treated';
   const all = new Set(wounds.map((w) => woundCareStatus(w, plans, exams)));
   return CARE_PRIORITY.find((s) => all.has(s)) ?? 'not_treated';
@@ -99,7 +114,11 @@ export function woundUpdatedAt(
   sessions: { woundId?: string; start: string }[],
 ): string {
   const dates = [
-    w.startDate, w.closureCheck1, w.followUpFrom, w.revisitAt, w.updatedAt,
+    w.startDate,
+    w.closureCheck1,
+    w.followUpFrom,
+    w.revisitAt,
+    w.updatedAt,
     ...images.filter((i) => i.woundId === w.id).flatMap((i) => [i.uploadDate, i.captureDate]),
     ...plans.filter((p) => p.woundId === w.id).map((p) => p.editedAt),
     ...sessions.filter((s) => s.woundId === w.id).map((s) => s.start),
@@ -108,7 +127,15 @@ export function woundUpdatedAt(
 }
 
 /** Lý do chưa xóa được vết thương (H11). Vết đã có ảnh, phác đồ (kể cả nháp) hoặc phiên thì không xóa. */
-export function woundDeleteBlocker(woundId: string, data: { images: { woundId: string }[]; plans: { woundId?: string }[]; sessions: { woundId?: string }[]; evaluations?: { woundId: string }[] }): string | null {
+export function woundDeleteBlocker(
+  woundId: string,
+  data: {
+    images: { woundId: string }[];
+    plans: { woundId?: string }[];
+    sessions: { woundId?: string }[];
+    evaluations?: { woundId: string }[];
+  },
+): string | null {
   const parts: string[] = [];
   const n = (xs: { woundId?: string }[]) => xs.filter((x) => x.woundId === woundId).length;
   if (n(data.images)) parts.push(`${n(data.images)} ảnh`);

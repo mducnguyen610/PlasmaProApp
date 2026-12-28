@@ -44,14 +44,16 @@ export default function Onboarding() {
       points: [
         active
           ? `Bác sĩ đặt lịch: ${phases.map((ph) => phaseLabel(ph).toLowerCase()).join(', sau đó ')}. Lịch có thể có ngày nghỉ.`
-          : p && hasExpiredPlan(data.plans, p.id) ? EXPIRED_TEXT
-          : 'Bác sĩ chưa xác nhận phác đồ của bạn trong ứng dụng. Hãy làm theo lời dặn của bác sĩ.',
+          : p && hasExpiredPlan(data.plans, p.id)
+            ? EXPIRED_TEXT
+            : 'Bác sĩ chưa xác nhận phác đồ của bạn trong ứng dụng. Hãy làm theo lời dặn của bác sĩ.',
         'Màn “Trang chủ” cho biết có buổi điều trị không và buổi tiếp theo là ngày nào.',
         'Bác sĩ đặt sẵn mức năng lượng và thời gian. Bạn không cần nhập thông số.',
       ],
     },
     {
-      icon: 'git-commit', ordered: true,
+      icon: 'git-commit',
+      ordered: true,
       title: 'Nối máy và điều trị',
       points: [
         'Vào ngày có buổi điều trị, chạm “Nạp phác đồ” ở “Trang chủ”.',
@@ -98,25 +100,72 @@ export default function Onboarding() {
       footer={
         <View style={{ flexDirection: 'row', gap: space.s }}>
           {i > 0 && <Button style={{ flex: 1 }} label="Quay lại" variant="ghost" onPress={() => setI(i - 1)} />}
-          <Button style={{ flex: i > 0 ? 2 : 1 }} label={last ? (review ? 'Xong' : 'Bắt đầu sử dụng') : 'Tiếp tục'} icon={last ? 'checkmark' : 'arrow-forward'} onPress={last ? done : () => setI(i + 1)} />
+          <Button
+            style={{ flex: i > 0 ? 2 : 1 }}
+            label={last ? (review ? 'Xong' : 'Bắt đầu sử dụng') : 'Tiếp tục'}
+            icon={last ? 'checkmark' : 'arrow-forward'}
+            onPress={last ? done : () => setI(i + 1)}
+          />
         </View>
       }
       header={
-        <Header title="Bắt đầu sử dụng" subtitle={`Bước ${i + 1}/${steps.length}: ${step.title}`}
-          back={!!review} onBack={review ? leave : undefined}
-          right={!last && !review ? <HeaderButton icon="play-skip-forward-outline" label="Bỏ qua" onPress={done} /> : undefined} />
-      }>
-      <View accessibilityRole="progressbar" accessibilityLabel={`Bước ${i + 1} trên ${steps.length}`} style={{ flexDirection: 'row', gap: space.xs }}>
-        {steps.map((_, k) => <View key={k} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: k <= i ? C.primary : C.border }} />)}
+        <Header
+          title="Bắt đầu sử dụng"
+          subtitle={`Bước ${i + 1}/${steps.length}: ${step.title}`}
+          back={!!review}
+          onBack={review ? leave : undefined}
+          right={
+            !last && !review ? (
+              <HeaderButton icon="play-skip-forward-outline" label="Bỏ qua" onPress={done} />
+            ) : undefined
+          }
+        />
+      }
+    >
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel={`Bước ${i + 1} trên ${steps.length}`}
+        style={{ flexDirection: 'row', gap: space.xs }}
+      >
+        {steps.map((_, k) => (
+          <View
+            key={k}
+            style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: k <= i ? C.primary : C.border }}
+          />
+        ))}
       </View>
       {/* Cùng cách trình bày với hướng dẫn trong ứng dụng: khung hình ở trên, các bước ở dưới. */}
-      <View accessible={false} style={{ minHeight: 106, borderRadius: radius.card, alignItems: 'center', justifyContent: 'center', backgroundColor: step.emergency ? C.redSoft : C.primarySoft }}>
+      <View
+        accessible={false}
+        style={{
+          minHeight: 106,
+          borderRadius: radius.card,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: step.emergency ? C.redSoft : C.primarySoft,
+        }}
+      >
         <AppIcon name={step.icon} size={52} color={step.emergency ? C.red : C.primary} />
       </View>
       {step.emergency && Platform.OS !== 'web' && (
-        <Button label="Gọi 115" icon="call" variant="danger" onPress={() => Linking.openURL('tel:115').catch(() => {})} />
+        <Button
+          label="Gọi 115"
+          icon="call"
+          variant="danger"
+          onPress={() => Linking.openURL('tel:115').catch(() => {})}
+        />
       )}
-      {step.ordered ? <GuideSteps lines={step.points} /> : <Card flat>{step.points.map((t) => <Text key={t} style={{ color: C.text, lineHeight: 26 }}>{t}</Text>)}</Card>}
+      {step.ordered ? (
+        <GuideSteps lines={step.points} />
+      ) : (
+        <Card flat>
+          {step.points.map((t) => (
+            <Text key={t} style={{ color: C.text, lineHeight: 26 }}>
+              {t}
+            </Text>
+          ))}
+        </Card>
+      )}
       {step.emergency && doctor ? <Muted>{`Bác sĩ phụ trách: ${doctor}`}</Muted> : null}
     </Screen>
   );

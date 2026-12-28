@@ -3,7 +3,7 @@ package expo.modules.plasmaseg;
 /**
  * Chọn cỡ ảnh đưa vào V5. Mạng nhận tốt vết chiếm phần nhỏ của khung 512 và bỏ sót vết chiếm phần lớn,
  * nên lượt đầu tìm vết trên ảnh thu nhỏ, lượt sau đưa vết về cỡ mạng nhận tốt.
- * Không dùng lớp Android để kiểm thử được bằng JVM. Các hằng số trùng với scripts/v5/predict.py.
+ * Không dùng lớp Android để kiểm thử được bằng JVM. Các hằng số trùng với scripts/cong-cu/v5/predict.py.
  */
 final class V5Scales {
   static final int SIDE = 512;

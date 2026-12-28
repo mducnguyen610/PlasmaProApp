@@ -13,7 +13,10 @@ confirmDanger('Xóa', '', () => calls++, 'Xóa');
 const canceled = pop();
 settleDialog(canceled, true);
 assert.equal(calls, 0);
-confirm('Xác nhận', '', () => { calls++; success('Đã lưu'); });
+confirm('Xác nhận', '', () => {
+  calls++;
+  success('Đã lưu');
+});
 const first = pop(true);
 settleDialog(first, true);
 assert.equal(calls, 1);
@@ -23,9 +26,11 @@ assert.equal(pop().kind, 'success');
 assert.equal(pop(true).kind, 'error');
 assert.equal(calls, 2);
 assert.equal(pop().kind, 'info');
-confirm('Kiểm tra', '', async () => { throw Error('Thử nghiệm'); });
+confirm('Kiểm tra', '', async () => {
+  throw Error('Thử nghiệm');
+});
 pop(true);
-await new Promise(resolve => setTimeout(resolve, 0));
+await new Promise((resolve) => setTimeout(resolve, 0));
 assert.equal(pop().msg, 'Thử nghiệm');
 assert.equal(currentDialog(), undefined);
 console.log('Đạt: hủy, nhấn hai lần, thứ tự hiển thị, thử lại và lỗi bất đồng bộ');

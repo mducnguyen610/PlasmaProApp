@@ -31,7 +31,8 @@ export function charsetRegex(charset: string): RegExp {
 
 /** Kiểm một giá trị trên dây của một trường số (uint, enum); trả câu lỗi hoặc null. */
 export function checkNumber(f: FieldSpec, v: WireValue | undefined, bytes: number): string | null {
-  if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > maxUint(bytes)) return `Trường ${f.name}: giá trị ${String(v)} không vừa ${bytes} byte`;
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > maxUint(bytes))
+    return `Trường ${f.name}: giá trị ${String(v)} không vừa ${bytes} byte`;
   return null;
 }
 

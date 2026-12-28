@@ -13,9 +13,14 @@ export async function smallJpeg(uri: string, width: number, compress: number) {
       const small = await rendered.saveAsync({ format: SaveFormat.JPEG, compress, base64: true });
       temp = small.uri;
       return small.base64;
-    } finally { rendered.release(); }
+    } finally {
+      rendered.release();
+    }
   } finally {
-    try { context.release(); }
-    finally { if (temp && temp !== uri) await discardTempPhoto([temp]); }
+    try {
+      context.release();
+    } finally {
+      if (temp && temp !== uri) await discardTempPhoto([temp]);
+    }
   }
 }

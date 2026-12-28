@@ -3,7 +3,12 @@ import { smallJpeg } from './smallJpeg';
 import { discardTempPhoto } from './tempPhoto';
 import { decode } from 'jpeg-js';
 
-export interface SmallFrame { data: Uint8Array; width: number; height: number; channels: number }
+export interface SmallFrame {
+  data: Uint8Array;
+  width: number;
+  height: number;
+  channels: number;
+}
 
 export function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64);
@@ -20,9 +25,15 @@ export async function grabFrame(camera: CameraView | null, forChart = false): Pr
   try {
     const base64 = await smallJpeg(picture.uri, forChart ? 512 : 120, forChart ? 0.93 : 0.8);
     if (!base64) return null;
-    const decoded = decode(base64ToBytes(base64), { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: forChart ? 48 : 16 });
+    const decoded = decode(base64ToBytes(base64), {
+      useTArray: true,
+      maxResolutionInMP: 1,
+      maxMemoryUsageInMB: forChart ? 48 : 16,
+    });
     return { data: decoded.data, width: decoded.width, height: decoded.height, channels: 4 };
-  } finally { await discardTempPhoto([picture.uri]); }
+  } finally {
+    await discardTempPhoto([picture.uri]);
+  }
 }
 
 /** Chỉ trình duyệt mới lật gương khung xem. */

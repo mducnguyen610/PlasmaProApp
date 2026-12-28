@@ -1,11 +1,7 @@
 import type { Point } from '../photoMarks';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { applyHomography, homographyFrom, orderCorners, type Quad } from '../stampCalibration.ts';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { markerGeometry, MIN_STAMP_SIDE, seamQuality } from './markerQuality.ts';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { refineCorners } from './stampRefine.ts';
-// @ts-ignore TS5097: chạy kiểm thử bằng Node
 import { fitSamples, matchesChart, sample, type Raster } from './stampColor.ts';
 
 type Edge = { slope: number; offset: number };
@@ -187,13 +183,21 @@ export type StampReading = NonNullable<ReturnType<typeof sample>> & {
 };
 
 // Phóng và kéo ảnh nằm trong khung vuông. Khung chọn chiếm nửa chiều rộng.
-export function stampCrop(w: number, h: number, side: number, view: {x:number;y:number;scale:number}): Crop | null {
-  const unit = Math.max(w,h) / (side * view.scale);
-  const half = side * unit / 4;
-  const x = w/2 - view.x*unit, y = h/2 - view.y*unit;
-  const originX = Math.max(0,Math.floor(x-half)), originY = Math.max(0,Math.floor(y-half));
-  const width = Math.min(w,Math.ceil(x+half))-originX, height = Math.min(h,Math.ceil(y+half))-originY;
-  return width >= 36 && height >= 36 ? {originX,originY,width,height} : null;
+export function stampCrop(
+  w: number,
+  h: number,
+  side: number,
+  view: { x: number; y: number; scale: number },
+): Crop | null {
+  const unit = Math.max(w, h) / (side * view.scale);
+  const half = (side * unit) / 4;
+  const x = w / 2 - view.x * unit,
+    y = h / 2 - view.y * unit;
+  const originX = Math.max(0, Math.floor(x - half)),
+    originY = Math.max(0, Math.floor(y - half));
+  const width = Math.min(w, Math.ceil(x + half)) - originX,
+    height = Math.min(h, Math.ceil(y + half)) - originY;
+  return width >= 36 && height >= 36 ? { originX, originY, width, height } : null;
 }
 
 export function readCharts(image: Raster, w: number, h: number, region?: Crop): StampReading[] {
@@ -204,23 +208,32 @@ export function readCharts(image: Raster, w: number, h: number, region?: Crop): 
 // Use corners in the local raster for seams, including when a subregion is enlarged.
 export function inspectCharts(image: Raster, w: number, h: number, region?: Crop) {
   const evidence = [];
-  const crop = region ?? {originX:0,originY:0,width:w,height:h};
-  const original = ([x,y]: Point): Point => [(crop.originX+x*crop.width)/w,(crop.originY+y*crop.height)/h];
+  const crop = region ?? { originX: 0, originY: 0, width: w, height: h };
+  const original = ([x, y]: Point): Point => [
+    (crop.originX + x * crop.width) / w,
+    (crop.originY + y * crop.height) / h,
+  ];
   const result: StampReading[] = [];
   for (const found of colorGrids(image)) {
     // Diện tích tính từ bốn góc này, nên khớp lại với toàn bộ bản vẽ tem. Khung xem trực tiếp không cần bước này.
     const refined = refineCorners(image, found);
     const quad = refined && matchesChart(image, refined) ? refined : found;
-    const data = sample(image,quad);
+    const data = sample(image, quad);
     if (!data) continue;
     evidence.push({
       geometry: markerGeometry(quad, image.width, image.height),
       seams: seamQuality(image, quad),
       uneven: data.bad,
     });
-    result.push({ ...data, detector:'plasma-grid-v1', method:region?'assisted':'automatic',
-      crop, rasterSize:[image.width,image.height], corners:quad.map(original) as Quad,
-      centers:data.centers.map(original) });
+    result.push({
+      ...data,
+      detector: 'plasma-grid-v1',
+      method: region ? 'assisted' : 'automatic',
+      crop,
+      rasterSize: [image.width, image.height],
+      corners: quad.map(original) as Quad,
+      centers: data.centers.map(original),
+    });
   }
-  return { readings: result, stamps: result.map(r => r.corners), color: fitSamples(result), evidence };
+  return { readings: result, stamps: result.map((r) => r.corners), color: fitSamples(result), evidence };
 }

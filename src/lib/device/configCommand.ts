@@ -62,13 +62,19 @@ export function configCommandView(i: ConfigCommandInput): ConfigCommandView {
   const r = i.result;
   const acked = r?.kind === 'acked';
   const executionConfirmed =
-    acked && i.sessionState === 'running' && !!i.statusAt && !!i.resultAt && new Date(i.statusAt).getTime() >= new Date(i.resultAt).getTime();
+    acked &&
+    i.sessionState === 'running' &&
+    !!i.statusAt &&
+    !!i.resultAt &&
+    new Date(i.statusAt).getTime() >= new Date(i.resultAt).getTime();
   const phase: CommandPhase = i.sending
     ? 'sending'
     : !r
       ? 'idle'
       : acked
-        ? executionConfirmed ? 'executing' : 'accepted'
+        ? executionConfirmed
+          ? 'executing'
+          : 'accepted'
         : r.kind === 'timeout' || r.kind === 'corrupted' || r.kind === 'disconnected'
           ? 'failed'
           : 'rejected';
@@ -97,7 +103,7 @@ export interface ConfigSendLog {
   code?: string;
   protocolVersion: number;
   capsSource: 'device' | 'table' | 'none';
-  /** 27/11/2026: vết của phiên bản gửi đi, để lần nạp gắn đúng vết khi có nhiều vết. */
+  /** Vết của phiên bản gửi đi, để lần nạp gắn đúng vết khi có nhiều vết. */
   woundId?: string;
 }
 

@@ -1,5 +1,5 @@
 /**
- * 26/12/2026: màn Phác đồ của một vết (chỉ bản đầy đủ), mở từ thẻ phác đồ ở trang vết thương. Mọi thao tác phác đồ nằm ở ProtocolTab:
+ * Màn Phác đồ của một vết (chỉ bản đầy đủ), mở từ thẻ phác đồ ở trang vết thương. Mọi thao tác phác đồ nằm ở ProtocolTab:
  * đổi thông số, gia hạn, tạm dừng, kết thúc, tạo mới, hoãn hoặc hủy buổi, phác đồ cũ.
  * Hàng ảnh trên cùng là căn cứ để giữ hoặc đổi thông số.
  */
@@ -35,15 +35,38 @@ function WoundPlan({ patient: p, wound: w, canEdit }: { patient: Patient; wound:
   const { visits, images } = useWoundVisits(w);
   const { first, latest } = firstAndLatest(visits, images);
   const area = (x: typeof latest) => (x?.visit.areaCm2 == null ? 'chưa đo' : formatAreaDisplay(x.visit.areaCm2));
-  return <ProtocolTab patient={p} wound={w} canEdit={canEdit && w.status !== 'closed'}
-    header={<Header back help="plan" title="Phác đồ" identity={{ patient: p, location: doctorWoundName(w, data) }} />}>
-    {p.archivedAt ? <Notice icon="archive-outline" tone="gray">Hồ sơ đã lưu trữ, chỉ xem.</Notice> : null}
-    {latest ? <Card testID="can-cu-phac-do" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }} accessibilityLabel="Mở vết thương xem ảnh và số đo"
-      onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })}>
-      {[first, latest].map((x, i) => x ? <WoundPhoto key={i} image={x.primary} style={{ width: 48, height: 64, borderRadius: radius.s }} /> : null)}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <ChangeSummary line={changeLine(latest.visit, first?.visit)} notes={[first ? `${area(first)}, nay ${area(latest)}` : area(latest)]} />
-      </View>
-    </Card> : null}
-  </ProtocolTab>;
+  return (
+    <ProtocolTab
+      patient={p}
+      wound={w}
+      canEdit={canEdit && w.status !== 'closed'}
+      header={<Header back help="plan" title="Phác đồ" identity={{ patient: p, location: doctorWoundName(w, data) }} />}
+    >
+      {p.archivedAt ? (
+        <Notice icon="archive-outline" tone="gray">
+          Hồ sơ đã lưu trữ, chỉ xem.
+        </Notice>
+      ) : null}
+      {latest ? (
+        <Card
+          testID="can-cu-phac-do"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}
+          accessibilityLabel="Mở vết thương xem ảnh và số đo"
+          onPress={() => router.push({ pathname: '/wounds/[id]', params: { id: w.id } })}
+        >
+          {[first, latest].map((x, i) =>
+            x ? (
+              <WoundPhoto key={i} image={x.primary} style={{ width: 48, height: 64, borderRadius: radius.s }} />
+            ) : null,
+          )}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <ChangeSummary
+              line={changeLine(latest.visit, first?.visit)}
+              notes={[first ? `${area(first)}, nay ${area(latest)}` : area(latest)]}
+            />
+          </View>
+        </Card>
+      ) : null}
+    </ProtocolTab>
+  );
 }

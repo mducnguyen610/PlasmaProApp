@@ -94,7 +94,8 @@ export function estimateOverlap(a: Grid | null, b: Grid | null, edge: Edge): Ove
   const i = Math.max(dx, 0) + N * Math.max(dy, 0),
     j = i - dx - N * dy;
   const correlation = similarity(a, b, i, j, w, h);
-  if (correlation === null || correlation < ((w * h) / (N * N) < NARROW ? NARROW_SCORE : 0.68)) return { status: 'weak' };
+  if (correlation === null || correlation < ((w * h) / (N * N) < NARROW ? NARROW_SCORE : 0.68))
+    return { status: 'weak' };
   // One matching marker or corner alone must not validate the entire strip.
   let support = 0;
   for (let part = 0; part < 3; part++) {

@@ -7,7 +7,13 @@ import { TissueDonut } from '@/components/TissueDonut';
 import { FoldCard, InfoRow, MainCard, Muted, SectionTitle, TextLink } from '@/components/ui';
 import { areaMethodText } from '@/lib/areaLabel';
 import { assessmentPages, catalogAt, isV1, type GroupCode } from '@/lib/criteriaCatalog';
-import { resultText, savedGroups, SOURCE_LABEL, type CriteriaAssessment, type ReportData } from '@/lib/criteriaAssessment';
+import {
+  resultText,
+  savedGroups,
+  SOURCE_LABEL,
+  type CriteriaAssessment,
+  type ReportData,
+} from '@/lib/criteriaAssessment';
 import { slicesOfSaved } from '@/lib/tissueChart';
 import { REGION_CHOICES } from '@/lib/tissueRegions';
 import type { AppData, WoundImage } from '@/lib/types';
@@ -15,94 +21,217 @@ import { methodOfArea } from '@/lib/visits';
 import { C, numeric, space, T, typeScale } from '@/theme';
 
 export function ReportPhoto({ image, compact = false }: { image: WoundImage; compact?: boolean }) {
-  return <WoundPhotoPreview compact={compact} testID="anh-phieu" label="Phóng to ảnh đại diện"
-    title="Ảnh đại diện" image={image} />;
+  return (
+    <WoundPhotoPreview
+      compact={compact}
+      testID="anh-phieu"
+      label="Phóng to ảnh đại diện"
+      title="Ảnh đại diện"
+      image={image}
+    />
+  );
 }
 
 type Group = ReturnType<typeof savedGroups>[number];
 
 type EditGroup = (group: GroupCode) => { onPress: () => void; warning?: string };
-function ResultGroup({ group, rows, index, edit, open, onToggle }: Group & { index: number; edit?: EditGroup; open: boolean; onToggle: (next: boolean) => void }) {
+function ResultGroup({
+  group,
+  rows,
+  index,
+  edit,
+  open,
+  onToggle,
+}: Group & { index: number; edit?: EditGroup; open: boolean; onToggle: (next: boolean) => void }) {
   const [sources, setSources] = useState(false);
   const action = edit?.(group.code);
   const shown = rows.filter(({ r }) => r.status !== 'empty');
   const hasSource = shown.some(({ r }) => r.source);
-  return <FoldCard testID={'nhom-ket-qua-' + index} title={index + '. ' + group.title} note={shown.length + ' mục'} open={open} onToggle={onToggle}
-    alwaysVisible={action?.warning ? <Text style={{ color: C.amber, fontSize: T.small }}>{action.warning}</Text> : null}>
-    {shown.length === 0 && <Muted>Chưa có kết quả trong nhóm này.</Muted>}
-    {shown.map(({ r, c }) => <View key={r.criterionId} style={{ paddingTop: space.s, borderTopWidth: 1, borderColor: C.divider }}>
-      <InfoRow label={r.name || c?.name || r.criterionId} value={resultText(r, c)} />
-      {sources && r.source && <Muted>{SOURCE_LABEL[r.source]}</Muted>}
-    </View>)}
-    {action ? <View testID={'sua-nhom-' + index}><TextLink label="Sửa" accessibilityLabel={'Sửa ' + group.title} onPress={action.onPress} /></View> : null}
-    {hasSource && <TextLink label={sources ? 'Ẩn nguồn dữ liệu' : 'Xem nguồn dữ liệu'} onPress={() => setSources(!sources)} />}
-  </FoldCard>;
+  return (
+    <FoldCard
+      testID={'nhom-ket-qua-' + index}
+      title={index + '. ' + group.title}
+      note={shown.length + ' mục'}
+      open={open}
+      onToggle={onToggle}
+      alwaysVisible={
+        action?.warning ? <Text style={{ color: C.amber, fontSize: T.small }}>{action.warning}</Text> : null
+      }
+    >
+      {shown.length === 0 && <Muted>Chưa có kết quả trong nhóm này.</Muted>}
+      {shown.map(({ r, c }) => (
+        <View key={r.criterionId} style={{ paddingTop: space.s, borderTopWidth: 1, borderColor: C.divider }}>
+          <InfoRow label={r.name || c?.name || r.criterionId} value={resultText(r, c)} />
+          {sources && r.source && <Muted>{SOURCE_LABEL[r.source]}</Muted>}
+        </View>
+      ))}
+      {action ? (
+        <View testID={'sua-nhom-' + index}>
+          <TextLink label="Sửa" accessibilityLabel={'Sửa ' + group.title} onPress={action.onPress} />
+        </View>
+      ) : null}
+      {hasSource && (
+        <TextLink label={sources ? 'Ẩn nguồn dữ liệu' : 'Xem nguồn dữ liệu'} onPress={() => setSources(!sources)} />
+      )}
+    </FoldCard>
+  );
 }
 
-export function ReportResults({ data, a, edit, preview, chart }: { data: AppData; a: ReportData; edit?: EditGroup; preview?: WoundImage; chart?: ReactNode }) {
+export function ReportResults({
+  data,
+  a,
+  edit,
+  preview,
+  chart,
+}: {
+  data: AppData;
+  a: ReportData;
+  edit?: EditGroup;
+  preview?: WoundImage;
+  chart?: ReactNode;
+}) {
   const [shut, setShut] = useState<Record<string, boolean>>({});
   const cat = catalogAt(data, a.catalogVersion);
   // Chỉ đọc các giá trị của phiếu đang hiển thị.
-  const find = (id: string) => a.results.find(r => r.criterionId === id && r.status === 'assessed' && r.value != null);
+  const find = (id: string) =>
+    a.results.find((r) => r.criterionId === id && r.status === 'assessed' && r.value != null);
   const value = (id: string) => {
-    const r = a.results.find(item => item.criterionId === id);
+    const r = a.results.find((item) => item.criterionId === id);
     if (!r || r.status === 'empty') return 'Chưa đánh giá';
     if (r.status === 'unable' && id === 'size-area') return 'Không thể đo';
-    return resultText(r, cat?.criteria.find(c => c.id === id));
+    return resultText(
+      r,
+      cat?.criteria.find((c) => c.id === id),
+    );
   };
-  const length = find('size-length'), breadth = find('size-width');
+  const length = find('size-length'),
+    breadth = find('size-width');
   // Phiếu hiện hành không thu dài/rộng. Chỉ hiển thị mục này nếu phiếu cũ có lưu.
-  const dimensions = length && breadth && length.unit === breadth.unit
-    ? resultText({ ...length, unit: null }, undefined) + ' × ' + value('size-width')
-    : length ? 'Dài ' + value('size-length') : breadth ? 'Rộng ' + value('size-width')
-    : a.results.some(r => (r.criterionId === 'size-width' || r.criterionId === 'size-length') && r.status === 'unable') ? 'Không thể đo' : null;
+  const dimensions =
+    length && breadth && length.unit === breadth.unit
+      ? resultText({ ...length, unit: null }, undefined) + ' × ' + value('size-width')
+      : length
+        ? 'Dài ' + value('size-length')
+        : breadth
+          ? 'Rộng ' + value('size-width')
+          : a.results.some(
+                (r) => (r.criterionId === 'size-width' || r.criterionId === 'size-length') && r.status === 'unable',
+              )
+            ? 'Không thể đo'
+            : null;
   // Khi sửa, hoặc phiếu V1.0 hiện hành, mỗi thẻ tương ứng đúng một bước nhập phiếu.
   const groups = savedGroups(data, a);
-  const sections = cat && (edit || isV1(cat)) ? assessmentPages(cat).map(page => ({
-    group: { code: page.groups[0], title: page.title },
-    rows: groups.filter(g => page.groups.includes(g.group.code)).flatMap(g => g.rows),
-  })) : groups;
+  const sections =
+    cat && (edit || isV1(cat))
+      ? assessmentPages(cat).map((page) => ({
+          group: { code: page.groups[0], title: page.title },
+          rows: groups.filter((g) => page.groups.includes(g.group.code)).flatMap((g) => g.rows),
+        }))
+      : groups;
   const areaMethod = a.areaMethod ?? (preview ? methodOfArea(preview) : undefined);
   // Số mục chính ngoài diện tích: kích thước, tiến triển và dấu hiệu nghi nhiễm trùng luôn hiện, kể cả khi chưa đánh giá.
   const metrics: [string, string][] = [];
   if (dimensions) metrics.push(['Kích thước', dimensions]);
-  const asked = (id: string) => a.results.some(r => r.criterionId === id);
+  const asked = (id: string) => a.results.some((r) => r.criterionId === id);
   if (asked('course-progress')) metrics.push(['Tiến triển, bác sĩ chọn', value('course-progress')]);
   if (asked('sym-infection')) metrics.push(['Dấu hiệu nghi nhiễm trùng', value('sym-infection')]);
   // Chưa khoanh vùng thì không có tỷ lệ, nhưng bác sĩ đã ghi thấy hay không thấy loại mô đó.
   const seen = find('bed-tissue')?.value;
-  const tissue = (code: string, id: string) => find(id) || !Array.isArray(seen) ? value(id) : seen.includes(code) ? 'Có' : 'Không thấy';
+  const tissue = (code: string, id: string) =>
+    find(id) || !Array.isArray(seen) ? value(id) : seen.includes(code) ? 'Có' : 'Không thấy';
   const slices = slicesOfSaved(a.results, a.tissueCoverage);
   // Loại mô bác sĩ ghi thấy nhưng chưa khoanh, và mô hoại tử không thấy, không nằm trong biểu đồ nên ghi bằng chữ.
-  const unseen = !slices || !Array.isArray(seen) ? [] : REGION_CHOICES.flatMap(t => slices.some(x => x.code === t.code) ? []
-    : seen.includes(t.code) ? [`${t.label}: có, chưa khoanh vùng`] : t.code === 'necrotic' ? [`${t.label}: không thấy`] : []);
+  const unseen =
+    !slices || !Array.isArray(seen)
+      ? []
+      : REGION_CHOICES.flatMap((t) =>
+          slices.some((x) => x.code === t.code)
+            ? []
+            : seen.includes(t.code)
+              ? [`${t.label}: có, chưa khoanh vùng`]
+              : t.code === 'necrotic'
+                ? [`${t.label}: không thấy`]
+                : [],
+        );
   // Có tỷ lệ thì biểu đồ đã nêu đủ từng loại mô.
-  if (!slices) metrics.push(['Mô hạt', tissue('granulation', 'bed-gran-pct')], ['Mô hoại tử', tissue('necrotic', 'bed-necrotic-pct')]);
-  const allShut = sections.length > 0 && sections.every(g => shut[g.group.code]);
-  return <>
-    <MainCard testID="ket-qua-chinh" photo={preview ? <ReportPhoto image={preview} /> : null}>
-      <View style={{ gap: space.xxs }}>
-        <Muted>Diện tích</Muted>
-        <Text style={[numeric, /\d/.test(value('size-area')) ? { fontSize: typeScale.stat.size, lineHeight: typeScale.stat.line } : { fontSize: T.titleM }, { fontWeight: '700', color: C.text }]}>{value('size-area')}</Text>
-        {areaMethod && find('size-area') ? <Muted>{areaMethodText(areaMethod)}</Muted> : null}
+  if (!slices)
+    metrics.push(
+      ['Mô hạt', tissue('granulation', 'bed-gran-pct')],
+      ['Mô hoại tử', tissue('necrotic', 'bed-necrotic-pct')],
+    );
+  const allShut = sections.length > 0 && sections.every((g) => shut[g.group.code]);
+  return (
+    <>
+      <MainCard testID="ket-qua-chinh" photo={preview ? <ReportPhoto image={preview} /> : null}>
+        <View style={{ gap: space.xxs }}>
+          <Muted>Diện tích</Muted>
+          <Text
+            style={[
+              numeric,
+              /\d/.test(value('size-area'))
+                ? { fontSize: typeScale.stat.size, lineHeight: typeScale.stat.line }
+                : { fontSize: T.titleM },
+              { fontWeight: '700', color: C.text },
+            ]}
+          >
+            {value('size-area')}
+          </Text>
+          {areaMethod && find('size-area') ? <Muted>{areaMethodText(areaMethod)}</Muted> : null}
+        </View>
+        {metrics.map(([label, text]) => (
+          <View key={label} style={{ borderTopWidth: 1, borderColor: C.divider, paddingTop: space.s, gap: space.xxs }}>
+            <Muted>{label}</Muted>
+            <Text style={[numeric, { fontSize: T.titleM, fontWeight: '700', color: C.text }]}>{text}</Text>
+          </View>
+        ))}
+      </MainCard>
+      <View testID="ket-qua-danh-muc" style={{ gap: space.m }}>
+        <SectionTitle
+          right={
+            <TextLink
+              label={allShut ? 'Mở tất cả' : 'Thu gọn tất cả'}
+              onPress={() => setShut(Object.fromEntries(sections.map((g) => [g.group.code, !allShut])))}
+            />
+          }
+        >
+          Chi tiết
+        </SectionTitle>
+        {chart}
+        {slices ? (
+          <FoldCard title="Tỷ lệ mô" testID="the-ty-le-mo">
+            <TissueDonut slices={slices} />
+            {unseen.map((x) => (
+              <Text key={x} style={{ color: C.textBody, fontSize: T.small }}>
+                {x}
+              </Text>
+            ))}
+          </FoldCard>
+        ) : null}
+        {sections.map((g, i) => (
+          <ResultGroup
+            key={g.group.code}
+            {...g}
+            index={i + 1}
+            edit={edit}
+            open={!shut[g.group.code]}
+            onToggle={(next) => setShut((old) => ({ ...old, [g.group.code]: !next }))}
+          />
+        ))}
       </View>
-      {metrics.map(([label, text]) => <View key={label} style={{ borderTopWidth: 1, borderColor: C.divider, paddingTop: space.s, gap: space.xxs }}>
-        <Muted>{label}</Muted>
-        <Text style={[numeric, { fontSize: T.titleM, fontWeight: '700', color: C.text }]}>{text}</Text>
-      </View>)}
-    </MainCard>
-    <View testID="ket-qua-danh-muc" style={{ gap: space.m }}>
-      <SectionTitle right={<TextLink label={allShut ? 'Mở tất cả' : 'Thu gọn tất cả'} onPress={() => setShut(Object.fromEntries(sections.map(g => [g.group.code, !allShut])))} />}>Chi tiết</SectionTitle>
-      {chart}
-      {slices ? <FoldCard title="Tỷ lệ mô" testID="the-ty-le-mo">
-        <TissueDonut slices={slices} />
-        {unseen.map(x => <Text key={x} style={{ color: C.textBody, fontSize: T.small }}>{x}</Text>)}
-      </FoldCard> : null}
-      {sections.map((g, i) => <ResultGroup key={g.group.code} {...g} index={i+1} edit={edit} open={!shut[g.group.code]} onToggle={(next) => setShut(old => ({ ...old, [g.group.code]: !next }))} />)}
-    </View>
-  </>;
+    </>
+  );
 }
 
-export function AssessmentReport({ data, a, preview, chart }: { data: AppData; a: CriteriaAssessment; preview?: WoundImage; chart?: ReactNode }) {
+export function AssessmentReport({
+  data,
+  a,
+  preview,
+  chart,
+}: {
+  data: AppData;
+  a: CriteriaAssessment;
+  preview?: WoundImage;
+  chart?: ReactNode;
+}) {
   return <ReportResults data={data} a={a} preview={preview} chart={chart} />;
 }

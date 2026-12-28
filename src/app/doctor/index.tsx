@@ -25,29 +25,105 @@ export default function DoctorHome() {
   const canScan = canScanPatient && !server;
   const { alerts, rows } = doctorTodo(data, me?.id, today, features.plan);
   const survey = me && !server ? doctorSurveyState(data, me.id) : null;
-  const ux = data.experienceResponses?.filter(x => x.accountId === me?.id).at(-1);
+  const ux = data.experienceResponses?.filter((x) => x.accountId === me?.id).at(-1);
   const all = () => router.push('/notifications');
   return (
-    <Screen rememberScroll="home" topAction={canScan
-      ? <Button testID="quet-ma-bn" label="Quét mã bệnh nhân" icon="barcode-outline" onPress={() => router.push('/patients/new')} />
-      : <Button testID="tim-benh-nhan" label="Chọn bệnh nhân" icon="people-outline" onPress={() => router.navigate('/doctor/patients')} />} header={
-      <HomeBar subtitle={me?.name} right={
-        <TabActions title="Khác" testID="menu-trang-chu" label="Thao tác khác ở Trang chủ"
-          items={[
-            { label: 'Cài đặt', icon: 'settings-outline', onPress: () => router.navigate('/doctor/account'), testID: 'menu-cai-dat' },
-            ...(server ? [] : [{ label: 'Góp ý ứng dụng', icon: 'chatbox-ellipses-outline', testID: 'survey-ux', onPress: () => router.push('/experience-survey') } as const,
-            { label: 'Khảo sát tiêu chí', icon: 'document-text-outline', testID: 'nhac-khao-sat', onPress: () => router.push('/criteria-survey') } as const]),
-          ]} />
-      } />
-    }>
+    <Screen
+      rememberScroll="home"
+      topAction={
+        canScan ? (
+          <Button
+            testID="quet-ma-bn"
+            label="Quét mã bệnh nhân"
+            icon="barcode-outline"
+            onPress={() => router.push('/patients/new')}
+          />
+        ) : (
+          <Button
+            testID="tim-benh-nhan"
+            label="Chọn bệnh nhân"
+            icon="people-outline"
+            onPress={() => router.navigate('/doctor/patients')}
+          />
+        )
+      }
+      header={
+        <HomeBar
+          subtitle={me?.name}
+          right={
+            <TabActions
+              title="Khác"
+              testID="menu-trang-chu"
+              label="Thao tác khác ở Trang chủ"
+              items={[
+                {
+                  label: 'Cài đặt',
+                  icon: 'settings-outline',
+                  onPress: () => router.navigate('/doctor/account'),
+                  testID: 'menu-cai-dat',
+                },
+                ...(server
+                  ? []
+                  : [
+                      {
+                        label: 'Góp ý ứng dụng',
+                        icon: 'chatbox-ellipses-outline',
+                        testID: 'survey-ux',
+                        onPress: () => router.push('/experience-survey'),
+                      } as const,
+                      {
+                        label: 'Khảo sát tiêu chí',
+                        icon: 'document-text-outline',
+                        testID: 'nhac-khao-sat',
+                        onPress: () => router.push('/criteria-survey'),
+                      } as const,
+                    ]),
+              ]}
+            />
+          }
+        />
+      }
+    >
       {alerts && <DoctorAlert alerts={alerts} />}
       <StuckDrafts />
-      {rows.length > 0 ? <View style={{ gap: space.xs }}>
-        <SectionTitle action={rows.length > SHOWN ? `Tất cả (${rows.length})` : undefined} onAction={all}>Việc cần làm</SectionTitle>
-        <DoctorTodoRows rows={rows.slice(0, SHOWN)} />
-      </View> : !alerts && <Empty icon="checkmark-circle-outline" text={canScan ? 'Không có việc nào đang chờ. Quét mã bệnh nhân để bắt đầu lần khám.' : 'Không có việc nào đang chờ. Chọn bệnh nhân để bắt đầu lần khám.'} />}
-      {survey && surveyReminder(survey) ? <FlatRows><FlatRow icon="document-text-outline" title="Khảo sát tiêu chí" sub="Góp ý về phiếu vừa dùng" onPress={() => router.push('/criteria-survey')} /></FlatRows>
-        : ux && !ux.submittedAt ? <FlatRows><FlatRow icon="chatbox-ellipses-outline" title="Tiếp tục góp ý" sub="Góp ý ứng dụng chưa gửi" onPress={() => router.push('/experience-survey')} /></FlatRows> : null}
+      {rows.length > 0 ? (
+        <View style={{ gap: space.xs }}>
+          <SectionTitle action={rows.length > SHOWN ? `Tất cả (${rows.length})` : undefined} onAction={all}>
+            Việc cần làm
+          </SectionTitle>
+          <DoctorTodoRows rows={rows.slice(0, SHOWN)} />
+        </View>
+      ) : (
+        !alerts && (
+          <Empty
+            icon="checkmark-circle-outline"
+            text={
+              canScan
+                ? 'Không có việc nào đang chờ. Quét mã bệnh nhân để bắt đầu lần khám.'
+                : 'Không có việc nào đang chờ. Chọn bệnh nhân để bắt đầu lần khám.'
+            }
+          />
+        )
+      )}
+      {survey && surveyReminder(survey) ? (
+        <FlatRows>
+          <FlatRow
+            icon="document-text-outline"
+            title="Khảo sát tiêu chí"
+            sub="Góp ý về phiếu vừa dùng"
+            onPress={() => router.push('/criteria-survey')}
+          />
+        </FlatRows>
+      ) : ux && !ux.submittedAt ? (
+        <FlatRows>
+          <FlatRow
+            icon="chatbox-ellipses-outline"
+            title="Tiếp tục góp ý"
+            sub="Góp ý ứng dụng chưa gửi"
+            onPress={() => router.push('/experience-survey')}
+          />
+        </FlatRows>
+      ) : null}
     </Screen>
   );
 }

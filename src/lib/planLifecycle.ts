@@ -11,7 +11,6 @@
  *   Phác đồ Tạm dừng giữ Tạm dừng; khi bác sĩ bấm Tiếp tục mà đã qua ngày kết thúc thì lần kiểm kế tiếp chuyển Hết hạn.
  */
 
-// @ts-ignore TS5097: đuôi .ts để chạy kiểm thử bằng node; Metro và tsc vẫn phân giải đúng tệp.
 import { addDays, localDay } from './course.ts';
 import type { PlanExtension, SessionChange, TreatmentPlan } from './types.ts';
 
@@ -20,7 +19,8 @@ export const isOpenStatus = (s: TreatmentPlan['status']) => s === 'active' || s 
 
 export const EXPIRED_TEXT = 'Phác đồ đã hết hạn. Hãy gọi bác sĩ để được gia hạn.';
 /** Bệnh nhân có phác đồ đã xác nhận nhưng hết hạn: báo đúng lý do, không báo là bác sĩ chưa xác nhận. */
-export const hasExpiredPlan = (plans: TreatmentPlan[], patientId: string) => plans.some((x) => x.patientId === patientId && x.confirmed && x.status === 'expired');
+export const hasExpiredPlan = (plans: TreatmentPlan[], patientId: string) =>
+  plans.some((x) => x.patientId === patientId && x.confirmed && x.status === 'expired');
 
 const byVersion = (a: TreatmentPlan, b: TreatmentPlan) => a.version - b.version;
 
@@ -58,20 +58,34 @@ export const expiryAt = (endDate: string) => new Date(`${addDays(endDate, 1)}T00
 /** Phác đồ Đang hoạt động có ngày kết thúc trước hôm nay thì chuyển Hết hạn. Trả đúng mảng cũ khi không có gì đổi. */
 export function expirePlans(plans: TreatmentPlan[], today: string): TreatmentPlan[] {
   if (!plans.some((p) => p.status === 'active' && p.endDate < today)) return plans;
-  return plans.map((p) => (p.status === 'active' && p.endDate < today
-    ? { ...p, status: 'expired' as const, statusLog: [...(p.statusLog ?? []), { at: expiryAt(p.endDate), by: 'system', action: 'expire' as const, reason: 'Qua ngày kết thúc dự kiến' }] }
-    : p));
+  return plans.map((p) =>
+    p.status === 'active' && p.endDate < today
+      ? {
+          ...p,
+          status: 'expired' as const,
+          statusLog: [
+            ...(p.statusLog ?? []),
+            { at: expiryAt(p.endDate), by: 'system', action: 'expire' as const, reason: 'Qua ngày kết thúc dự kiến' },
+          ],
+        }
+      : p,
+  );
 }
 
 function applyDueVersions(plans: TreatmentPlan[], today: string): TreatmentPlan[] {
-  const due = plans.filter((p) => p.status === 'scheduled' && !!p.effectiveFrom && p.effectiveFrom <= today).sort(byVersion);
+  const due = plans
+    .filter((p) => p.status === 'scheduled' && !!p.effectiveFrom && p.effectiveFrom <= today)
+    .sort(byVersion);
   if (!due.length) return plans;
   let out = plans;
   for (const v of due) {
-    const older = out.filter((x) => x.protocolId === v.protocolId && x.version < v.version && (isOpenStatus(x.status) || x.status === 'scheduled'));
+    const older = out.filter(
+      (x) =>
+        x.protocolId === v.protocolId && x.version < v.version && (isOpenStatus(x.status) || x.status === 'scheduled'),
+    );
     const wasPaused = older.some((x) => x.status === 'paused');
     out = out.map((x) => {
-      if (x.id === v.id) return { ...x, status: wasPaused ? 'paused' as const : 'active' as const };
+      if (x.id === v.id) return { ...x, status: wasPaused ? ('paused' as const) : ('active' as const) };
       if (older.some((o) => o.id === x.id)) return { ...x, status: 'ended' as const, supersededBy: v.id };
       return x;
     });
@@ -93,12 +107,25 @@ export function pendingExtension(v: Pick<TreatmentPlan, 'extensions'> | undefine
 /** Áp một lần gia hạn lên phiên bản: đổi ngày kết thúc và giai đoạn cuối, ghi nhật ký gia hạn. Không đổi version. Hết hạn thì hoạt động lại. */
 export function applyExtension(v: TreatmentPlan, toEnd: string, reason: string, by: string, at: string): TreatmentPlan {
   const fromEnd = v.endDate;
-  const phases = v.phases?.length ? v.phases.map((ph, i, all) => (i === all.length - 1 ? { ...ph, to: toEnd } : ph)) : v.phases;
-  return { ...v, status: v.status === 'expired' ? 'active' : v.status, endDate: toEnd, phases, extensions: [...(v.extensions ?? []), { at, by, fromEnd, toEnd, reason }] };
+  const phases = v.phases?.length
+    ? v.phases.map((ph, i, all) => (i === all.length - 1 ? { ...ph, to: toEnd } : ph))
+    : v.phases;
+  return {
+    ...v,
+    status: v.status === 'expired' ? 'active' : v.status,
+    endDate: toEnd,
+    phases,
+    extensions: [...(v.extensions ?? []), { at, by, fromEnd, toEnd, reason }],
+  };
 }
 
 /** Lý do chưa gia hạn được, null khi được. */
-export function extendBlocker(v: TreatmentPlan | undefined, toEnd: string | null, reason: string, today: string = localDay()): string | null {
+export function extendBlocker(
+  v: TreatmentPlan | undefined,
+  toEnd: string | null,
+  reason: string,
+  today: string = localDay(),
+): string | null {
   if (!v) return 'Không có phác đồ đang hoạt động.';
   if (!isOpenStatus(v.status)) return 'Chỉ gia hạn phác đồ đang hoạt động, tạm dừng hoặc hết hạn.';
   if (!toEnd) return 'Nhập ngày kết thúc mới dạng dd/mm/yyyy.';
@@ -109,14 +136,20 @@ export function extendBlocker(v: TreatmentPlan | undefined, toEnd: string | null
 }
 
 /** Số thứ tự phác đồ trong vết (1, 2, ...), theo thời điểm lập phiên bản đầu. */
-export function protocolNumber(plans: TreatmentPlan[], woundId: string | undefined, protocolId: string | undefined): number {
+export function protocolNumber(
+  plans: TreatmentPlan[],
+  woundId: string | undefined,
+  protocolId: string | undefined,
+): number {
   const firstAt = new Map<string, string>();
   for (const p of plans) {
     if (p.woundId !== woundId || !p.protocolId) continue;
     const cur = firstAt.get(p.protocolId);
     if (!cur || p.editedAt < cur) firstAt.set(p.protocolId, p.editedAt);
   }
-  const order = [...firstAt.entries()].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0])).map((x) => x[0]);
+  const order = [...firstAt.entries()]
+    .sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]))
+    .map((x) => x[0]);
   return order.indexOf(protocolId ?? '') + 1;
 }
 
@@ -147,38 +180,87 @@ export interface ProtocolView {
 
 /** Phác đồ của một vết, mới trước (M22: phác đồ đang hoạt động ở đầu, lịch sử phác đồ bên dưới). */
 export function protocolsOfWound(plans: TreatmentPlan[], patientId: string, woundId: string): ProtocolView[] {
-  const ids = [...new Set(plans.filter((p) => p.patientId === patientId && p.woundId === woundId && p.protocolId).map((p) => p.protocolId!))];
-  return ids.map((id) => {
-    const versions = protocolVersions(plans, id);
-    const latest = versions[versions.length - 1];
-    const pending = versions.filter((v) => v.status === 'scheduled').pop();
-    const inEffect = versions.filter((v) => v.status !== 'scheduled' && v.status !== 'draft');
-    const current = inEffect.find((v) => isOpenStatus(v.status)) ?? inEffect[inEffect.length - 1] ?? latest;
-    const number = protocolNumber(plans, woundId, id);
-    return {
-      protocolId: id, versions, current, pending, latest, number, title: protocolTitle(versions.find((v) => v.title) ?? latest, number),
-      open: versions.some((v) => isOpenStatus(v.status) || v.status === 'scheduled' || v.status === 'draft'),
-      createdBy: versions[0].editedBy, createdAt: versions[0].editedAt,
-      startDate: versions[0].startDate, endDate: current.endDate,
-    };
-  }).sort((a, b) => Number(b.open) - Number(a.open) || b.createdAt.localeCompare(a.createdAt));
+  const ids = [
+    ...new Set(
+      plans.filter((p) => p.patientId === patientId && p.woundId === woundId && p.protocolId).map((p) => p.protocolId!),
+    ),
+  ];
+  return ids
+    .map((id) => {
+      const versions = protocolVersions(plans, id);
+      const latest = versions[versions.length - 1];
+      const pending = versions.filter((v) => v.status === 'scheduled').pop();
+      const inEffect = versions.filter((v) => v.status !== 'scheduled' && v.status !== 'draft');
+      const current = inEffect.find((v) => isOpenStatus(v.status)) ?? inEffect[inEffect.length - 1] ?? latest;
+      const number = protocolNumber(plans, woundId, id);
+      return {
+        protocolId: id,
+        versions,
+        current,
+        pending,
+        latest,
+        number,
+        title: protocolTitle(versions.find((v) => v.title) ?? latest, number),
+        open: versions.some((v) => isOpenStatus(v.status) || v.status === 'scheduled' || v.status === 'draft'),
+        createdBy: versions[0].editedBy,
+        createdAt: versions[0].editedAt,
+        startDate: versions[0].startDate,
+        endDate: current.endDate,
+      };
+    })
+    .sort((a, b) => Number(b.open) - Number(a.open) || b.createdAt.localeCompare(a.createdAt));
 }
 
 /** Một dòng lịch sử thay đổi (mục 4.2 nhóm 5): phiên bản, gia hạn, tạm dừng, tiếp tục, kết thúc. */
-export interface ChangeEntry { at: string; by: string; kind: 'create' | 'version' | 'extend' | 'pause' | 'resume' | 'end' | 'expire'; title: string; reason: string; versionId: string }
+export interface ChangeEntry {
+  at: string;
+  by: string;
+  kind: 'create' | 'version' | 'extend' | 'pause' | 'resume' | 'end' | 'expire';
+  title: string;
+  reason: string;
+  versionId: string;
+}
 
 export function changeHistory(versions: TreatmentPlan[], fmt: (iso: string) => string): ChangeEntry[] {
   const out: ChangeEntry[] = [];
   versions.forEach((v, i) => {
     out.push({
-      at: v.editedAt, by: v.editedBy, kind: i === 0 ? 'create' : 'version', versionId: v.id, reason: v.reason,
-      title: i === 0 ? `Lập phác đồ, phiên bản ${v.version}` : `Phiên bản ${v.version}${v.effectiveFrom ? `, áp dụng từ ${fmt(v.effectiveFrom)}` : ''}`,
+      at: v.editedAt,
+      by: v.editedBy,
+      kind: i === 0 ? 'create' : 'version',
+      versionId: v.id,
+      reason: v.reason,
+      title:
+        i === 0
+          ? `Lập phác đồ, phiên bản ${v.version}`
+          : `Phiên bản ${v.version}${v.effectiveFrom ? `, áp dụng từ ${fmt(v.effectiveFrom)}` : ''}`,
     });
     for (const e of v.extensions ?? []) {
-      out.push({ at: e.at, by: e.by, kind: 'extend', versionId: v.id, reason: e.reason, title: `Gia hạn từ ${fmt(e.fromEnd)} đến ${fmt(e.toEnd)}${e.ackAt ? ', bệnh nhân đã đọc' : ', chờ bệnh nhân xác nhận'}` });
+      out.push({
+        at: e.at,
+        by: e.by,
+        kind: 'extend',
+        versionId: v.id,
+        reason: e.reason,
+        title: `Gia hạn từ ${fmt(e.fromEnd)} đến ${fmt(e.toEnd)}${e.ackAt ? ', bệnh nhân đã đọc' : ', chờ bệnh nhân xác nhận'}`,
+      });
     }
     for (const s of v.statusLog ?? []) {
-      out.push({ at: s.at, by: s.by, kind: s.action, versionId: v.id, reason: s.reason, title: s.action === 'pause' ? 'Tạm dừng' : s.action === 'resume' ? 'Tiếp tục' : s.action === 'expire' ? 'Hết hạn (tự động khi qua ngày kết thúc)' : 'Kết thúc sớm' });
+      out.push({
+        at: s.at,
+        by: s.by,
+        kind: s.action,
+        versionId: v.id,
+        reason: s.reason,
+        title:
+          s.action === 'pause'
+            ? 'Tạm dừng'
+            : s.action === 'resume'
+              ? 'Tiếp tục'
+              : s.action === 'expire'
+                ? 'Hết hạn (tự động khi qua ngày kết thúc)'
+                : 'Kết thúc sớm',
+      });
     }
   });
   return out.sort((a, b) => b.at.localeCompare(a.at));

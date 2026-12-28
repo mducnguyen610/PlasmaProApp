@@ -17,11 +17,32 @@ assert.equal(fmtDateTime(morning), '08/11/2026 06:30');
 
 // Buổi chiếu lúc 06:30 được tính vào ngày 08/11, không phải 07/11.
 const plan: TreatmentPlan = {
-  id: 'pl', patientId: 'p', version: 1, status: 'active', sessionsPerDay: 1, minIntervalMin: null, targetEnergyWh: null,
-  startDate: '2026-11-02', endDate: '2026-11-15', reviewSchedule: '', notes: '', editedBy: 'u', editedAt: '', reason: '', confirmed: true,
+  id: 'pl',
+  patientId: 'p',
+  version: 1,
+  status: 'active',
+  sessionsPerDay: 1,
+  minIntervalMin: null,
+  targetEnergyWh: null,
+  startDate: '2026-11-02',
+  endDate: '2026-11-15',
+  reviewSchedule: '',
+  notes: '',
+  editedBy: 'u',
+  editedAt: '',
+  reason: '',
+  confirmed: true,
   phases: [{ from: '2026-11-02', to: '2026-11-15', pattern: 'daily', n: 1 }],
 };
-const session: DeviceSession = { sessionId: 's', deviceId: 'd', start: morning, durationMin: 3, energyWh: null, status: 'completed', source: 'device' };
+const session: DeviceSession = {
+  sessionId: 's',
+  deviceId: 'd',
+  start: morning,
+  durationMin: 3,
+  energyWh: null,
+  status: 'completed',
+  source: 'device',
+};
 const pr = courseProgress(plan, [session], '2026-11-08', '2026-11-08');
 assert.equal(pr.done, 1);
 assert.equal(pr.today, 'treat');

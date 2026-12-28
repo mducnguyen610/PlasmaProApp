@@ -1,4 +1,3 @@
-// @ts-ignore TS5097: Node runs tests directly on TypeScript.
 import { BAND } from './liveGuidance.ts';
 
 export type Edge = 0 | 1 | 2 | 3;

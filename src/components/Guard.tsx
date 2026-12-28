@@ -26,16 +26,33 @@ export function useCanView(patient?: Patient) {
  */
 export function NoAccess({ notFound = false, reason }: { notFound?: boolean; reason?: string }): ReactNode {
   const { me } = useStore();
-  if (!me) return <Screen header={<Header title="Đăng nhập lại" />}>
-    <Empty icon="lock-closed-outline" text="Đăng nhập lại để tiếp tục." />
-    <Button label="Đăng nhập" onPress={() => router.replace('/')} />
-  </Screen>;
+  if (!me)
+    return (
+      <Screen header={<Header title="Đăng nhập lại" />}>
+        <Empty icon="lock-closed-outline" text="Đăng nhập lại để tiếp tục." />
+        <Button label="Đăng nhập" onPress={() => router.replace('/')} />
+      </Screen>
+    );
   return (
-    <Screen header={<Header back title={reason ? 'Không dùng được ảnh này' : notFound ? 'Không tìm thấy' : 'Không có quyền'} />}>
-      {reason ? <View testID="ly-do-tu-choi"><Empty icon="images-outline" text={reason} /></View> : notFound
-        ? <Empty icon="search-outline" text="Không tìm thấy mục này. Có thể mục đã bị xóa hoặc đường dẫn không đúng." />
-        : <Empty icon="lock-closed-outline" text="Tài khoản này không được phân công cho hồ sơ này nên không xem được." />}
-      <Button label="Quay lại" variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+    <Screen
+      header={
+        <Header back title={reason ? 'Không dùng được ảnh này' : notFound ? 'Không tìm thấy' : 'Không có quyền'} />
+      }
+    >
+      {reason ? (
+        <View testID="ly-do-tu-choi">
+          <Empty icon="images-outline" text={reason} />
+        </View>
+      ) : notFound ? (
+        <Empty icon="search-outline" text="Không tìm thấy mục này. Có thể mục đã bị xóa hoặc đường dẫn không đúng." />
+      ) : (
+        <Empty icon="lock-closed-outline" text="Tài khoản này không được phân công cho hồ sơ này nên không xem được." />
+      )}
+      <Button
+        label="Quay lại"
+        variant="secondary"
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      />
     </Screen>
   );
 }

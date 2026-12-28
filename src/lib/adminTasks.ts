@@ -19,7 +19,9 @@ type Source = Pick<AppData, 'accounts' | 'patients' | 'devices' | 'syncErrors' |
 export function adminTasks(data: Source): AdminTasks {
   const errors = data.syncErrors.filter((e) => !e.resolved).sort((a, b) => b.at.localeCompare(a.at));
   const faults = data.devices.filter((d) => !!d.fault).sort((a, b) => b.fault!.at.localeCompare(a.fault!.at));
-  const reports = data.reports.filter((r) => r.kind === 'device' && !r.handled).sort((a, b) => b.date.localeCompare(a.date));
+  const reports = data.reports
+    .filter((r) => r.kind === 'device' && !r.handled)
+    .sort((a, b) => b.date.localeCompare(a.date));
   const pending = data.accounts.filter((a) => a.pendingApproval);
   const unassigned = data.patients.filter((p) => !p.doctorId && !p.archivedAt);
   return { errors, faults, reports, pending, unassigned, total: errors.length + pending.length + unassigned.length };

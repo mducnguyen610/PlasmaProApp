@@ -42,8 +42,12 @@ export function cameraPrompt(c: CaptureController): Prompt {
   const { guidance: g, reference } = c;
   const { stamps, pose, overlap } = g;
   const step = g.move ? moveText[g.move] : g.tip;
-  const neutral = (action: string, detail = '', move: Move = null): Prompt =>
-    ({ action, detail, tone: 'neutral', move });
+  const neutral = (action: string, detail = '', move: Move = null): Prompt => ({
+    action,
+    detail,
+    tone: 'neutral',
+    move,
+  });
 
   if (c.busy) return neutral('Đang xử lý ảnh…');
   if (!c.allowed) return attention(c.statusText);
@@ -52,12 +56,19 @@ export function cameraPrompt(c: CaptureController): Prompt {
 
   if (stamps.missing) {
     if (stamps.count === 0) return attention('Đưa tem vào khung', 'Chưa thấy tem');
-    return attention(g.mode === 'planes' ? 'Lấy tem của cả hai mặt' : g.mode === 'large' ? 'Lấy cả tem ở phía đối diện' : 'Đưa thêm tem vào khung', 'Chưa thấy tem thứ hai');
+    return attention(
+      g.mode === 'planes'
+        ? 'Lấy tem của cả hai mặt'
+        : g.mode === 'large'
+          ? 'Lấy cả tem ở phía đối diện'
+          : 'Đưa thêm tem vào khung',
+      'Chưa thấy tem thứ hai',
+    );
   }
   if (g.correction) return attention(g.correction);
   if (stamps.status === 'review') {
     const markers = stamps.overlay?.markers;
-    const code = (Object.keys(markerAdvice) as MarkerCode[]).find(k => markers?.some(m => m.issues.includes(k)));
+    const code = (Object.keys(markerAdvice) as MarkerCode[]).find((k) => markers?.some((m) => m.issues.includes(k)));
     return code ? attention(markerAdvice[code], markerProblem[code]) : attention('Kiểm tra lại tem', 'Tem chưa rõ');
   }
   if (g.warning) return attention(g.warning);
@@ -66,32 +77,51 @@ export function cameraPrompt(c: CaptureController): Prompt {
     const reverse = g.move && opposite[g.move];
     const back = reverse ? moveText[reverse] : 'Dịch về phần trước';
     switch (overlap?.status) {
-      case 'duplicate': return attention(step + ' thêm một chút', 'Có thể trùng ảnh trước', g.move);
-      case 'insufficient': return attention(back + ' đến khi khớp dải mờ', 'Chưa đủ chi tiết để đối chiếu', reverse);
-      case 'weak': return attention(back + ' đến khi khớp dải mờ', 'Khó nhận diện vùng chung', reverse);
-      case 'ambiguous': return attention('Căn một chi tiết trùng với dải mờ', 'Nhiều vùng giống nhau');
-      case 'matched': return {
-        action: g.index === 4 ? 'Kiểm tra bờ cuối' : 'Kiểm tra phần mới',
-        detail: 'Đã tìm thấy vùng chung', tone: 'positive', move: null,
-      };
+      case 'duplicate':
+        return attention(step + ' thêm một chút', 'Có thể trùng ảnh trước', g.move);
+      case 'insufficient':
+        return attention(back + ' đến khi khớp dải mờ', 'Chưa đủ chi tiết để đối chiếu', reverse);
+      case 'weak':
+        return attention(back + ' đến khi khớp dải mờ', 'Khó nhận diện vùng chung', reverse);
+      case 'ambiguous':
+        return attention('Căn một chi tiết trùng với dải mờ', 'Nhiều vùng giống nhau');
+      case 'matched':
+        return {
+          action: g.index === 4 ? 'Kiểm tra bờ cuối' : 'Kiểm tra phần mới',
+          detail: 'Đã tìm thấy vùng chung',
+          tone: 'positive',
+          move: null,
+        };
     }
     return neutral(g.tip, reference.status === 'fallback' ? g.message : 'Đối chiếu với ảnh trước', g.move);
   }
   if (pose?.status === 'tracked' && pose.source === 'ar' && g.direction) {
     switch (pose.direction) {
-      case 'expected': return {
-        action: 'Hướng ống kính vào tâm', detail: 'Đúng hướng dịch máy', tone: 'positive', move: null,
-      };
-      case 'opposite': return attention(step, 'Đang đi ngược hướng', g.move);
-      case 'off_axis': return attention(step, 'Đang lệch hướng', g.move);
-      case 'stationary': return neutral(step, 'Dịch cả máy, tránh chỉ xoay', g.move);
+      case 'expected':
+        return {
+          action: 'Hướng ống kính vào tâm',
+          detail: 'Đúng hướng dịch máy',
+          tone: 'positive',
+          move: null,
+        };
+      case 'opposite':
+        return attention(step, 'Đang đi ngược hướng', g.move);
+      case 'off_axis':
+        return attention(step, 'Đang lệch hướng', g.move);
+      case 'stationary':
+        return neutral(step, 'Dịch cả máy, tránh chỉ xoay', g.move);
     }
   }
   if (stamps.status === 'unknown') return neutral('Kiểm tra tem trong khung', 'Chưa có dữ liệu tem');
-  if (g.index && (g.mode==='standard' || g.mode==='large') && c.hasPose && !(pose?.status==='tracked' && pose.source==='ar'))
+  if (
+    g.index &&
+    (g.mode === 'standard' || g.mode === 'large') &&
+    c.hasPose &&
+    !(pose?.status === 'tracked' && pose.source === 'ar')
+  )
     return attention('Kiểm tra góc trước khi chụp tay', 'Chưa xác định hướng máy');
   if (!stamps.overlay || !g.quality) return neutral(g.tip, 'Đang kiểm tra tem');
-  if (stamps.overlay.markers.filter(m=>m.valid && !m.issues.length).length < stamps.required)
+  if (stamps.overlay.markers.filter((m) => m.valid && !m.issues.length).length < stamps.required)
     return attention('Lấy rõ bốn góc mỗi tem', 'Chưa đủ tem rõ');
   return neutral(g.tip, 'Giữ máy đứng yên', g.move);
 }

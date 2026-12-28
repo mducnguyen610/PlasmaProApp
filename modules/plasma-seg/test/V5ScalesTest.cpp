@@ -1,5 +1,5 @@
 /**
- * Kiểm thử V5Scales.h với mạng giả, cùng các ca với scripts/v5/V5ScalesTest.java. Chạy tại thư mục gốc:
+ * Kiểm thử V5Scales.h với mạng giả, cùng các ca với scripts/cong-cu/v5/V5ScalesTest.java. Chạy tại thư mục gốc:
  *   g++ -std=c++20 -Wall -o /tmp/v5-scales modules/plasma-seg/test/V5ScalesTest.cpp && /tmp/v5-scales
  */
 #include "../ios/V5Scales.h"

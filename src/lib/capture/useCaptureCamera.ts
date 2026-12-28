@@ -90,7 +90,7 @@ export function useCaptureCamera({
   const [busy, setBusy] = useState(false);
   const [capabilities, setCapabilities] = useState<DeviceCapabilities | null>(null);
   const [error, setError] = useState('');
-  // 08/12/2026: lỗi camera theo bảng sự cố chung (errorCatalog), có nút xử lý ngay.
+  // Lỗi camera theo bảng sự cố chung (errorCatalog), có nút xử lý ngay.
   const [issueCode, setIssueCode] = useState<'camera_denied' | 'camera_unavailable' | null>(null);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [cameraMode, setCameraMode] = useState<'ar' | 'standard'>('ar');
@@ -147,16 +147,18 @@ export function useCaptureCamera({
   useLayoutEffect(() => {
     gateRef.current = checkNow;
   });
-  const focusPoint = tracker.aim && tracker.aim.status !== 'missed' ? [tracker.aim.x, tracker.aim.y]
-    : liveWound?.found && liveWound.center && view.width
-      ? (() => {
-          const f = coverMap(liveWound.width, liveWound.height, view.width, view.height).toViewNormalized(
-            liveWound.center.x,
-            liveWound.center.y,
-          );
-          return [f.x, f.y];
-        })()
-      : undefined;
+  const focusPoint =
+    tracker.aim && tracker.aim.status !== 'missed'
+      ? [tracker.aim.x, tracker.aim.y]
+      : liveWound?.found && liveWound.center && view.width
+        ? (() => {
+            const f = coverMap(liveWound.width, liveWound.height, view.width, view.height).toViewNormalized(
+              liveWound.center.x,
+              liveWound.center.y,
+            );
+            return [f.x, f.y];
+          })()
+        : undefined;
 
   useEffect(() => {
     if (!liveVisible) return;
@@ -297,7 +299,9 @@ export function useCaptureCamera({
     const token = generation.current;
     // Đọc trước khi khung xem dừng, vì lúc đó điểm chạm bị xóa.
     const aimed = scan ? null : tracker.aimPoint();
-    const target: [number, number] | undefined = aimed ? [frameMirrored() ? 1 - aimed[0] : aimed[0], aimed[1]] : undefined;
+    const target: [number, number] | undefined = aimed
+      ? [frameMirrored() ? 1 - aimed[0] : aimed[0], aimed[1]]
+      : undefined;
     try {
       const out = await guardedCapture(
         shutter.current,
@@ -386,8 +390,9 @@ export function useCaptureCamera({
         sessionId: session.current,
         target,
         gate: gateRecord(g, capturedAt),
-        shutter: autoHoldMs ? { trigger: 'steady_auto', stabilitySource: 'preview_frames',
-          holdMs: autoHoldMs, sceneConfirmed: true } : undefined,
+        shutter: autoHoldMs
+          ? { trigger: 'steady_auto', stabilitySource: 'preview_frames', holdMs: autoHoldMs, sceneConfirmed: true }
+          : undefined,
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Chưa chụp được ảnh.');

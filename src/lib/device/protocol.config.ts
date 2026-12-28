@@ -11,7 +11,11 @@ const ID_CHARSET = 'A-Za-z0-9_-';
 const VERSION_CHARSET = 'A-Za-z0-9._-';
 
 const CONFIG_FIELDS: FieldSpec[] = [
-  { name: 'patient_id', field: { type: 'ascii', maxLength: 16, charset: ID_CHARSET }, note: 'Mã hồ sơ, không phải họ tên' },
+  {
+    name: 'patient_id',
+    field: { type: 'ascii', maxLength: 16, charset: ID_CHARSET },
+    note: 'Mã hồ sơ, không phải họ tên',
+  },
   { name: 'min_treatment_time', field: { type: 'uint', bytes: 2 }, unit: 's' },
   { name: 'energy_level', field: { type: 'uint', bytes: 1 } },
   { name: 'treatment_mode', field: { type: 'enum', bytes: 1, map: { cold: 0, hybrid: 1, thermal: 2 } } },
@@ -57,7 +61,10 @@ export const PROTOCOL: ProtocolSpec = {
   messages: {
     config: msg('CFG', 0x01, 'app_to_device', CONFIG_FIELDS),
     ack: msg('ACK', 0x81, 'device_to_app', [{ name: 'command', field: { type: 'msg_ref' } }]),
-    nak: msg('NAK', 0x82, 'device_to_app', [{ name: 'command', field: { type: 'msg_ref' } }, { name: 'code', field: { type: 'ascii', maxLength: 16, charset: ID_CHARSET } }]),
+    nak: msg('NAK', 0x82, 'device_to_app', [
+      { name: 'command', field: { type: 'msg_ref' } },
+      { name: 'code', field: { type: 'ascii', maxLength: 16, charset: ID_CHARSET } },
+    ]),
     status: msg('STA', 0x83, 'device_to_app', STATUS_FIELDS),
     query_info: msg('INF', 0x10, 'app_to_device', []),
     info: msg('INF', 0x90, 'device_to_app', INFO_FIELDS),
@@ -71,7 +78,10 @@ export const PROTOCOL: ProtocolSpec = {
   maxFrameBytes: 1024,
   // CP2102N theo báo cáo giữa kỳ (GA-2). VID 0x10C4, PID 0xEA60 là mã mặc định của Silicon Labs cho CP210x;
   // nhà sản xuất mạch có thể đã lập trình mã khác, cần nhóm phần cứng xác nhận (ICD câu hỏi 13).
-  usb: { devices: [{ vendorId: 0x10c4, productId: 0xea60, chip: 'cp210x', note: 'CP2102N, mã mặc định Silicon Labs' }], confirmed: false },
+  usb: {
+    devices: [{ vendorId: 0x10c4, productId: 0xea60, chip: 'cp210x', note: 'CP2102N, mã mặc định Silicon Labs' }],
+    confirmed: false,
+  },
 };
 
 /** Phương án B của ICD: khung nhị phân, CRC-16/MODBUS. Chỉ dùng trong kiểm thử để chứng minh đổi kiểu khung không phải sửa mã. */
@@ -82,7 +92,15 @@ export const PROTOCOL_BINARY_EXAMPLE: ProtocolSpec = {
   checksum: 'crc16_modbus',
   messages: {
     ...PROTOCOL.messages,
-    config: msg('CFG', 0x01, 'app_to_device', CONFIG_FIELDS.map((f) => (f.name === 'year' ? { ...f, field: { type: 'uint', bytes: 1 }, offset: -2000 } : f))),
-    nak: msg('NAK', 0x82, 'device_to_app', [{ name: 'command', field: { type: 'msg_ref' } }, { name: 'code', field: { type: 'enum', bytes: 1, map: { BAD_CHECKSUM: 1, BAD_FIELDS: 2, BUSY: 3 } } }]),
+    config: msg(
+      'CFG',
+      0x01,
+      'app_to_device',
+      CONFIG_FIELDS.map((f) => (f.name === 'year' ? { ...f, field: { type: 'uint', bytes: 1 }, offset: -2000 } : f)),
+    ),
+    nak: msg('NAK', 0x82, 'device_to_app', [
+      { name: 'command', field: { type: 'msg_ref' } },
+      { name: 'code', field: { type: 'enum', bytes: 1, map: { BAD_CHECKSUM: 1, BAD_FIELDS: 2, BUSY: 3 } } },
+    ]),
   },
 };

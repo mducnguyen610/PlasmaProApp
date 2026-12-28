@@ -2,7 +2,15 @@ import { decode } from 'jpeg-js';
 import { useEffect, useReducer, useState } from 'react';
 import { base64ToBytes } from './grabFrame';
 import { outlinePath } from './liveGuidance';
-import { type Edge, bandGeometry, edgeLabels, ghostReducer, initialGhost, layerLabels, luminanceGrid } from './ghostFrame';
+import {
+  type Edge,
+  bandGeometry,
+  edgeLabels,
+  ghostReducer,
+  initialGhost,
+  layerLabels,
+  luminanceGrid,
+} from './ghostFrame';
 import { cropFrame, SQUARE_RATIO } from './square';
 import { smallJpeg } from './smallJpeg';
 
@@ -20,7 +28,11 @@ export function usePhotoReference(previous?: string, withOutline = false) {
           ...decode(base64ToBytes(bytes), { useTArray: true, maxMemoryUsageInMB: 16, maxResolutionInMP: 1 }),
           channels: 4,
         };
-        setResult({ uri: previous, grid: luminanceGrid(cropFrame(frame, SQUARE_RATIO)), path: withOutline ? outlinePath(frame) : '' });
+        setResult({
+          uri: previous,
+          grid: luminanceGrid(cropFrame(frame, SQUARE_RATIO)),
+          path: withOutline ? outlinePath(frame) : '',
+        });
       })
       .catch(() => {
         if (!cancelled) setResult({ uri: previous, grid: null, path: '' });
@@ -34,7 +46,7 @@ export function usePhotoReference(previous?: string, withOutline = false) {
 
 export function useGhostFrame(previous?: string, fixedEdge?: Edge) {
   const [manual, dispatch] = useReducer(ghostReducer, initialGhost);
-  const state = fixedEdge == null ? manual : { ...initialGhost, edge:fixedEdge };
+  const state = fixedEdge == null ? manual : { ...initialGhost, edge: fixedEdge };
   const visible = !!previous && state.visible;
   const holding = visible && state.holding;
   const ref = usePhotoReference(previous, fixedEdge == null);

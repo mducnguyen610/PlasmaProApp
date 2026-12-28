@@ -5,16 +5,30 @@ export const COLLECT_DROPPED: readonly string[] = ['devices', 'deviceLog', 'plan
 
 export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
   records: {
-    quick: ['Trên điện thoại hỗ trợ quét, chọn “Quét mã bệnh nhân” và quét mã vạch bệnh viện.',
+    quick: [
+      'Trên điện thoại hỗ trợ quét, chọn “Quét mã bệnh nhân” và quét mã vạch bệnh viện.',
       'Chọn “Còn việc” để xem lý do cần xử lý ở từng hồ sơ.',
-      'Mở hồ sơ và kiểm tra lại trước khi chọn vết thương.'],
+      'Mở hồ sơ và kiểm tra lại trước khi chọn vết thương.',
+    ],
   },
   notifications: {
-    quick: ['Mở “Trang chủ” để xem “Việc cần làm”.', 'Chạm một dòng để mở đúng chỗ đang dở.', 'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.'],
-    steps: ['Danh sách gồm lần khám chưa hoàn tất, ảnh cần chụp lại, bộ ảnh thiếu phiếu và ảnh chưa đủ nhãn. Nhóm không có việc thì không hiện.', 'Kiểm tra vị trí vết và thời điểm trước khi làm.', 'Xong việc, quay lại danh sách để kiểm tra.'],
+    quick: [
+      'Mở “Trang chủ” để xem “Việc cần làm”.',
+      'Chạm một dòng để mở đúng chỗ đang dở.',
+      'Dùng nút ở đầu màn để bắt đầu với một bệnh nhân.',
+    ],
+    steps: [
+      'Danh sách gồm lần khám chưa hoàn tất, ảnh cần chụp lại, bộ ảnh thiếu phiếu và ảnh chưa đủ nhãn. Nhóm không có việc thì không hiện.',
+      'Kiểm tra vị trí vết và thời điểm trước khi làm.',
+      'Xong việc, quay lại danh sách để kiểm tra.',
+    ],
   },
   start: {
-    quick: ['Khai họ tên bác sĩ trong lần mở đầu tiên.', 'Mở hồ sơ bệnh nhân và chọn vết thương.', 'Chụp ảnh, gán nhãn rồi xuất dữ liệu.'],
+    quick: [
+      'Khai họ tên bác sĩ trong lần mở đầu tiên.',
+      'Mở hồ sơ bệnh nhân và chọn vết thương.',
+      'Chụp ảnh, gán nhãn rồi xuất dữ liệu.',
+    ],
     purpose: 'Thu thập ảnh vết thương đã gán nhãn từ lúc quét mã đến lúc xuất tệp.',
     steps: [
       'Mở hồ sơ trong danh sách bệnh nhân phụ trách. Trên điện thoại hỗ trợ quét, quét mã bệnh viện để mở hoặc tạo hồ sơ.',
@@ -26,7 +40,11 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
     note: 'Dữ liệu chỉ lưu trên điện thoại này. Đặt khóa màn hình để người khác không mở được hồ sơ.',
   },
   storage: {
-    quick: ['Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.', 'Xuất dữ liệu thường xuyên để có bản ngoài điện thoại.', 'Không gỡ ứng dụng khi chưa xuất dữ liệu.'],
+    quick: [
+      'Chờ thông báo lưu thành công rồi mở lại đúng hồ sơ để kiểm tra.',
+      'Xuất dữ liệu thường xuyên để có bản ngoài điện thoại.',
+      'Không gỡ ứng dụng khi chưa xuất dữ liệu.',
+    ],
   },
   position: { result: 'Ảnh và phiếu đánh giá được lưu riêng cho từng vết thương.' },
   patient: {
@@ -39,7 +57,11 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
     result: 'Ảnh và phiếu đánh giá được lưu riêng cho từng vết thương.',
   },
   wound: {
-    quick: ['Đối chiếu hồ sơ đang mở, vị trí và mô tả của vết.', 'Đối chiếu ảnh lần đầu với ảnh gần nhất. Chạm phần trăm thay đổi để thu hoặc mở biểu đồ.', 'Chạm một lần khám để xem ảnh và phiếu.'],
+    quick: [
+      'Đối chiếu hồ sơ đang mở, vị trí và mô tả của vết.',
+      'Đối chiếu ảnh lần đầu với ảnh gần nhất. Chạm phần trăm thay đổi để thu hoặc mở biểu đồ.',
+      'Chạm một lần khám để xem ảnh và phiếu.',
+    ],
     steps: [
       'Kiểm tra vị trí, bên cơ thể và mô tả vết trong hồ sơ đang mở.',
       'Trong danh sách lần khám, chạm một lần để xem bộ ảnh, số đo và phiếu.',
@@ -51,7 +73,11 @@ export const COLLECT_PATCH: Readonly<Record<string, Partial<Lesson>>> = {
 export const COLLECT_LESSONS: Readonly<Record<string, Lesson>> = {
   export: {
     title: 'Xuất dữ liệu',
-    quick: ['Mở “Dữ liệu” trên thanh dưới.', 'Xem số ảnh đủ điều kiện và lý do ảnh chưa xuất được.', 'Chọn “Tải bộ dữ liệu” rồi chọn nơi gửi.'],
+    quick: [
+      'Mở “Dữ liệu” trên thanh dưới.',
+      'Xem số ảnh đủ điều kiện và lý do ảnh chưa xuất được.',
+      'Chọn “Tải bộ dữ liệu” rồi chọn nơi gửi.',
+    ],
     purpose: 'Gửi ảnh và nhãn đã xác nhận cho nhóm nghiên cứu.',
     steps: [
       'Chọn “Chỉnh màu” để tải bộ 5 ảnh và dữ liệu tem hoặc “Có nhãn” để tải dữ liệu huấn luyện.',

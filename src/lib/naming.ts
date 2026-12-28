@@ -3,9 +3,7 @@
 
 export type AreaUnit = 'cm2' | 'mm2';
 
-export type AreaParse =
-  | { ok: true; value: number; needsZeroConfirm: boolean }
-  | { ok: false; error: string };
+export type AreaParse = { ok: true; value: number; needsZeroConfirm: boolean } | { ok: false; error: string };
 
 const NUMBER_RE = /^\d+(\.\d+)?$/;
 
@@ -48,9 +46,7 @@ export function buildFilename(
   return `${patientCode}_${woundCode}_${imageId}_area_${formatAreaForName(area)}_cm2.${ext}`;
 }
 
-export type FilenameCheck =
-  | { ok: true; area: number; needsZeroConfirm: boolean }
-  | { ok: false; error: string };
+export type FilenameCheck = { ok: true; area: number; needsZeroConfirm: boolean } | { ok: false; error: string };
 
 /**
  * Kiểm tra tên đầy đủ do bác sĩ sửa tay. Phần mã bệnh nhân, mã vết thương, mã ảnh

@@ -9,8 +9,14 @@ function load(file) {
   const full = path.resolve(__dirname, file + '.ts');
   if (cache[full]) return cache[full];
   const mod = { exports: {} };
-  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-  new Function('require', 'module', 'exports', code)(name => load(path.relative(__dirname, path.resolve(path.dirname(full), name))), mod, mod.exports);
+  const code = ts.transpileModule(fs.readFileSync(full, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  new Function('require', 'module', 'exports', code)(
+    (name) => load(path.relative(__dirname, path.resolve(path.dirname(full), name))),
+    mod,
+    mod.exports,
+  );
   cache[full] = mod.exports;
   return mod.exports;
 }
@@ -29,11 +35,49 @@ function withConfig(fn) {
 function fails(errs, label) {
   assert.ok(errs.length > 0, 'checkSpec phải báo lỗi: ' + label);
 }
-fails(withConfig((s, f) => s.messages.config.fields.splice(f.findIndex((x) => x.name === 'energy_level'), 1)), 'thiếu energy_level');
-fails(withConfig((s, f) => f.push({ name: 'session_count', field: { type: 'uint', bytes: 1 } })), 'trường lạ');
-fails(withConfig((s, f) => { f.find((x) => x.name === 'treatment_mode').field.map = { cold: 0, hybrid: 0, thermal: 2 }; }), 'mã enum trùng');
-fails(withConfig((s, f) => { f.find((x) => x.name === 'patient_id').field.charset = 'A-Z,'; }), 'charset chứa dấu phẩy');
-fails(withConfig((s) => { s.messages.status.token = 'ACK'; }), 'token trùng');
-fails(withConfig((s) => { delete s.messages.info; }), 'thiếu info');
-fails(withConfig((s, f) => { const t = f.find((x) => x.name === 'min_treatment_time'); t.field.bytes = 1; t.max = 1800; }), 'max không vừa độ rộng');
+fails(
+  withConfig((s, f) =>
+    s.messages.config.fields.splice(
+      f.findIndex((x) => x.name === 'energy_level'),
+      1,
+    ),
+  ),
+  'thiếu energy_level',
+);
+fails(
+  withConfig((s, f) => f.push({ name: 'session_count', field: { type: 'uint', bytes: 1 } })),
+  'trường lạ',
+);
+fails(
+  withConfig((s, f) => {
+    f.find((x) => x.name === 'treatment_mode').field.map = { cold: 0, hybrid: 0, thermal: 2 };
+  }),
+  'mã enum trùng',
+);
+fails(
+  withConfig((s, f) => {
+    f.find((x) => x.name === 'patient_id').field.charset = 'A-Z,';
+  }),
+  'charset chứa dấu phẩy',
+);
+fails(
+  withConfig((s) => {
+    s.messages.status.token = 'ACK';
+  }),
+  'token trùng',
+);
+fails(
+  withConfig((s) => {
+    delete s.messages.info;
+  }),
+  'thiếu info',
+);
+fails(
+  withConfig((s, f) => {
+    const t = f.find((x) => x.name === 'min_treatment_time');
+    t.field.bytes = 1;
+    t.max = 1800;
+  }),
+  'max không vừa độ rộng',
+);
 console.log('spec.test: ok');

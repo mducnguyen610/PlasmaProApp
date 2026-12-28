@@ -16,7 +16,8 @@ const TIME_LIMIT_MS = 55_000;
 const CODE = ['*.ts', '*.tsx', '*.js', '*.jsx', '*.cjs', '*.mjs', '*.json', 'docs/tu-dien-du-lieu.md'];
 
 const root = process.env.CLAUDE_PROJECT_DIR || path.resolve(__dirname, '../..');
-const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+const git = (...args) =>
+  execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 function fingerprint() {
   const hash = createHash('sha1');
@@ -36,10 +37,17 @@ function untouched() {
 function run(name, command) {
   return new Promise((resolve) => {
     const posix = process.platform !== 'win32';
-    const child = spawn(command, { cwd: root, shell: true, detached: posix, env: { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1' } });
+    const child = spawn(command, {
+      cwd: root,
+      shell: true,
+      detached: posix,
+      env: { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1' },
+    });
     let output = '';
     let timedOut = false;
-    const keep = (chunk) => { output = (output + chunk).slice(-20_000); };
+    const keep = (chunk) => {
+      output = (output + chunk).slice(-20_000);
+    };
     child.stdout.on('data', keep);
     child.stderr.on('data', keep);
     const timer = setTimeout(() => {
@@ -47,7 +55,9 @@ function run(name, command) {
       try {
         if (posix) process.kill(-child.pid, 'SIGKILL');
         else execFileSync('taskkill', ['/pid', String(child.pid), '/t', '/f']);
-      } catch { /* tiến trình đã thoát */ }
+      } catch {
+        /* tiến trình đã thoát */
+      }
     }, TIME_LIMIT_MS);
     child.on('close', (code) => {
       clearTimeout(timer);
@@ -63,7 +73,11 @@ async function main() {
   const input = baselineOnly ? {} : JSON.parse(fs.readFileSync(0, 'utf8') || '{}');
   const stateFile = path.resolve(root, git('rev-parse', '--git-path', 'kiem-tra-nhanh.json'));
   let state = null;
-  try { state = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch { /* chưa có */ }
+  try {
+    state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  } catch {
+    /* chưa có */
+  }
   const save = (next) => fs.writeFileSync(stateFile, JSON.stringify(next));
 
   const current = fingerprint();
@@ -80,7 +94,9 @@ async function main() {
   // stop_hook_active = false nghĩa là một lượt mới, đếm lại từ đầu.
   const fails = input.stop_hook_active ? (state?.fails ?? 0) : 0;
   if (fails >= MAX_RUNS) {
-    console.log(JSON.stringify({ systemMessage: `Kiểm tra vẫn lỗi sau ${MAX_RUNS} lần. Không chạy tiếp, cần người xem.` }));
+    console.log(
+      JSON.stringify({ systemMessage: `Kiểm tra vẫn lỗi sau ${MAX_RUNS} lần. Không chạy tiếp, cần người xem.` }),
+    );
     return 0;
   }
 
@@ -96,7 +112,8 @@ async function main() {
     run('Lint', 'npx --no-install expo lint'),
   ];
   // Máy chủ có tsconfig riêng. Kiểm thử máy chủ cần PostgreSQL nên không chạy ở đây.
-  if (fs.existsSync(path.join(root, 'server/node_modules'))) checks.push(run('Kiểm kiểu máy chủ', 'npx --no-install tsc --noEmit -p server'));
+  if (fs.existsSync(path.join(root, 'server/node_modules')))
+    checks.push(run('Kiểm kiểu máy chủ', 'npx --no-install tsc --noEmit -p server'));
 
   const failed = (await Promise.all(checks)).filter((r) => !r.ok);
   if (!failed.length) {
@@ -110,7 +127,12 @@ async function main() {
 }
 
 main().then(
-  (code) => { process.exitCode = code; },
+  (code) => {
+    process.exitCode = code;
+  },
   // Lỗi của chính hook không được giữ Claude lại mãi: báo rồi cho dừng (mã 1).
-  (error) => { console.error(`Stop hook hỏng: ${error.message}`); process.exitCode = 1; },
+  (error) => {
+    console.error(`Stop hook hỏng: ${error.message}`);
+    process.exitCode = 1;
+  },
 );

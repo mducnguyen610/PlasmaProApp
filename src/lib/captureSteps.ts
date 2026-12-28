@@ -1,5 +1,5 @@
 /**
- * 09/12/2026: luồng chụp và đánh dấu từng bước của bác sĩ. Hàm thuần, chạy được bằng node.
+ * Luồng chụp và đánh dấu từng bước của bác sĩ. Hàm thuần, chạy được bằng node.
  * Chụp đủ bộ → Kiểm tra tem → Đường viền → Xác nhận diện tích → Gán mô → Phiếu đánh giá.
  * Tọa độ đều chuẩn hóa 0..1 theo ảnh gốc (không theo khung hiển thị), nên mở lại hoặc xoay màn vẫn khớp.
  */
@@ -7,7 +7,19 @@ import type { FrameFit } from './photoMarks.ts';
 
 export type Point = [number, number];
 
-export type StepName = 'capture' | 'set' | 'fit' | 'calib' | 'head' | 'outline' | 'tissue' | 'verify' | 'assess' | 'patient' | 'wound' | 'review';
+export type StepName =
+  | 'capture'
+  | 'set'
+  | 'fit'
+  | 'calib'
+  | 'head'
+  | 'outline'
+  | 'tissue'
+  | 'verify'
+  | 'assess'
+  | 'patient'
+  | 'wound'
+  | 'review';
 
 export const STEP_LABEL: Record<StepName, string> = {
   capture: 'Chụp ảnh',
@@ -27,7 +39,13 @@ export const STEP_LABEL: Record<StepName, string> = {
 /**
  * Bộ chụp từng phần dùng số đo độc lập toàn vết. Các nhánh khác ngoài ảnh toàn vết phục vụ ảnh lịch sử.
  */
-export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept: boolean, partialMarking = false, sections = false): StepName[] {
+export function captureSteps(
+  _flow: 'A' | 'B',
+  fit: FrameFit | null,
+  partialKept: boolean,
+  partialMarking = false,
+  sections = false,
+): StepName[] {
   if (sections) return ['capture', 'fit', 'verify', 'assess'];
   if (fit === null || fit === 'within') return ['capture', 'fit', 'outline', 'verify', 'tissue', 'assess'];
   const after: StepName[] = ['review'];
@@ -39,18 +57,26 @@ export function captureSteps(_flow: 'A' | 'B', fit: FrameFit | null, partialKept
 }
 
 /**
- * 09/12/2026: gán hoặc chỉnh nhãn một ẢNH ĐÃ CÓ (mở từ tab Ảnh của hồ sơ vết, "Gán nhãn" hoặc "Chỉnh sửa nhãn").
+ * Gán hoặc chỉnh nhãn một ẢNH ĐÃ CÓ (mở từ tab Ảnh của hồ sơ vết, "Gán nhãn" hoặc "Chỉnh sửa nhãn").
  * Cùng các bước đánh dấu với luồng chụp mới, bắt đầu ở Kiểm tra ảnh; không Chụp ảnh, không Đánh giá, không chọn Bệnh nhân hay Vết thương.
  * Sau Kiểm chứng đi thẳng Xem lại (Lưu nhãn). Giữ nhánh vượt khung, đã đóng, chỉ ghi nhận ảnh của luồng chụp.
  */
-export function labelEditSteps(fit: FrameFit | null, partialKept: boolean, partialMarking = false, framed = false, sections = false): StepName[] {
-  const steps = captureSteps('B', fit, partialKept, partialMarking, sections).filter((s) => s !== 'capture').map((s): StepName => s === 'assess' ? 'review' : s);
+export function labelEditSteps(
+  fit: FrameFit | null,
+  partialKept: boolean,
+  partialMarking = false,
+  framed = false,
+  sections = false,
+): StepName[] {
+  const steps = captureSteps('B', fit, partialKept, partialMarking, sections)
+    .filter((s) => s !== 'capture')
+    .map((s): StepName => (s === 'assess' ? 'review' : s));
   if (!framed && steps.includes('outline')) steps.splice(steps.indexOf('outline'), 0, 'head');
   return steps;
 }
 
 /**
- * 16/12/2026 (bộ ảnh 1 đến 5 ảnh): khi có nhiều ảnh, thêm bước "Chọn ảnh đại diện" (chọn ảnh đại diện) ngay sau Chụp ảnh. Các bước đánh dấu sau đó chỉ áp
+ * Bộ ảnh 1 đến 5 ảnh: khi có nhiều ảnh, thêm bước "Chọn ảnh đại diện" (chọn ảnh đại diện) ngay sau Chụp ảnh. Các bước đánh dấu sau đó chỉ áp
  * dụng cho ảnh đại diện. Luồng chỉnh nhãn ảnh đã có không có bước này.
  */
 export function withSetReview(steps: StepName[]): StepName[] {
@@ -63,8 +89,9 @@ export function pointInPolygon(p: Point, poly: readonly (readonly [number, numbe
   if (!poly || poly.length < 3) return false;
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i], [xj, yj] = poly[j];
-    if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside;
+    const [xi, yi] = poly[i],
+      [xj, yj] = poly[j];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
 }
@@ -73,7 +100,10 @@ export function pointInPolygon(p: Point, poly: readonly (readonly [number, numbe
  * Kiểm tra đường viền trước khi hiển thị hoặc xác nhận, kể cả khi đổi điểm chọn.
  */
 export type SuggestionFit = 'none' | 'contains_target' | 'other_region';
-export function suggestionFit(hull: readonly (readonly [number, number])[] | null | undefined, target: Point | null): SuggestionFit {
+export function suggestionFit(
+  hull: readonly (readonly [number, number])[] | null | undefined,
+  target: Point | null,
+): SuggestionFit {
   if (!hull || hull.length < 3) return 'none';
   if (!target) return 'contains_target';
   return pointInPolygon(target, hull) ? 'contains_target' : 'other_region';
@@ -90,7 +120,7 @@ export function resumeMarkStep(steps: StepName[], saved: string): StepName {
   if (saved === 'target' && steps.includes('outline')) return 'outline';
   if ((saved === 'review' || saved === 'assess') && steps.includes('assess')) return 'tissue';
   if ((saved === 'length' || saved === 'width') && steps.includes('tissue')) return 'tissue';
-  return steps.find(s => s === saved) ?? 'fit';
+  return steps.find((s) => s === saved) ?? 'fit';
 }
 
 /** Nhãn đích lưu trên nút Lưu: "Lưu vào VT01 · LK02". */
@@ -115,13 +145,22 @@ export function photoMeasureText(fit: FrameFit | undefined): string | null {
 
 /** Chiếu điểm chạm vào cạnh gần nhất theo kích thước ảnh đang hiển thị (đã zoom).
  * Chỉ áp dụng lúc chạm. Kéo tay nắm được tinh chỉnh tự do. */
-export function snapToOutline(p: Point, poly: readonly Point[] | null | undefined, size: { w: number; h: number }, radius = 12): Point {
+export function snapToOutline(
+  p: Point,
+  poly: readonly Point[] | null | undefined,
+  size: { w: number; h: number },
+  radius = 12,
+): Point {
   if (!poly || poly.length < 3 || !size.w || !size.h) return p;
-  let best = radius, result = p;
+  let best = radius,
+    result = p;
   for (let i = 0; i < poly.length; i++) {
-    const a = poly[i], b = poly[(i + 1) % poly.length];
-    const dx = (b[0] - a[0]) * size.w, dy = (b[1] - a[1]) * size.h;
-    const x = (p[0] - a[0]) * size.w, y = (p[1] - a[1]) * size.h;
+    const a = poly[i],
+      b = poly[(i + 1) % poly.length];
+    const dx = (b[0] - a[0]) * size.w,
+      dy = (b[1] - a[1]) * size.h;
+    const x = (p[0] - a[0]) * size.w,
+      y = (p[1] - a[1]) * size.h;
     const len2 = dx * dx + dy * dy;
     if (!len2) continue;
     const t = Math.min(1, Math.max(0, (x * dx + y * dy) / len2));

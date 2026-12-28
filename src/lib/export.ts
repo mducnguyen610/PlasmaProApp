@@ -17,7 +17,10 @@ import type { AppData, WoundImage } from './types';
 import { features, VARIANT } from './variant';
 
 export function exportableImages(data: AppData, actorId: string): WoundImage[] {
-  return trainingImages(data, data.accounts.find(a => a.id === actorId));
+  return trainingImages(
+    data,
+    data.accounts.find((a) => a.id === actorId),
+  );
 }
 export const buildCsv = researchCsv;
 
@@ -36,7 +39,7 @@ export async function readImageBytes(im: WoundImage): Promise<Uint8Array> {
 
 async function sha256(bytes: Uint8Array): Promise<string> {
   const digest = await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, new Uint8Array(bytes));
-  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 const appInfo = () => ({ version: Constants.expoConfig?.version ?? null, variant: VARIANT });
 
@@ -54,10 +57,17 @@ async function strippedBytes(im: WoundImage): Promise<Uint8Array> {
     const rendered = await context.renderAsync();
     try {
       const saved = await rendered.saveAsync({ format: SaveFormat.PNG, compress: 1 });
-      try { return await readImageBytes({ ...im, uri: saved.uri }); }
-      finally { if (saved.uri !== im.uri) await discardTempPhoto([saved.uri]); }
-    } finally { rendered.release(); }
-  } finally { context.release(); }
+      try {
+        return await readImageBytes({ ...im, uri: saved.uri });
+      } finally {
+        if (saved.uri !== im.uri) await discardTempPhoto([saved.uri]);
+      }
+    } finally {
+      rendered.release();
+    }
+  } finally {
+    context.release();
+  }
 }
 
 export interface ExportResult {
@@ -68,10 +78,16 @@ export interface ExportResult {
 }
 
 /** Tạo ZIP chứa ảnh mang tên đã sửa + labels.csv, rồi mở bảng chia sẻ của iOS để lưu/gửi. */
-export async function exportDataset(data: AppData, images: WoundImage[], actorId: string, mode: DatasetMode = 'original'): Promise<ExportResult> {
-  const allowed = new Map(exportableImages(data, actorId).map(im => [im.id, im]));
-  if (!images.length || images.some(im => !allowed.has(im.id))) throw new Error('Ảnh hoặc tài khoản không đủ quyền xuất dữ liệu.');
-  images = images.map(im => allowed.get(im.id)!).filter(im => selectedName(data, im, mode));
+export async function exportDataset(
+  data: AppData,
+  images: WoundImage[],
+  actorId: string,
+  mode: DatasetMode = 'original',
+): Promise<ExportResult> {
+  const allowed = new Map(exportableImages(data, actorId).map((im) => [im.id, im]));
+  if (!images.length || images.some((im) => !allowed.has(im.id)))
+    throw new Error('Ảnh hoặc tài khoản không đủ quyền xuất dữ liệu.');
+  images = images.map((im) => allowed.get(im.id)!).filter((im) => selectedName(data, im, mode));
   if (!images.length) throw new Error('Không có ảnh phù hợp với kiểu xuất đã chọn.');
   const paths = new Set<string>();
   for (const im of images) {
@@ -100,18 +116,30 @@ export async function exportDataset(data: AppData, images: WoundImage[], actorId
     }
   }
   const raters = await raterCodes(data, images, sha256);
-  for (const [name, content] of Object.entries(packageFiles(data, images, { mode, sizes, raters, created: new Date().toISOString() }))) zip.file(name, content);
-  await sealPackage(zip, { kind: mode, image_count: images.length, app: appInfo(), excluded: excludedImages(data, images, mode) }, sha256);
-  return saveArchive(zip,mode,images.length,actorId);
+  for (const [name, content] of Object.entries(
+    packageFiles(data, images, { mode, sizes, raters, created: new Date().toISOString() }),
+  ))
+    zip.file(name, content);
+  await sealPackage(
+    zip,
+    { kind: mode, image_count: images.length, app: appInfo(), excluded: excludedImages(data, images, mode) },
+    sha256,
+  );
+  return saveArchive(zip, mode, images.length, actorId);
 }
 
 export async function exportColorSets(data: AppData, ids: string[], actorId: string) {
-  const zip = await colorArchive(data, actorId, ids, im => strippedBytes({...im,researchUri:undefined}));
-  await sealPackage(zip, { kind: 'color', image_count: ids.length*5, app: appInfo(), excluded: null }, sha256);
-  return saveArchive(zip,'color',ids.length*5,actorId);
+  const zip = await colorArchive(data, actorId, ids, (im) => strippedBytes({ ...im, researchUri: undefined }));
+  await sealPackage(zip, { kind: 'color', image_count: ids.length * 5, app: appInfo(), excluded: null }, sha256);
+  return saveArchive(zip, 'color', ids.length * 5, actorId);
 }
 
-async function saveArchive(zip: JSZip, mode: DatasetMode | 'color', count: number, actorId: string): Promise<ExportResult> {
+async function saveArchive(
+  zip: JSZip,
+  mode: DatasetMode | 'color',
+  count: number,
+  actorId: string,
+): Promise<ExportResult> {
   const stamp = new Date().toISOString().slice(0, 19).replaceAll(':', '').replace('T', '_');
   // Bản thu thập có nhiều máy gửi về: thêm 6 ký tự của mã tài khoản ngẫu nhiên để phân biệt nguồn, không dùng tên bác sĩ.
   const zipName = `${features.doctorExport ? `thuthap_${actorId.slice(-6)}` : 'plasmapro'}_dataset_${mode}_${stamp}.zip`;
@@ -143,10 +171,14 @@ async function saveArchive(zip: JSZip, mode: DatasetMode | 'color', count: numbe
 }
 
 /**
- * 16/12/2026: xuất một tệp văn bản (CSV khảo sát). Web: tải xuống; máy thật: ghi vào thư mục exports rồi mở bảng chia sẻ.
+ * Xuất một tệp văn bản (CSV khảo sát). Web: tải xuống; máy thật: ghi vào thư mục exports rồi mở bảng chia sẻ.
  * Không tự tải lên dịch vụ nào.
  */
-export async function exportTextFile(name: string, text: string, mime = 'text/csv'): Promise<{ location: string; shared: boolean }> {
+export async function exportTextFile(
+  name: string,
+  text: string,
+  mime = 'text/csv',
+): Promise<{ location: string; shared: boolean }> {
   if (Platform.OS === 'web') {
     const blob = new Blob([text], { type: `${mime};charset=utf-8` });
     const a = document.createElement('a');
@@ -165,6 +197,9 @@ export async function exportTextFile(name: string, text: string, mime = 'text/cs
   out.write(text);
   const Sharing = await import('expo-sharing');
   let shared = false;
-  if (await Sharing.isAvailableAsync()) { await Sharing.shareAsync(out.uri, { mimeType: mime, dialogTitle: name }); shared = true; }
+  if (await Sharing.isAvailableAsync()) {
+    await Sharing.shareAsync(out.uri, { mimeType: mime, dialogTitle: name });
+    shared = true;
+  }
   return { location: out.uri, shared };
 }

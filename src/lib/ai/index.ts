@@ -19,22 +19,31 @@ const colorRecognizer: WoundRecognizer = {
   id: DETECTOR_ID,
   version: '2',
   kind: 'on_device',
-  recognize: async (uri, opts) => fromColorDetection(await detectInPhoto(uri, opts?.framing),
-    DETECTOR_ID, opts?.framing?.color?.status === 'estimated' ? '2+' + opts.framing.color.version : '2', opts?.pixelAreaCm2),
+  recognize: async (uri, opts) =>
+    fromColorDetection(
+      await detectInPhoto(uri, opts?.framing),
+      DETECTOR_ID,
+      opts?.framing?.color?.status === 'estimated' ? '2+' + opts.framing.color.version : '2',
+      opts?.pixelAreaCm2,
+    ),
   trackFrame: (data, width, height, channels, stamps) => detectWound(data, width, height, channels, stamps),
 };
 
 // Expo Go và bản dựng cũ không có mô-đun này, khi đó dùng bộ dò màu.
-const native = Platform.OS !== 'web'
-  ? requireOptionalNativeModule<{ segment(uri: string): Promise<string> }>('PlasmaSeg')
-  : null;
+const native =
+  Platform.OS !== 'web' ? requireOptionalNativeModule<{ segment(uri: string): Promise<string> }>('PlasmaSeg') : null;
 
 // Camera trực tiếp vẫn dùng bộ dò màu nhẹ. V5 chỉ xử lý ảnh tĩnh, trên Android và iPhone.
 const v5Recognizer: WoundRecognizer | null = native && {
   ...colorRecognizer,
   id: V5_ID,
   version: V5_VERSION,
-  recognize: (uri, opts) => recognizeV5(() => native.segment(uri), () => colorRecognizer.recognize(uri, opts), opts?.framing?.mode === 'sections'),
+  recognize: (uri, opts) =>
+    recognizeV5(
+      () => native.segment(uri),
+      () => colorRecognizer.recognize(uri, opts),
+      opts?.framing?.mode === 'sections',
+    ),
 };
 
 export function getRecognizer(): WoundRecognizer {
@@ -42,29 +51,43 @@ export function getRecognizer(): WoundRecognizer {
 }
 
 /** Tìm viền quanh điểm bác sĩ chạm trên ảnh đã chụp. null: không có bờ đủ rõ ở điểm đó. */
-export async function recognizeAt(base: RecognitionResult | null, photo: { uri: string; width: number; height: number },
-  target: [number, number], stamps: import('@/lib/stampCalibration').Quad[] = [], cancelled = () => false) {
+export async function recognizeAt(
+  base: RecognitionResult | null,
+  photo: { uri: string; width: number; height: number },
+  target: [number, number],
+  stamps: import('@/lib/stampCalibration').Quad[] = [],
+  cancelled = () => false,
+) {
   if (onStamp(target, stamps)) return null;
   const poly = await refineInPhoto(photo, target, cancelled).catch(() => null);
   return chooseAtTap(base, poly, target);
 }
 
 /** Nhận diện ảnh. Có điểm chạm trên màn chụp thì chỉ nhận viền tại điểm đó. */
-export async function recognizePhoto(photo: { uri: string; width: number; height: number; target?: [number, number] },
-  framing?: import('@/lib/capture/types').Framing) {
+export async function recognizePhoto(
+  photo: { uri: string; width: number; height: number; target?: [number, number] },
+  framing?: import('@/lib/capture/types').Framing,
+) {
   const base = await getRecognizer().recognize(photo.uri, { framing });
-  const found = photo.target ? await recognizeAt(base, photo, photo.target, framing?.stamps) ?? nothingAtTap(base) : base;
+  const found = photo.target
+    ? ((await recognizeAt(base, photo, photo.target, framing?.stamps)) ?? nothingAtTap(base))
+    : base;
   return { base, found };
 }
 
 /**
- * 07/12/2026 (FR9, kiểm thử): giả lập "AI không trả đường viền" cho ảnh vừa chụp trên bản web, để kiểm ca ảnh đủ nét mà không có viền
+ * FR9, kiểm thử: giả lập "AI không trả đường viền" cho ảnh vừa chụp trên bản web, để kiểm ca ảnh đủ nét mà không có viền
  * (bộ dò màu thử nghiệm luôn khoanh được vết trên khung camera giả vì cổng chụp đòi có vết). Chỉ đọc khóa localStorage
  * `plasmapro.test.aiOffAfterCapture` = '1' do kịch bản kiểm thử đặt; trên điện thoại không có localStorage nên không ảnh hưởng.
  * Không đổi bộ dò trực tiếp ở cổng chụp.
  */
 export function aiOffAfterCaptureForTest(): boolean {
   try {
-    return typeof globalThis !== 'undefined' && (globalThis as { localStorage?: Storage }).localStorage?.getItem('plasmapro.test.aiOffAfterCapture') === '1';
-  } catch { return false; }
+    return (
+      typeof globalThis !== 'undefined' &&
+      (globalThis as { localStorage?: Storage }).localStorage?.getItem('plasmapro.test.aiOffAfterCapture') === '1'
+    );
+  } catch {
+    return false;
+  }
 }
