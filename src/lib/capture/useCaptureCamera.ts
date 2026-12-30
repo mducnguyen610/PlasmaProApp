@@ -6,6 +6,7 @@ import { AppState, Platform } from 'react-native';
 import type { ARCaptureData } from './ar';
 import { inspectCapabilities } from './capabilities';
 import { captureGate, createShutter, gateRecord, guardedCapture, lightOk, type GateRecord } from './gate';
+import { STAMP_TTL } from './liveGuidance';
 import { assessCapture, WOUND_MAX_AGE_MS } from './readiness';
 import type { DeviceCapabilities } from './types';
 import { frameMirrored } from './grabFrame';
@@ -107,6 +108,7 @@ export function useCaptureCamera({
       wound: liveWound,
       woundAt: tracker.tracked?.at ?? null,
       now,
+      stamp: tracker.preview && now - tracker.preview.at < STAMP_TTL ? tracker.light : null,
     });
   const gate = captureGate({ cameraReady: liveVisible && ready, checks: assessAt(clock) });
   // Hàm chụp đọc cổng mới nhất qua ref (không dùng giá trị cũ của lần vẽ trước).

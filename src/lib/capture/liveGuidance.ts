@@ -108,6 +108,8 @@ export function inspectPreview(
   previous: GuideSample | null,
   at: number,
   stamps: Quad[] = [],
+  /** Tem cho biết mức sáng rồi thì không kết luận tối theo màu của da và vết. */
+  metered = false,
 ): GuideSample | null {
   const { width: w, height: h, channels: c, data } = frame;
   if (Math.min(w, h) < 48 || (c !== 3 && c !== 4) || data.length !== w * h * c) return null;
@@ -157,7 +159,7 @@ export function inspectPreview(
   let code: QualityCode | null = null;
   let smoothTiles: number | null = null;
   if (count > 1000) {
-    if (dark / count > 0.55) code = 'dark';
+    if (!metered && dark / count > 0.55) code = 'dark';
     else if (white / count > 0.24) code = 'overexposed';
     else if (white / count > 0.035) code = 'glare';
     else {

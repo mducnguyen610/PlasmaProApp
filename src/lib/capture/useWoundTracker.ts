@@ -1,5 +1,4 @@
 import { luminanceGrid } from './ghostFrame';
-import { colorGrids } from './colorGrid';
 import {
   trackingFrame,
   inspectPreview,
@@ -10,6 +9,7 @@ import {
   type StampPreview,
 } from './liveGuidance';
 import { sample as readPatch } from './stampColor';
+import { findStamps, stampLight, type StampLight } from './stampLight';
 import { LIVE_STAMP_SIDE } from './markerQuality';
 import { cropFrame, SQUARE_RATIO } from './square';
 import type { CameraView } from 'expo-camera';
@@ -59,8 +59,11 @@ export function useWoundTracker(
   // A new step/reference must never register the last frame of the preceding step,
   // including the render before the sampling effect has had a chance to reset.
   const scope = useMemo(() => ({ active, guideKey, referenceUri }), [active, guideKey, referenceUri]);
-  const [preview, setPreview] = useState<{ scope: typeof scope; value: StampPreview } | null>(null);
+  const [preview, setPreview] = useState<{ scope: typeof scope; value: StampPreview; light: StampLight | null } | null>(
+    null,
+  );
   const lastChart = useRef<StampPreview | null>(null);
+  const lastLight = useRef<StampLight | null>(null);
   const [guide, setGuide] = useState<{ scope: typeof scope; value: GuideSample & { band: Uint8Array | null } } | null>(
     null,
   );
@@ -109,10 +112,12 @@ export function useWoundTracker(
       if (visible.width >= 320 && visible.channels === 4 && Date.now() - lastPreview.current >= SCAN_INTERVAL) {
         lastPreview.current = Date.now();
         const raster = visible;
-        const corners = colorGrids(raster, LIVE_STAMP_SIDE);
+        const found = findStamps(raster, LIVE_STAMP_SIDE);
+        const { corners } = found;
         const uneven = corners.map((q) => readPatch(raster, q, LIVE_STAMP_SIDE)?.bad === true);
-        lastChart.current = stampPreview(corners, uneven, Date.now(), raster);
-        setPreview({ scope, value: lastChart.current });
+        lastChart.current = stampPreview(corners, uneven, Date.now(), found.raster);
+        lastLight.current = stampLight(raster, found, LIVE_STAMP_SIDE);
+        setPreview({ scope, value: lastChart.current, light: lastLight.current });
       }
       visible = trackingFrame(visible);
       const at = Date.now();
@@ -120,7 +125,7 @@ export function useWoundTracker(
       // Ô đỏ của tem không được tính là vết thương.
       const stamps = chart && at - chart.at < STAMP_TTL ? chart.corners : [];
       if (guideKey !== undefined) {
-        const next = inspectPreview(visible, prior.current, at, stamps);
+        const next = inspectPreview(visible, prior.current, at, stamps, stamps.length > 0 && !!lastLight.current?.read);
         prior.current = next;
         setGuide(next ? { scope, value: { ...next, band: luminanceGrid(cropFrame(visible, SQUARE_RATIO)) } } : null);
       }
@@ -158,6 +163,7 @@ export function useWoundTracker(
     lastPreview.current = 0;
     lastTrack.current = 0;
     lastChart.current = null;
+    lastLight.current = null;
     prior.current = null;
     if (!active) return;
     let cancelled = false;
@@ -224,6 +230,8 @@ export function useWoundTracker(
     waitForIdle,
     guide: active && guide?.scope === scope ? guide.value : null,
     preview: active && preview?.scope === scope ? preview.value : null,
+    /** Mức sáng đọc từ tem, cùng thời điểm với preview. */
+    light: active && preview?.scope === scope ? preview.light : null,
     tracked: active ? tracked : null,
     aim: active ? aimView : null,
     aimAt,
