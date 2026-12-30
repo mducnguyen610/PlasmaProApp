@@ -102,7 +102,7 @@ async function run() {
     const toggle = page.getByRole('switch', { name: 'Hướng dẫn thao tác' }).last();
     await toggle.click();
     await page.waitForFunction(() => localStorage.getItem('plasmapro.capture.guidance.v1') === 'off');
-    await page.keyboard.press('Escape');
+    await id('ngoai-bang').click({ position: { x: 20, y: 500 } });
     await id('bang-tuy-chon').waitFor({ state: 'hidden' });
     await btn('Xác nhận tem').click();
     await id('anh-huong-dau').waitFor();
@@ -132,7 +132,7 @@ async function run() {
     await menu();
     await toggle.click();
     await page.waitForFunction(() => localStorage.getItem('plasmapro.capture.guidance.v1') === 'on');
-    await page.keyboard.press('Escape');
+    await id('ngoai-bang').click({ position: { x: 20, y: 500 } });
     await id('bang-tuy-chon').waitFor({ state: 'hidden' });
     await btn('Chỉnh tem').click();
     await ready();
