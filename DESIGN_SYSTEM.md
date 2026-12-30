@@ -294,7 +294,7 @@ Màu và logo:
 
 - `C.action` (navy) dành cho nút chính. Khối mức 1 dùng màu ở mục 1.11. `C.primary` (xanh) dành cho liên kết, mục đang chọn và nút trong buồng chụp nền tối.
 - Biểu tượng là hình đặc, vẽ bằng `AppIcon` (`src/components/base/AppIcon.tsx`), hình nằm trong `src/theme.icons.ts` do `scripts/cong-cu/tao-hinh-bieu-tuong.cjs` sinh từ bộ Phosphor. Nét thường (`line`) chỉ dùng cho tab chưa chọn, nút trợ giúp và chuông trên thanh tiêu đề. Hình rỗng chỉ dùng cho ô chưa chọn và trạng thái chưa có gì. Máy Plasma giữ hình tự vẽ có dây.
-- Mỗi việc một hình ở mọi màn: Khảo sát tiêu chí `criteria-survey`, Góp ý ứng dụng `chatbox-ellipses-outline`, Đánh giá và phiếu `assessment-list`, Phác đồ `treatment-plan`, Bệnh nền và thuốc `comorbidity`, Báo bất thường `warning-outline`, Báo sự cố máy `device-fault`, Lời dặn và ghi chú `note`, Hồ sơ `patient-record`, chụp và chụp lại `camera`, Dữ liệu `server-outline`.
+- Mỗi việc một hình ở mọi màn: Khảo sát tiêu chí `criteria-survey`, Góp ý ứng dụng `chatbox-ellipses-outline`, Đánh giá và phiếu `assessment-list`, Phác đồ `treatment-plan`, Bệnh nền và thuốc `comorbidity`, Báo bất thường `warning-outline`, Báo sự cố máy `device-fault`, Lời dặn và ghi chú `note`, Hồ sơ `patient-record`, chụp và chụp lại `camera`, Dữ liệu `server-outline`, Chỉnh đường viền `capture-edit-outline`, Khoanh mới `shapes-outline`, Tem `scan-outline`, Chiều dài `resize-outline`, Nhập số đo tay `keypad-outline`. Trong bảng ô, hình bám mép trên để thẳng hàng.
 - Logo chỉ xuất hiện ở biểu tượng cài đặt, màn mở đầu, màn chọn vai trò và đầu thanh bên của màn rộng. Không đặt logo trong nội dung. Hình vẽ ở `AppMark.tsx` phải khớp `scripts/cong-cu/tao-bieu-tuong.cjs`.
 
 ### 1.11 Nghĩa của màu (26/12/2026)
