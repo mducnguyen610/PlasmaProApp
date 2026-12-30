@@ -64,9 +64,9 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
   // Khung xem chỉ có tem khoảng 29 điểm ảnh nên góc đọc được rất thô: chỉ nhắc khi lệch rõ, ảnh đã chụp được kiểm lại chặt hơn.
   const tilts = isWhole(mode) && index === 0 ? (chart?.markers ?? []).flatMap((m) => m.tilt ?? []) : [];
   const correction = input.nearEdge
-    ? 'Lùi máy để lấy trọn bờ'
+    ? 'Vết thương sát mép. Hãy lùi máy một chút'
     : tilts.length && Math.min(...tilts) > MAX_MEASURE_TILT
-      ? 'Đưa máy song song với mặt vết'
+      ? 'Máy đang nghiêng. Hãy hướng thẳng vào vết thương'
       : input.manualOutline
         ? 'Chụp rồi khoanh thủ công.'
         : null;

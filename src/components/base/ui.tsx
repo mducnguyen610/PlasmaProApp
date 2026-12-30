@@ -41,6 +41,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
+import { ScrollLockProvider, useScrollLockHost } from '@/components/base/scrollLock';
 import { useInk, useSurface } from '@/components/base/surface';
 import { BoxTextContext, MONO, PrimaryActionWeightContext, Text, TextInput } from '@/components/base/Text';
 import { hasHelp, type HelpTopic } from '@/lib/roles/help';
@@ -421,6 +422,7 @@ export function Screen({
   const actionLock = useActionLock();
   const savedScroll = useRef(new Map<string, number>());
   const localScroll = useRef<ScrollViewInstance>(null);
+  const scrollLock = useScrollLockHost();
   useImperativeHandle(scrollRef, () => localScroll.current!);
   const activeKey = useRef<string | undefined>(undefined);
   useFocusEffect(
@@ -494,6 +496,7 @@ export function Screen({
   ) : (
     <ScrollView
       ref={localScroll}
+      scrollEnabled={!scrollLock.locked}
       scrollEventThrottle={32}
       onScroll={
         rememberScroll || scrollTools
@@ -514,7 +517,7 @@ export function Screen({
       ]}
       keyboardShouldPersistTaps="handled"
     >
-      {children}
+      <ScrollLockProvider change={scrollLock.change}>{children}</ScrollLockProvider>
     </ScrollView>
   );
   return (

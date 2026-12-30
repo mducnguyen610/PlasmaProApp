@@ -1466,14 +1466,14 @@ export default function CaptureFlow() {
       return;
     }
     if (q.sharpness === 'warn' || q.sharpness === 'fail') {
-      // Ảnh quá tối cũng mất chi tiết như ảnh mờ, nên nêu đúng nguyên nhân để bác sĩ biết cần bật đèn.
+      // Ảnh quá tối cũng mất chi tiết như ảnh mờ, nên nêu đúng nguyên nhân để bác sĩ biết cần bật flash.
       const dark = q.metrics.meanLuma < DARK_LUMA;
       setShotMsg({
         text: target
-          ? `Ảnh mới ${dark ? 'quá tối' : 'bị mờ'} nên chưa thay ${seqText(target)}. ${dark ? 'Bật đèn rồi chụp lại.' : 'Chụp lại.'}`
+          ? `Ảnh mới ${dark ? 'quá tối' : 'bị mờ'} nên chưa thay ${seqText(target)}. ${dark ? 'Hãy bật flash hoặc ra vị trí sáng hơn rồi chụp lại.' : 'Hãy giữ yên máy và chụp lại.'}`
           : dark
-            ? 'Ảnh vừa chụp quá tối nên không tính vào bộ. Bật đèn rồi chụp lại.'
-            : 'Ảnh vừa chụp bị mờ nên không tính vào bộ. Chụp lại.',
+            ? 'Ảnh quá tối nên chưa dùng được. Hãy bật flash hoặc ra vị trí sáng hơn rồi chụp lại.'
+            : 'Ảnh bị mờ nên chưa dùng được. Hãy giữ yên máy và chụp lại.',
         tone: 'warn',
       });
       setAuto(false);
@@ -3620,8 +3620,9 @@ export default function CaptureFlow() {
         // Nút chính "Lưu đường viền" và "Bước trước" cố định ở chân màn; "Hoàn tác" là thao tác phụ cạnh ảnh.
         if (drawing && outline && editorImage)
           return (
-            <View testID="man-khoanh-tay" style={{ gap: space.s }}>
+            <View testID="man-khoanh-tay" style={{ flex: 1 }}>
               <OutlineEditor
+                fill
                 image={editorImage}
                 target={null}
                 value={outline.points}
@@ -3640,21 +3641,23 @@ export default function CaptureFlow() {
                   setOutline({ ...outline, points });
                   setError('');
                 }}
+                extra={
+                  !drawing.mode ? (
+                    <Button
+                      label="Hoàn tác"
+                      icon="capture-undo"
+                      variant="ghost"
+                      disabled={drawing.history.length === 0}
+                      onPress={() => {
+                        const h = drawing.history;
+                        setOutline(h[h.length - 1]);
+                        setDrawing({ ...drawing, history: h.slice(0, -1) });
+                        setError('');
+                      }}
+                    />
+                  ) : null
+                }
               />
-              {!drawing.mode ? (
-                <Button
-                  label="Hoàn tác"
-                  icon="capture-undo"
-                  variant="ghost"
-                  disabled={drawing.history.length === 0}
-                  onPress={() => {
-                    const h = drawing.history;
-                    setOutline(h[h.length - 1]);
-                    setDrawing({ ...drawing, history: h.slice(0, -1) });
-                    setError('');
-                  }}
-                />
-              ) : null}
             </View>
           );
         // Viền gợi ý (nét đứt vàng) khác viền đã chỉnh hoặc đã xác nhận (nét liền xanh).
@@ -4698,7 +4701,7 @@ export default function CaptureFlow() {
           />
         ) : restoring || checking ? (
           <Text testID="dang-kiem-anh" accessibilityLiveRegion="polite" style={{ color: K.text }}>
-            {restoring ? 'Đang mở ảnh đã chụp…' : 'Đang kiểm tra ảnh…'}
+            {restoring ? 'Đang mở ảnh đã chụp…' : 'Đang kiểm tra ảnh. Chờ một chút nhé'}
           </Text>
         ) : shots.length >= SET_MAX && !retakeKey ? (
           notice ? (
@@ -5011,7 +5014,12 @@ export default function CaptureFlow() {
   const measuringFaces = planes && !editing && name === 'verify';
   const frameScreen =
     !resumeDraft &&
-    (preparing || !!candidate || (name === 'fit' && !!currentFrame && !blurry && !analyzing) || measuringFaces);
+    (preparing ||
+      !!candidate ||
+      (name === 'fit' && !!currentFrame && !blurry && !analyzing) ||
+      measuringFaces ||
+      // Khi vẽ viền, ảnh nằm ngoài vùng cuộn để thao tác vẽ không kéo màn.
+      (drawingNow && !manualNow && !!editorImage));
   const title =
     !editing && !sections && (name === 'outline' || name === 'verify') && !manualNow && !drawingNow
       ? 'Viền và diện tích'

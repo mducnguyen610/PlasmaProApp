@@ -72,9 +72,10 @@ const [base, out] = process.argv.slice(2);
       assert.equal(await btn(old).count(), 0);
     if (dark) {
       await page.waitForTimeout(4000);
-      // Thiếu sáng: nhắc bật đèn, không tự chụp, nút chụp vẫn mở.
-      await signal('Cam', 'rgb(245, 199, 126)', false);
-      assert.match(await id('huong-dan-chup').innerText(), /quá tối/);
+      // Thiếu sáng: báo đỏ, nhắc bật flash, không tự chụp, nút chụp vẫn mở.
+      await signal('Đỏ', 'rgb(255, 154, 165)', false);
+      assert.equal(await id('nhan-tin-hieu').innerText(), 'Chưa nên chụp');
+      assert.match(await id('huong-dan-chup').innerText(), /quá tối. Hãy bật flash/);
       assert.equal(await id('o-anh-1').count(), 0);
       await snap('dark');
       await page.setViewportSize({ width: 320, height: 568 });
@@ -84,6 +85,7 @@ const [base, out] = process.argv.slice(2);
       assert.equal(await lamp.getAttribute('aria-checked'), 'false');
       await lamp.click();
       assert.equal(await lamp.getAttribute('aria-checked'), 'true');
+      assert.match(await id('huong-dan-chup').innerText(), /vẫn còn tối. Hãy ra vị trí sáng hơn/);
       await snap('dark320-den');
       // Tối tới mức mất hết chi tiết: chụp được nhưng ảnh không tính vào bộ, lời nhắc nêu đúng nguyên nhân.
       await page.evaluate(() => {
@@ -91,7 +93,7 @@ const [base, out] = process.argv.slice(2);
       });
       await page.waitForTimeout(1000);
       await id('nut-chup-bo').click();
-      await page.getByText(/Ảnh vừa chụp quá tối/).waitFor();
+      await page.getByText(/Ảnh quá tối nên chưa dùng được/).waitFor();
       await snap('dark320-khong-tinh');
       assert.equal(await id('o-anh-1').count(), 0);
       // Thiếu sáng nhưng còn chi tiết: giữ ảnh, tem khó đọc thì chuyển sang tìm tem bằng tay.

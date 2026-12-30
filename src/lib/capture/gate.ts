@@ -26,6 +26,7 @@ export interface GateCheck {
   ok: boolean | null;
   detail: string;
   required: boolean;
+  issue?: LiveCheck['issue'];
 }
 export interface GateResult {
   profile: CaptureProfile;

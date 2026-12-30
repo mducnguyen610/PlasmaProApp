@@ -1,21 +1,27 @@
 import { adjustContour } from '@/lib/capture/seedContour';
 import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
 import { Image } from 'expo-image';
-import { useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, View, type GestureResponderEvent } from 'react-native';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+  type GestureResponderEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 import Svg, { Polygon, Polyline, Circle } from 'react-native-svg';
 
 import { StepPrompt } from '@/components/capture/StepPrompt';
 import { useMarkInk } from '@/components/capture/StepMarkers';
+import { useScrollLock } from '@/components/base/scrollLock';
 import { useInk } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
 import { clamp01, traceOutline, type Point } from '@/lib/images/imageLabel';
+import { continues, drawingTouch, isDrawn, TAP_SLOP } from '@/lib/capture/strokeTouch';
 import { usePhotoSource } from '@/lib/images/photoFiles';
 import type { WoundImage } from '@/lib/types';
 import { C as LIGHT, T, radius, space } from '@/theme';
-
-/** Ngón tay xê dịch trong khoảng này vẫn là chạm, không phải nét vẽ. */
-const TAP_SLOP = 8;
 
 /**
  * Giai đoạn B (CN2 XN-08): khung chỉnh viền vết trên ảnh. Viền là đa giác tọa độ chuẩn hóa 0..1 trên ảnh đã lưu.
@@ -36,6 +42,8 @@ export function OutlineEditor({
   onMode,
   onReplace,
   region,
+  fill,
+  extra,
 }: {
   target?: Point | null;
   region?: {
@@ -69,6 +77,10 @@ export function OutlineEditor({
   before?: Point[] | null;
   /** Phần đặt ngay dưới ảnh (câu nhắc của buồng chụp nền tối), trước các nút thao tác. */
   below?: ReactNode;
+  /** Màn không cuộn: ảnh cố định ở trên, chỉ phần nút bên dưới cuộn khi thiếu chỗ. */
+  fill?: boolean;
+  /** Thao tác phụ đặt sau các nút của khung vẽ. */
+  extra?: ReactNode;
 }) {
   const C = useInk();
   const k = useMarkInk();
@@ -91,12 +103,21 @@ export function OutlineEditor({
   const [draft, setDraft] = useState<Point[]>([]);
   const stroke = useRef<Point[]>([]);
   const start = useRef<Point | null>(null);
+  const finger = useRef<string | number | undefined>(undefined);
+  const [grabbing, setGrabbing] = useState(false);
   const [correction, setCorrection] = useState<'add' | 'remove' | null>(null);
   const [warning, setWarning] = useState('');
-  const point = ({ nativeEvent: e }: GestureResponderEvent): Point => [
+  useScrollLock(!!mode || !!correction || grabbing);
+  // Đổi thao tác hoặc có cảnh báo thì đưa câu nhắc về lại chỗ nhìn thấy trên máy nhỏ.
+  const panel = useRef<ScrollViewInstance>(null);
+  useLayoutEffect(() => {
+    panel.current?.scrollTo({ y: 0, animated: false });
+  }, [mode, correction, warning]);
+  const at = (e: { locationX: number; locationY: number }): Point => [
     clamp01(e.locationX / size.w),
     clamp01(e.locationY / size.h),
   ];
+  const point = ({ nativeEvent }: GestureResponderEvent) => at(nativeEvent);
   const within = (p: Point, z: number): Point => p.map((v) => Math.min(1 - 0.5 / z, Math.max(0.5 / z, v))) as Point;
   const navigate = (e: GestureResponderEvent) => {
     const [a, b] = e.nativeEvent.touches;
@@ -150,276 +171,8 @@ export function OutlineEditor({
             ? `Kéo các điểm sát ${boundary}`
             : 'Kiểm tra đường viền hoặc vẽ lại.';
 
-  return (
-    <View style={{ gap: space.s }}>
-      <View style={{ alignItems: 'center' }}>
-        <MarkingFrame
-          focus={mode === 'free' ? focus : undefined}
-          ratio={ratio}
-          zoom={zoom}
-          compact={!!onMode}
-          locked={mode === 'free'}
-        >
-          <View
-            testID={region ? 'khung-vung-mo' : 'khung-vien'}
-            onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-            style={{
-              width: '100%',
-              aspectRatio: ratio,
-              borderRadius: radius.m,
-              overflow: 'hidden',
-              backgroundColor: k.bg,
-            }}
-          >
-            <Image
-              draggable={false}
-              pointerEvents="none"
-              source={source}
-              style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
-              contentFit="fill"
-              onLoad={(e) => {
-                if (!image.capture?.width && e.source.width && e.source.height)
-                  setRatio(e.source.width / e.source.height);
-              }}
-            />
-            <Svg
-              pointerEvents="none"
-              width="100%"
-              height="100%"
-              style={{ position: 'absolute', left: 0, top: 0 }}
-              viewBox="0 0 1 1"
-              preserveAspectRatio="none"
-            >
-              {region?.background}
-              {mode ? (
-                <>
-                  {draft.length > 1 ? (
-                    <Polyline points={pts(draft)} fill="none" stroke={k.outline} strokeWidth={0.006 / zoom} />
-                  ) : null}
-                  {mode === 'points' &&
-                    draft.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={0.012 / zoom} fill={k.outline} />)}
-                </>
-              ) : (
-                <>
-                  {k.lined && aiHull && aiHull.length >= 3 ? (
-                    <Polygon points={pts(aiHull)} fill="none" stroke={k.underlay} strokeWidth={0.009} />
-                  ) : null}
-                  {aiHull && aiHull.length >= 3 && (
-                    <Polygon
-                      points={pts(aiHull)}
-                      fill="none"
-                      stroke={k.suggestion}
-                      strokeWidth={0.004}
-                      strokeDasharray="0.015,0.01"
-                    />
-                  )}
-                  {before && before.length >= 3 && (
-                    <Polygon
-                      points={pts(before)}
-                      fill="none"
-                      stroke={C.textSoft}
-                      strokeWidth={0.005}
-                      strokeDasharray="0.012,0.008"
-                    />
-                  )}
-                  {k.lined && value.length >= 3 ? (
-                    <Polygon
-                      points={pts(value)}
-                      fill="none"
-                      stroke={k.underlay}
-                      strokeWidth={0.012 / zoom}
-                      strokeLinejoin="round"
-                    />
-                  ) : null}
-                  {value.length >= 3 && (
-                    <Polygon
-                      points={pts(value)}
-                      fill={region ? region.color + '55' : k.outline + '33'}
-                      stroke={k.outline}
-                      strokeWidth={0.006 / zoom}
-                      strokeLinejoin="round"
-                    />
-                  )}
-                </>
-              )}
-            </Svg>
-            {!mode && size.w > 0 ? region?.badges(size.w, size.h) : null}
-            {(mode || correction) && size.w > 0 && size.h > 0 ? (
-              <View
-                testID="ve-vien-moi"
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  ...(Platform.OS === 'web' && mode === 'free' ? { touchAction: 'none' } : {}),
-                }}
-                onStartShouldSetResponder={() => true}
-                onResponderTerminationRequest={() => mode !== 'free'}
-                onResponderTerminate={() => {
-                  start.current = null;
-                  if (mode === 'free') reset();
-                }}
-                onResponderGrant={(e) => {
-                  pinch.current = null;
-                  if (navigate(e)) return;
-                  start.current = point(e);
-                  setWarning('');
-                  if (mode === 'free') {
-                    stroke.current = [start.current];
-                    setDraft(stroke.current);
-                  }
-                }}
-                onResponderMove={(e) => {
-                  if (navigate(e) || pinch.current) return;
-                  if (!start.current) return;
-                  const p = point(e);
-                  if (mode === 'points' || correction) {
-                    if (Math.hypot((p[0] - start.current[0]) * size.w, (p[1] - start.current[1]) * size.h) > 6)
-                      start.current = null;
-                    return;
-                  }
-                  const line = stroke.current,
-                    last = line[line.length - 1];
-                  if (Math.hypot((p[0] - last[0]) * size.w, (p[1] - last[1]) * size.h) >= 2) {
-                    line.push(p);
-                    setDraft(line.slice());
-                  }
-                }}
-                onResponderRelease={(e) => {
-                  if (pinch.current) {
-                    pinch.current = null;
-                    reset();
-                    return;
-                  }
-                  if (!start.current) return;
-                  start.current = null;
-                  if (correction) {
-                    const next = adjustContour(value, point(e), correction, ratio, target);
-                    if (!next) {
-                      setWarning('Chạm sát mép hơn hoặc kéo điểm để chỉnh.');
-                      return;
-                    }
-                    onEditStart?.();
-                    onChange?.(next);
-                    setCorrection(null);
-                    reset();
-                    return;
-                  }
-                  if (mode === 'free') {
-                    const last = point(e),
-                      first = stroke.current[0];
-                    if (
-                      region?.onTap &&
-                      [...stroke.current, last].every(
-                        (p) => Math.hypot((p[0] - first[0]) * size.w, (p[1] - first[1]) * size.h) <= TAP_SLOP,
-                      )
-                    ) {
-                      reset();
-                      region.onTap(first, zoom);
-                      return;
-                    }
-                    const gap = Math.hypot((last[0] - first[0]) * size.w, (last[1] - first[1]) * size.h);
-                    if (gap > 36) {
-                      const line = [...stroke.current, last];
-                      const length = line.reduce(
-                        (n, p, i) =>
-                          i ? n + Math.hypot((p[0] - line[i - 1][0]) * size.w, (p[1] - line[i - 1][1]) * size.h) : 0,
-                        0,
-                      );
-                      // Nét gần như đi một chiều là vạch chặn. Nét vòng lại mà chưa khép là vẽ hỏng.
-                      if (region?.onWall && gap > length * 0.5) {
-                        reset();
-                        region.onWall(line);
-                        return;
-                      }
-                      setWarning('Vẽ lại, kết thúc gần điểm bắt đầu.');
-                      return;
-                    }
-                    accept(traceOutline([...stroke.current, last], ratio));
-                  } else {
-                    const p = point(e);
-                    if (
-                      draft.length >= 3 &&
-                      Math.hypot((p[0] - draft[0][0]) * size.w, (p[1] - draft[0][1]) * size.h) < 8
-                    )
-                      accept(draft);
-                    else setDraft([...draft, p]);
-                  }
-                }}
-              />
-            ) : null}
-            {!readOnly &&
-              (!onMode || detail) &&
-              !mode &&
-              !correction &&
-              size.w > 0 &&
-              value.map((p, i) => (
-                <DragHandle
-                  label={region ? `${region.label}, điểm ${i + 1}` : undefined}
-                  key={i}
-                  index={i}
-                  point={p}
-                  size={size}
-                  handle={handle}
-                  selected={selected === i}
-                  onSelect={() => {
-                    setSelected(i);
-                    setMinWarn(false);
-                  }}
-                  onDragStart={onEditStart}
-                  onDragEnd={() => setDragging(null)}
-                  onMove={(np) => {
-                    setDragging(np);
-                    onChange?.(value.map((q, j) => (j === i ? np : q)));
-                  }}
-                />
-              ))}
-          </View>
-        </MarkingFrame>
-        {cursor && size.w > 0 && (
-          <View
-            testID="kinh-lup"
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: 6,
-              ...(cursor[0] < focus[0] ? { right: 6 } : { left: 6 }),
-              width: lens,
-              height: lens,
-              borderRadius: lens / 2,
-              overflow: 'hidden',
-              borderWidth: 2,
-              borderColor: C.text,
-              backgroundColor: k.bg,
-            }}
-          >
-            <Image
-              source={source}
-              contentFit="fill"
-              style={{
-                position: 'absolute',
-                width: size.w * 2,
-                height: size.h * 2,
-                left: lens / 2 - 2 - cursor[0] * size.w * 2,
-                top: lens / 2 - 2 - cursor[1] * size.h * 2,
-              }}
-            />
-            <Svg width={lens - 4} height={lens - 4} style={{ position: 'absolute', left: 0, top: 0 }}>
-              <Polyline
-                points={(dragging ? [...value, ...value.slice(0, 1)] : draft.slice(-48))
-                  .map(
-                    ([x, y]) =>
-                      `${lens / 2 - 2 + (x - cursor[0]) * size.w * 2},${lens / 2 - 2 + (y - cursor[1]) * size.h * 2}`,
-                  )
-                  .join(' ')}
-                stroke={k.outline}
-                strokeWidth={3}
-                fill="none"
-              />
-              <Circle cx={lens / 2 - 2} cy={lens / 2 - 2} r={6} stroke={C.text} strokeWidth={2} fill="none" />
-            </Svg>
-          </View>
-        )}
-      </View>
+  const controls = (
+    <>
       {below && onMode ? below : null}
       {onMode ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
@@ -577,6 +330,311 @@ export function OutlineEditor({
           {aiHull && aiHull.length >= 3 ? '. Viền cam nét đứt là viền AI gốc, chỉ để đối chiếu.' : '.'}
         </Text>
       ) : null}
+      {extra}
+    </>
+  );
+
+  return (
+    <View style={{ gap: space.s, ...(fill ? { flex: 1 } : {}) }}>
+      <View style={{ alignItems: 'center' }}>
+        <MarkingFrame
+          focus={mode === 'free' ? focus : undefined}
+          ratio={ratio}
+          zoom={zoom}
+          compact={!!onMode}
+          locked={mode === 'free' || grabbing}
+        >
+          <View
+            testID={region ? 'khung-vung-mo' : 'khung-vien'}
+            onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+            style={{
+              width: '100%',
+              aspectRatio: ratio,
+              borderRadius: radius.m,
+              overflow: 'hidden',
+              backgroundColor: k.bg,
+            }}
+          >
+            <Image
+              draggable={false}
+              pointerEvents="none"
+              source={source}
+              style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
+              contentFit="fill"
+              onLoad={(e) => {
+                if (!image.capture?.width && e.source.width && e.source.height)
+                  setRatio(e.source.width / e.source.height);
+              }}
+            />
+            <Svg
+              pointerEvents="none"
+              width="100%"
+              height="100%"
+              style={{ position: 'absolute', left: 0, top: 0 }}
+              viewBox="0 0 1 1"
+              preserveAspectRatio="none"
+            >
+              {region?.background}
+              {mode ? (
+                <>
+                  {draft.length > 1 ? (
+                    <Polyline points={pts(draft)} fill="none" stroke={k.outline} strokeWidth={0.006 / zoom} />
+                  ) : null}
+                  {mode === 'points' &&
+                    draft.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={0.012 / zoom} fill={k.outline} />)}
+                </>
+              ) : (
+                <>
+                  {k.lined && aiHull && aiHull.length >= 3 ? (
+                    <Polygon points={pts(aiHull)} fill="none" stroke={k.underlay} strokeWidth={0.009} />
+                  ) : null}
+                  {aiHull && aiHull.length >= 3 && (
+                    <Polygon
+                      points={pts(aiHull)}
+                      fill="none"
+                      stroke={k.suggestion}
+                      strokeWidth={0.004}
+                      strokeDasharray="0.015,0.01"
+                    />
+                  )}
+                  {before && before.length >= 3 && (
+                    <Polygon
+                      points={pts(before)}
+                      fill="none"
+                      stroke={C.textSoft}
+                      strokeWidth={0.005}
+                      strokeDasharray="0.012,0.008"
+                    />
+                  )}
+                  {k.lined && value.length >= 3 ? (
+                    <Polygon
+                      points={pts(value)}
+                      fill="none"
+                      stroke={k.underlay}
+                      strokeWidth={0.012 / zoom}
+                      strokeLinejoin="round"
+                    />
+                  ) : null}
+                  {value.length >= 3 && (
+                    <Polygon
+                      points={pts(value)}
+                      fill={region ? region.color + '55' : k.outline + '33'}
+                      stroke={k.outline}
+                      strokeWidth={0.006 / zoom}
+                      strokeLinejoin="round"
+                    />
+                  )}
+                </>
+              )}
+            </Svg>
+            {!mode && size.w > 0 ? region?.badges(size.w, size.h) : null}
+            {(mode || correction) && size.w > 0 && size.h > 0 ? (
+              <View
+                testID="ve-vien-moi"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  ...(Platform.OS === 'web' && mode === 'free' ? { touchAction: 'none' } : {}),
+                }}
+                onStartShouldSetResponder={() => true}
+                onResponderTerminationRequest={() => mode !== 'free'}
+                onResponderTerminate={() => {
+                  start.current = null;
+                  if (mode !== 'free') return;
+                  // Hệ thống ngắt giữa chừng thì giữ phần đã vẽ để vẽ tiếp.
+                  if (region || pinch.current || !isDrawn(stroke.current, size)) reset();
+                  else setWarning('Nét vẽ bị ngắt. Hãy vẽ tiếp từ điểm cuối.');
+                }}
+                onResponderGrant={(e) => {
+                  pinch.current = null;
+                  if (navigate(e)) return;
+                  start.current = point(e);
+                  finger.current = e.nativeEvent.identifier;
+                  setWarning('');
+                  if (mode === 'free') {
+                    const resumed = !region && !!warning && continues(stroke.current, start.current, size);
+                    stroke.current = resumed ? [...stroke.current, start.current] : [start.current];
+                    setDraft(stroke.current);
+                  }
+                }}
+                onResponderMove={(e) => {
+                  // Đang vẽ thì chỉ theo ngón đầu tiên. Lòng bàn tay chạm thêm không xóa nét, không phóng ảnh.
+                  const drawing = !pinch.current && !!start.current && isDrawn(stroke.current, size);
+                  if (!drawing && (navigate(e) || pinch.current)) return;
+                  if (!start.current) return;
+                  const touch = drawingTouch(e.nativeEvent, finger.current);
+                  if (!touch) return;
+                  const p = at(touch);
+                  if (mode === 'points' || correction) {
+                    if (Math.hypot((p[0] - start.current[0]) * size.w, (p[1] - start.current[1]) * size.h) > 6)
+                      start.current = null;
+                    return;
+                  }
+                  const line = stroke.current,
+                    last = line[line.length - 1];
+                  if (Math.hypot((p[0] - last[0]) * size.w, (p[1] - last[1]) * size.h) >= 2) {
+                    line.push(p);
+                    setDraft(line.slice());
+                  }
+                }}
+                onResponderRelease={(e) => {
+                  if (pinch.current) {
+                    pinch.current = null;
+                    reset();
+                    return;
+                  }
+                  if (!start.current) return;
+                  start.current = null;
+                  if (correction) {
+                    const next = adjustContour(value, point(e), correction, ratio, target);
+                    if (!next) {
+                      setWarning('Chạm sát mép hơn hoặc kéo điểm để chỉnh.');
+                      return;
+                    }
+                    onEditStart?.();
+                    onChange?.(next);
+                    setCorrection(null);
+                    reset();
+                    return;
+                  }
+                  if (mode === 'free') {
+                    const lifted = drawingTouch(e.nativeEvent, finger.current);
+                    const last = lifted ? at(lifted) : stroke.current[stroke.current.length - 1],
+                      first = stroke.current[0];
+                    if (
+                      region?.onTap &&
+                      [...stroke.current, last].every(
+                        (p) => Math.hypot((p[0] - first[0]) * size.w, (p[1] - first[1]) * size.h) <= TAP_SLOP,
+                      )
+                    ) {
+                      reset();
+                      region.onTap(first, zoom);
+                      return;
+                    }
+                    const gap = Math.hypot((last[0] - first[0]) * size.w, (last[1] - first[1]) * size.h);
+                    if (gap > 36) {
+                      const line = [...stroke.current, last];
+                      const length = line.reduce(
+                        (n, p, i) =>
+                          i ? n + Math.hypot((p[0] - line[i - 1][0]) * size.w, (p[1] - line[i - 1][1]) * size.h) : 0,
+                        0,
+                      );
+                      // Nét gần như đi một chiều là vạch chặn. Nét vòng lại mà chưa khép là vẽ hỏng.
+                      if (region?.onWall && gap > length * 0.5) {
+                        reset();
+                        region.onWall(line);
+                        return;
+                      }
+                      stroke.current = [...stroke.current, last];
+                      setWarning(
+                        region
+                          ? 'Nét vẽ chưa khép. Hãy vẽ lại và kết thúc gần điểm đầu.'
+                          : 'Nét vẽ chưa khép. Hãy vẽ tiếp từ điểm cuối.',
+                      );
+                      return;
+                    }
+                    accept(traceOutline([...stroke.current, last], ratio));
+                  } else {
+                    const p = point(e);
+                    if (
+                      draft.length >= 3 &&
+                      Math.hypot((p[0] - draft[0][0]) * size.w, (p[1] - draft[0][1]) * size.h) < 8
+                    )
+                      accept(draft);
+                    else setDraft([...draft, p]);
+                  }
+                }}
+              />
+            ) : null}
+            {!readOnly &&
+              (!onMode || detail) &&
+              !mode &&
+              !correction &&
+              size.w > 0 &&
+              value.map((p, i) => (
+                <DragHandle
+                  label={region ? `${region.label}, điểm ${i + 1}` : undefined}
+                  key={i}
+                  index={i}
+                  point={p}
+                  size={size}
+                  handle={handle}
+                  selected={selected === i}
+                  onSelect={() => {
+                    setGrabbing(true);
+                    setSelected(i);
+                    setMinWarn(false);
+                  }}
+                  onDragStart={onEditStart}
+                  onDragEnd={() => {
+                    setGrabbing(false);
+                    setDragging(null);
+                  }}
+                  onMove={(np) => {
+                    setDragging(np);
+                    onChange?.(value.map((q, j) => (j === i ? np : q)));
+                  }}
+                />
+              ))}
+          </View>
+        </MarkingFrame>
+        {cursor && size.w > 0 && (
+          <View
+            testID="kinh-lup"
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 6,
+              ...(cursor[0] < focus[0] ? { right: 6 } : { left: 6 }),
+              width: lens,
+              height: lens,
+              borderRadius: lens / 2,
+              overflow: 'hidden',
+              borderWidth: 2,
+              borderColor: C.text,
+              backgroundColor: k.bg,
+            }}
+          >
+            <Image
+              source={source}
+              contentFit="fill"
+              style={{
+                position: 'absolute',
+                width: size.w * 2,
+                height: size.h * 2,
+                left: lens / 2 - 2 - cursor[0] * size.w * 2,
+                top: lens / 2 - 2 - cursor[1] * size.h * 2,
+              }}
+            />
+            <Svg width={lens - 4} height={lens - 4} style={{ position: 'absolute', left: 0, top: 0 }}>
+              <Polyline
+                points={(dragging ? [...value, ...value.slice(0, 1)] : draft.slice(-48))
+                  .map(
+                    ([x, y]) =>
+                      `${lens / 2 - 2 + (x - cursor[0]) * size.w * 2},${lens / 2 - 2 + (y - cursor[1]) * size.h * 2}`,
+                  )
+                  .join(' ')}
+                stroke={k.outline}
+                strokeWidth={3}
+                fill="none"
+              />
+              <Circle cx={lens / 2 - 2} cy={lens / 2 - 2} r={6} stroke={C.text} strokeWidth={2} fill="none" />
+            </Svg>
+          </View>
+        )}
+      </View>
+      {fill ? (
+        <ScrollView
+          ref={panel}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ gap: space.s }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {controls}
+        </ScrollView>
+      ) : (
+        controls
+      )}
     </View>
   );
 }
@@ -649,6 +707,7 @@ export function DragHandle({
         height: handle,
         alignItems: 'center',
         justifyContent: 'center',
+        ...(Platform.OS === 'web' ? { touchAction: 'none' } : {}),
       }}
     >
       {selected ? (

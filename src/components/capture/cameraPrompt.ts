@@ -1,25 +1,14 @@
 import type { CameraGuidance } from '@/lib/capture/cameraGuidance';
 import type { CaptureController } from '@/lib/capture/useCaptureCamera';
-import type { MarkerCode } from '@/lib/capture/liveGuidance';
-
-const markerProblem: Record<MarkerCode, string> = {
-  near_edge: 'Tem sát mép',
-  skew: 'Tem bị méo',
-  uneven: 'Màu tem không đều',
-  unclear: 'Chưa rõ các ô màu',
-};
-
-const markerAdvice: Record<MarkerCode, string> = {
-  near_edge: 'Đưa tem vào trong khung',
-  skew: 'Điều chỉnh góc máy',
-  uneven: 'Kiểm tra bóng và lóa',
-  unclear: 'Giữ máy yên, kiểm tra lấy nét',
-};
+import { markerHints, type MarkerCode } from '../../lib/capture/liveGuidance.ts';
+import { lightAdvice, type LightIssue } from '../../lib/capture/readiness.ts';
 
 type Prompt = {
   action: string;
   detail: string;
   tone: 'neutral' | 'attention' | 'positive';
+  /** Ảnh chụp lúc này có thể không dùng được: viền đỏ, nhãn “Chưa nên chụp”. Không khóa nút chụp. */
+  stop?: true;
   /** Hướng dịch máy của chính câu nhắc này. Mũi tên và nhãn trợ năng lấy từ đây, không tự suy ra hướng khác. */
   move: Move;
 };
@@ -29,16 +18,28 @@ function attention(action: string, detail = '', move: Move = null): Prompt {
   return { action, detail, tone: 'attention', move };
 }
 
+const stop = (action: string, detail = ''): Prompt => ({ ...attention(action, detail), stop: true });
+
+/** Lấy mức nặng nhất giữa vùng vết và vùng giữa khung xem. */
+function lightIssue(c: CaptureController): LightIssue | null {
+  const wound = c.gate.checks.find((check) => check.key === 'light')?.issue;
+  const frame = c.guidance.quality?.code;
+  if (wound === 'too_dark' || frame === 'dark') return 'too_dark';
+  if (wound === 'too_bright' || frame === 'overexposed') return 'too_bright';
+  return wound ?? (frame === 'glare' ? 'glare' : null);
+}
+
 const moveText = {
   trái: 'Dịch máy sang trái',
   phải: 'Dịch máy sang phải',
   lên: 'Dịch máy lên trên',
   xuống: 'Dịch máy xuống dưới',
 };
+export const CHECKING = 'Đang kiểm tra ảnh. Chờ một chút nhé';
 const opposite = { trái: 'phải', phải: 'trái', lên: 'xuống', xuống: 'lên' } as const;
 
 // Pick one instruction. Neither a match nor a steady frame authorizes capture.
-export function cameraPrompt(c: CaptureController): Prompt {
+export function cameraPrompt(c: CaptureController, flash = false): Prompt {
   const { guidance: g, reference } = c;
   const { stamps, overlap } = g;
   const step = g.move ? moveText[g.move] : g.tip;
@@ -49,30 +50,30 @@ export function cameraPrompt(c: CaptureController): Prompt {
     move,
   });
 
-  if (c.busy) return neutral('Đang xử lý ảnh…');
+  if (c.busy) return neutral(CHECKING);
   if (!c.allowed) return attention(c.statusText);
   if (c.error) return attention(c.error);
   if (reference.holding) return neutral('Đang xem ảnh trước', g.message);
 
-  // Thiếu sáng thì tem cũng khó đọc, nên nhắc ánh sáng trước. Chỉ nhắc, không khóa nút chụp.
-  const light = c.gate.checks.find((check) => check.key === 'light');
-  if (light?.ok === false) return attention(light.detail);
+  // Thiếu sáng nặng thì tem cũng khó đọc, nên nhắc ánh sáng trước tem. Chỉ nhắc, không khóa nút chụp.
+  const light = lightIssue(c);
+  if (light === 'too_dark' || light === 'too_bright') return stop(lightAdvice(light, flash));
   if (stamps.missing) {
-    if (stamps.count === 0) return attention('Đưa tem vào khung', 'Chưa thấy tem');
-    return attention(
+    if (stamps.count === 0) return stop('Chưa thấy tem. Hãy đưa tem vào khung');
+    return stop(
       g.mode === 'planes'
-        ? 'Lấy tem của cả hai mặt'
+        ? 'Mới thấy 1 tem. Hãy lấy tem của cả hai mặt'
         : g.mode === 'large'
-          ? 'Lấy cả tem ở phía đối diện'
-          : 'Đưa thêm tem vào khung',
-      'Chưa thấy tem thứ hai',
+          ? 'Mới thấy 1 tem. Hãy lấy cả tem ở phía đối diện'
+          : 'Mới thấy 1 tem. Hãy đưa đủ 2 tem vào khung',
     );
   }
   if (g.correction) return attention(g.correction);
+  if (light) return attention(lightAdvice(light, flash));
   if (stamps.status === 'review') {
     const markers = stamps.overlay?.markers;
-    const code = (Object.keys(markerAdvice) as MarkerCode[]).find((k) => markers?.some((m) => m.issues.includes(k)));
-    return code ? attention(markerAdvice[code], markerProblem[code]) : attention('Kiểm tra lại tem', 'Tem chưa rõ');
+    const code = (Object.keys(markerHints) as MarkerCode[]).find((k) => markers?.some((m) => m.issues.includes(k)));
+    return attention(code ? markerHints[code] : 'Tem chưa rõ. Hãy giữ yên máy');
   }
   if (g.warning) return attention(g.warning);
   if (g.mode === 'sections' && reference.visible) {
@@ -101,7 +102,7 @@ export function cameraPrompt(c: CaptureController): Prompt {
   if (stamps.status === 'unknown') return neutral('Kiểm tra tem trong khung', 'Chưa có dữ liệu tem');
   if (!stamps.overlay || !g.quality) return neutral(g.tip, 'Đang kiểm tra tem');
   if (stamps.overlay.markers.filter((m) => m.valid && !m.issues.length).length < stamps.required)
-    return attention('Lấy rõ bốn góc mỗi tem', 'Chưa đủ tem rõ');
+    return attention('Chưa thấy rõ tem. Hãy đưa đủ bốn góc tem vào khung');
   return neutral(g.tip, 'Giữ máy đứng yên', g.move);
 }
 

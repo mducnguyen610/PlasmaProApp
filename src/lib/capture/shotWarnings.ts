@@ -133,14 +133,14 @@ export function shotWarnings(shots: Pick<CaptureShot, 'previewGrid' | 'capture'>
 
 /** Một việc cần chỉnh trước ảnh chính diện, đọc từ ảnh vừa chụp. null khi ảnh đó đạt. */
 export function frontAdvice({ quality: q, wound }: Pick<CaptureShot['capture'], 'quality' | 'wound'>): string | null {
-  if (wound && nearEdge(wound.box)) return 'Lùi máy một chút, ảnh trước cắt sát bờ vết';
+  if (wound && nearEdge(wound.box)) return 'Ảnh trước cắt sát bờ vết. Hãy lùi máy một chút';
   // Chói cũng ghi vào lighting, phân biệt với thiếu sáng bằng tỷ lệ điểm cháy sáng.
   if (
     flagged(q.reflection) ||
     (flagged(q.lighting) && (q.metrics?.clippedFraction ?? 0) > PREVIEW_PROFILE.clippedFraction)
   )
-    return 'Đổi hướng đèn, ảnh trước bị lóa';
-  if (flagged(q.lighting)) return 'Thêm ánh sáng, ảnh trước bị tối';
+    return 'Ảnh trước bị lóa. Hãy nghiêng máy một chút';
+  if (flagged(q.lighting)) return 'Ảnh trước bị tối. Hãy ra vị trí sáng hơn';
   return null;
 }
 

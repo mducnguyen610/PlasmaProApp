@@ -548,12 +548,12 @@ assert.deepEqual(kinds([taken(1, 25), taken(2, 28), taken(0, 13)]).at(-1), '');
 const advise = (quality: object, box = { x: 0.3, y: 0.3, width: 0.3, height: 0.3 }) =>
   frontAdvice({ quality: { ...good.quality, ...quality }, wound: { box } } as unknown as CaptureMetadata);
 assert.equal(advise({}), null);
-assert.match(advise({ lighting: 'warn' })!, /Thêm ánh sáng/);
+assert.match(advise({ lighting: 'warn' })!, /Ảnh trước bị tối/);
 assert.match(advise({ lighting: 'warn', reflection: 'warn' })!, /lóa/);
 assert.match(
   advise({ lighting: 'warn', metrics: { clippedFraction: 0.39, darkFraction: 0 } })!,
   /lóa/,
   'chói không bị báo là tối',
 );
-assert.match(advise({ reflection: 'warn' }, { x: 0, y: 0.3, width: 0.3, height: 0.3 })!, /Lùi máy/);
+assert.match(advise({ reflection: 'warn' }, { x: 0, y: 0.3, width: 0.3, height: 0.3 })!, /lùi máy/);
 console.log('PASS thứ tự chụp, ảnh chính diện ở vị trí 3');

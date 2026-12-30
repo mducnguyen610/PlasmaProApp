@@ -1,15 +1,16 @@
 import { LIVE_STAMP_SIDE, markerGeometry, seamQuality } from './markerQuality.ts';
 import { stampTilt } from './protocol.ts';
+import { lightAdvice } from './readiness.ts';
 import type { Raster } from './stampColor';
 import type { Quad } from '../measure/stampCalibration';
 
 // Advisory only. Never authorize capture, measure area or replace checks on the original photo.
 type Pixels = { data: Uint8Array | Uint8ClampedArray; width: number; height: number; channels: number };
 export const qualityHints = {
-  dark: 'Ảnh tối. Bổ sung ánh sáng.',
-  overexposed: 'Vùng giữa quá sáng. Giảm ánh sáng.',
-  glare: 'Có thể bị lóa. Đổi hướng ánh sáng.',
-  low_detail: 'Ít chi tiết. Kiểm tra lấy nét.',
+  dark: lightAdvice('too_dark'),
+  overexposed: lightAdvice('too_bright'),
+  glare: lightAdvice('glare'),
+  low_detail: 'Ảnh chưa rõ nét. Hãy giữ yên máy',
   insufficient: 'Chưa đủ vùng ảnh để kiểm tra.',
 };
 export type QualityCode = keyof typeof qualityHints;
@@ -27,10 +28,10 @@ export type GuideSample = {
   };
 };
 export const markerHints = {
-  near_edge: 'Tem sát mép. Đưa cả tem vào khung.',
-  skew: 'Tem có vẻ méo. Kiểm tra góc máy và mặt tem.',
-  unclear: 'Chưa rõ ô tem. Kiểm tra lấy nét.',
-  uneven: 'Màu tem chưa rõ. Kiểm tra bóng và lóa.',
+  near_edge: 'Tem sát mép khung. Hãy đưa tem vào trong',
+  skew: 'Máy đang nghiêng. Hãy hướng thẳng vào vết thương',
+  unclear: 'Ảnh chưa rõ nét. Hãy giữ yên máy',
+  uneven: 'Màu tem chưa đều. Hãy tránh bóng và lóa',
 };
 export type MarkerCode = keyof typeof markerHints;
 export type StampPreview = {

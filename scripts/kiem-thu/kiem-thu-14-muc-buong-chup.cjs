@@ -505,7 +505,7 @@ const CA = {
       const truoc = (await anhNhap(p, 'kt-d')).map((x) => x.key);
       await s.canh(PHAN[1]);
       ok(
-        await hoi(p, async () => /Sẵn sàng/.test(await chuCua(p, 'huong-dan-chup'))),
+        await hoi(p, async () => /[Ss]ẵn sàng/.test(await chuCua(p, 'huong-dan-chup'))),
         'không khớp vùng chung: ' + (await chuCua(p, 'huong-dan-chup')),
       );
       let h = await coHuong(p);
@@ -521,7 +521,7 @@ const CA = {
       h = await coHuong(p);
       ok(h.doc.join() === 'lên' && h.cung === 1, 'đổi hướng còn mũi tên cũ: ' + JSON.stringify(h));
       await s.canh({ dx: PHAN[0].dx, dy: -180 });
-      ok(await hoi(p, async () => /Sẵn sàng/.test(await chuCua(p, 'huong-dan-chup'))), 'không khớp lại được');
+      ok(await hoi(p, async () => /[Ss]ẵn sàng/.test(await chuCua(p, 'huong-dan-chup'))), 'không khớp lại được');
       h = await coHuong(p);
       ok(h.hinh === 0 && h.cung === 0, 'khớp lại còn mũi tên cũ');
       ok(
@@ -1368,7 +1368,7 @@ const CA = {
           await s.canh({ ...GOC[2], nghieng: 38 });
           await wait(p, 900);
           ok(
-            await hoi(p, async () => /song song với mặt vết/.test(await chuCua(p, 'huong-dan-chup'))),
+            await hoi(p, async () => /Máy đang nghiêng/.test(await chuCua(p, 'huong-dan-chup'))),
             'ảnh chính diện: máy nghiêng mà không nhắc',
           );
           await s.anh('chinh-dien-nghieng');
@@ -1462,7 +1462,7 @@ const CA = {
       await id(p, 'huong-quet-0').click();
       await wait(p, 1500);
       ok(
-        !!(await chuCua(p, 'huong-dan-chup')) && !/Sẵn sàng|Giữ yên/.test(await chuCua(p, 'huong-dan-chup')),
+        !!(await chuCua(p, 'huong-dan-chup')) && !/[Ss]ẵn sàng|[Gg]iữ yên/.test(await chuCua(p, 'huong-dan-chup')),
         'chưa đọc được khung xem mà báo sẵn sàng: ' + (await chuCua(p, 'huong-dan-chup')),
       );
       ok(
@@ -1471,8 +1471,11 @@ const CA = {
       );
       await s.canh({ khoa: false });
       const dong = () => chuCua(p, 'huong-dan-chup');
-      ok(await hoi(p, async () => (await dong()) === 'Đưa thêm tem vào khung'), '1 tem: ' + (await dong()));
-      ok(/^Cam/.test((await vien(p)).doc), '1 tem phải là trạng thái cam');
+      ok(
+        await hoi(p, async () => (await dong()) === 'Mới thấy 1 tem. Hãy đưa đủ 2 tem vào khung'),
+        '1 tem: ' + (await dong()),
+      );
+      ok(await hoi(p, async () => /^Đỏ/.test((await vien(p)).doc)), '1 tem phải là trạng thái đỏ');
       await s.anh('thieu-1');
       ok(await khongThem(p, 0, 4200), '1 tem vẫn tự chụp');
       await dungTuChup(p);
@@ -1485,7 +1488,10 @@ const CA = {
       await btn(p, 'Chụp lại').click();
       await wait(p, 900);
       await s.canh({ tem: false });
-      ok(await hoi(p, async () => (await dong()) === 'Đưa tem vào khung'), '0 tem: ' + (await dong()));
+      ok(
+        await hoi(p, async () => (await dong()) === 'Chưa thấy tem. Hãy đưa tem vào khung'),
+        '0 tem: ' + (await dong()),
+      );
       await s.canh({ tem: true, tem2: [110, 700] });
       ok(
         await hoi(p, async () => (await hinhVe(p)).tem.length === 4 && !/tem vào khung/.test(await dong())),
@@ -1503,7 +1509,7 @@ const CA = {
       await wait(p, 1500);
       await dungTuChup(p);
       ok(
-        await hoi(p, async () => /Đưa thêm tem/.test(await chuCua(p, 'huong-dan-chup'))),
+        await hoi(p, async () => /Mới thấy 1 tem/.test(await chuCua(p, 'huong-dan-chup'))),
         'cảnh thử phải nhận 1/2 tem: ' + (await chuCua(p, 'huong-dan-chup')),
       );
       await id(p, 'nut-chup-bo').click();
@@ -1582,7 +1588,7 @@ const CA = {
         await hoi(
           p,
           async () =>
-            /^Cam/.test((await vien(p)).doc) &&
+            /^Đỏ/.test((await vien(p)).doc) &&
             /quá tối/.test(await chuCua(p, 'huong-dan-chup')) &&
             (await id(p, 'nut-chup-bo').getAttribute('aria-disabled')) !== 'true',
         ),

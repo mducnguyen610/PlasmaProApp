@@ -154,7 +154,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         'rgb(255, 255, 255)',
       );
       if (process.env.MISSING_STAMP && sections) {
-        await p.getByText('Đưa thêm tem vào khung', { exact: true }).first().waitFor();
+        await p.getByText('Mới thấy 1 tem. Hãy đưa đủ 2 tem vào khung', { exact: true }).first().waitFor();
         await p.waitForTimeout(3800);
         assert.equal(await p.getByTestId('o-anh-1').count(), 0);
         await shot('missing');

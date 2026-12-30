@@ -1,4 +1,4 @@
-import { cameraPrompt } from './cameraPrompt';
+import { cameraPrompt, CHECKING } from './cameraPrompt';
 import { AimLayer, aimText } from './AimLayer';
 import { LiveGuide, ReferenceBand } from './LiveGuide';
 import { aligned, autoStep } from '@/lib/capture/autoShot';
@@ -8,7 +8,7 @@ import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView } from 'expo-camera';
 import { Image } from 'expo-image';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Svg, { Circle } from 'react-native-svg';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 
@@ -98,6 +98,30 @@ function Viewfinder() {
       </View>
     </View>
   );
+}
+
+/** Bốn trạng thái của khung ngắm. Đỏ và cam vẫn chụp tay được, trừ khi camera báo lỗi. */
+const SIGNAL = {
+  stop: { color: stage.red, icon: 'close-circle', label: 'Đỏ. Chưa nên chụp' },
+  adjust: { color: stage.amber, icon: 'alert-circle', label: 'Cam. Nên chỉnh thêm' },
+  good: { color: stage.green, icon: 'checkmark-circle', label: 'Xanh. Sẵn sàng chụp' },
+  wait: { color: stage.textSoft, icon: 'ellipsis-horizontal-circle', label: 'Xám. Đang chờ' },
+} as const;
+type Signal = keyof typeof SIGNAL;
+const STOP_AFTER_MS = 500;
+
+/** true khi `on` đã giữ liên tục đủ `ms`. Tắt ngay khi `on` tắt. */
+function useSustained(on: boolean, ms: number) {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(() => setHeld(true), ms);
+    return () => {
+      clearTimeout(timer);
+      setHeld(false);
+    };
+  }, [on, ms]);
+  return on && held;
 }
 
 function GateList({ checks }: { checks: GateCheck[] }) {
@@ -197,11 +221,11 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const { height: winH } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   const shutterDisabled = live ? !canTake : busy || opening;
-  const prompt = cameraPrompt(controller);
   const steady = stability === 'steady';
   const [countdown, setCountdown] = useState(0);
   // Đèn sáng liên tục, không nháy theo lần chụp: khung xem lấy mẫu bằng ảnh nhỏ nên chế độ nháy sẽ chớp liên tục.
   const [torch, setTorch] = useState(false);
+  const prompt = cameraPrompt(controller, torch);
   const seconds = Math.max(1, Math.ceil(((1 - countdown) * HOLD_MS) / 1000));
   const { auto, setAuto, suspendAuto } = props;
   const firedIndex = useRef<number | undefined>(undefined);
@@ -222,7 +246,20 @@ export function CaptureCamera(props: CaptureCameraProps) {
     (!guideIndex || !needTwo || ghost);
   const good = canTake && lit && steady && aligned(guidance) && !holding && !error && !issueCode;
   const green = good && (!manualAngle || angleConfirmed);
-  const signal = !canTake ? stage.red : green ? stage.green : stage.amber;
+  // Chỉ báo đỏ khi tình trạng kéo dài, để khung không nhấp nháy theo từng khung xem.
+  const stopping = useSustained(!!prompt.stop && canTake, STOP_AFTER_MS);
+  // Lỗi cần xử lý là đỏ. Đang mở camera hoặc kiểm tra ảnh chỉ là chờ, dùng màu trung tính.
+  const level: Signal =
+    error || issueCode || (ready && !allowed)
+      ? 'stop'
+      : !canTake || !ready
+        ? 'wait'
+        : prompt.stop && stopping
+          ? 'stop'
+          : green
+            ? 'good'
+            : 'adjust';
+  const signal = SIGNAL[level].color;
   const counting = green && auto && autoAvailable && !suspendAuto && !busy;
   const side = Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
   const frame = compact && props.frame ? props.frame : { width: side, height: side };
@@ -284,27 +321,29 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const instruction = !compact
     ? tip
     : waiting
-      ? 'Đang xử lý ảnh…'
+      ? CHECKING
       : !allowed
         ? statusText
-        : // Bác sĩ vừa chạm vào vết thì trả lời thao tác đó trước, câu này tự tắt.
-          aimText(controller.aim) && !counting
-          ? aimText(controller.aim)
-          : needsCorrection
-            ? prompt.action
-            : manualCheck
-              ? tip
-              : counting
-                ? 'Giữ yên · Tự chụp sau ' + seconds + ' giây'
-                : green
-                  ? 'Sẵn sàng. Bấm chụp'
-                  : matched
-                    ? 'Giữ yên, kiểm tra vùng chung'
-                    : angleConfirmed
-                      ? 'Giữ yên'
-                      : aligned(guidance)
-                        ? tip
-                        : prompt.action;
+        : level === 'stop' && prompt.stop
+          ? prompt.action
+          : // Bác sĩ vừa chạm vào vết thì trả lời thao tác đó trước, câu này tự tắt.
+            aimText(controller.aim) && !counting
+            ? aimText(controller.aim)
+            : needsCorrection
+              ? prompt.action
+              : manualCheck
+                ? tip
+                : counting
+                  ? 'Hãy giữ yên. Tự chụp sau ' + seconds + ' giây'
+                  : green
+                    ? 'Đã sẵn sàng. Bấm để chụp'
+                    : matched
+                      ? 'Giữ yên, kiểm tra vùng chung'
+                      : angleConfirmed
+                        ? 'Giữ yên'
+                        : aligned(guidance)
+                          ? tip
+                          : prompt.action;
   // Một hướng duy nhất cho câu nhắc, cung chỉ hướng và nhãn trợ năng.
   const move =
     still || waiting || !allowed ? null : manualCheck ? guidance.move : good || angleConfirmed ? null : prompt.move;
@@ -332,15 +371,17 @@ export function CaptureCamera(props: CaptureCameraProps) {
           testID: 'huong-dan-chup',
           text: instruction ?? '',
           tint: signal,
-          icon:
-            waiting || !ready
-              ? ('ellipsis-horizontal-circle' as const)
-              : !canTake
-                ? ('close-circle' as const)
-                : green
-                  ? ('checkmark-circle' as const)
-                  : ('alert-circle' as const),
+          icon: waiting ? SIGNAL.wait.icon : SIGNAL[level].icon,
         };
+  // Nhãn đứng trên câu nhắc, để biết mức độ mà không cần nhớ nghĩa của màu.
+  const verdict =
+    message.testID === 'huong-dan-chup' && !failure && !waiting && prompt.tone === 'attention'
+      ? level === 'stop'
+        ? 'Chưa nên chụp'
+        : level === 'adjust'
+          ? 'Nên chỉnh thêm'
+          : null
+      : null;
   const woundBox =
     liveWound?.found && liveWound.box && view.width > 0
       ? (() => {
@@ -609,9 +650,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
             testID="tin-hieu-chup"
             accessible
             accessibilityRole="image"
-            accessibilityLabel={
-              !canTake ? 'Đỏ. Chưa thể chụp' : green ? 'Xanh. Sẵn sàng chụp' : 'Cam. Kiểm tra trước khi chụp tay'
-            }
+            accessibilityLabel={SIGNAL[level].label}
             style={{ position: 'absolute', inset: 0, borderWidth: 3, borderColor: signal, borderRadius: radius.m }}
           />
         )}
@@ -657,19 +696,26 @@ export function CaptureCamera(props: CaptureCameraProps) {
               }}
             >
               <Ionicons name={message.icon} size={22} color={message.tint} />
-              <Text
-                testID={message.testID}
-                accessibilityLiveRegion="polite"
-                accessibilityRole={failure || notice?.warn ? 'alert' : undefined}
-                style={{
-                  flexShrink: 1,
-                  color: stage.text,
-                  fontSize: frame.width < 260 ? T.min : T.body,
-                  fontWeight: '700',
-                }}
-              >
-                {message.text}
-              </Text>
+              <View style={{ flexShrink: 1 }}>
+                {verdict ? (
+                  <Text testID="nhan-tin-hieu" style={{ color: signal, fontSize: T.min, fontWeight: '700' }}>
+                    {verdict}
+                  </Text>
+                ) : null}
+                <Text
+                  testID={message.testID}
+                  accessibilityLiveRegion="polite"
+                  accessibilityRole={failure || notice?.warn ? 'alert' : undefined}
+                  style={{
+                    flexShrink: 1,
+                    color: stage.text,
+                    fontSize: frame.width < 260 ? T.min : T.body,
+                    fontWeight: '700',
+                  }}
+                >
+                  {message.text}
+                </Text>
+              </View>
             </View>
           </View>
         )}

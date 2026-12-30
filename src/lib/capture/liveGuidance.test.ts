@@ -47,7 +47,7 @@ assert.match(
     ],
     false,
   )!,
-  /méo/,
+  /Máy đang nghiêng/,
 );
 
 function frame(pixel: (x: number, y: number) => number, channels = 4) {
@@ -99,7 +99,7 @@ assert.match(
     null,
     0,
   )!.hint!,
-  /lấy nét/,
+  /chưa rõ nét/,
 );
 const glare = frame((x, y) => (x > 36 && x < 60 && y > 36 && y < 60 ? 246 : 120));
 assert.match(inspectPreview(glare, null, 0)!.hint!, /lóa/);
@@ -358,7 +358,7 @@ const front = derive({ index: 0 });
 {
   const flat = (deg: number) => ({ ...preview, markers: preview.markers.map((m) => ({ ...m, tilt: deg })) });
   const tilted = derive({ index: 0, preview: flat(30) });
-  assert.match(tilted.correction ?? '', /song song/);
+  assert.match(tilted.correction ?? '', /Máy đang nghiêng/);
   assert.equal(aligned(tilted), false);
   assert.equal(
     aligned(derive({ index: 0, preview: flat(15) })),

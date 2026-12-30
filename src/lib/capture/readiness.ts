@@ -11,6 +11,28 @@ export interface LiveCheck {
   label: string;
   ok: boolean | null;
   detail: string;
+  issue?: LightIssue;
+}
+
+/** too_dark, too_bright: chưa nên chụp (đỏ). dark, glare: chụp được, nên chỉnh (cam). */
+export type LightIssue = 'too_dark' | 'too_bright' | 'dark' | 'glare';
+/** Dưới mức này thì ảnh thường mất chi tiết. Ngưỡng thử nghiệm, chưa hiệu chuẩn trên điện thoại. */
+export const TOO_DARK_LUMA = 35;
+/** Bằng ngưỡng cháy sáng của khung xem (inspectPreview). */
+export const TOO_BRIGHT_FRACTION = 0.24;
+
+/** Câu nhắc ánh sáng. Đang bật flash thì không khuyên bật flash nữa. */
+export function lightAdvice(issue: LightIssue, flash = false): string {
+  switch (issue) {
+    case 'too_dark':
+      return flash ? 'Ảnh vẫn còn tối. Hãy ra vị trí sáng hơn' : 'Ảnh đang quá tối. Hãy bật flash';
+    case 'dark':
+      return flash ? 'Ảnh hơi tối. Hãy ra vị trí sáng hơn' : 'Ảnh hơi tối. Hãy thử bật flash';
+    case 'too_bright':
+      return flash ? 'Ảnh đang quá sáng. Hãy tắt flash' : 'Ảnh đang quá sáng. Hãy tránh đèn chiếu trực tiếp';
+    case 'glare':
+      return flash ? 'Ảnh bị lóa. Hãy thử tắt flash' : 'Ảnh bị lóa. Hãy nghiêng máy một chút';
+  }
 }
 
 export interface WoundSignal {
@@ -20,11 +42,19 @@ export interface WoundSignal {
 }
 export const WOUND_MAX_AGE_MS = 1200;
 
-export function lightCheck(wound: WoundSignal | null): { ok: boolean | null; detail: string } {
+export function lightCheck(wound: WoundSignal | null): Pick<LiveCheck, 'ok' | 'detail' | 'issue'> {
   if (!wound || wound.meanLuma === null) return { ok: null, detail: 'Đang đo độ sáng…' };
-  if (wound.meanLuma < DARK_LUMA) return { ok: false, detail: 'Ảnh quá tối. Bật đèn hoặc thêm ánh sáng.' };
-  if (wound.clippedFraction > 0.12) return { ok: false, detail: 'Ảnh bị chói. Tránh chiếu đèn trực tiếp.' };
-  return { ok: true, detail: 'Đủ sáng' };
+  const issue: LightIssue | null =
+    wound.meanLuma < TOO_DARK_LUMA
+      ? 'too_dark'
+      : wound.meanLuma < DARK_LUMA
+        ? 'dark'
+        : wound.clippedFraction > TOO_BRIGHT_FRACTION
+          ? 'too_bright'
+          : wound.clippedFraction > 0.12
+            ? 'glare'
+            : null;
+  return issue ? { ok: false, detail: lightAdvice(issue), issue } : { ok: true, detail: 'Đủ sáng' };
 }
 
 export function assessCapture(input: { wound: WoundSignal | null; woundAt: number | null; now: number }): LiveCheck[] {
