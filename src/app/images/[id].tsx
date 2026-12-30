@@ -423,7 +423,7 @@ function ImageDetailInner({
           ? [
               {
                 label: 'Sửa số đo',
-                icon: 'create-outline' as const,
+                icon: 'keypad-outline' as const,
                 testID: 'menu-sua-so-do',
                 disabledReason: labelDirty ? 'Lưu nháp nhãn trước khi sửa số đo.' : undefined,
                 onPress: () => startEdit('area'),
@@ -631,7 +631,7 @@ function ImageDetailInner({
             <View style={{ paddingTop: space.s }}>
               <Button
                 label="Nhập diện tích bác sĩ đã đo"
-                icon="create-outline"
+                icon="keypad-outline"
                 variant="secondary"
                 disabled={labelDirty}
                 reason="Lưu nháp nhãn trước khi nhập số đo."

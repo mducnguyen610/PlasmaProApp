@@ -61,6 +61,7 @@ async function run() {
           await page.evaluate(() => localStorage.removeItem('plasmapro.capture.guidance.seen.v1'));
           await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 2500);
           await tap('Thao tác');
+          await tap(/^Hướng dẫn$/);
           await id('huong-dan-tu-dau').click();
         },
       ],

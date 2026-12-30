@@ -36,7 +36,7 @@ export function AppIcon({
   style?: StyleProp<ViewStyle>;
 }) {
   const a11y = accessibilityLabel ? named(accessibilityLabel) : decorative;
-  // Ba điểm điều khiển trên một đường viền khép kín.
+  // Vùng vết tô nhạt, ba điểm điều khiển đặc trên đường viền.
   if (name === 'capture-edit-outline')
     return (
       <Svg
@@ -51,7 +51,12 @@ export function AppIcon({
         {...a11y}
         {...rest}
       >
-        <Path d="M5 8Q6 4 11 4 M15 4Q22 6 20 14 M18 18Q6 24 4 12 M6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M21 16a2 2 0 1 1-4 0 2 2 0 1 1 4 0" />
+        <Path d="M4 10Q6 4 13 4 Q22 6 19 16 Q6 24 4 10Z" fill={color} fillOpacity={0.35} stroke="none" />
+        <Path d="M5 8Q6 4 11 4 M15 4Q22 6 20 14 M18 18Q6 24 4 12" />
+        <Path
+          d="M6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M21 16a2 2 0 1 1-4 0 2 2 0 1 1 4 0"
+          fill={color}
+        />
       </Svg>
     );
   // Máy Plasma có dây. Giữ hai nút điều khiển khi thu nhỏ trên thanh tab.

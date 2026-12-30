@@ -41,11 +41,11 @@ async function toiVe({ p, go }, width, height) {
     await wait(p, 600);
   }
   if (await btn(p, 'Tiếp tục đo').count()) await btn(p, 'Tiếp tục đo').click();
-  await btn(p, 'Khoanh thủ công').or(btn(p, 'Sửa')).last().waitFor({ timeout: 20000 });
+  await btn(p, 'Khoanh thủ công').or(btn(p, 'Sai')).last().waitFor({ timeout: 20000 });
   await wait(p, 1500);
 }
 async function moVe(p) {
-  for (const t of ['Sửa', 'Khoanh thủ công', 'Vẽ lại', 'Vẽ tự do'])
+  for (const t of ['Sai', 'Khoanh thủ công', 'Vẽ lại', 'Vẽ tự do'])
     if (!(await vis(p.getByTestId('ve-vien-moi')).count()) && (await btn(p, t).count())) {
       await btn(p, t).click();
       await wait(p);
@@ -145,7 +145,7 @@ const nhom = (width, height) => async (s) => {
   await btn(p, 'Hoàn tác').scrollIntoViewIfNeeded();
   await btn(p, 'Hoàn tác').click({ trial: true });
   await btn(p, 'Lưu đường viền').click();
-  for (let k = 0; k < 12 && !(await btn(p, 'Gán nhãn vùng mô').count()); k++) {
+  for (let k = 0; k < 12 && !(await btn(p, 'Khoanh vùng mô trên ảnh').count()); k++) {
     for (const t of ['Đạt', 'Xác nhận đường viền', 'Tiếp tục', 'Đúng', 'Tiếp'])
       if ((await btn(p, t).count()) && (await btn(p, t).isEnabled())) {
         await btn(p, t).click();
@@ -153,7 +153,7 @@ const nhom = (width, height) => async (s) => {
       }
     await wait(p, 900);
   }
-  await btn(p, 'Gán nhãn vùng mô').click();
+  await btn(p, 'Khoanh vùng mô trên ảnh').click();
   await wait(p);
   await id(p, 'loai-mo-granulation').click();
   await wait(p);

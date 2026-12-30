@@ -48,6 +48,24 @@ async function dien({ p, go, rec }) {
     (await p.locator('[data-testid^="tc-"][aria-checked="true"]').count()) === 0,
   );
   rec('PD-03', 'Loại mô hiện tỷ lệ của vùng đã vẽ', /Mô hạt \d+%/.test(man1) && /Giả mạc \d+%/.test(man1), man1);
+  const nutTruoc = await vis(p.getByTestId('giu-anh-truoc')).last().boundingBox();
+  await p.mouse.move(nutTruoc.x + nutTruoc.width / 2, nutTruoc.y + nutTruoc.height / 2);
+  await p.mouse.down();
+  await wait(p, 300);
+  const dangGiu = await id(p, 'dai-anh-dung-yen').innerText();
+  await anh(p, 'giu-anh-truoc');
+  await p.mouse.up();
+  await wait(p, 300);
+  const daTha = await id(p, 'dai-anh-dung-yen').innerText();
+  rec(
+    'PD-30',
+    'Giữ "Lần trước" thì xem ảnh, ngày và diện tích cũ, thả tay về ảnh đang đánh giá',
+    /4,8\s*cm²\s*Viền/.test(dangGiu) &&
+      /Ảnh lần trước · 15\/12\/2026/.test(dangGiu) &&
+      /3,6\s*cm²\s*Viền/.test(daTha) &&
+      !/Ảnh lần trước/.test(daTha),
+    dangGiu + ' / ' + daTha,
+  );
   const mo = async () => (await id(p, 'bieu-do-mo').getAttribute('aria-label')) ?? '';
   const mo1 = await mo();
   rec(
@@ -218,12 +236,29 @@ async function boCuc({ p, go, rec }) {
           }
           const ten = g.querySelector('[data-testid^="thu-"]');
           if (ten && ten.getBoundingClientRect().height < 44) bad.push(ten.dataset.testid + ' tên câu thấp');
-          const phai = Object.values(rows).map((r) => Math.round(Math.max(...r.map((b) => b.right))));
-          if (phai.some((x) => Math.abs(x - phai[0]) > 2)) bad.push(g.dataset.testid + ' lồi thụt ' + phai);
+          const hop = o.map((e) => e.getBoundingClientRect()),
+            the = g.getBoundingClientRect(),
+            trai = Object.values(rows).map((r) => Math.round(Math.min(...r.map((b) => b.left))));
+          if (trai.some((x) => Math.abs(x - trai[0]) > 2)) bad.push(g.dataset.testid + ' lệch mép trái ' + trai);
+          if (hop.some((b) => b.right > the.right + 1)) bad.push(g.dataset.testid + ' tràn khỏi thẻ');
+          if (
+            hop.some((x, m) =>
+              hop.some(
+                (y, n) =>
+                  n > m && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1,
+              ),
+            )
+          )
+            bad.push(g.dataset.testid + ' chồng nhau');
         }
         return bad;
       });
-      rec(`BC-${w}-${i}`, `Rộng ${w}, màn ${i}: lưới đều, không tràn, vùng chạm từ 44`, !loi.length, loi.join('; '));
+      rec(
+        `BC-${w}-${i}`,
+        `Rộng ${w}, màn ${i}: thẳng mép trái, không chồng, không tràn, vùng chạm từ 44`,
+        !loi.length,
+        loi.join('; '),
+      );
       if (i < 5) {
         await btn(p, 'Tiếp tục').click();
         await wait(p, 500);

@@ -4,10 +4,13 @@ import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/base/Sheet';
 import { Text } from '@/components/base/Text';
+import { useInk } from '@/components/base/surface';
 import { C, T, space } from '@/theme';
 
 export type MenuItem = {
   label: string;
+  /** Dòng phụ nêu kết quả của thao tác. */
+  detail?: string;
   icon: AppIconName;
   onPress: () => void;
   danger?: boolean;
@@ -16,13 +19,23 @@ export type MenuItem = {
   testID?: string;
 };
 
-/** Các dòng thao tác trong một bảng mở từ đáy. Mọi bảng thao tác dùng chung dòng này, không xếp chồng nút. */
-export function MenuRows({ items, close }: { items: MenuItem[]; close: () => void }) {
+/** Các dòng thao tác của một bảng hoặc menu. Màu theo nền đang dùng. Mọi bảng thao tác dùng chung dòng này, không xếp chồng nút. */
+export function MenuRows({
+  items,
+  close,
+  brief,
+}: {
+  items: MenuItem[];
+  close: () => void;
+  /** Menu hẹp: chỉ hiện tên việc, dòng phụ vẫn đọc bằng trình đọc màn hình. */
+  brief?: boolean;
+}) {
+  const K = useInk();
   return (
     <View>
       {items.map((it, i) => {
         const off = !!it.disabledReason;
-        const fg = off ? C.textSoft : it.danger ? C.red : C.text;
+        const fg = off ? K.textSoft : it.danger ? K.red : K.text;
         return (
           <Pressable
             key={it.label}
@@ -30,7 +43,7 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
             disabled={off}
             accessibilityRole="button"
             accessibilityLabel={it.label}
-            accessibilityHint={it.disabledReason}
+            accessibilityHint={it.disabledReason ?? it.detail}
             accessibilityState={{ disabled: off }}
             onPress={() => {
               close();
@@ -43,14 +56,16 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
               gap: space.m,
               paddingVertical: space.s,
               borderTopWidth: i ? 1 : 0,
-              borderTopColor: C.divider,
+              borderTopColor: K.divider,
               opacity: pressed ? 0.7 : 1,
             })}
           >
-            <AppIcon name={it.icon} size={24} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
+            <AppIcon name={it.icon} size={24} color={off ? K.textSoft : it.danger ? K.red : K.primary} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: fg, fontWeight: '600', fontSize: T.body }}>{it.label}</Text>
-              {off ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{it.disabledReason}</Text> : null}
+              {off || (it.detail && !brief) ? (
+                <Text style={{ color: K.textSoft, fontSize: T.small }}>{it.disabledReason ?? it.detail}</Text>
+              ) : null}
             </View>
           </Pressable>
         );
