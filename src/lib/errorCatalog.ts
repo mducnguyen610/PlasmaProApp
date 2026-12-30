@@ -5,6 +5,7 @@
 export type IssueCode =
   | 'camera_denied'
   | 'camera_unavailable'
+  | 'camera_silent'
   | 'ai_failed'
   | 'battery_low'
   | 'storage_low'
@@ -46,6 +47,14 @@ export const ISSUES: readonly IssueEntry[] = [
     problem: 'Camera không dùng được',
     meaning: 'Ứng dụng khác có thể đang dùng camera, hoặc điện thoại không có camera phù hợp.',
     fix: 'Đóng ứng dụng khác đang dùng camera rồi mở lại camera. Nếu vẫn lỗi, khởi động lại điện thoại.',
+    actions: ['retry_camera', 'pick_library'],
+  },
+  {
+    code: 'camera_silent',
+    who: 'both',
+    problem: 'Camera không phản hồi',
+    meaning: 'Ứng dụng đã thử mở lại nhưng camera vẫn chưa có hình.',
+    fix: 'Hãy bấm “Mở lại camera”. Nếu vẫn lỗi, hãy mở thử ứng dụng camera của máy. Ứng dụng đó cũng đen thì hãy khởi động lại điện thoại.',
     actions: ['retry_camera', 'pick_library'],
   },
   {

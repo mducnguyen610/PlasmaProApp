@@ -20,6 +20,9 @@ import { features } from '@/lib/variant';
 import { barcodeVault, demoBarcodeMode, hospitalSite } from '@/lib/patient/barcodeVault';
 import { demoPayload, demoPlan, type DemoScan } from '@/lib/patient/demoBarcode';
 import { captureDemoCode } from '@/lib/patient/demoBarcodePhoto';
+import { awaitShot, SHOT_TIMEOUT_MS } from '@/lib/capture/cameraRevival';
+import { useCameraRevival } from '@/lib/capture/useCameraRevival';
+import { issue } from '@/lib/errorCatalog';
 import { useStore } from '@/lib/store';
 import type { Patient } from '@/lib/types';
 import { C, radius, space } from '@/theme';
@@ -48,6 +51,8 @@ const guidance = {
   far: 'Lùi máy ra để thấy đủ hai đầu mã.',
   inside: 'Đã thấy mã. Giữ yên điện thoại.',
 };
+const SILENT_FIX =
+  'Hãy bấm “Quét lại”. Nếu vẫn lỗi, hãy mở thử ứng dụng camera của máy. Ứng dụng đó cũng đen thì hãy khởi động lại điện thoại.';
 type Preview = { plan: ScanDecision; photo?: string } & ({ native: NativeReview } | { demo: DemoScan });
 
 function discard(token?: string) {
@@ -102,13 +107,25 @@ export function PatientScanner({
   }, []);
   useEffect(() => {
     if (busy || preview || error) return;
-    if (!ready) {
-      const timer = setTimeout(() => setError('Camera chưa sẵn sàng. Hãy kiểm tra quyền camera và thử lại.'), 12000);
-      return () => clearTimeout(timer);
-    }
+    if (!ready) return;
     const timer = setTimeout(() => setSlow(true), 7000);
     return () => clearTimeout(timer);
   }, [ready, busy, preview, error, attempt]);
+  const silent = issue('camera_silent');
+  const revival = useCameraRevival(!preview && !error, !ready && !busy, {
+    onReopen: () => {
+      setReady(false);
+      setTorch(false);
+      setAttempt((n) => n + 1);
+    },
+    onDead: () => fail(new BarcodeError(`${silent.problem}. ${silent.meaning} ${SILENT_FIX}`)),
+  });
+  /** Ảnh mã không về thì thôi chờ, để không kẹt ở "Đang kiểm tra mã…". */
+  const bounded = async <V,>(task: Promise<V>, late: (value: V) => void = () => {}) => {
+    const shot = await awaitShot(task, SHOT_TIMEOUT_MS, () => {}, late);
+    if (shot.kind !== 'done') throw new BarcodeError('Camera chưa trả về ảnh. Hãy quét lại.');
+    return shot.value;
+  };
   const valid = () => live.current && AppState.currentState === 'active';
   const fail = (e: unknown) => {
     if (!valid()) return;
@@ -150,11 +167,13 @@ export function PatientScanner({
           archiveOnly: scope === 'archive',
         };
         const plan = demoPlan(data, me.id, hospitalSite, demo);
-        const photo = plan.action === 'open' ? undefined : await captureDemoCode(cam, event, side.current);
+        const photo = plan.action === 'open' ? undefined : await bounded(captureDemoCode(cam, event, side.current));
         result = { demo, plan, photo };
       } else if (barcodeVault) {
         const first = !data.barcodeLinks?.length;
-        const picture = await cam.takePictureAsync({ pictureRef: true, quality: 1, exif: false });
+        const picture = await bounded(cam.takePictureAsync({ pictureRef: true, quality: 1, exif: false }), (late) =>
+          late.release(),
+        );
         try {
           if (!current()) return;
           const checked = barcodeVault.inspectChecked
@@ -250,6 +269,8 @@ export function PatientScanner({
     setHint('frame');
     setPreview(null);
     setError('');
+    revival.healthy();
+    revival.rest();
     setAttempt((n) => n + 1);
   };
   const manualOption =
@@ -347,17 +368,22 @@ export function PatientScanner({
               backgroundColor: C.text,
             }}
           >
-            <CameraView
-              ref={camera}
-              key={attempt}
-              facing="back"
-              enableTorch={torch}
-              style={{ flex: 1 }}
-              barcodeScannerSettings={settings}
-              onCameraReady={() => setReady(true)}
-              onBarcodeScanned={automatic ? detect : undefined}
-              onMountError={() => fail(new BarcodeError('Không mở được camera. Kiểm tra quyền camera rồi thử lại.'))}
-            />
+            {revival.shown ? (
+              <CameraView
+                ref={camera}
+                key={attempt}
+                facing="back"
+                enableTorch={torch}
+                style={{ flex: 1 }}
+                barcodeScannerSettings={settings}
+                onCameraReady={() => {
+                  revival.healthy();
+                  setReady(true);
+                }}
+                onBarcodeScanned={automatic ? detect : undefined}
+                onMountError={() => fail(new BarcodeError('Không mở được camera. Kiểm tra quyền camera rồi thử lại.'))}
+              />
+            ) : null}
             <View
               pointerEvents="none"
               style={{

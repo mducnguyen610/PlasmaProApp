@@ -17,10 +17,17 @@ export function base64ToBytes(base64: string): Uint8Array {
   return out;
 }
 
+/** Chính camera từ chối chụp, khác với ảnh đã có mà không đọc được. */
+export class CameraRefused extends Error {}
+
 // Expo Go không cho đọc khung camera trực tiếp: chụp im lặng một ảnh nhỏ rồi thu về 120 px.
 export async function grabFrame(camera: CameraView | null, forChart = false): Promise<SmallFrame | null> {
   if (!camera) return null;
-  const picture = await camera.takePictureAsync({ quality: forChart ? 0.78 : 0.1, shutterSound: false, exif: false });
+  const picture = await camera
+    .takePictureAsync({ quality: forChart ? 0.78 : 0.1, shutterSound: false, exif: false })
+    .catch((error: unknown) => {
+      throw new CameraRefused(error instanceof Error ? error.message : 'Camera không trả khung xem.');
+    });
   if (!picture?.uri) return null;
   try {
     const base64 = await smallJpeg(picture.uri, forChart ? 512 : 120, forChart ? 0.93 : 0.8);

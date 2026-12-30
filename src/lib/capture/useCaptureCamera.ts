@@ -13,6 +13,9 @@ import { frameMirrored } from './grabFrame';
 import { useWoundTracker } from './useWoundTracker';
 import { waitForFrame } from './waitForFrame';
 import { cropPhoto, discardShot } from './cropPhoto';
+import { awaitShot, SHOT_TIMEOUT_MS } from './cameraRevival';
+import { useCameraRevival } from './useCameraRevival';
+import { discardTempPhoto } from './tempPhoto';
 import { SQUARE_RATIO, WHOLE_RATIO } from './square';
 import { isWhole, nearEdge, type Mode } from './protocol';
 import { useGhostFrame, usePhotoReference } from './useGhostFrame';
@@ -83,7 +86,9 @@ export function useCaptureCamera({
   const [shooting, setShooting] = useState(false);
   const [error, setError] = useState('');
   // Lỗi camera theo bảng sự cố chung (errorCatalog), có nút xử lý ngay.
-  const [issueCode, setIssueCode] = useState<'camera_denied' | 'camera_unavailable' | null>(null);
+  const [issueCode, setIssueCode] = useState<'camera_denied' | 'camera_unavailable' | 'camera_silent' | null>(null);
+  /** Thôi chờ ảnh đang chụp khi camera bị ngắt. */
+  const interruptShot = useRef<(() => void) | null>(null);
   const [blocked, setBlocked] = useState<string[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const [view, setView] = useState({ width: 0, height: 0 });
@@ -94,8 +99,25 @@ export function useCaptureCamera({
   // Khung ngắm, bộ dò và ảnh lưu dùng cùng một tỷ lệ: thấy gì trên khung thì có đúng phần đó trong ảnh.
   const ratio = compact && !scan ? WHOLE_RATIO : SQUARE_RATIO;
   const guideKey = guideIndex === undefined ? undefined : `${mode}:${guideIndex}`;
-  const liveVisible = live && focused && active;
-  const tracker = useWoundTracker(liveVisible && ready && !busy, camera, view, shutter, guideKey, previous, ratio);
+  const revival = useCameraRevival(live && focused && active, !ready && !busy, {
+    onReopen: () => {
+      generation.current++;
+      setReady(false);
+    },
+    onDead: () => {
+      generation.current++;
+      setPrimary(null);
+      setLive(false);
+      setReady(false);
+      setIssueCode('camera_silent');
+    },
+  });
+  const { healthy, revive } = revival;
+  const liveVisible = revival.shown;
+  const tracker = useWoundTracker(liveVisible && ready && !busy, camera, view, shutter, guideKey, previous, ratio, {
+    onFrame: healthy,
+    onStall: revive,
+  });
   const primaryGrid = usePhotoReference(comparePrimary ? primary?.uri : undefined)?.grid ?? null;
   const band = tracker.guide?.band ?? null;
   const registered = useMemo(
@@ -131,6 +153,7 @@ export function useCaptureCamera({
     useCallback(
       () => () => {
         generation.current++;
+        interruptShot.current?.();
         setPrimary(null);
         setLive(false);
         setReady(false);
@@ -156,13 +179,18 @@ export function useCaptureCamera({
         setPrimary(null);
         setReady(false);
         generation.current++;
+        interruptShot.current?.();
       }
-      if (state === 'active')
+      if (state === 'active') {
+        // Quay lại ứng dụng thì thử mở lại từ đầu.
+        healthy();
+        setIssueCode((code) => (code === 'camera_silent' ? null : code));
         void refreshPermission()
           .then((perm) => {
             if (perm.granted && mounted.current) setIssueCode((code) => (code === 'camera_denied' ? null : code));
           })
           .catch(() => undefined);
+      }
       if (state === 'background') {
         setLive(false);
         session.current = Crypto.randomUUID();
@@ -171,7 +199,7 @@ export function useCaptureCamera({
     return () => {
       sub.remove();
     };
-  }, [refreshPermission]);
+  }, [healthy, refreshPermission]);
 
   const onCameraReady = useCallback(() => {
     const token = generation.current;
@@ -198,6 +226,7 @@ export function useCaptureCamera({
     setError('');
     setBlocked([]);
     setIssueCode(null);
+    healthy();
     try {
       const perm = permission?.granted ? permission : await requestPermission();
       if (!mounted.current) return;
@@ -255,12 +284,29 @@ export function useCaptureCamera({
           const capturedAt = new Date().toISOString();
           // Busy pauses preview tracking. Recheck the age of the frame that armed this shot.
           if (autoHoldMs && !lightOk(checkNow())) throw new Error('Điều kiện đã thay đổi. Hãy căn lại ảnh.');
-          const picture = await camera.current.takePictureAsync({
-            quality: 1,
-            imageType: 'jpg',
-            exif: false,
-            skipProcessing: false,
-          });
+          const shot = await awaitShot(
+            camera.current.takePictureAsync({
+              quality: 1,
+              imageType: 'jpg',
+              exif: false,
+              skipProcessing: false,
+            }),
+            SHOT_TIMEOUT_MS,
+            (interrupt) => {
+              interruptShot.current = interrupt;
+            },
+            (late) => {
+              if (late?.uri) void discardTempPhoto([late.uri]);
+            },
+          );
+          interruptShot.current = null;
+          if (shot.kind === 'interrupted') return null;
+          if (shot.kind === 'timeout') {
+            revive();
+            throw new Error('Camera chưa trả về ảnh. Hãy chụp lại.');
+          }
+          healthy();
+          const picture = shot.value;
           setShooting(false);
           if (!picture?.uri) throw new Error('Camera chưa trả về ảnh.');
           return {
@@ -281,6 +327,8 @@ export function useCaptureCamera({
         if (out.reason === 'blocked') setBlocked(out.gate?.reasons ?? []);
         return;
       }
+      // Bị ngắt giữa chừng: chưa có ảnh, camera tự mở lại khi quay về.
+      if (!out.value) return;
       const { g, capturedAt } = out.value;
       const photo = await cropPhoto(out.value.photo, ratio);
       if (token !== generation.current || !mounted.current) {
@@ -314,6 +362,7 @@ export function useCaptureCamera({
       setError(e instanceof Error ? e.message : 'Chưa chụp được ảnh.');
     } finally {
       inFlight.current = false;
+      interruptShot.current = null;
       if (mounted.current) {
         setBusy(false);
         setShooting(false);

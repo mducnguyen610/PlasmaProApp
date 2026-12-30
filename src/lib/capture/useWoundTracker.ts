@@ -19,10 +19,11 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 import { findNodeHandle, Platform } from 'react-native';
 
 import { followAim, startAim, type Aim } from './aim';
-import { grabFrame, type SmallFrame } from './grabFrame';
+import { CameraRefused, grabFrame, type SmallFrame } from './grabFrame';
 import { getRecognizer } from '@/lib/ai';
 
 import { bounded, nextMetering, type Metering } from './metering';
+import { FRAME_TIMEOUT_MS } from './cameraRevival';
 import { coverMap, smoothDetection, type WoundDetection } from './woundDetect';
 
 const meter =
@@ -55,7 +56,11 @@ export function useWoundTracker(
   guideKey?: string,
   referenceUri?: string,
   ratio: number = SQUARE_RATIO,
+  /** onFrame: vừa có khung. onStall: camera thôi trả khung. */
+  health?: { onFrame: () => void; onStall: () => void },
 ) {
+  const onFrame = health?.onFrame;
+  const onStall = health?.onStall;
   const [tracked, setTracked] = useState<TrackedWound | null>(null);
   // A new step/reference must never register the last frame of the preceding step,
   // including the render before the sampling effect has had a chance to reset.
@@ -169,9 +174,13 @@ export function useWoundTracker(
     if (!active) return;
     let cancelled = false;
     const interval = Platform.OS === 'web' ? 120 : 300;
+    let alive = Date.now();
     const sample = async () => {
       const current = camera.current;
-      if (!current || shutter.current.locked) return;
+      if (!current || shutter.current.locked) {
+        alive = Date.now();
+        return;
+      }
       if (meter && view.width && view.height) {
         const d = previous.current;
         const point = aim.current
@@ -195,7 +204,21 @@ export function useWoundTracker(
       }
       if (cancelled || shutter.current.locked || current !== camera.current) return;
       const scan = Date.now() - lastPreview.current >= SCAN_INTERVAL;
-      const frame = await grabFrame(current, scan);
+      const frame = await bounded<SmallFrame | null | 'stalled'>(
+        // Từ chối lẻ tẻ thì thử lại. Từ chối liên tục quá lâu thì coi như camera đã dừng.
+        Promise.resolve(grabFrame(current, scan)).catch((error: unknown) => {
+          if (error instanceof CameraRefused && Date.now() - alive >= FRAME_TIMEOUT_MS) return 'stalled';
+          throw error;
+        }),
+        FRAME_TIMEOUT_MS,
+        'stalled',
+      );
+      if (frame === 'stalled') {
+        if (!cancelled && current === camera.current && !shutter.current.locked) onStall?.();
+        return;
+      }
+      alive = Date.now();
+      if (frame) onFrame?.();
       if (frame && !cancelled && current === camera.current && !shutter.current.locked) accept(frame);
     };
     const loop = async () => {
@@ -225,7 +248,7 @@ export function useWoundTracker(
     return () => {
       cancelled = true;
     };
-  }, [accept, active, camera, shutter, view.height, view.width, referenceUri]);
+  }, [accept, active, camera, onFrame, onStall, shutter, view.height, view.width, referenceUri]);
 
   return {
     waitForIdle,

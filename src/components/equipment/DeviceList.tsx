@@ -16,6 +16,7 @@ import { Sheet } from '@/components/base/Sheet';
 import { Text } from '@/components/base/Text';
 import { Button, LookupRow, Empty, Header, Muted, Screen } from '@/components/base/ui';
 import { DEVICE_STATUS, deviceMatches, deviceStatus, type DeviceStatus } from '@/lib/equipment/deviceState';
+import { useCameraRevival } from '@/lib/capture/useCameraRevival';
 import { fmtDateTime } from '@/lib/format';
 import { useLookups, useStore } from '@/lib/store';
 import type { Device } from '@/lib/types';
@@ -30,6 +31,11 @@ function ScanDevice({ devices, close, manual }: { manual: () => void; devices: D
   const [error, setError] = useState('');
   const locked = useRef(false);
   const focused = useIsFocused();
+  const [ready, setReady] = useState(false);
+  const revival = useCameraRevival(Platform.OS !== 'web' && focused && !error && !!permission?.granted, !ready, {
+    onReopen: () => setReady(false),
+    onDead: () => setError('Camera không phản hồi. Hãy thử lại, hoặc nhập mã máy hay số sê-ri.'),
+  });
   const failed = () => setError('Không mở được camera. Có thể nhập mã máy hoặc số sê-ri.');
   return (
     <Sheet visible title="Quét mã máy" onClose={close}>
@@ -42,6 +48,8 @@ function ScanDevice({ devices, close, manual }: { manual: () => void; devices: D
             label="Thử lại"
             onPress={() => {
               locked.current = false;
+              revival.healthy();
+              setReady(false);
               setError('');
             }}
           />
@@ -59,10 +67,14 @@ function ScanDevice({ devices, close, manual }: { manual: () => void; devices: D
       ) : (
         <>
           <Muted>Đưa một mã máy hoặc số sê-ri đã đăng ký vào khung.</Muted>
-          {focused && (
+          {revival.shown && (
             <CameraView
               style={{ width: '100%', aspectRatio: 1 }}
               facing="back"
+              onCameraReady={() => {
+                revival.healthy();
+                setReady(true);
+              }}
               onMountError={failed}
               onBarcodeScanned={({ data }) => {
                 if (locked.current) return;
