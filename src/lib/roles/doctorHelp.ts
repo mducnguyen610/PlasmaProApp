@@ -191,7 +191,7 @@ export const lessons = {
   experience: {
     title: 'Góp ý ứng dụng',
     quick: [
-      'Trên “Trang chủ”, mở menu ba chấm rồi chọn “Góp ý ứng dụng”.',
+      'Trên “Trang chủ”, ở mục “Khảo sát”, chọn “Góp ý ứng dụng”.',
       'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.',
       'Trả lời từng phần rồi chọn “Gửi khảo sát”.',
     ],
@@ -207,7 +207,7 @@ export const lessons = {
   criteria: {
     title: 'Khảo sát tiêu chí',
     quick: [
-      'Trên “Trang chủ”, mở menu ba chấm rồi chọn “Khảo sát tiêu chí”.',
+      'Trên “Trang chủ”, ở mục “Khảo sát”, chọn “Khảo sát tiêu chí”.',
       'Kiểm tra đợt khảo sát và điều kiện tham gia.',
       'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.',
     ],
