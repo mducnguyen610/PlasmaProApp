@@ -54,7 +54,7 @@ export const ISSUES: readonly IssueEntry[] = [
     who: 'both',
     problem: 'Camera không phản hồi',
     meaning: 'Ứng dụng đã thử mở lại nhưng camera vẫn chưa có hình.',
-    fix: 'Hãy bấm “Mở lại camera”. Nếu vẫn lỗi, hãy mở thử ứng dụng camera của máy. Ứng dụng đó cũng đen thì hãy khởi động lại điện thoại.',
+    fix: 'Hãy bấm “Mở lại camera”. Nếu vẫn lỗi, hãy đóng hẳn ứng dụng rồi mở lại. Vẫn đen thì hãy khởi động lại điện thoại.',
     actions: ['retry_camera', 'pick_library'],
   },
   {

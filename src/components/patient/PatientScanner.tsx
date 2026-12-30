@@ -53,7 +53,7 @@ const guidance = {
   inside: 'Đã thấy mã. Giữ yên điện thoại.',
 };
 const SILENT_FIX =
-  'Hãy bấm “Quét lại”. Nếu vẫn lỗi, hãy mở thử ứng dụng camera của máy. Ứng dụng đó cũng đen thì hãy khởi động lại điện thoại.';
+  'Hãy bấm “Quét lại”. Nếu vẫn lỗi, hãy đóng hẳn ứng dụng rồi mở lại. Vẫn đen thì hãy khởi động lại điện thoại.';
 type Preview = { plan: ScanDecision; photo?: string } & ({ native: NativeReview } | { demo: DemoScan });
 
 function discard(token?: string) {
@@ -381,7 +381,6 @@ export function PatientScanner({
             {revival.mounted ? (
               <CameraView
                 ref={camera}
-                key={attempt}
                 facing="back"
                 enableTorch={torch}
                 style={{ flex: 1 }}
