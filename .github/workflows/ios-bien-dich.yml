@@ -4,7 +4,7 @@ name: iOS biên dịch
 
 on:
   push:
-    branches: ['ios/**', 'claude/project-thread-5gglag']
+    branches: ['ios/**']
   workflow_dispatch:
 
 concurrency:
@@ -17,15 +17,13 @@ permissions:
 jobs:
   build:
     # Apple chỉ nhận bản tải lên dựng bằng Xcode 26 trở lên.
-    runs-on: ${{ matrix.may }}
+    # Dùng máy Intel vì máy arm64 (macos-26) hay thiếu: hai lần chạy ngày 28/12/2026 bị hủy sau 15 phút do không được cấp máy.
+    runs-on: macos-26-intel
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        ban: [thu-thap]
-        may: [macos-26, macos-26-intel]
-        include:
-          - { ban: day-du, may: macos-26-intel }
+        ban: [day-du, thu-thap]
     env:
       EXPO_PUBLIC_APP_VARIANT: ${{ matrix.ban }}
     steps:
@@ -50,12 +48,3 @@ jobs:
           set -o pipefail
           xcodebuild -workspace "$WORKSPACE" -scheme "${WORKSPACE%.xcworkspace}" -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*Plasma|BUILD " || { tail -60 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
-
-      - name: Lưu nhật ký biên dịch
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: xcodebuild-${{ matrix.ban }}-${{ matrix.may }}
-          path: ${{ runner.temp }}/xcodebuild.log
-          if-no-files-found: ignore
-          retention-days: 7
