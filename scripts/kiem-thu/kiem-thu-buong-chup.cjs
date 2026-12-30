@@ -376,7 +376,7 @@ const groups = [
       rec(
         'BC-27',
         'Màn Viền và diện tích đưa viền ra để xác nhận',
-        await choChu(p, /Viền đã đúng chưa\?/),
+        await choChu(p, /Đường viền đã đúng bờ vết chưa\?/),
         await body(p),
       );
       await id(p, 'anh-duong-vien').scrollIntoViewIfNeeded();
@@ -428,7 +428,7 @@ const groups = [
       rec(
         'BC-33',
         'Chạm vào vết trên ảnh đã chụp thì ra viền gợi ý',
-        await choChu(p, /Viền đã đúng chưa\?/),
+        await choChu(p, /Đường viền đã đúng bờ vết chưa\?/),
         await body(p),
       );
       await wait(p, 1500);

@@ -89,6 +89,7 @@ export function MarkedPhoto({
   width,
   height,
   compact,
+  reserved,
   marks,
   onTap,
   children,
@@ -100,6 +101,8 @@ export function MarkedPhoto({
   width: number;
   height: number;
   compact?: boolean;
+  /** Chiều cao dành cho thanh đầu và chân màn, khi ảnh phải vừa phần còn lại. */
+  reserved?: number;
   marks: PhotoMarks;
   prompt?: ReactNode;
   onTap?: (p: Point, size: { w: number; h: number }) => void;
@@ -141,7 +144,7 @@ export function MarkedPhoto({
     ) : null;
   return (
     <>
-      <MarkingFrame ratio={ratio} zoom={zoom} compact={compact || !!prompt}>
+      <MarkingFrame ratio={ratio} zoom={zoom} compact={compact || !!prompt} reserved={reserved}>
         <View
           testID={testID ?? 'anh-danh-dau'}
           accessibilityLabel={label}

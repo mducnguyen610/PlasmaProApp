@@ -57,7 +57,10 @@ async function run() {
     }, require('../chung/du-lieu-ho-so-vet.cjs')('2026-12-10'));
     await page.goto(base + '/guided-capture?woundId=w-3&anh=IMG9105&tu=ho-so');
     const close = () => id('dong-huong-dan-thao-tac').click();
-    const menu = () => id('menu-gan-nhan').click();
+    const menu = async () => {
+      await id('menu-gan-nhan').click();
+      await btn('Hướng dẫn').click();
+    };
     const ready = () => id('hop-minh-hoa').waitFor();
     const shot = async (name) => {
       if (process.argv[3]) await page.screenshot({ path: process.argv[3] + '/' + name + '.png' });
@@ -99,7 +102,8 @@ async function run() {
     const toggle = page.getByRole('switch', { name: 'Hướng dẫn thao tác' }).last();
     await toggle.click();
     await page.waitForFunction(() => localStorage.getItem('plasmapro.capture.guidance.v1') === 'off');
-    await btn('Đóng').click();
+    await id('ngoai-bang').click({ position: { x: 20, y: 500 } });
+    await id('bang-tuy-chon').waitFor({ state: 'hidden' });
     await btn('Xác nhận tem').click();
     await id('anh-huong-dau').waitFor();
     await page.waitForTimeout(500);
@@ -128,7 +132,8 @@ async function run() {
     await menu();
     await toggle.click();
     await page.waitForFunction(() => localStorage.getItem('plasmapro.capture.guidance.v1') === 'on');
-    await btn('Đóng').click();
+    await id('ngoai-bang').click({ position: { x: 20, y: 500 } });
+    await id('bang-tuy-chon').waitFor({ state: 'hidden' });
     await btn('Chỉnh tem').click();
     await ready();
     await close();

@@ -4,7 +4,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, Switch, View, useWindowDimens
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CompactTextContext, FontScaleContext, Text } from '@/components/base/Text';
-import { boxText } from '@/components/base/ui';
+import { SurfaceContext, useInk } from '@/components/base/surface';
+import { boxText, Disclosure } from '@/components/base/ui';
 import { guideSeen } from '@/lib/capture/reviewState';
 import { captureGuidance } from '@/lib/store';
 import { captureUI, space, APP_SCALE, primaryActionWeight, radius, stage, T } from '@/theme';
@@ -42,6 +43,7 @@ export function ToolHint({ kind }: { kind?: Gesture }) {
 }
 
 function Toggle({ control }: { control: Control }) {
+  const K = useInk();
   const { enabled, toggle, failed, saving } = control;
   return (
     <>
@@ -54,13 +56,13 @@ function Toggle({ control }: { control: Control }) {
         onPress={() => toggle(!enabled)}
         style={{ minHeight: captureUI.touch, flexDirection: 'row', gap: space.s, alignItems: 'center' }}
       >
-        <Text style={{ flex: 1, color: stage.text, fontSize: T.body }}>Hướng dẫn thao tác</Text>
+        <Text style={{ flex: 1, color: K.text, fontSize: T.body }}>Hướng dẫn thao tác</Text>
         <View pointerEvents="none" aria-hidden>
           <Switch value={!!enabled} />
         </View>
       </Pressable>
       {failed && (
-        <Text accessibilityRole="alert" style={{ color: stage.amber }}>
+        <Text accessibilityRole="alert" style={{ color: K.amber }}>
           Không lưu được tùy chọn. Hãy thử lại.
         </Text>
       )}
@@ -69,10 +71,11 @@ function Toggle({ control }: { control: Control }) {
 }
 
 export function GuideOptions({ close }: { close: () => void }) {
+  const K = useInk();
   const control = useContext(Coach);
   if (!control) return null;
   return (
-    <View style={captureUI.card}>
+    <Disclosure title="Hướng dẫn" icon="help-circle-outline" testID="muc-huong-dan">
       <Toggle control={control} />
       {control.kind && (
         <Pressable
@@ -84,7 +87,7 @@ export function GuideOptions({ close }: { close: () => void }) {
             control.replay();
           }}
         >
-          <Text style={{ fontSize: T.body, fontWeight: '700', color: stage.accent }}>Xem lại hướng dẫn</Text>
+          <Text style={{ fontSize: T.body, fontWeight: '700', color: K.primary }}>Xem lại hướng dẫn</Text>
         </Pressable>
       )}
       <Pressable
@@ -96,9 +99,9 @@ export function GuideOptions({ close }: { close: () => void }) {
           control.replay(true);
         }}
       >
-        <Text style={{ fontSize: T.body, fontWeight: '700', color: stage.accent }}>Xem từ đầu</Text>
+        <Text style={{ fontSize: T.body, fontWeight: '700', color: K.primary }}>Xem từ đầu</Text>
       </Pressable>
-    </View>
+    </Disclosure>
   );
 }
 
@@ -193,7 +196,9 @@ function Overlay({ demo, control, close }: { demo: Demo; control: Control; close
                     })}
                   </View>
                 ) : (
-                  <Toggle control={control} />
+                  <SurfaceContext value="stage">
+                    <Toggle control={control} />
+                  </SurfaceContext>
                 )}
               </ScrollView>
               <View style={{ flexDirection: 'row', gap: space.s, marginTop: space.m }}>

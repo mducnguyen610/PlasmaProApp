@@ -1,12 +1,12 @@
 /**
- * Mỗi câu hỏi của phiếu là một thẻ bóng thu gọn được, lựa chọn xếp lưới đều cột.
- * - ChoiceGrid: 2, 3 hoặc 4 cột bằng nhau. Mục cuối kéo hết hàng nên không có hàng lồi thụt. Lựa chọn loại trừ ("Không có") chiếm cả hàng đầu
- *   khi danh sách dài. Chữ lớn hoặc màn hẹp thì giảm số cột, không cắt chữ.
+ * Mỗi câu hỏi của phiếu thu gọn được. Đứng riêng thì là một thẻ; nằm trong QuestionSheet thì chỉ cách nhau bằng đường kẻ mảnh.
+ * - ChoiceGrid: lựa chọn là viên bo tròn rộng theo chữ, xếp nối tiếp và tự xuống dòng. Lựa chọn loại trừ ("Không có") đứng riêng hàng đầu
+ *   khi danh sách dài. Thang số giữ lưới sáu cột bằng nhau.
  * - Trả lời xong chỉ thêm dấu tích cạnh tên câu hỏi, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ "Chưa chọn".
- * Ô nhìn thấy cao 40, vùng chạm cao 48. Ô đang chọn có viền đậm và chữ đậm hơn, không chỉ dựa vào màu.
+ * Ô nhìn thấy cao 40, vùng chạm cao 48. Ô đang chọn đổi nền đặc, chữ trắng và đậm hơn, không chỉ dựa vào sắc màu.
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { NumberInput } from '@/components/assessment/CriteriaParts';
@@ -23,7 +23,7 @@ import {
 } from '@/lib/assessment/criteriaAssessment';
 import { activeOptions, type CatalogCriterion } from '@/lib/assessment/criteriaCatalog';
 import { gridRows } from '@/lib/typography';
-import { C, numeric, radius, size, space, T } from '@/theme';
+import { C, numeric, radius, radiusExtra, size, space, T } from '@/theme';
 
 /** Câu còn thiếu: viền đỏ quanh thẻ câu hỏi. */
 export const cardError = { borderWidth: 2, borderColor: C.red } as const;
@@ -72,6 +72,7 @@ export function ChoiceGrid({
     fontScale,
     columns,
   );
+  const flow = !columns;
   const cell = (available - gap * (cols - 1)) / cols;
   const on = (code: string) => (Array.isArray(value) ? value.includes(code) : value === code);
   const box = (o: Choice, span: number) => {
@@ -87,7 +88,9 @@ export function ChoiceGrid({
         accessibilityState={{ checked: picked, disabled }}
         aria-checked={picked}
         style={({ pressed }) => ({
-          width: cell * span + gap * (span - 1),
+          width: flow ? undefined : cell * span + gap * (span - 1),
+          maxWidth: '100%',
+          minWidth: flow ? size.touch : undefined,
           minHeight: 48,
           paddingVertical: space.xs,
           opacity: pressed ? 0.8 : 1,
@@ -97,26 +100,35 @@ export function ChoiceGrid({
           style={{
             flexGrow: 1,
             minHeight: 40,
-            paddingHorizontal: picked ? 0 : 1,
+            paddingHorizontal: flow ? space.l : 0,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
             gap: space.xs,
-            borderRadius: radius.m,
-            borderWidth: picked ? 2 : 1,
-            borderColor: picked ? C.primary : C.cardBorder,
-            backgroundColor: picked ? C.primarySoft : C.card,
+            borderRadius: flow ? radiusExtra.pill : radius.m,
+            backgroundColor: picked ? C.primary : C.surfaceMuted,
           }}
         >
-          {o.dot ? <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: o.dot }} /> : null}
+          {o.dot ? (
+            <View
+              style={{
+                width: 12,
+                height: 12,
+                borderRadius: 6,
+                backgroundColor: o.dot,
+                borderWidth: picked ? 1 : 0,
+                borderColor: C.onPrimary,
+              }}
+            />
+          ) : null}
           <Text
             style={[
               {
                 flexShrink: 1,
                 textAlign: 'center',
-                fontSize: T.caption,
-                color: picked ? C.primary : C.text,
-                fontWeight: picked ? '600' : '500',
+                fontSize: T.small,
+                color: picked ? C.onPrimary : C.text,
+                fontWeight: picked ? '700' : '600',
               },
               numeric,
             ]}
@@ -134,13 +146,32 @@ export function ChoiceGrid({
       accessibilityLabel={label}
       onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}
     >
-      {first ? box(first, cols) : null}
-      {rows.map((row, i) => (
+      {first ? <View style={flow ? { flexDirection: 'row' } : null}>{box(first, cols)}</View> : null}
+      {flow ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap }}>{rest.map((o) => box(o, 1))}</View>
+      ) : null}
+      {(flow ? [] : rows).map((row, i) => (
         <View key={i} style={{ flexDirection: 'row', gap }}>
           {row.map(({ index, span }) => box(rest[index], span))}
         </View>
       ))}
     </View>
+  );
+}
+
+const InSheet = createContext(false);
+
+/** Các câu của một bước nằm chung một thẻ trắng. Câu hỏi bên trong bỏ khung riêng, chỉ kẻ một đường mảnh ở trên. */
+export function QuestionSheet({ children, testID }: { children: ReactNode; testID?: string }) {
+  return (
+    <Card testID={testID} style={{ gap: 0, paddingVertical: space.xs, paddingHorizontal: space.m }}>
+      {/* Kéo lên một điểm và cắt đi để câu đầu không có đường kẻ sát mép thẻ. */}
+      <View style={{ overflow: 'hidden', marginHorizontal: -space.s, paddingHorizontal: space.s }}>
+        <View style={{ marginTop: -1 }}>
+          <InSheet value>{children}</InSheet>
+        </View>
+      </View>
+    </Card>
   );
 }
 
@@ -170,10 +201,22 @@ export function QuestionCard({
   // Mỗi câu một thẻ, mở sẵn, chỉ thu khi bác sĩ tự chạm. Câu còn thiếu luôn mở.
   const [shut, setShut] = useState(false);
   const open = !shut || !!error;
+  const plain = useContext(InSheet);
+  const Box = plain ? View : Card;
   return (
-    <Card
+    <Box
       testID={testID}
-      style={[{ gap: space.xs, paddingVertical: space.s, paddingHorizontal: space.m }, error ? cardError : null]}
+      style={[
+        { gap: space.xs, paddingVertical: space.s, paddingHorizontal: plain ? 0 : space.m },
+        plain ? { borderTopWidth: 1, borderTopColor: C.divider } : null,
+        // Khung đỏ của câu thiếu lấn ra lề thẻ để chữ không bị đẩy lệch.
+        error
+          ? [
+              cardError,
+              plain ? { borderRadius: radius.m, marginHorizontal: -space.s, paddingHorizontal: space.s } : null,
+            ]
+          : null,
+      ]}
     >
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, minHeight: 36 }}>
         <Pressable
@@ -221,7 +264,7 @@ export function QuestionCard({
       ) : null}
       {open && note ? <Text style={{ color: C.textBody, fontSize: T.small }}>{note}</Text> : null}
       {open ? children : null}
-    </Card>
+    </Box>
   );
 }
 
@@ -308,6 +351,7 @@ export function ScaleGrid({
 /** Một tiêu chí của danh mục dưới dạng thẻ câu hỏi. decorate: chấm màu và tỷ lệ của loại mô. */
 export function CriterionCard({
   c,
+  title,
   ef,
   onChange,
   previous,
@@ -317,6 +361,7 @@ export function CriterionCard({
   children,
 }: {
   c: CatalogCriterion;
+  /** Câu hỏi viết cho người điền, khi tên mục trong phiếu lưu là danh từ. */ title?: string;
   ef: Effective;
   onChange: (e: DraftEntry | null) => void;
   previous?: string | null;
@@ -423,7 +468,7 @@ export function CriterionCard({
     <QuestionCard
       summary={summary}
       testID={`tieu-chi-${c.id}`}
-      title={c.name}
+      title={title ?? c.name}
       answered={!empty && !error}
       optional={!c.required}
       action={links}
