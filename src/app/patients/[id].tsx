@@ -410,13 +410,7 @@ export default function PatientDetail() {
               testID="ghi-yeu-to"
               icon="medkit-outline"
               title={FACTORS}
-              value={
-                !factorsLeft
-                  ? 'Đã ghi'
-                  : factorsLeft === factorsTotal
-                    ? `Chưa ghi, ${factorsLeft} câu`
-                    : `Còn ${factorsLeft} câu`
-              }
+              value={!factorsLeft ? 'Đã ghi' : factorsLeft === factorsTotal ? 'Chưa ghi' : `Còn ${factorsLeft} câu`}
               onPress={openFactors}
             />
           )}
