@@ -1,6 +1,7 @@
 // Kiểm tra trên khung xem trước khi chụp. Kết quả chỉ để nhắc, không khóa nút chụp.
 
 import { DARK_LUMA } from './quality.ts';
+import type { StampLight } from './stampLight';
 
 /** Khoảng cách gợi ý trong hướng dẫn. Ứng dụng không đo khoảng cách. */
 export const CAPTURE_DISTANCE = '15–20 cm';
@@ -14,8 +15,8 @@ export interface LiveCheck {
   issue?: LightIssue;
 }
 
-/** too_dark, too_bright: chưa nên chụp (đỏ). dark, glare: chụp được, nên chỉnh (cam). */
-export type LightIssue = 'too_dark' | 'too_bright' | 'dark' | 'glare';
+/** too_dark, too_bright: chưa nên chụp (đỏ). dark, glare, uneven: chụp được, nên chỉnh (cam). */
+export type LightIssue = 'too_dark' | 'too_bright' | 'dark' | 'glare' | 'uneven';
 /** Dưới mức này thì ảnh thường mất chi tiết. Ngưỡng thử nghiệm, chưa hiệu chuẩn trên điện thoại. */
 export const TOO_DARK_LUMA = 35;
 /** Bằng ngưỡng cháy sáng của khung xem (inspectPreview). */
@@ -32,6 +33,8 @@ export function lightAdvice(issue: LightIssue, flash = false): string {
       return flash ? 'Ảnh đang quá sáng. Hãy tắt flash' : 'Ảnh đang quá sáng. Hãy tránh đèn chiếu trực tiếp';
     case 'glare':
       return flash ? 'Ảnh bị lóa. Hãy thử tắt flash' : 'Ảnh bị lóa. Hãy nghiêng máy một chút';
+    case 'uneven':
+      return 'Ánh sáng chưa đều. Hãy đổi vị trí đứng';
   }
 }
 
@@ -42,12 +45,20 @@ export interface WoundSignal {
 }
 export const WOUND_MAX_AGE_MS = 1200;
 
-export function lightCheck(wound: WoundSignal | null): Pick<LiveCheck, 'ok' | 'detail' | 'issue'> {
+/**
+ * Đọc được tem thì tin tem về mức sáng, vì độ sáng của vết còn phụ thuộc màu da và màu mô.
+ * Vết vẫn quyết định phần chói tại chỗ. Không đọc được tem thì đo theo vết như trước.
+ */
+export function lightCheck(
+  wound: WoundSignal | null,
+  stamp: StampLight | null = null,
+): Pick<LiveCheck, 'ok' | 'detail' | 'issue'> {
+  if (stamp?.issue) return { ok: false, detail: lightAdvice(stamp.issue), issue: stamp.issue };
   if (!wound || wound.meanLuma === null) return { ok: null, detail: 'Đang đo độ sáng…' };
   const issue: LightIssue | null =
-    wound.meanLuma < TOO_DARK_LUMA
+    !stamp?.read && wound.meanLuma < TOO_DARK_LUMA
       ? 'too_dark'
-      : wound.meanLuma < DARK_LUMA
+      : !stamp?.read && wound.meanLuma < DARK_LUMA
         ? 'dark'
         : wound.clippedFraction > TOO_BRIGHT_FRACTION
           ? 'too_bright'
@@ -57,7 +68,12 @@ export function lightCheck(wound: WoundSignal | null): Pick<LiveCheck, 'ok' | 'd
   return issue ? { ok: false, detail: lightAdvice(issue), issue } : { ok: true, detail: 'Đủ sáng' };
 }
 
-export function assessCapture(input: { wound: WoundSignal | null; woundAt: number | null; now: number }): LiveCheck[] {
+export function assessCapture(input: {
+  wound: WoundSignal | null;
+  woundAt: number | null;
+  now: number;
+  stamp?: StampLight | null;
+}): LiveCheck[] {
   const fresh =
     input.wound && input.woundAt !== null && input.now - input.woundAt <= WOUND_MAX_AGE_MS ? input.wound : null;
   return [
@@ -67,6 +83,6 @@ export function assessCapture(input: { wound: WoundSignal | null; woundAt: numbe
       ok: fresh?.found ? true : input.woundAt === null ? null : false,
       detail: fresh?.found ? 'Đã khoanh vùng' : 'Có thể khoanh vết thương sau khi chụp.',
     },
-    { key: 'light', label: 'Độ sáng', ...lightCheck(fresh) },
+    { key: 'light', label: 'Độ sáng', ...lightCheck(fresh, input.stamp) },
   ];
 }
