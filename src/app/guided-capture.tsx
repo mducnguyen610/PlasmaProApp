@@ -3,6 +3,7 @@ import { patientTitle } from '@/lib/patient/patientIdentity';
 import { FaceMeasure } from '@/components/capture/FaceMeasure';
 import { CaptureTraining, DirectionPicker } from '@/components/capture/CaptureTraining';
 import type { Edge } from '@/lib/capture/ghostFrame';
+import { afterShot } from '@/lib/capture/cameraGate';
 import { CaptureSyncLine, ServerDraftNotice } from '@/components/server/ServerDrafts';
 import { Sheet } from '@/components/base/Sheet';
 import { CoverageReview, WarningShown, type Coverage } from '@/components/capture/CoverageReview';
@@ -1337,10 +1338,12 @@ export default function CaptureFlow() {
   const guidance = position >= 0 && position < SET_MAX ? shotInstruction(mode ?? 'standard', viewIndex) : undefined;
   const leave = () => {
     allowLeave();
-    if (router.canGoBack()) router.back();
-    else if (w)
-      router.replace({ pathname: '/wounds/[id]', params: { id: w.id, ...(editIm ? { anh: editIm.id } : {}) } });
-    else router.replace('/');
+    afterShot(() => {
+      if (router.canGoBack()) router.back();
+      else if (w)
+        router.replace({ pathname: '/wounds/[id]', params: { id: w.id, ...(editIm ? { anh: editIm.id } : {}) } });
+      else router.replace('/');
+    });
   };
   const inCamera = setMode && name === 'capture' && !restoring && !candidate && !pickedShot;
   if (inCamera && course?.id !== me.id)

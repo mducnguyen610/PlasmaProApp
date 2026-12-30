@@ -23,6 +23,7 @@ import { CameraRefused, grabFrame, type SmallFrame } from './grabFrame';
 import { getRecognizer } from '@/lib/ai';
 
 import { bounded, nextMetering, type Metering } from './metering';
+import { cameraGate } from './cameraGate';
 import { FRAME_TIMEOUT_MS } from './cameraRevival';
 import { coverMap, smoothDetection, type WoundDetection } from './woundDetect';
 
@@ -202,11 +203,12 @@ export function useWoundTracker(
           }
         }
       }
-      if (cancelled || shutter.current.locked || current !== camera.current) return;
+      if (cancelled || cameraGate.holding || shutter.current.locked || current !== camera.current) return;
       const scan = Date.now() - lastPreview.current >= SCAN_INTERVAL;
       const frame = await bounded<SmallFrame | null | 'stalled'>(
         // Từ chối lẻ tẻ thì thử lại. Từ chối liên tục quá lâu thì coi như camera đã dừng.
-        Promise.resolve(grabFrame(current, scan)).catch((error: unknown) => {
+        cameraGate.track(Promise.resolve(grabFrame(current, scan))).catch((error: unknown) => {
+          if (error instanceof CameraRefused) cameraGate.refused();
           if (error instanceof CameraRefused && Date.now() - alive >= FRAME_TIMEOUT_MS) return 'stalled';
           throw error;
         }),
@@ -214,11 +216,15 @@ export function useWoundTracker(
         'stalled',
       );
       if (frame === 'stalled') {
+        cameraGate.hung();
         if (!cancelled && current === camera.current && !shutter.current.locked) onStall?.();
         return;
       }
       alive = Date.now();
-      if (frame) onFrame?.();
+      if (frame) {
+        cameraGate.framed();
+        onFrame?.();
+      }
       if (frame && !cancelled && current === camera.current && !shutter.current.locked) accept(frame);
     };
     const loop = async () => {

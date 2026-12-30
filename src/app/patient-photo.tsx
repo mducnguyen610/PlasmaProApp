@@ -9,6 +9,7 @@ import { DEFAULT_ROI } from '@/lib/capture/quality';
 import { CAPTURE_DISTANCE } from '@/lib/capture/readiness';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import { awaitShot, SHOT_TIMEOUT_MS } from '@/lib/capture/cameraRevival';
+import { cameraGate } from '@/lib/capture/cameraGate';
 import { useCameraRevival } from '@/lib/capture/useCameraRevival';
 import { localDay } from '@/lib/plan/course';
 import { View, useWindowDimensions } from 'react-native';
@@ -191,7 +192,7 @@ export default function PatientPhoto() {
       try {
         const captureDate = localDay(new Date().toISOString());
         const taken = await awaitShot(
-          current.takePictureAsync({ quality: 1, imageType: 'jpg', skipProcessing: false }),
+          cameraGate.track(current.takePictureAsync({ quality: 1, imageType: 'jpg', skipProcessing: false })),
           SHOT_TIMEOUT_MS,
           () => {},
           (late) => {
@@ -247,7 +248,7 @@ export default function PatientPhoto() {
             backgroundColor: stage.bg,
           }}
         >
-          {revival.shown ? (
+          {revival.mounted ? (
             <CameraView
               ref={camera}
               style={{ flex: 1 }}

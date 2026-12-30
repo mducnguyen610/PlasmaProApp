@@ -21,6 +21,7 @@ import { barcodeVault, demoBarcodeMode, hospitalSite } from '@/lib/patient/barco
 import { demoPayload, demoPlan, type DemoScan } from '@/lib/patient/demoBarcode';
 import { captureDemoCode } from '@/lib/patient/demoBarcodePhoto';
 import { awaitShot, SHOT_TIMEOUT_MS } from '@/lib/capture/cameraRevival';
+import { cameraGate } from '@/lib/capture/cameraGate';
 import { useCameraRevival } from '@/lib/capture/useCameraRevival';
 import { issue } from '@/lib/errorCatalog';
 import { useStore } from '@/lib/store';
@@ -118,7 +119,12 @@ export function PatientScanner({
       setTorch(false);
       setAttempt((n) => n + 1);
     },
-    onDead: () => fail(new BarcodeError(`${silent.problem}. ${silent.meaning} ${SILENT_FIX}`)),
+    onDead: () =>
+      fail(
+        new BarcodeError(
+          `${silent.problem}. ${silent.meaning} ${SILENT_FIX}\nThông tin kiểm tra: ${cameraGate.report()}`,
+        ),
+      ),
   });
   /** Ảnh mã không về thì thôi chờ, để không kẹt ở "Đang kiểm tra mã…". */
   const bounded = async <V,>(task: Promise<V>, late: (value: V) => void = () => {}) => {
@@ -167,12 +173,16 @@ export function PatientScanner({
           archiveOnly: scope === 'archive',
         };
         const plan = demoPlan(data, me.id, hospitalSite, demo);
-        const photo = plan.action === 'open' ? undefined : await bounded(captureDemoCode(cam, event, side.current));
+        const photo =
+          plan.action === 'open'
+            ? undefined
+            : await bounded(cameraGate.track(captureDemoCode(cam, event, side.current)));
         result = { demo, plan, photo };
       } else if (barcodeVault) {
         const first = !data.barcodeLinks?.length;
-        const picture = await bounded(cam.takePictureAsync({ pictureRef: true, quality: 1, exif: false }), (late) =>
-          late.release(),
+        const picture = await bounded(
+          cameraGate.track(cam.takePictureAsync({ pictureRef: true, quality: 1, exif: false })),
+          (late) => late.release(),
         );
         try {
           if (!current()) return;
@@ -368,7 +378,7 @@ export function PatientScanner({
               backgroundColor: C.text,
             }}
           >
-            {revival.shown ? (
+            {revival.mounted ? (
               <CameraView
                 ref={camera}
                 key={attempt}

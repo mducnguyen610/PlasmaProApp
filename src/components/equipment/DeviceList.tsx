@@ -67,7 +67,7 @@ function ScanDevice({ devices, close, manual }: { manual: () => void; devices: D
       ) : (
         <>
           <Muted>Đưa một mã máy hoặc số sê-ri đã đăng ký vào khung.</Muted>
-          {revival.shown && (
+          {revival.mounted && (
             <CameraView
               style={{ width: '100%', aspectRatio: 1 }}
               facing="back"

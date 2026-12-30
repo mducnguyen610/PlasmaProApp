@@ -14,6 +14,7 @@ import { useWoundTracker } from './useWoundTracker';
 import { waitForFrame } from './waitForFrame';
 import { cropPhoto, discardShot } from './cropPhoto';
 import { awaitShot, SHOT_TIMEOUT_MS } from './cameraRevival';
+import { cameraGate } from './cameraGate';
 import { useCameraRevival } from './useCameraRevival';
 import { discardTempPhoto } from './tempPhoto';
 import { SQUARE_RATIO, WHOLE_RATIO } from './square';
@@ -285,12 +286,14 @@ export function useCaptureCamera({
           // Busy pauses preview tracking. Recheck the age of the frame that armed this shot.
           if (autoHoldMs && !lightOk(checkNow())) throw new Error('Điều kiện đã thay đổi. Hãy căn lại ảnh.');
           const shot = await awaitShot(
-            camera.current.takePictureAsync({
-              quality: 1,
-              imageType: 'jpg',
-              exif: false,
-              skipProcessing: false,
-            }),
+            cameraGate.track(
+              camera.current.takePictureAsync({
+                quality: 1,
+                imageType: 'jpg',
+                exif: false,
+                skipProcessing: false,
+              }),
+            ),
             SHOT_TIMEOUT_MS,
             (interrupt) => {
               interruptShot.current = interrupt;
@@ -302,6 +305,7 @@ export function useCaptureCamera({
           interruptShot.current = null;
           if (shot.kind === 'interrupted') return null;
           if (shot.kind === 'timeout') {
+            cameraGate.hung();
             revive();
             throw new Error('Camera chưa trả về ảnh. Hãy chụp lại.');
           }
@@ -421,6 +425,8 @@ export function useCaptureCamera({
     canTake: allowed && !busy && liveVisible,
     live,
     liveVisible,
+    /** Có gắn CameraView không. Còn gắn thêm chút sau liveVisible để ảnh dở kịp xong. */
+    cameraMounted: revival.mounted,
     ready,
     busy,
     shooting,

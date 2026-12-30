@@ -3,6 +3,7 @@ import { AimLayer, aimText } from './AimLayer';
 import { LiveGuide, ReferenceBand } from './LiveGuide';
 import { aligned, autoStep } from '@/lib/capture/autoShot';
 import { emptyHold, HOLD_MS } from '@/lib/capture/steady';
+import { cameraGate } from '@/lib/capture/cameraGate';
 import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
 import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -195,6 +196,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const {
     live,
     liveVisible,
+    cameraMounted,
     ready,
     busy,
     allowed,
@@ -551,7 +553,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
           overflow: 'hidden',
         }}
       >
-        {liveVisible ? (
+        {cameraMounted ? (
           <CameraView
             ref={camera}
             style={{ flex: 1 }}
@@ -559,7 +561,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
             flash="off"
             enableTorch={torch && !still}
             animateShutter={false}
-            onCameraReady={onCameraReady}
+            onCameraReady={liveVisible ? onCameraReady : undefined}
             onMountError={onCameraError}
           />
         ) : compact ? null : (
@@ -746,6 +748,11 @@ export function CaptureCamera(props: CaptureCameraProps) {
         </Text>
       ) : null}
       {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start() }} /> : null}
+      {issueCode === 'camera_silent' ? (
+        <Text testID="thong-tin-camera" selectable style={{ color: K.textSoft, fontSize: T.small }}>
+          {`Thông tin kiểm tra: ${cameraGate.report()}`}
+        </Text>
+      ) : null}
       {blocked.length && !compact ? (
         <View accessibilityRole="alert" style={{ gap: space.xs }} testID="ly-do-chan">
           {blocked.map((r) => (
