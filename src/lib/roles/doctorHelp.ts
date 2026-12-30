@@ -118,7 +118,7 @@ export const lessons = {
       'Với hồ sơ trên máy chủ, hãy hoàn tất lần khám trước khi đăng xuất hoặc đóng ứng dụng.',
     ],
     result: 'Lần khám chỉ vào hồ sơ khi phiếu đã đủ và được lưu.',
-    note: '“Bỏ các ảnh đã chụp” hoặc “Hủy lần chụp” sẽ xóa ảnh của lần khám đang làm. Chỉ xác nhận khi chắc chắn không cần giữ.',
+    note: '“Xóa bộ ảnh và chụp lại” sẽ xóa ảnh, viền và số đo của lần khám đang làm. Chỉ xác nhận khi chắc chắn không cần giữ.',
   },
   photo: {
     title: 'Chi tiết ảnh và đổi ảnh đại diện',
@@ -133,7 +133,7 @@ export const lessons = {
       'Trong “Chi tiết ảnh”, chạm “Xem đánh dấu” để xem đường viền và vùng mô đã lưu. Chạm “Xem ảnh gốc” để đối chiếu. Chạm ảnh để phóng to.',
       'Xem trạng thái trong thẻ “Nhãn ảnh”. Nếu cần sửa, chọn “Sửa nhãn” rồi xác nhận lại sau khi kiểm tra.',
       'Khi đang chụp, chạm ảnh thu nhỏ rồi chọn “Chụp lại” hoặc “Xóa” nếu cần. Kiểm tra đúng ảnh trước khi xác nhận. Nếu thay ảnh đại diện, cần chọn lại và đánh dấu lại.',
-      'Trong buồng chụp, quay lại bước chọn ảnh đại diện, chọn ảnh khác rồi chạm “Dùng ảnh này”.',
+      'Ở bước viền và diện tích, mở menu ba chấm, chọn “Về bộ ảnh”. Chọn ảnh khác rồi chạm “Dùng ảnh này”.',
       'Nếu muốn giữ các dấu hiện tại, chọn “Giữ ảnh cũ”. Nếu chọn “Đổi và đo lại”, hãy hiệu chuẩn lại, khoanh viền, kiểm tra số đo và gán vùng mô trên ảnh mới.',
       'Khi sửa nhãn của ảnh đã lưu, kiểm tra trạng thái phiếu liên quan và xác nhận lại nếu ứng dụng yêu cầu.',
     ],
@@ -441,7 +441,7 @@ export const lessons = {
     steps: [
       'Mở nút ba chấm và chọn “Đặt làm ảnh bìa” để đổi ảnh hiển thị. Trong hồ sơ chọn “Đổi ảnh bìa” để giữ nguyên số đo và phiếu.',
       'Đối chiếu thời điểm chụp và vị trí vết thương.',
-      'Mở từng ảnh để so sánh. Nếu cần, quay lại và chụp thay ảnh chưa đạt.',
+      'Mở từng ảnh để so sánh. Nếu ảnh chưa đạt, chọn “Chụp lại ảnh này” để thay riêng ảnh đó.',
       'Chọn ảnh rõ tem, ít lóa. Với bộ ảnh từng phần, chọn “Về phiếu đánh giá” và kiểm tra độ phủ sau khi thay ảnh.',
     ],
     result: 'Bốn ảnh còn lại được lưu để đối chiếu.',

@@ -1,4 +1,4 @@
-// 34 ca nghiệm thu và 2 ca hồi quy BC01-D, BC01-E buồng chụp của bác sĩ, mã BC01-A đến BC14-B. Chạy được trên bản đầy đủ và bản thu thập ảnh.
+// 35 ca nghiệm thu và 2 ca hồi quy BC01-D, BC01-E buồng chụp của bác sĩ, mã BC01-A đến BC15-A. Chạy được trên bản đầy đủ và bản thu thập ảnh.
 // Hồ sơ giả và camera giả tạo trong lib-14-muc.cjs, lib-camera-gia.cjs, không cần tệp video hay đăng nhập thật.
 // Dựng:  EXPO_PUBLIC_APP_VARIANT=day-du npx expo export -p web --clear --output-dir dist
 // Chạy:  node scripts/kiem-thu/kiem-thu-14-muc-buong-chup.cjs <thư mục bản web> [BC01-A,BC05,...] [thư mục ảnh]
@@ -1960,6 +1960,96 @@ const CA = {
         );
         if (width !== 320) await t.ctx.close();
       }
+    },
+  ],
+  // ---------- BC15 ----------
+  'BC15-A': [
+    'Đủ 5 ảnh: menu ba chấm gọn, chụp lại ngay ở bộ ảnh, xóa bộ thì về màn chuẩn bị',
+    { width: 320, height: 568 },
+    async (s, ok) => {
+      const { p } = s;
+      const muc = async () => {
+        await vis(p.getByTestId(/^menu-(bo-anh|gan-nhan)$/))
+          .last()
+          .click();
+        await wait(p, 600);
+        return vis(id(p, 'bang-tuy-chon').getByRole('button')).evaluateAll((e) =>
+          e.map((x) => x.getAttribute('aria-label') ?? x.innerText.trim()),
+        );
+      };
+      const dong = async () => {
+        await btn(p, 'Đóng').click();
+        await wait(p, 600);
+      };
+      const giong = (co, can, noi) => {
+        for (const x of can) ok(co.filter((y) => y === x).length === 1, `${noi}: cần đúng một mục "${x}": ${co}`);
+        for (const x of ['Hủy lần chụp', 'Bỏ các ảnh đã chụp', 'Làm lại từ đầu', 'Xem từ đầu'])
+          ok(!co.includes(x), `${noi}: còn mục "${x}"`);
+      };
+      await vao(s, 'kt-d');
+      await wait(p, 700);
+      await chupBo(s);
+      await id(p, 'anh-duong-vien').waitFor();
+      await wait(p, 900);
+      const vien = await muc();
+      giong(vien, ['Về bộ ảnh', 'Thoát lần khám', 'Xóa bộ ảnh và chụp lại', 'Hướng dẫn', 'Đóng'], 'màn viền');
+      await s.anh('menu-vien');
+      await btn(p, 'Về bộ ảnh').click();
+      await wait(p, 700);
+      ok(await mot(p, 'dai-dai-dien'), 'Về bộ ảnh không mở bộ ảnh');
+      ok((await btn(p, 'Bước trước').count()) === 0, 'bộ ảnh còn nút Bước trước');
+      await s.anh('bo-anh');
+      await tap(p, 'chon-dai-dien-2');
+      const bo = await muc();
+      giong(bo, ['Đặt làm ảnh bìa', 'Thoát lần khám', 'Xóa bộ ảnh và chụp lại', 'Hướng dẫn', 'Đóng'], 'bộ ảnh');
+      await s.anh('menu-bo-anh');
+      await dong();
+
+      // Nút lùi hỏi thoát, "Ở lại" giữ nguyên màn.
+      await tap(p, 'lui-buoc-chup');
+      await wait(p, 500);
+      await btn(p, 'Ở lại').click();
+      await wait(p, 600);
+      ok(await mot(p, 'dai-dai-dien'), 'Ở lại mà rời bộ ảnh');
+
+      const truoc = (await anhNhap(p, 'kt-d')).map((x) => x.key);
+      await btn(p, 'Chụp lại ảnh này').click();
+      await wait(p, 900);
+      await tap(p, 'dang-chup-lai');
+      await wait(p, 600);
+      ok(await mot(p, 'dai-dai-dien'), 'hủy chụp lại không về bộ ảnh');
+      await btn(p, 'Chụp lại ảnh này').click();
+      await wait(p, 900);
+      await s.canh(GOC[1]);
+      await wait(p, 1300);
+      await chup(p, 0);
+      await id(p, 'anh-duong-vien').waitFor();
+      await wait(p, 900);
+      const sau = (await anhNhap(p, 'kt-d')).map((x) => x.key);
+      ok(
+        sau.length === 5 && sau.every((k, i) => (k === truoc[i]) === (i !== 1)),
+        `chụp lại phải chỉ thay ảnh 2: ${truoc} / ${sau}`,
+      );
+
+      await muc();
+      await btn(p, 'Xóa bộ ảnh và chụp lại').click();
+      await wait(p, 600);
+      await btn(p, 'Giữ lại').click();
+      await wait(p, 600);
+      ok((await anhNhap(p, 'kt-d')).length === 5, 'Giữ lại mà mất ảnh');
+      await muc();
+      await btn(p, 'Xóa bộ ảnh và chụp lại').click();
+      await wait(p, 600);
+      await btn(p, 'Xóa bộ ảnh').click();
+      await btn(p, 'Vừa khung').waitFor();
+      ok(await hoi(p, async () => !(await nhap(p, 'kt-d'))), 'nháp còn sau khi xóa bộ ảnh');
+      // Bộ mới chụp được từ ảnh 1 sang bước viền.
+      await s.canh({ nghieng: 25 });
+      await moBuongChup(p);
+      await wait(p, 700);
+      await chupBo(s);
+      ok(await hoi(p, () => mot(p, 'anh-duong-vien')), 'bộ chụp lại không sang được bước viền');
+      ok((await anhNhap(p, 'kt-d')).length === 5, 'bộ chụp lại không đủ 5 ảnh');
     },
   ],
 };

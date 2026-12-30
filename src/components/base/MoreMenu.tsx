@@ -9,6 +9,8 @@ import { C, T, space } from '@/theme';
 
 export type MenuItem = {
   label: string;
+  /** Dòng phụ nêu kết quả của thao tác. */
+  detail?: string;
   icon: AppIconName;
   onPress: () => void;
   danger?: boolean;
@@ -31,7 +33,7 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
             disabled={off}
             accessibilityRole="button"
             accessibilityLabel={it.label}
-            accessibilityHint={it.disabledReason}
+            accessibilityHint={it.disabledReason ?? it.detail}
             accessibilityState={{ disabled: off }}
             onPress={() => {
               close();
@@ -51,7 +53,9 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
             <AppIcon name={it.icon} size={22} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: fg, fontWeight: '600', fontSize: T.body }}>{it.label}</Text>
-              {off ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{it.disabledReason}</Text> : null}
+              {off || it.detail ? (
+                <Text style={{ color: C.textSoft, fontSize: T.small }}>{it.disabledReason ?? it.detail}</Text>
+              ) : null}
             </View>
           </Pressable>
         );

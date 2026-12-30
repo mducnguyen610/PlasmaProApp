@@ -4,6 +4,7 @@ import { FaceMeasure } from '@/components/capture/FaceMeasure';
 import { CaptureTraining, DirectionPicker } from '@/components/capture/CaptureTraining';
 import type { Edge } from '@/lib/capture/ghostFrame';
 import { CaptureSyncLine, ServerDraftNotice } from '@/components/server/ServerDrafts';
+import { MenuRows, type MenuItem } from '@/components/base/MoreMenu';
 import { Sheet } from '@/components/base/Sheet';
 import { CoverageReview, WarningShown, type Coverage } from '@/components/capture/CoverageReview';
 import { PreparePhoto, FramingReview, StampRetry, StampLabels } from '@/components/capture/FramingReview';
@@ -42,9 +43,7 @@ import {
   BackHandler,
   Platform,
   Image as RNImage,
-  Modal,
   Pressable,
-  ScrollView,
   useWindowDimensions,
   View,
   type ScrollViewInstance,
@@ -70,7 +69,6 @@ import { IssueNotice } from '@/components/wound/RecordParts';
 import { OutlineEditor } from '@/components/images/OutlineEditor';
 import { NoAccess, useCanManage } from '@/components/roles/Guard';
 import { SurfaceContext, useInk } from '@/components/base/surface';
-import { NavCircle } from '@/components/base/NavCircle';
 import { CompactTextContext, FontScaleContext, Text } from '@/components/base/Text';
 import {
   BottomActionBar,
@@ -210,6 +208,7 @@ import {
 } from '@/lib/measure/stampCalibration';
 import type { CaptureSetDraft, CaptureShot, VerificationStatus, Wound, WoundImage } from '@/lib/types';
 import {
+  C,
   captureUI,
   FONT_SCALE,
   footerEdge,
@@ -1763,9 +1762,10 @@ export default function CaptureFlow() {
   };
   const discardSet = () =>
     confirmDanger(
-      'Bỏ các ảnh đã chụp?',
-      'Ảnh của lần khám chưa hoàn tất này sẽ bị xóa. Hồ sơ không thay đổi.',
+      `Xóa ${shots.length} ảnh đã chụp?`,
+      'Viền, số đo và phiếu đang làm của lần khám này cũng bị xóa. Hồ sơ đã lưu không thay đổi.',
       () => {
+        setReturnToForm(false);
         const id = shotRef.current?.id;
         shotRef.current = null;
         setShotSet(null);
@@ -1786,7 +1786,7 @@ export default function CaptureFlow() {
         setName('capture');
         if (id) void dropCaptureDraft(id).catch(() => undefined);
       },
-      'Bỏ ảnh',
+      'Xóa bộ ảnh',
       'Giữ lại',
     );
 
@@ -4581,7 +4581,8 @@ export default function CaptureFlow() {
     }
     if (name === 'fit' && noStampOpen) return setNoStampOpen(false);
     if (annotating) return backTissue();
-    if (idx === 0) return exitFlow();
+    // Đủ ảnh thì bộ ảnh là màn đầu của phần sau khi chụp. Lùi về buồng chụp chỉ hiện lại đúng 5 ảnh này.
+    if (idx === 0 || (setMode && name === 'set' && shots.length >= SET_MAX)) return exitFlow();
     back();
   };
   const previousButton = (
@@ -4846,7 +4847,17 @@ export default function CaptureFlow() {
         />
       )}
       <BottomActionBar>
-        {previousButton}
+        {shots.length >= SET_MAX && browsing ? (
+          <Button
+            label={`Chụp lại ${unit} này`}
+            icon="camera-reverse-outline"
+            variant="secondary"
+            disabled={pending}
+            onPress={() => startRetake(browsing.key, true)}
+          />
+        ) : (
+          previousButton
+        )}
         <Button
           label={sections ? 'Về phiếu đánh giá' : 'Dùng ảnh này'}
           disabled={
@@ -5009,6 +5020,139 @@ export default function CaptureFlow() {
     );
   };
   const hasMenu = !candidate && !resumeDraft;
+  const fitChoice = !choosingSet && name === 'fit' && !stampEdit && !noStampOpen && !blurry && !analyzing;
+  const measured = !!outline || !!manual || regions.length > 0;
+  const waiting = pending ? 'Đang xử lý…' : undefined;
+  // Thứ tự: việc trên ảnh hoặc dấu đang xem, thoát, xóa. Mỗi việc chỉ có một tên ở mọi bước.
+  const menuItems: MenuItem[] = [
+    ...(fitChoice
+      ? (['closed', 'skipped'] as const).map((v) => ({
+          label: FRAME_FIT_LABEL[v],
+          icon: 'crop-outline' as const,
+          onPress: () => chooseFit(v),
+        }))
+      : []),
+    ...(annotating && tissuePhase === 'paint'
+      ? regions.map((r, i) => ({
+          label: `Sửa vùng ${i + 1} · ${TISSUE_LABEL[r.tissue]}`,
+          icon: 'create-outline' as const,
+          onPress: () => tissueCtl.current?.edit(r.id),
+        }))
+      : []),
+    ...(annotating && tissuePhase === 'edit'
+      ? [
+          {
+            label: 'Đổi loại mô',
+            icon: 'swap-horizontal' as const,
+            onPress: () => tissueCtl.current?.changeType(),
+          },
+          {
+            label: 'Xóa vùng',
+            icon: 'trash-outline' as const,
+            danger: true,
+            onPress: () =>
+              confirmDanger(
+                `Xóa vùng ${tissueUi.index}?`,
+                'Các vùng còn lại được giữ nguyên.',
+                () => tissueCtl.current?.remove(),
+                'Xóa vùng',
+              ),
+          },
+        ]
+      : []),
+    ...(setMode && !subFooter && !stampEdit && (name === 'outline' || name === 'verify')
+      ? [
+          {
+            label: 'Về bộ ảnh',
+            detail: 'Xem, chụp lại hoặc đổi ảnh đo.',
+            icon: 'images-outline' as const,
+            disabledReason: waiting,
+            onPress: () => {
+              setError('');
+              setErrors({});
+              setName('set');
+            },
+          },
+        ]
+      : []),
+    ...(name === 'set' && browsing && shotSet && shotSet.coverKey !== browsing.key
+      ? [
+          {
+            label: 'Đặt làm ảnh bìa',
+            icon: 'image-outline' as const,
+            disabledReason: waiting,
+            onPress: () => {
+              setCoverKey(browsing.key);
+              applySet({ ...shotSet, coverKey: browsing.key, updatedAt: new Date().toISOString() });
+            },
+          },
+        ]
+      : []),
+    ...(!choosingSet && (!setMode || measured)
+      ? [
+          {
+            label: setMode ? 'Đo lại từ đầu' : 'Làm lại từ đầu',
+            detail: setMode ? 'Giữ bộ ảnh. Bỏ viền, số đo và vùng mô.' : undefined,
+            icon: 'refresh-outline' as const,
+            onPress: startOver,
+          },
+        ]
+      : []),
+    ...(editing
+      ? [
+          {
+            label: 'Lưu phần đang sửa và thoát',
+            icon: 'save-outline' as const,
+            disabledReason: waiting,
+            onPress: () => void saveAndLeave(),
+          },
+        ]
+      : []),
+    ...(choosingSet && shots.length > 0 && draftSave === 'error'
+      ? [
+          {
+            label: 'Thử lưu lại',
+            icon: 'refresh-outline' as const,
+            disabledReason: waiting,
+            onPress: () => {
+              if (shotRef.current) applySet(shotRef.current);
+            },
+          },
+        ]
+      : []),
+    ...(!shooting || (shots.length > 0 && draftSave !== 'error')
+      ? [
+          {
+            label: setMode ? 'Thoát lần khám' : 'Thoát',
+            detail: setMode && draftSave === 'saved' ? 'Ảnh đã lưu. Làm tiếp từ Trang chủ.' : undefined,
+            icon: 'exit-outline' as const,
+            testID: 'thoat-quy-trinh',
+            disabledReason: waiting,
+            onPress: exitFlow,
+          },
+        ]
+      : []),
+    ...(setMode
+      ? shots.length
+        ? [
+            {
+              label: 'Xóa bộ ảnh và chụp lại',
+              icon: 'trash-outline' as const,
+              danger: true,
+              disabledReason: waiting,
+              onPress: discardSet,
+            },
+          ]
+        : []
+      : [
+          {
+            label: editing ? 'Hủy chỉnh nhãn' : 'Hủy lần chụp',
+            icon: 'close' as const,
+            danger: true,
+            onPress: cancel,
+          },
+        ]),
+  ];
   const compactTitles: Partial<Record<StepName, string>> = { head: 'Hướng đầu', set: 'Ảnh đại diện' };
   const shortStep = screenWidth / fontScale < 360 ? compactTitles[name] : undefined;
   const measuringFaces = planes && !editing && name === 'verify';
@@ -5158,243 +5302,62 @@ export default function CaptureFlow() {
           )}
         </View>
       )}
-      <Modal visible={draftMenu} transparent animationType="fade" onRequestClose={() => setDraftMenu(false)}>
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: K.scrim,
-            paddingTop: insets.top + space.l,
-            paddingHorizontal: space.l,
-            paddingBottom: insets.bottom + space.l,
-          }}
-        >
-          <Pressable
-            accessibilityLabel="Đóng danh sách thao tác"
-            accessibilityRole="button"
-            style={{ position: 'absolute', inset: 0 }}
-            onPress={() => setDraftMenu(false)}
-          />
-          <ScrollView
-            style={{ flexGrow: 0, backgroundColor: K.card, borderRadius: radius.card }}
-            contentContainerStyle={{ padding: space.l, gap: space.s }}
+      <Sheet
+        visible={draftMenu}
+        title={shooting ? 'Bộ ảnh đang chụp' : 'Tùy chọn'}
+        onClose={() => setDraftMenu(false)}
+        testID="bang-tuy-chon"
+      >
+        {choosingSet && shots.length > 0 && draftSave !== 'saved' && (
+          <Text
+            testID="trang-thai-nhap"
+            accessibilityLiveRegion="polite"
+            style={{ color: draftSave === 'error' ? C.red : C.text, fontWeight: '700' }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text
-                accessibilityRole="header"
-                style={{ color: K.text, fontSize: T.titleL, fontWeight: '700', flex: 1 }}
-              >
-                {shooting ? 'Bộ ảnh đang chụp' : 'Tùy chọn'}
-              </Text>
-              <NavCircle action="close" dark={dark} onPress={() => setDraftMenu(false)} />
-            </View>
-            {!shooting && <GuideOptions close={() => setDraftMenu(false)} />}
-            {!choosingSet ? (
-              <>
-                {name === 'fit' && !stampEdit && !noStampOpen && !blurry && !analyzing ? (
-                  <>
-                    {(['closed', 'skipped'] as const).map((v) => (
-                      <Button
-                        key={v}
-                        label={FRAME_FIT_LABEL[v]}
-                        variant="ghost"
-                        onPress={() => {
-                          setDraftMenu(false);
-                          chooseFit(v);
-                        }}
-                      />
-                    ))}
-                    <Card style={{ paddingVertical: space.xs }}>
-                      <Disclosure title="Chi tiết kỹ thuật" icon="document-text-outline">
-                        <View testID="chi-tiet-ky-thuat">
-                          <InfoRow label="Nguồn ảnh" value={sourceText} />
-                          <InfoRow label="Thời điểm chụp" value={timeText} />
-                          {recognition ? (
-                            <InfoRow
-                              label="Mô-đun nhận diện"
-                              value={
-                                usingV5
-                                  ? 'V5, chạy trên điện thoại'
-                                  : recognition.modelId === TAP_ID
-                                    ? 'Tìm viền từ điểm chạm'
-                                    : `${recognition.modelId} v${recognition.modelVersion} (bộ dò màu thử nghiệm)`
-                              }
-                            />
-                          ) : null}
-                          <InfoRow label="Diện tích tự động" value={aiArea ? `AR: ${aiArea}` : 'Chưa có số đo'} />
-                          {hit && estimate ? (
-                            <InfoRow
-                              label="Khoảng cách"
-                              value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`}
-                            />
-                          ) : null}
-                          <InfoRow
-                            label="Ánh sáng"
-                            value={quality.lighting === 'warn' ? 'Cần xem lại' : 'Chưa phát hiện vấn đề'}
-                          />
-                          {areaReason ? <Muted>{areaReason}</Muted> : null}
-                          <Muted>
-                            Tính năng kiểm tra chất lượng ảnh đang thử nghiệm và chưa được hiệu chuẩn cho từng loại mô
-                            và màu da.
-                          </Muted>
-                        </View>
-                      </Disclosure>
-                    </Card>
-                  </>
-                ) : null}
-                {annotating && tissuePhase === 'paint' && regions.length ? (
-                  <View testID="danh-sach-vung" style={{ gap: space.s }}>
-                    {regions.map((r, i) => (
-                      <Button
-                        key={r.id}
-                        label={`Sửa vùng ${i + 1} · ${TISSUE_LABEL[r.tissue]}`}
-                        variant="ghost"
-                        icon="create-outline"
-                        onPress={() => {
-                          setDraftMenu(false);
-                          tissueCtl.current?.edit(r.id);
-                        }}
-                      />
-                    ))}
-                  </View>
-                ) : null}
-                {annotating && tissuePhase === 'edit' ? (
-                  <>
-                    <Button
-                      label="Đổi loại mô"
-                      variant="ghost"
-                      icon="swap-horizontal"
-                      onPress={() => {
-                        setDraftMenu(false);
-                        tissueCtl.current?.changeType();
-                      }}
-                    />
-                    <Button
-                      label="Xóa vùng"
-                      variant="ghost"
-                      icon="trash-outline"
-                      onPress={() => {
-                        setDraftMenu(false);
-                        confirmDanger(
-                          `Xóa vùng ${tissueUi.index}?`,
-                          'Các vùng còn lại được giữ nguyên.',
-                          () => tissueCtl.current?.remove(),
-                          'Xóa vùng',
-                        );
-                      }}
-                    />
-                  </>
-                ) : null}
-                <Button label="Làm lại từ đầu" icon="refresh-outline" variant="secondary" onPress={startOver} />
-                {!editing && <ServerDraftNotice kind="capture" id={shotSet?.id} />}
-                {editing && (
-                  <Button
-                    label="Lưu phần đang sửa và thoát"
-                    icon="save-outline"
-                    disabled={pending || !!resumeDraft}
-                    onPress={() => void saveAndLeave()}
+            {draftSave === 'error' ? 'Chưa lưu được ảnh' : 'Đang lưu…'}
+          </Text>
+        )}
+        {!editing && draftSave === 'saved' && <ServerDraftNotice kind="capture" id={shotSet?.id} />}
+        <MenuRows items={menuItems} close={() => setDraftMenu(false)} />
+        {fitChoice && (
+          <Card style={{ paddingVertical: space.xs }}>
+            <Disclosure title="Chi tiết kỹ thuật" icon="document-text-outline">
+              <View testID="chi-tiet-ky-thuat">
+                <InfoRow label="Nguồn ảnh" value={sourceText} />
+                <InfoRow label="Thời điểm chụp" value={timeText} />
+                {recognition ? (
+                  <InfoRow
+                    label="Mô-đun nhận diện"
+                    value={
+                      usingV5
+                        ? 'V5, chạy trên điện thoại'
+                        : recognition.modelId === TAP_ID
+                          ? 'Tìm viền từ điểm chạm'
+                          : `${recognition.modelId} v${recognition.modelVersion} (bộ dò màu thử nghiệm)`
+                    }
                   />
-                )}
-                <Button
-                  label={editing ? 'Hủy chỉnh nhãn' : 'Hủy lần chụp'}
-                  variant="ghost"
-                  icon="close"
-                  onPress={() => {
-                    setDraftMenu(false);
-                    if (editing) return cancel();
-                    confirmDanger(
-                      'Hủy lần chụp?',
-                      'Ảnh đã chụp và các dấu của lần khám này sẽ bị xóa.',
-                      async () => {
-                        try {
-                          if (shotRef.current) await dropCaptureDraft(shotRef.current.id);
-                          leave();
-                        } catch {
-                          notify('Chưa xóa được ảnh', 'Hãy thử lại.');
-                        }
-                      },
-                      'Hủy lần chụp',
-                      'Ở lại',
-                    );
-                  }}
-                />
-              </>
-            ) : !shots.length ? null : (
-              <>
-                {name === 'set' && browsing && shotSet && (
-                  <>
-                    <Button
-                      label={shotSet.coverKey === browsing.key ? 'Đã chọn làm bìa' : 'Đặt làm ảnh bìa'}
-                      variant="secondary"
-                      disabled={pending || shotSet.coverKey === browsing.key}
-                      onPress={() => {
-                        setDraftMenu(false);
-                        setCoverKey(browsing.key);
-                        applySet({ ...shotSet, coverKey: browsing.key, updatedAt: new Date().toISOString() });
-                      }}
-                    />
-                    <Button
-                      label="Chụp lại ảnh này"
-                      variant="secondary"
-                      disabled={pending}
-                      onPress={() => {
-                        setDraftMenu(false);
-                        startRetake(browsing.key, true);
-                      }}
-                    />
-                  </>
-                )}
-                <Text
-                  testID="trang-thai-nhap"
-                  accessibilityLiveRegion="polite"
-                  style={{ color: draftSave === 'error' ? K.red : K.text, fontWeight: '700' }}
-                >
-                  {draftSave === 'error'
-                    ? 'Chưa lưu được ảnh'
-                    : draftSave === 'saving'
-                      ? 'Đang lưu…'
-                      : 'Ảnh đã được giữ, lần khám chưa hoàn tất'}
-                </Text>
-                {draftSave === 'saved' && <ServerDraftNotice kind="capture" id={shotSet?.id} />}
-                {draftSave === 'error' && (
-                  <Button
-                    label="Thử lưu lại"
-                    icon="refresh-outline"
-                    disabled={pending}
-                    onPress={() => {
-                      if (shotRef.current) applySet(shotRef.current);
-                    }}
+                ) : null}
+                <InfoRow label="Diện tích tự động" value={aiArea ? `AR: ${aiArea}` : 'Chưa có số đo'} />
+                {hit && estimate ? (
+                  <InfoRow
+                    label="Khoảng cách"
+                    value={`${Math.round(hit.centerDistanceM * 100)} cm (${HIT_SOURCE_LABEL[hit.centerSource]})`}
                   />
-                )}
-                <Button
-                  label="Bỏ các ảnh đã chụp"
-                  icon="trash-outline"
-                  variant="secondary"
-                  disabled={pending}
-                  onPress={() => {
-                    setDraftMenu(false);
-                    discardSet();
-                  }}
+                ) : null}
+                <InfoRow
+                  label="Ánh sáng"
+                  value={quality.lighting === 'warn' ? 'Cần xem lại' : 'Chưa phát hiện vấn đề'}
                 />
-              </>
-            )}
-            {(!shooting || (shots.length > 0 && draftSave !== 'error')) && (
-              <View testID="thoat-quy-trinh">
-                <Button
-                  label={setMode ? 'Thoát lần khám' : 'Thoát'}
-                  icon="exit-outline"
-                  variant="ghost"
-                  disabled={pending}
-                  onPress={() => {
-                    setDraftMenu(false);
-                    exitFlow();
-                  }}
-                />
+                {areaReason ? <Muted>{areaReason}</Muted> : null}
+                <Muted>
+                  Tính năng kiểm tra chất lượng ảnh đang thử nghiệm và chưa được hiệu chuẩn cho từng loại mô và màu da.
+                </Muted>
               </View>
-            )}
-            <Button label="Đóng" variant="ghost" onPress={() => setDraftMenu(false)} />
-          </ScrollView>
-        </View>
-      </Modal>
+            </Disclosure>
+          </Card>
+        )}
+        {!shooting && <GuideOptions close={() => setDraftMenu(false)} />}
+      </Sheet>
     </Header>
   );
   return (
