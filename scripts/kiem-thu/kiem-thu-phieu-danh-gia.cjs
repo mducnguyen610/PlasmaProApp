@@ -59,8 +59,11 @@ async function dien({ p, go, rec }) {
   const daTha = await id(p, 'dai-anh-dung-yen').innerText();
   rec(
     'PD-30',
-    'Giữ "Lần trước" thì xem ảnh cũ, thả tay về ảnh đang đánh giá',
-    /Ảnh lần trước/.test(dangGiu) && !/Ảnh lần trước/.test(daTha),
+    'Giữ "Lần trước" thì xem ảnh, ngày và diện tích cũ, thả tay về ảnh đang đánh giá',
+    /4,8\s*cm²\s*Viền/.test(dangGiu) &&
+      /Ảnh lần trước · 15\/12\/2026/.test(dangGiu) &&
+      /3,6\s*cm²\s*Viền/.test(daTha) &&
+      !/Ảnh lần trước/.test(daTha),
     dangGiu + ' / ' + daTha,
   );
   const mo = async () => (await id(p, 'bieu-do-mo').getAttribute('aria-label')) ?? '';
@@ -233,12 +236,29 @@ async function boCuc({ p, go, rec }) {
           }
           const ten = g.querySelector('[data-testid^="thu-"]');
           if (ten && ten.getBoundingClientRect().height < 44) bad.push(ten.dataset.testid + ' tên câu thấp');
-          const phai = Object.values(rows).map((r) => Math.round(Math.max(...r.map((b) => b.right))));
-          if (phai.some((x) => Math.abs(x - phai[0]) > 2)) bad.push(g.dataset.testid + ' lồi thụt ' + phai);
+          const hop = o.map((e) => e.getBoundingClientRect()),
+            the = g.getBoundingClientRect(),
+            trai = Object.values(rows).map((r) => Math.round(Math.min(...r.map((b) => b.left))));
+          if (trai.some((x) => Math.abs(x - trai[0]) > 2)) bad.push(g.dataset.testid + ' lệch mép trái ' + trai);
+          if (hop.some((b) => b.right > the.right + 1)) bad.push(g.dataset.testid + ' tràn khỏi thẻ');
+          if (
+            hop.some((x, m) =>
+              hop.some(
+                (y, n) =>
+                  n > m && x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1,
+              ),
+            )
+          )
+            bad.push(g.dataset.testid + ' chồng nhau');
         }
         return bad;
       });
-      rec(`BC-${w}-${i}`, `Rộng ${w}, màn ${i}: lưới đều, không tràn, vùng chạm từ 44`, !loi.length, loi.join('; '));
+      rec(
+        `BC-${w}-${i}`,
+        `Rộng ${w}, màn ${i}: thẳng mép trái, không chồng, không tràn, vùng chạm từ 44`,
+        !loi.length,
+        loi.join('; '),
+      );
       if (i < 5) {
         await btn(p, 'Tiếp tục').click();
         await wait(p, 500);

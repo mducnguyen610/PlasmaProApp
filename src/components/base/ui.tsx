@@ -81,7 +81,7 @@ export const useHeaderTone = () => useContext(HeaderToneContext);
 
 /** Phần còn lại cho nội dung thấp hơn mức này (bàn phím mở trên máy thấp, chữ lớn) thì tiêu đề chỉ giữ hàng đầu để ô đang nhập không bị che. */
 const MIN_BODY_HEIGHT = 120;
-export const HeaderCramped = createContext(false);
+const HeaderCramped = createContext(false);
 
 /** Không tính vùng an toàn vào chiều cao hàng điều hướng. */
 export function Header({

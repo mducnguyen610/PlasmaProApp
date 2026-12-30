@@ -2373,6 +2373,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const areaValue = linkedValue('measure.area', image, comp);
   const areaText = collecting ? (reading.value?.areaCm2 ?? null) : areaValue.value;
   const stripLast = [prev.image, lastPhoto].find((x) => x && x.id !== image?.id && (x.uri || x.demoAsset != null));
+  const stripLastArea = (stripLast && stripLast.id === prev.image?.id ? prev.area : null) ?? stripLast?.areaCm2 ?? null;
   /** Số đo đã có và không cần bác sĩ xử lý gì: ghi ngay cạnh ảnh, bỏ thẻ diện tích ở bước đầu. */
   const areaInStrip =
     stripShots.length > 0 &&
@@ -2391,7 +2392,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       <PhotoStrip
         shots={stripShots}
         last={stripLast}
-        lastDate={stripLast?.captureDate ?? null}
+        lastDate={stripLast ? fmtDate(stripLast.captureDate) : null}
+        lastArea={stripLast ? formatAreaDisplay(stripLastArea) : undefined}
         reach={
           page.has({ id: 'peri-skin', group: 'periwound' })
             ? 'skin'

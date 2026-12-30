@@ -5,12 +5,11 @@
  */
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useContext, useState, type ReactNode } from 'react';
-import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Keyboard, Modal, Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
 import { Text } from '@/components/base/Text';
-import { HeaderCramped } from '@/components/base/ui';
 import { FullWoundPhoto } from '@/components/images/PhotoGallery';
 import { SetThumbnail } from '@/components/images/SetThumbnail';
 import { shotName } from '@/lib/capture/protocol';
@@ -18,6 +17,20 @@ import { sourceKey, usePhotoSource } from '@/lib/images/photoFiles';
 import { cropToWound, type PhotoReach } from '@/lib/images/woundCrop';
 import type { WoundImage } from '@/lib/types';
 import { C, numeric, radius, radiusExtra, size, space, stage, T } from '@/theme';
+
+/** Bàn phím đang mở: dải ảnh nhường chỗ cho ô nhập, đóng bàn phím thì hiện lại. */
+function useTyping() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setOn(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setOn(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return on;
+}
 
 function WoundWindow({
   image,
@@ -111,6 +124,7 @@ export function PhotoStrip({
   shots,
   last,
   lastDate,
+  lastArea,
   reach,
   area,
   source,
@@ -120,6 +134,8 @@ export function PhotoStrip({
   shots: { image: WoundImage; seq: number; representative: boolean }[];
   last?: WoundImage;
   lastDate?: string | null;
+  /** Diện tích của ảnh lần trước, thay số đo hiện tại trong lúc giữ để không đọc nhầm. */
+  lastArea?: string;
   /** Vùng nhìn theo câu hỏi đang trả lời: sát bờ, vừa vết hoặc rộng ra da quanh vết. */
   reach: PhotoReach;
   area: string;
@@ -131,7 +147,7 @@ export function PhotoStrip({
   testID?: string;
 }) {
   const { width: screen, height: tall, fontScale } = useWindowDimensions();
-  const cramped = useContext(HeaderCramped);
+  const typing = useTyping();
   const start = Math.max(
     0,
     shots.findIndex((x) => x.representative),
@@ -144,15 +160,16 @@ export function PhotoStrip({
   const [room, setRoom] = useState(0);
   const at = picked !== null && picked < shots.length ? picked : start;
   const shot = shots[at];
-  if (cramped || !shot) return null;
+  if (typing || !shot) return null;
   const image = old && last ? last : shot.image;
+  const areaShown = old && last ? (lastArea ?? 'Chưa có số đo') : area;
   const framing = shot.image.capture?.framing;
   const name = framing?.view === undefined ? '' : (shotName(framing.mode, framing.view) ?? '');
   const title =
     old && last ? `Ảnh lần trước${lastDate ? ` · ${lastDate}` : ''}` : `Ảnh ${shot.seq}${name ? ` · ${name}` : ''}`;
   const small = tall < 640 || screen < 360;
   const side = { width: small ? 88 : 128, height: small ? 96 : 138 };
-  const large = { width: room, height: Math.min(300, tall * 0.34) };
+  const large = { width: room, height: Math.min(300, tall * (small ? 0.28 : 0.34)) };
   const box = big ? large : side;
   const view = room > 0 && (
     <Pressable
@@ -238,10 +255,10 @@ export function PhotoStrip({
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}>
         <Text
           testID={testID ? 'do-area' : undefined}
-          accessibilityLabel={`Diện tích ${area}`}
+          accessibilityLabel={`Diện tích ${areaShown}`}
           style={[{ color: C.text, fontSize: fontScale > 1.2 ? T.label : T.titleM, fontWeight: '700' }, numeric]}
         >
-          {area}
+          {areaShown}
         </Text>
         {tools}
       </View>

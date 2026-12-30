@@ -1015,7 +1015,7 @@ const CA = {
       await wait(p, 600);
       await btn(p, 'Tiếp tục đo').click();
       await coVien(p);
-      await btn(p, 'Đã đúng').click();
+      await btn(p, 'Đúng').click();
       await wait(p, 700);
       ok(await mot(p, 'hoi-anh-dat'), 'không hỏi chất lượng ảnh đo ngay sau khi duyệt viền');
       await s.anh('hoi-anh-dat');
@@ -1029,7 +1029,7 @@ const CA = {
         .last()
         .click();
       await wait(p, 700);
-      ok((await btn(p, 'Đã đúng').count()) === 1, 'đóng câu hỏi thì phải ở lại màn viền');
+      ok((await btn(p, 'Đúng').count()) === 1, 'đóng câu hỏi thì phải ở lại màn viền');
       await xacNhanVien(p);
       await dienPhieu(p);
       ok(await mot(p, 'canh-bao-anh-5'), 'Kiểm chứng mất cảnh báo ảnh 5');
@@ -1246,11 +1246,11 @@ const CA = {
         await wait(p, 900);
       }
       ok(nhanTem(await body(p)), 'mở nháp mất nhãn');
-      if ((await btn(p, 'Đã đúng').count()) === 0) {
+      if ((await btn(p, 'Đúng').count()) === 0) {
         await id(p, 'khung-tieu-de').getByRole('button').first().click();
         await wait(p, 900);
       }
-      await btn(p, 'Chưa đúng').click();
+      await btn(p, 'Sai').click();
       await wait(p, 500);
       // Bảng nền trắng mở từ buồng chụp nền tối: chữ trên nút phải đọc được.
       const mauChu = await vis(p.getByText('Chỉnh đường viền', { exact: true }))
@@ -1273,7 +1273,7 @@ const CA = {
       await btn(p, 'Lưu đường viền').click();
       await wait(p, 900);
       ok(nhanTem(await body(p), NHAN), 'sửa viền xong phải về chưa kiểm chứng');
-      await btn(p, 'Đã đúng').click();
+      await btn(p, 'Đúng').click();
       await wait(p, 900);
       await traLoiAnhDo(p);
       ok(nhanTem(await chuCua(p, 'nguon-do')), 'phiếu sau sửa viền: ' + (await chuCua(p, 'nguon-do')));
@@ -1321,7 +1321,7 @@ const CA = {
       await wait(p, 700);
       await chupBo(s);
       await coVien(p);
-      await btn(p, 'Chưa đúng').click();
+      await btn(p, 'Sai').click();
       await wait(p, 500);
       await btn(p, 'Nhập số đo độc lập').click();
       await wait(p, 700);
@@ -1641,8 +1641,8 @@ const CA = {
       await wait(p, 1500);
       ok(
         /Đường viền đã đúng bờ vết chưa\?/.test(await body(p)) &&
-          (await btn(p, 'Chưa đúng').count()) &&
-          (await btn(p, 'Đã đúng').count()),
+          (await btn(p, 'Sai').count()) &&
+          (await btn(p, 'Đúng').count()),
         'có đề xuất: ' + (await body(p)).slice(0, 300),
       );
       await s.anh('co-de-xuat');
@@ -1986,7 +1986,7 @@ const CA = {
         await wait(p, 900);
         const anh = await o('anh-duong-vien'),
           so = await o('doi-chieu-tem'),
-          nut = await btn(p, 'Đã đúng').boundingBox(),
+          nut = await btn(p, 'Đúng').boundingBox(),
           hoiVien = await vis(p.getByText('Đường viền đã đúng bờ vết chưa?', { exact: true }))
             .last()
             .boundingBox();
@@ -2004,7 +2004,7 @@ const CA = {
       ok(menu.y < 80 && menu.x + menu.width > 300, 'menu không ở góc trên: ' + JSON.stringify(menu));
       await p.keyboard.press('Escape');
       await wait(p, 500);
-      await btn(p, 'Chưa đúng').click();
+      await btn(p, 'Sai').click();
       await wait(p, 700);
       const bang = await o('bang-sua-do');
       ok(Math.abs(bang.y + bang.height - 568) <= 1 && bang.height < 230, 'bảng sửa: ' + JSON.stringify(bang));

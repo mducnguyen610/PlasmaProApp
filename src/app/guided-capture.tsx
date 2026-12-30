@@ -4703,9 +4703,9 @@ export default function CaptureFlow() {
       ) : null}
       {areaLine}
       <BottomActionBar>
-        <Button label="Chưa đúng" variant="secondary" onPress={() => setEditArea(true)} />
+        <Button label="Sai" variant="secondary" onPress={() => setEditArea(true)} />
         <Button
-          label="Đã đúng"
+          label="Đúng"
           disabled={
             busy ||
             analyzing ||
