@@ -406,7 +406,7 @@ export function ImageLabelCard({
                 <Button
                   label="Khoanh từ viền mặc định"
                   variant="secondary"
-                  icon="shapes-outline"
+                  icon="capture-draw-outline"
                   onPress={() => startOutline('manual')}
                 />
               )}
@@ -644,7 +644,7 @@ export function ImageLabelCard({
                 )
               )}
               {outline.length >= 3 && (
-                <Disclosure icon="shapes-outline" title="Xem vùng khoanh" summary={outlineSource}>
+                <Disclosure icon="capture-edit-outline" title="Xem vùng khoanh" summary={outlineSource}>
                   <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly />
                 </Disclosure>
               )}

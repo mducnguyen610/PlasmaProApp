@@ -251,6 +251,7 @@ function OneFace({
       <BottomActionBar>
         <Button
           label={points ? 'Sửa' : 'Khoanh tay'}
+          icon={points ? 'capture-edit-outline' : 'capture-draw-outline'}
           variant={points ? 'secondary' : 'primary'}
           disabled={busy}
           onPress={edit}

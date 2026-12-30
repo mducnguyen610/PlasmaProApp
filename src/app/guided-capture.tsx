@@ -3796,7 +3796,7 @@ export default function CaptureFlow() {
               <View style={{ gap: space.s }} testID="nut-duong-vien">
                 <Button
                   label={keptOutline ? 'Chỉnh đường viền' : 'Khoanh thủ công'}
-                  icon={keptOutline ? 'capture-edit-outline' : 'shapes-outline'}
+                  icon={keptOutline ? 'capture-edit-outline' : 'capture-draw-outline'}
                   variant={keptOutline ? 'secondary' : 'primary'}
                   onPress={openDraw}
                 />
@@ -4520,7 +4520,7 @@ export default function CaptureFlow() {
                   }
                 : {
                     label: keptOutline ? 'Chỉnh đường viền' : 'Khoanh thủ công',
-                    icon: keptOutline ? ('capture-edit-outline' as const) : ('shapes-outline' as const),
+                    icon: keptOutline ? ('capture-edit-outline' as const) : ('capture-draw-outline' as const),
                     onPress: openDraw,
                   },
           }

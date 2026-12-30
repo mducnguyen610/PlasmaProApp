@@ -51,6 +51,7 @@ const symbols = [
   ['capture-tap', 'Chạm một lần'],
   ['capture-done', 'Đã ghi nhận'],
   ['capture-skip', 'Bỏ qua'],
+  ['capture-draw-outline', 'Khoanh thủ công'],
   ['capture-edit-outline', 'Chỉnh đường viền'],
   ['capture-undo', 'Hoàn tác'],
   ['capture-redo', 'Làm lại'],

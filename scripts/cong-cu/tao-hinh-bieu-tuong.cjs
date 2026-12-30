@@ -161,7 +161,6 @@ const BOLD = {
   'swap-vertical-outline': 'arrows-down-up',
   'expand-outline': 'arrows-out',
   'crop-outline': 'crop',
-  'shapes-outline': 'lasso',
   'barcode-outline': 'barcode',
   'locate-outline': 'crosshair',
   'navigate-outline': 'navigation-arrow',
