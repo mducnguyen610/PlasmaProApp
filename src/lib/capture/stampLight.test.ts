@@ -60,7 +60,7 @@ const shade = (cx: number, cy: number, r: number) => (x: number, y: number) =>
 const shadedStamp = read(scene(SKIN, shade(97, 537, 90)));
 assert.deepEqual([shadedStamp.count, shadedStamp.light?.issue], [1, 'uneven'], 'tem trong bóng vẫn tìm được');
 assert.equal(issue(scene(SKIN, shade(240, 320, 170))), 'uneven', 'vết trong bóng');
-assert.match(lightAdvice('uneven'), /^Ánh sáng chưa đều/);
+assert.match(lightAdvice('uneven'), /^Tem hoặc vết bị bóng che/);
 
 // Hai tem, một tem trong bóng.
 const two: Stamp[] = [

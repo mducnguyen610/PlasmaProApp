@@ -34,7 +34,7 @@ export function lightAdvice(issue: LightIssue, flash = false): string {
     case 'glare':
       return flash ? 'Ảnh bị lóa. Hãy thử tắt flash' : 'Ảnh bị lóa. Hãy nghiêng máy một chút';
     case 'uneven':
-      return 'Ánh sáng chưa đều. Hãy đổi vị trí đứng';
+      return 'Tem hoặc vết bị bóng che. Hãy đổi vị trí đứng';
   }
 }
 
