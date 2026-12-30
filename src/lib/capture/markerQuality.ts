@@ -84,3 +84,56 @@ export function seamQuality(image: Raster, corners: Quad, minimum = MIN_STAMP_SI
     unclear: resolved <= 18 || minSupport < 3,
   };
 }
+
+/** Độ sáng tuyến tính, để tỷ lệ khe trên ô không đổi khi ảnh tối hơn hay sáng hơn. */
+const LINEAR = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
+
+/**
+ * Độ sâu của khe đen trên tem, 1 là đen hẳn so với hai ô bên cạnh. Khe luôn rộng 0,5 mm nên ảnh nhòe hoặc rung làm khe nhạt đi,
+ * không phụ thuộc màu da hay loại vết. Lấy hướng nhạt hơn vì ảnh rung chỉ nhòe theo một hướng.
+ */
+export function seamDepth(image: Raster, corners: Quad): number | null {
+  const { width: w, height: h, data } = image;
+  const map = homographyFrom(
+    [
+      [0, 0],
+      [15, 0],
+      [15, 15],
+      [0, 15],
+    ],
+    corners.map(([x, y]) => [x * w, y * h]),
+  );
+  if (!map) return null;
+  const pixel = (x: number, y: number) => {
+    const j = 4 * (y * w + x);
+    return 0.2126 * LINEAR[data[j]] + 0.7152 * LINEAR[data[j + 1]] + 0.0722 * LINEAR[data[j + 2]];
+  };
+  const light = (x: number, y: number) => {
+    const [u, v] = applyHomography(map, [x, y]);
+    const i = Math.floor(u - 0.5),
+      j = Math.floor(v - 0.5);
+    if (!(i >= 0 && j >= 0 && i < w - 1 && j < h - 1)) return NaN;
+    const a = u - 0.5 - i,
+      b = v - 0.5 - j;
+    return (
+      (pixel(i, j) * (1 - a) + pixel(i + 1, j) * a) * (1 - b) +
+      (pixel(i, j + 1) * (1 - a) + pixel(i + 1, j + 1) * a) * b
+    );
+  };
+  const directions = [true, false].map((vertical) => {
+    const depths: number[] = [];
+    for (const seam of [5.25, 9.75])
+      for (const cell of [3, 7.5, 12])
+        for (let k = -4; k <= 4; k++) {
+          const along = cell + k * 0.35;
+          const read = (d: number) => (vertical ? light(seam + d, along) : light(along, seam + d));
+          const beside = (read(-1.6) + read(1.6)) / 2;
+          const line = Math.min(...[-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].map(read));
+          if (beside > 0) depths.push(1 - line / beside);
+        }
+    depths.sort((a, b) => a - b);
+    return depths.length ? depths[depths.length >> 1] : NaN;
+  });
+  const depth = Math.min(...directions);
+  return Number.isFinite(depth) ? depth : null;
+}

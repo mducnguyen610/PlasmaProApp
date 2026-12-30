@@ -201,7 +201,9 @@ export function StampRetry({
       <Muted>{`Ảnh ${position + 1}/5 · Đã nhận ${known.length}/${required} tem`}</Muted>
       {!searching ? (
         <>
-          <Muted>Nếu tem nằm ngoài ảnh, hãy chụp lại. Nếu đã thấy đủ tem, chọn tìm tem trong ảnh.</Muted>
+          <Muted>
+            Nếu tem nằm ngoài ảnh hoặc ảnh bị rung, hãy chụp lại. Nếu đã thấy đủ tem, chọn tìm tem trong ảnh.
+          </Muted>
           <StampView uri={uri} ratio={width / height} quads={known.map((r) => r.corners)} compact />
           <Button label="Chụp lại" onPress={retake} />
           <Button label="Tìm tem trong ảnh" variant="secondary" onPress={() => findManually(true)} />

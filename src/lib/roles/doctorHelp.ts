@@ -450,7 +450,7 @@ export const lessons = {
   fit: {
     title: 'Tìm tem trên ảnh',
     quick: [
-      'Nếu tem nằm ngoài ảnh, chọn “Chụp lại”. Nếu đã thấy đủ tem, chọn “Tìm tem trong ảnh”.',
+      'Nếu tem nằm ngoài ảnh hoặc ảnh bị rung, chọn “Chụp lại”. Nếu đã thấy đủ tem, chọn “Tìm tem trong ảnh”.',
       'Phóng ảnh và đưa trọn tem chưa nhận diện vào khung, kể cả viền trắng.',
       'Chọn “Nhận diện lại”.',
     ],

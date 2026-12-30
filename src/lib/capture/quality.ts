@@ -4,12 +4,13 @@ export const DEFAULT_ROI: Roi = { x: 0.15, y: 0.15, width: 0.7, height: 0.7 };
 // Exploratory, non-blocking image checks, NOT calibrated for wound tissue or skin tones.
 // Never return "pass" from these heuristics or enable a physical measurement.
 export const PREVIEW_PROFILE = {
-  id: 'image-preview-experimental-v1',
+  id: 'image-preview-experimental-v2',
   darkCutoff: 25,
   clipCutoff: 248,
   darkFraction: 0.6,
   clippedFraction: 0.2,
   lowDetailVariance: 25,
+  lowDetailRatio: 0.19,
 } as const;
 /** Độ sáng trung bình dưới mức này là ảnh quá tối, thang 0–255. */
 export const DARK_LUMA = 55;
@@ -19,6 +20,73 @@ export const DARK_LUMA = 55;
  */
 export const detailVariance = (m: Pick<QualityMetrics, 'meanLuma' | 'laplacianVariance'>) =>
   m.laplacianVariance * Math.min(3, Math.max(1, DARK_LUMA / Math.max(1, m.meanLuma))) ** 2;
+// Khe đen trên tem sâu ít nhất 0,9 ở ảnh nét. Ngưỡng chọn trên ảnh giả lập, chưa hiệu chuẩn trên điện thoại.
+const BLURRED_SEAM = 0.65;
+const SOFT_SEAM = 0.75;
+/** Ô trắng của tem dưới mức này là ảnh quá tối, cùng mức báo đỏ của khung xem. */
+const DARK_STAMP = 100;
+export interface StampCheck {
+  /** Độ sâu khe đen, 0–1. null: không đo được. */
+  depth: number | null;
+  /** Độ sáng ô trắng trên ảnh gốc, 0–255. */
+  white: number;
+}
+
+/**
+ * Thêm kết quả đọc trên tem. 'fail' chỉ khi mọi tem đều nhòe, là lý do duy nhất đủ chắc để không nhận ảnh có tem.
+ * 'warn' là lời nhắc: vết có thể lệch nét, hoặc vết trơn nên ít chi tiết.
+ */
+export function withStamps<Q extends CaptureQuality>(q: Q, stamps: StampCheck[]): Q {
+  const depths = stamps.map((s) => s.depth).filter((d) => d !== null);
+  const depth = depths.length ? Math.max(...depths) : null;
+  const dark = stamps.length > 0 && Math.max(...stamps.map((s) => s.white)) < DARK_STAMP;
+  const blurred = depth !== null && depth < BLURRED_SEAM,
+    soft = depth !== null && depth < SOFT_SEAM;
+  if (!q.metrics || (!dark && !soft)) return q;
+  return {
+    ...q,
+    lighting: dark ? 'warn' : q.lighting,
+    sharpness: blurred ? 'fail' : soft ? 'warn' : q.sharpness,
+    warnings: [
+      ...q.warnings,
+      ...(dark ? ['Ảnh bị tối. Hãy bổ sung ánh sáng.'] : []),
+      ...(soft ? ['Tem chưa rõ nét. Phóng to để kiểm tra.'] : []),
+    ],
+  };
+}
+
+/** Thu nhỏ bằng trung bình vùng, để dùng lại ảnh đã giải mã khi đọc tem. */
+export function shrink(image: { data: Uint8Array | Uint8ClampedArray; width: number; height: number }, width: number) {
+  if (image.width <= width) return image;
+  const height = Math.max(4, Math.round((image.height * width) / image.width));
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const top = Math.floor((y * image.height) / height),
+      bottom = Math.max(top + 1, Math.floor(((y + 1) * image.height) / height));
+    for (let x = 0; x < width; x++) {
+      const left = Math.floor((x * image.width) / width),
+        right = Math.max(left + 1, Math.floor(((x + 1) * image.width) / width));
+      let r = 0,
+        g = 0,
+        b = 0;
+      for (let v = top; v < bottom; v++)
+        for (let u = left; u < right; u++) {
+          const j = 4 * (v * image.width + u);
+          r += image.data[j];
+          g += image.data[j + 1];
+          b += image.data[j + 2];
+        }
+      const n = (bottom - top) * (right - left),
+        k = 4 * (y * width + x);
+      data[k] = Math.round(r / n);
+      data[k + 1] = Math.round(g / n);
+      data[k + 2] = Math.round(b / n);
+      data[k + 3] = 255;
+    }
+  }
+  return { data, width, height };
+}
+
 export function validRoi(roi: Roi) {
   return (
     [roi.x, roi.y, roi.width, roi.height].every(Number.isFinite) &&
@@ -102,6 +170,40 @@ export function evaluateCandidates(
   return { ...best, previewGrid: grid(gray, width, height) };
 }
 
+/** Phương sai Laplace trên lưới ô size × size trong vùng. null: vùng quá nhỏ. */
+function blockDetail(gray: Float32Array, width: number, box: [number, number, number, number], size: number) {
+  const [left, top, right, bottom] = box;
+  const w = Math.floor((right - left) / size),
+    h = Math.floor((bottom - top) / size);
+  if (Math.min(w, h) < 6) return null;
+  const blocks = new Float32Array(w * h);
+  for (let y = 0; y < h * size; y++)
+    for (let x = 0; x < w * size; x++)
+      blocks[Math.floor(y / size) * w + Math.floor(x / size)] += gray[(top + y) * width + left + x] / (size * size);
+  let sum = 0,
+    squares = 0;
+  for (let y = 1; y < h - 1; y++)
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const v = blocks[i - 1] + blocks[i + 1] + blocks[i - w] + blocks[i + w] - 4 * blocks[i];
+      sum += v;
+      squares += v * v;
+    }
+  const n = (w - 2) * (h - 2);
+  return squares / n - (sum / n) ** 2;
+}
+
+/**
+ * Tỷ lệ chi tiết nhỏ trên chi tiết lớn. Ảnh mờ mất chi tiết nhỏ trước, còn da sẫm hay ảnh tối giảm cả hai như nhau,
+ * nên tỷ lệ này ít lệch theo màu da hơn số đo chi tiết đơn thuần.
+ */
+function detailRatio(gray: Float32Array, width: number, box: [number, number, number, number]) {
+  const fine = blockDetail(gray, width, box, 2),
+    coarse = blockDetail(gray, width, box, 4);
+  // Gần như đen hoặc phẳng thì chỉ còn sai số làm tròn, tỷ lệ không có nghĩa.
+  return fine === null || coarse === null || coarse < 1 ? null : fine / coarse;
+}
+
 function regionQuality(gray: Float32Array, width: number, height: number, roi: Roi): CaptureQuality {
   if (!validRoi(roi)) return unknownQuality();
   const left = Math.max(1, Math.floor(roi.x * width)),
@@ -139,7 +241,10 @@ function regionQuality(gray: Float32Array, width: number, height: number, roi: R
     warnings.push('Vùng chọn có thể thiếu sáng. Hãy bổ sung ánh sáng.');
   if (metrics.clippedFraction > PREVIEW_PROFILE.clippedFraction)
     warnings.push('Vùng chọn có nhiều điểm quá sáng. Kiểm tra chói và chi tiết bị mất.');
-  const lowDetail = detailVariance(metrics) < PREVIEW_PROFILE.lowDetailVariance;
+  // Phải thiếu chi tiết theo cả hai cách. Vùng quá nhỏ để tính tỷ lệ thì chỉ dùng cách đầu.
+  const lowDetail =
+    detailVariance(metrics) < PREVIEW_PROFILE.lowDetailVariance &&
+    (detailRatio(gray, width, [left, top, right, bottom]) ?? 0) < PREVIEW_PROFILE.lowDetailRatio;
   if (lowDetail) warnings.push('Vùng chọn ít chi tiết hoặc chưa rõ nét. Phóng to để kiểm tra.');
   return {
     profileId: PREVIEW_PROFILE.id,

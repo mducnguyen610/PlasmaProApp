@@ -9,7 +9,8 @@ import {
   type StampPreview,
 } from './liveGuidance';
 import { sample as readPatch } from './stampColor';
-import { findStamps, stampLight, type StampLight } from './stampLight';
+import { findStamps } from './colorGrid';
+import { stampLight, type StampLight } from './stampLight';
 import { LIVE_STAMP_SIDE } from './markerQuality';
 import { cropFrame, SQUARE_RATIO } from './square';
 import type { CameraView } from 'expo-camera';

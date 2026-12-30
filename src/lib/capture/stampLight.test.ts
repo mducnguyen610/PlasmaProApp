@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { inspectPreview, trackingFrame } from './liveGuidance.ts';
 import { assessCapture, lightAdvice, type LightIssue } from './readiness.ts';
 import { STAMP_SRGB } from './stampColor.ts';
-import { findStamps, stampLight } from './stampLight.ts';
+import { findStamps, inspectCharts } from './colorGrid.ts';
+import { evaluateCandidates, evaluatePixels, shrink, withStamps } from './quality.ts';
+import { stampLight } from './stampLight.ts';
 
 const W = 480,
   H = 640,
@@ -86,4 +88,80 @@ assert.equal(check(140, 0, { issue: 'too_dark', read: true }), 'too_dark', 'tem 
 const dim = trackingFrame({ ...scene([20, 16, 14], () => 1), channels: 4 });
 assert.equal(inspectPreview(dim, null, 0)?.quality.code, 'dark');
 assert.notEqual(inspectPreview(dim, null, 0, [], true)?.quality.code, 'dark');
+// Ảnh đã chụp: tem đọc được cả khi ảnh tối, màu lưu lại vẫn là màu của ảnh gốc.
+type Scene = ReturnType<typeof scene>;
+const inspect = (raster: Scene) => inspectCharts(raster, W, H);
+const photoLit = inspect(scene(SKIN, () => 1)),
+  photoDim = inspect(scene(DARK_SKIN, () => 0.1));
+assert.equal(photoLit.stamps.length, 1);
+assert.equal(photoDim.stamps.length, 1, 'ảnh tối vẫn đọc được tem');
+assert.ok(
+  photoDim.stamps[0].every(
+    (p, i) => Math.hypot((p[0] - photoLit.stamps[0][i][0]) * W, (p[1] - photoLit.stamps[0][i][1]) * H) < 1.5,
+  ),
+);
+assert.ok(Math.abs(photoDim.readings[0].samples[0][0] - 239 * 0.1 ** (1 / 2.2)) < 4, 'không lưu màu của bản làm sáng');
+assert.equal(photoDim.color.status, 'unavailable', 'quá tối thì không hiệu chỉnh màu');
+
+/** Nhòe đều hai hướng, trung bình 2n + 1 điểm. */
+function blur(image: Scene, n: number): Scene {
+  let { data } = image;
+  for (const step of [4, 4 * W]) {
+    const next = data.slice();
+    for (let i = n * step; i < data.length - n * step; i++) {
+      let sum = 0;
+      for (let k = -n; k <= n; k++) sum += data[i + k * step];
+      next[i] = Math.round(sum / (2 * n + 1));
+    }
+    data = next;
+  }
+  return { ...image, data };
+}
+const roi = { x: 0.3, y: 0.3, width: 0.4, height: 0.3 };
+const grade = (image: Scene) => {
+  const small = shrink(image, 256);
+  return withStamps(evaluateCandidates(small.data, small.width, small.height, roi, []), inspect(image).evidence);
+};
+for (const [name, skin, gain] of [
+  ['da sáng', SKIN, 1],
+  ['da sẫm', DARK_SKIN, 1],
+  ['da sẫm, hơi tối', DARK_SKIN, 0.25],
+] as const) {
+  const image = scene(skin, () => gain);
+  assert.ok(inspect(image).evidence[0].depth! > 0.9, `${name}: khe sâu khi ảnh nét`);
+  assert.notEqual(grade(image).sharpness, 'fail', `${name}: không báo mờ nhầm`);
+  const blurred = blur(image, 4);
+  assert.ok(
+    grade(blurred).sharpness === 'fail' || !inspect(blurred).stamps.length,
+    `${name}: ảnh nhòe không được nhận`,
+  );
+}
+assert.equal(
+  grade(
+    blur(
+      scene(SKIN, () => 1),
+      4,
+    ),
+  ).sharpness,
+  'fail',
+  'khe tem nhạt',
+);
+assert.equal(grade(scene(SKIN, () => 0.08)).lighting, 'warn', 'ô trắng quá tối');
+assert.equal(grade(scene(SKIN, () => 0.5)).lighting, 'unknown');
+
+assert.equal(grade(scene(SKIN, () => 0.00001, [])).sharpness, 'warn', 'ảnh gần như đen không được coi là nét');
+const flat = evaluatePixels(new Uint8Array(64 * 64 * 4).fill(120), 64, 64, roi);
+assert.equal(flat.sharpness, 'warn');
+assert.equal(withStamps(flat, [{ depth: 0.95, white: 200 }]).sharpness, 'warn', 'tem nét thì vết trơn chỉ là lời nhắc');
+assert.equal(withStamps(flat, [{ depth: 0.4, white: 200 }]).sharpness, 'fail');
+assert.notEqual(
+  withStamps(flat, [
+    { depth: 0.4, white: 200 },
+    { depth: 0.9, white: 200 },
+  ]).sharpness,
+  'fail',
+  'một tem nét là đủ',
+);
+assert.deepEqual(withStamps(flat, []), flat, 'không có tem thì giữ nguyên');
+
 console.log('đo sáng bằng tem: đạt');

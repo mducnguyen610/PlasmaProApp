@@ -127,6 +127,7 @@ assert.match(
   /không khớp/,
 );
 assert.equal(quickFrame({ ...good, quality: { ...good.quality, sharpness: 'fail' } }, 'standard', [q1]), null);
+assert.ok(quickFrame({ ...good, quality: { ...good.quality, sharpness: 'warn' } }, 'standard', [q1]));
 assert.equal(quickFrame({ ...good, imageSource: 'gallery' }, 'standard', [q1]), null);
 assert.ok(quickFrame({ ...good, quality: { ...good.quality, lighting: 'warn' } }, 'standard', [q1]));
 const parts = photos.map((c) => ({ ...c, framing: partial }));

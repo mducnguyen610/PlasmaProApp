@@ -1,4 +1,5 @@
 import { inspectCharts, type Crop } from './colorGrid';
+import { shrink } from './quality';
 import { detectStamp, type StampResult } from './stampDetect';
 
 export async function readStamp(uri: string, _w: number, _h: number): Promise<StampResult> {
@@ -15,7 +16,7 @@ export async function readStamp(uri: string, _w: number, _h: number): Promise<St
   return detectStamp(ctx.getImageData(0, 0, w, h).data, w, h);
 }
 
-export async function readColorStamps(uri: string, w: number, h: number, region?: Crop) {
+async function chartRaster(uri: string, w: number, h: number, region?: Crop) {
   const image = new window.Image();
   image.src = uri;
   await image.decode();
@@ -28,5 +29,14 @@ export async function readColorStamps(uri: string, w: number, h: number, region?
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw Error('Không đọc được ảnh tem.');
   ctx.drawImage(image, box.originX, box.originY, box.width, box.height, 0, 0, canvas.width, canvas.height);
-  return inspectCharts(ctx.getImageData(0, 0, canvas.width, canvas.height), w, h, region);
+  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+export async function readShot(uri: string, w: number, h: number) {
+  const image = await chartRaster(uri, w, h);
+  return { ...inspectCharts(image, w, h), small: shrink(image, 256) };
+}
+
+export async function readColorStamps(uri: string, w: number, h: number, region?: Crop) {
+  return inspectCharts(await chartRaster(uri, w, h, region), w, h, region);
 }

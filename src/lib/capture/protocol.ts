@@ -140,7 +140,6 @@ export function quickFrame(c: CaptureMetadata, mode: Mode, candidates: Quad[], v
     candidates.length < requiredStamps(mode, view) ||
     c.imageSource !== 'live_camera' ||
     !q.metrics ||
-    q.sharpness === 'warn' ||
     q.sharpness === 'fail'
   )
     return null;
