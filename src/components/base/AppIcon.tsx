@@ -36,27 +36,18 @@ export function AppIcon({
   style?: StyleProp<ViewStyle>;
 }) {
   const a11y = accessibilityLabel ? named(accessibilityLabel) : decorative;
-  // Vùng vết tô nhạt, ba điểm điều khiển đặc trên đường viền.
+  // Vùng vết tô nhạt, năm điểm kéo được trên đường viền: đúng thao tác của bước chỉnh viền.
   if (name === 'capture-edit-outline')
     return (
-      <Svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke={color}
-        strokeWidth={2.2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        {...a11y}
-        {...rest}
-      >
-        <Path d="M4 10Q6 4 13 4 Q22 6 19 16 Q6 24 4 10Z" fill={color} fillOpacity={0.35} stroke="none" />
-        <Path d="M5 8Q6 4 11 4 M15 4Q22 6 20 14 M18 18Q6 24 4 12" />
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill={color} {...a11y} {...rest}>
         <Path
-          d="M6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M21 16a2 2 0 1 1-4 0 2 2 0 1 1 4 0"
-          fill={color}
+          d="M12 4.2 19.6 9.6 17 19.2H7L4.4 9.6Z"
+          fillOpacity={0.35}
+          stroke={color}
+          strokeWidth={1.8}
+          strokeLinejoin="round"
         />
+        <Path d="M14.7 4.2a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0ZM22.3 9.6a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0ZM19.7 19.2a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0ZM9.7 19.2a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0ZM7.1 9.6a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0Z" />
       </Svg>
     );
   // Máy Plasma có dây. Giữ hai nút điều khiển khi thu nhỏ trên thanh tab.
