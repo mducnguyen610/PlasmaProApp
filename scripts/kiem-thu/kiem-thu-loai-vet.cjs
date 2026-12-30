@@ -167,9 +167,9 @@ const HAI_MAT = [
     for (const mat of [1, 2]) {
       await id(p, 'do-mat-' + mat).waitFor();
       await wait(p, 1200);
-      if (!(await btn(p, 'Đúng').count())) {
+      if (!(await btn(p, 'Đã đúng').count())) {
         await L.cham(p, 'anh-do-mat');
-        await btn(p, 'Đúng').waitFor();
+        await btn(p, 'Đã đúng').waitFor();
         await wait(p, 500);
       }
       if (mat === 2)
@@ -179,7 +179,7 @@ const HAI_MAT = [
           await vis(p.getByRole('radiogroup', { name: 'Tem nằm trên mặt 2' })).count(),
         );
       await anh(p, 'do-mat-' + mat);
-      await btn(p, 'Đúng').click();
+      await btn(p, 'Đã đúng').click();
       await wait(p, 900);
     }
     rec('HM-07', 'Chưa xác nhận ranh chung thì không cộng', !/Tổng hai mặt/.test(await body(p)));

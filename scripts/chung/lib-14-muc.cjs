@@ -203,9 +203,9 @@ const chon = async (p, t, v) => {
 async function coVien(p) {
   await id(p, 'anh-duong-vien').waitFor();
   await wait(p, 900);
-  if (!(await btn(p, 'Đúng').count())) {
+  if (!(await btn(p, 'Đã đúng').count())) {
     await cham(p, 'anh-duong-vien');
-    await btn(p, 'Đúng').waitFor();
+    await btn(p, 'Đã đúng').waitFor();
     await wait(p, 500);
   }
 }
@@ -219,7 +219,7 @@ async function traLoiAnhDo(p) {
 /** Từ màn viền: xác nhận bờ và tem, trả lời ảnh đo Đạt rồi sang phiếu. */
 async function xacNhanVien(p) {
   await coVien(p);
-  await btn(p, 'Đúng').click();
+  await btn(p, 'Đã đúng').click();
   await wait(p, 900);
   await traLoiAnhDo(p);
 }

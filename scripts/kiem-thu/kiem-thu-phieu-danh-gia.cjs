@@ -48,6 +48,21 @@ async function dien({ p, go, rec }) {
     (await p.locator('[data-testid^="tc-"][aria-checked="true"]').count()) === 0,
   );
   rec('PD-03', 'Loại mô hiện tỷ lệ của vùng đã vẽ', /Mô hạt \d+%/.test(man1) && /Giả mạc \d+%/.test(man1), man1);
+  const nutTruoc = await vis(p.getByTestId('giu-anh-truoc')).last().boundingBox();
+  await p.mouse.move(nutTruoc.x + nutTruoc.width / 2, nutTruoc.y + nutTruoc.height / 2);
+  await p.mouse.down();
+  await wait(p, 300);
+  const dangGiu = await id(p, 'dai-anh-dung-yen').innerText();
+  await anh(p, 'giu-anh-truoc');
+  await p.mouse.up();
+  await wait(p, 300);
+  const daTha = await id(p, 'dai-anh-dung-yen').innerText();
+  rec(
+    'PD-30',
+    'Giữ "Lần trước" thì xem ảnh cũ, thả tay về ảnh đang đánh giá',
+    /Ảnh lần trước/.test(dangGiu) && !/Ảnh lần trước/.test(daTha),
+    dangGiu + ' / ' + daTha,
+  );
   const mo = async () => (await id(p, 'bieu-do-mo').getAttribute('aria-label')) ?? '';
   const mo1 = await mo();
   rec(
