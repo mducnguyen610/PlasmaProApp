@@ -17,7 +17,8 @@ permissions:
 jobs:
   build:
     # Apple chỉ nhận bản tải lên dựng bằng Xcode 26 trở lên.
-    runs-on: macos-26
+    # Dùng máy Intel vì máy arm64 (macos-26) hay thiếu: hai lần chạy ngày 28/12/2026 bị hủy sau 15 phút do không được cấp máy.
+    runs-on: macos-26-intel
     timeout-minutes: 90
     strategy:
       fail-fast: false

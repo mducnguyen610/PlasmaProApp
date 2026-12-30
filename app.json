@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "vn.edu.hust.plasmapro"
+      "package": "vn.edu.hust.plasmapro",
+      "blockedPermissions": ["android.permission.ACTIVITY_RECOGNITION", "android.permission.SYSTEM_ALERT_WINDOW"]
     },
     "web": {
       "output": "static",
