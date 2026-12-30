@@ -220,7 +220,7 @@ export const groups = [
   ['Tài khoản', 'people-outline', ['accounts', 'assign']],
   ['Máy plasma', 'plasma-device', ['devices', 'deviceLog', 'diagnostics']],
   ['Lỗi đồng bộ', 'warning-outline', ['logs']],
-  ['Dữ liệu nghiên cứu', 'layers-outline', ['dataset']],
+  ['Dữ liệu nghiên cứu', 'server-outline', ['dataset']],
   ['Tiêu chí đánh giá', 'assessment-list', ['criteria']],
   ['Khảo sát và góp ý', 'chatbox-ellipses-outline', ['survey']],
   ['Thông báo', 'notifications-outline', ['notifications']],

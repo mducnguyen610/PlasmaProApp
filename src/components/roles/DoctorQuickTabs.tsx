@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
@@ -45,7 +45,7 @@ export function DoctorQuickTabs({ value, options, onChange }: Props) {
           end={{ x: left ? 0 : 1, y: 0 }}
           style={{ flex: 1, justifyContent: 'center', alignItems: left ? 'flex-start' : 'flex-end' }}
         >
-          <Ionicons name={left ? 'chevron-back' : 'chevron-forward'} color={C.primary} size={size.icon.m} />
+          <AppIcon name={left ? 'chevron-back' : 'chevron-forward'} color={C.primary} size={size.icon.m} />
         </LinearGradient>
       </Pressable>
     );

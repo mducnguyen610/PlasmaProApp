@@ -3,7 +3,7 @@ import { NavCircle } from '@/components/base/NavCircle';
 import { HelpButton } from '@/components/roles/HelpGuide';
 // Bộ thành phần giao diện Stage 9A, hướng "Clinical Precision" (PLASMA_PRO_STAGE_9A_DESIGN_SYSTEM.md):
 // tiêu đề trái ở màn chính, căn giữa ở màn chi tiết, khối phẳng viền mảnh, nút đặc không gradient.
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -40,7 +40,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { ScrollLockProvider, useScrollLockHost } from '@/components/base/scrollLock';
 import { useInk, useSurface } from '@/components/base/surface';
 import { BoxTextContext, MONO, PrimaryActionWeightContext, Text, TextInput } from '@/components/base/Text';
@@ -73,7 +72,7 @@ import {
   space,
 } from '@/theme';
 
-export type IconName = ComponentProps<typeof Ionicons>['name'];
+export type IconName = AppIconName;
 
 /** Tông của thanh tiêu đề đang bọc phần tử: 'dark' trong buồng chụp, 'light' ở nơi khác. */
 export const HeaderToneContext = createContext<'light' | 'dark'>('light');
@@ -273,9 +272,9 @@ export function IdentityLine({
 }
 
 const ROLE_BADGE: Record<Role, { label: string; icon: IconName }> = {
-  patient: { label: 'Bệnh nhân', icon: 'person' },
-  doctor: { label: 'Bác sĩ', icon: 'medkit' },
-  admin: { label: 'Quản trị viên', icon: 'construct' },
+  patient: { label: 'Bệnh nhân', icon: 'person-outline' },
+  doctor: { label: 'Bác sĩ', icon: 'medkit-outline' },
+  admin: { label: 'Quản trị viên', icon: 'shield-checkmark-outline' },
 };
 
 export function HeaderButton({ icon, label, onPress }: { icon: IconName; label?: string; onPress: () => void }) {
@@ -292,7 +291,7 @@ export function HeaderButton({ icon, label, onPress }: { icon: IconName; label?:
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Ionicons name={icon} size={18} color={dark ? C.onPrimary : C.primary} />
+      <AppIcon name={icon} size={20} color={dark ? C.onPrimary : C.primary} />
       {label ? <Text style={[s.headerBtnText, dark && { color: C.onPrimary }]}>{label}</Text> : null}
     </Pressable>
   );
@@ -830,10 +829,10 @@ export function SectionHeader({
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, paddingLeft: space.xs }}
         >
           <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{action}</Text>
-          <Ionicons name="chevron-forward" size={14} color={C.primary} />
+          <AppIcon name="chevron-forward" size={16} color={C.primary} />
         </Pressable>
       ) : null}
-      {onToggle ? <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={C.primary} /> : null}
+      {onToggle ? <AppIcon name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={C.primary} /> : null}
     </>
   );
   const box = [s.sectionHeader, !inCard && s.sectionHeaderAlone, inCard === 'only' && { borderBottomWidth: 0 }];
@@ -937,7 +936,7 @@ export function SectionTitle({
           }}
         >
           <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{action}</Text>
-          <Ionicons name="chevron-forward" size={14} color={C.primary} />
+          <AppIcon name="chevron-forward" size={16} color={C.primary} />
         </Pressable>
       )}
     </View>
@@ -1072,7 +1071,7 @@ export function Button({
           }[variant];
   const inner = (
     <>
-      {loading ? <ActivityIndicator color={fg} /> : icon ? <AppIcon name={icon} size={18} color={fg} /> : null}
+      {loading ? <ActivityIndicator color={fg} /> : icon ? <AppIcon name={icon} size={20} color={fg} /> : null}
       <Text style={[s.btnText, { color: fg }, variant === 'primary' && { fontWeight: primaryWeight }]}>{label}</Text>
     </>
   );
@@ -1173,7 +1172,7 @@ export function SearchField({
         focused && { borderColor: interaction.inputBorder.focus, borderWidth: 2, paddingHorizontal: space.m },
       ]}
     >
-      <Ionicons name="search" size={size.icon.s} color={C.textSoft} />
+      <AppIcon name="search" size={size.icon.s} color={C.textSoft} />
       <TextInput
         ref={inputRef}
         accessibilityLabel={label}
@@ -1692,7 +1691,7 @@ export function Disclosure({
           gap: compact ? space.s : 10,
         }}
       >
-        {icon ? <AppIcon name={icon} size={20} color={K.textSoft} /> : null}
+        {icon ? <AppIcon name={icon} size={20} color={K.primary} /> : null}
         <View style={{ flex: 1, gap: space.xxs }}>
           <Text
             style={
@@ -1708,7 +1707,7 @@ export function Disclosure({
           {below ? <View style={{ flexDirection: 'row', marginTop: space.xxs }}>{below}</View> : null}
         </View>
         {right}
-        <Ionicons
+        <AppIcon
           name={open ? 'chevron-up' : 'chevron-down'}
           size={size.icon.m}
           color={compact ? K.primary : K.textSoft}
@@ -1994,7 +1993,7 @@ export function FoldCard({
           {!open && summary ? <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{summary}</Text> : null}
         </View>
         {note ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{note}</Text> : null}
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={size.icon.m} color={C.textSoft} />
+        <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={size.icon.m} color={C.textSoft} />
       </Pressable>
       {alwaysVisible}
       {open ? <View style={{ gap: space.s, paddingBottom: space.s }}>{children}</View> : null}
@@ -2062,7 +2061,7 @@ export function LinkRow({
         {below ? <View style={{ flexDirection: 'row', marginTop: space.xs }}>{below}</View> : null}
       </View>
       {right}
-      {onPress ? <Ionicons name="chevron-forward" size={18} color={C.textFaint} /> : null}
+      {onPress ? <AppIcon name="chevron-forward" size={20} color={C.textFaint} /> : null}
     </Pressable>
   );
 }
@@ -2125,7 +2124,7 @@ export function NumberTile({
         >
           {value}
         </Text>
-        {icon ? <Ionicons name={icon} size={18} color={tone === 'gray' ? C.textSoft : fg} /> : null}
+        {icon ? <AppIcon name={icon} size={20} color={tone === 'gray' ? C.textSoft : fg} /> : null}
       </View>
       <Text style={{ fontSize: T.small, color: C.textBody, fontWeight: '500', lineHeight: 19 }}>{label}</Text>
     </Pressable>

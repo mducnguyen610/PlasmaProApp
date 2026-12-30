@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -110,7 +110,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
           <LeadBlock
             testID="nhan-xet-gan-nhat"
             tone="next"
-            icon="chatbox-ellipses-outline"
+            icon="note"
             long
             eyebrow="Lời dặn của bác sĩ"
             title={
@@ -164,7 +164,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
 
       {view === 'nhan-xet' &&
         (evals.length === 0 ? (
-          <Empty icon="chatbox-ellipses-outline" text={NO_DOCTOR_EVALUATION} />
+          <Empty icon="note" text={NO_DOCTOR_EVALUATION} />
         ) : (
           <>
             <EvaluationCard
@@ -202,7 +202,7 @@ export function PatientWoundDashboard({ patient: p, wound: w }: { patient: Patie
                             {doctorName(e.doctorId) ?? 'Bác sĩ'}
                           </Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+                        <AppIcon name="chevron-forward" size={20} color={C.textSoft} />
                       </Pressable>
                     ))}
                 </ListCard>

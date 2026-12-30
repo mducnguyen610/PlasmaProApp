@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
@@ -46,7 +46,7 @@ export function SetThumbnail({
             borderColor: C.onPrimary,
           }}
         >
-          <Ionicons name="star" size={16} color={C.onPrimary} />
+          <AppIcon name="star" size={16} color={C.onPrimary} />
         </View>
       ) : null}
     </View>

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -15,7 +15,7 @@ import { withStampArea } from '@/lib/measure/stampArea';
 type Item = {
   key: string;
   at: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: AppIconName;
   kind: string;
   text: string;
   sub?: string;
@@ -73,7 +73,7 @@ export function woundTimelineItems({ images, evaluations, sessions, doctorName }
     ...evaluations.map((e): Item => ({
       key: 'e' + e.id,
       at: e.date,
-      icon: 'clipboard-outline',
+      icon: 'assessment-list',
       kind: 'Nhận xét',
       text: 'Nhận xét của bác sĩ',
       sub: doctorName(e.doctorId) ?? 'Bác sĩ',
@@ -82,7 +82,7 @@ export function woundTimelineItems({ images, evaluations, sessions, doctorName }
     ...sessions.map((s): Item => ({
       key: 's' + s.sessionId + s.start,
       at: s.start,
-      icon: 'flash-outline',
+      icon: 'pulse-outline',
       kind: 'Phiên điều trị',
       text: `Phiên điều trị ${s.durationMin} phút`,
       sub: SESSION_STATUS[s.status],
@@ -106,14 +106,14 @@ export function WoundTimeline({
       {shown.map((it, i) => {
         const body = (
           <View style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>
-            <Ionicons name={it.icon} size={22} color={C.textSoft} />
+            <AppIcon name={it.icon} size={24} color={C.textSoft} />
             <View style={{ flex: 1, gap: space.xxs }}>
               <Text style={{ color: C.text, fontWeight: '600' }}>{it.text}</Text>
               <Text style={{ color: C.textSoft, fontSize: T.small }}>
                 {[it.at ? recordMoment(it.at, today) : 'Ngày chụp chưa rõ', it.sub].filter(Boolean).join(' · ')}
               </Text>
             </View>
-            {it.imageId || it.evaluation ? <Ionicons name="chevron-forward" size={18} color={C.textFaint} /> : null}
+            {it.imageId || it.evaluation ? <AppIcon name="chevron-forward" size={20} color={C.textFaint} /> : null}
           </View>
         );
         const style = [

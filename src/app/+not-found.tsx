@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -29,7 +29,7 @@ export default function NotFound() {
             justifyContent: 'center',
           }}
         >
-          <Ionicons name="compass-outline" size={28} color={C.primary} />
+          <AppIcon name="compass-outline" size={28} color={C.primary} />
         </View>
         <Muted style={{ textAlign: 'center', maxWidth: 360 }}>
           Liên kết có thể đã cũ hoặc bị gõ sai. Hồ sơ cũng có thể đã bị xóa khỏi điện thoại này.

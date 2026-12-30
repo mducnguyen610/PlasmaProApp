@@ -1,7 +1,6 @@
 import { tissueComposition } from '@/lib/assessment/criteriaAssessment';
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { TissuePainter, type PaintNotice, type PaintTool } from '@/components/capture/TissuePainter';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { useMemo, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
@@ -507,7 +506,7 @@ export function TissueRegionEditor({
             }}
             style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s }}
           >
-            <Ionicons
+            <AppIcon
               name={sel.blend ? 'checkbox' : 'square-outline'}
               size={24}
               color={sel.blend ? C.primary : C.textSoft}
@@ -673,7 +672,7 @@ export function TissueRegionEditor({
                 <Text style={{ flex: 1, color: C.text, fontWeight: on ? '700' : '500', fontSize: T.small }}>
                   {t.label}
                 </Text>
-                {on ? <Ionicons name="checkmark" size={20} color={C.primary} /> : null}
+                {on ? <AppIcon name="checkmark" size={20} color={C.primary} /> : null}
               </Pressable>
             );
           })}
@@ -805,7 +804,7 @@ function IconAct({
         opacity: disabled ? 0.45 : 1,
       })}
     >
-      <AppIcon name={icon} size={22} color={onStage ? stage.text : C.primary} />
+      <AppIcon name={icon} size={24} color={onStage ? stage.text : C.primary} />
     </Pressable>
   );
 }

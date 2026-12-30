@@ -1,7 +1,7 @@
 import { MainCard, TextLink } from '@/components/base/ui';
 import { withAreaStatus } from '@/lib/wound/areaLabel';
 import { formatAreaDisplay } from '@/lib/naming';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -45,7 +45,7 @@ function Thumbnail({ image, wide }: { image?: WoundImage; wide?: boolean }) {
           accessibilityIgnoresInvertColors
         />
       ) : (
-        <Ionicons testID="anh-thieu" name="image-outline" size={28} color={C.textSoft} />
+        <AppIcon testID="anh-thieu" name="image-outline" size={28} color={C.textSoft} />
       )}
     </View>
   );
@@ -144,7 +144,7 @@ export function WoundRecordCard({
             <Thumbnail key={`${cover?.id}${cover?.uri}${cover?.thumbUri}`} image={cover} wide />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.l }}>
               {text}
-              <Ionicons name="chevron-forward" size={20} color={C.textSoft} />
+              <AppIcon name="chevron-forward" size={20} color={C.textSoft} />
             </View>
           </Pressable>
           {locate}
@@ -173,7 +173,7 @@ export function WoundRecordCard({
       >
         <Thumbnail key={`${cover?.id}${cover?.uri}${cover?.thumbUri}`} image={cover} />
         {text}
-        <Ionicons name="chevron-forward" size={20} color={C.textSoft} />
+        <AppIcon name="chevron-forward" size={20} color={C.textSoft} />
       </Pressable>
       {locate}
     </View>

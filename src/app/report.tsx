@@ -1,7 +1,7 @@
 import { notify, success } from '@/lib/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Linking, Platform, View } from 'react-native';
 import { NoAccess } from '@/components/roles/Guard';
 import { useActivityDay } from '@/components/base/ActivityHeading';
@@ -151,7 +151,7 @@ export default function Report() {
           alignItems: 'flex-start',
         }}
       >
-        <Ionicons name="call" size={24} color={C.red} />
+        <AppIcon name="call" size={24} color={C.red} />
         <View style={{ flex: 1, gap: space.xs }}>
           <Text style={{ color: C.red, fontWeight: '700' }}>
             Khi khẩn cấp, hãy gọi 115 hoặc đến cơ sở y tế gần nhất.

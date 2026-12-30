@@ -15,11 +15,11 @@ export default function PatientTabs() {
       <RoleTabs
         role="patient"
         tabs={[
-          { name: 'index', title: 'Trang chủ', icon: 'home-outline', iconOn: 'home' },
-          { name: 'schedule', title: 'Lịch', icon: 'calendar-outline', iconOn: 'calendar' },
-          { name: 'device', title: 'Máy plasma', short: 'Máy plasma', icon: 'plasma-device', iconOn: 'plasma-device' },
-          { name: 'history', title: 'Hồ sơ', short: 'Hồ sơ', icon: 'document-text-outline', iconOn: 'document-text' },
-          { name: 'account', title: 'Cài đặt', icon: 'settings-outline', iconOn: 'settings', hidden: true },
+          { name: 'index', title: 'Trang chủ', icon: 'home-outline' },
+          { name: 'schedule', title: 'Lịch', icon: 'calendar-outline' },
+          { name: 'device', title: 'Máy plasma', short: 'Máy plasma', icon: 'plasma-device' },
+          { name: 'history', title: 'Hồ sơ', short: 'Hồ sơ', icon: 'patient-record' },
+          { name: 'account', title: 'Cài đặt', icon: 'settings-outline', hidden: true },
         ]}
       />
     </PendingCount.Provider>

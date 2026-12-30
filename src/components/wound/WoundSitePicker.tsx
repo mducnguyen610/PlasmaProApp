@@ -3,7 +3,7 @@
  * vị trí cụ thể, bên, số ngón hoặc mặt ngay tại đó. Danh sách lấy từ woundSites (không giữ danh sách riêng trong màn).
  * Bảng "Đã có vết thương tại vị trí này": ảnh thu nhỏ, vị trí, ngày ghi nhận gần nhất; Tiếp tục theo dõi, Tạo vết thương mới, Quay lại.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useStore } from '@/lib/store';
 import { frequentSites, otherSiteNames } from '@/lib/wound/woundSuggestions';
 import { Children, useMemo, useState, type ReactNode } from 'react';
@@ -332,7 +332,7 @@ export function DuplicateSheet({
                     justifyContent: 'center',
                   }}
                 >
-                  <Ionicons name="image-outline" size={24} color={C.textSoft} />
+                  <AppIcon name="image-outline" size={24} color={C.textSoft} />
                 </View>
               )}
               <View style={{ flex: 1, gap: space.xxs }}>

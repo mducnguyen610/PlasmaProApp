@@ -1,10 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/base/Sheet';
 import { Text } from '@/components/base/Text';
-import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { C, T, space } from '@/theme';
 
 export type MenuItem = {
@@ -48,7 +47,7 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
               opacity: pressed ? 0.7 : 1,
             })}
           >
-            <AppIcon name={it.icon} size={22} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
+            <AppIcon name={it.icon} size={24} color={off ? C.textSoft : it.danger ? C.red : C.primary} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: fg, fontWeight: '600', fontSize: T.body }}>{it.label}</Text>
               {off ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{it.disabledReason}</Text> : null}
@@ -101,7 +100,7 @@ export function MoreMenu({
             backgroundColor: pressed ? C.primarySoft : 'transparent',
           })}
         >
-          <Ionicons name="ellipsis-vertical" size={22} color={C.text} />
+          <AppIcon name="ellipsis-vertical" size={24} color={C.text} />
         </Pressable>
       )}
       <Sheet visible={open} title={title} onClose={close} testID={testID ? `${testID}-bang` : undefined}>

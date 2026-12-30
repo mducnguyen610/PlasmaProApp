@@ -130,7 +130,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
         },
         {
           label: 'Phân loại vết',
-          icon: 'clipboard-outline',
+          icon: 'assessment-list',
           testID: 'menu-phan-loai',
           onPress: () => openForm('wound'),
         },
@@ -342,7 +342,7 @@ export function DoctorWound({ patient: p, wound: w }: { patient: Patient; wound:
                   )
                 }
               >
-                <Chip icon="camera-reverse-outline" tone="amber" label={`Chụp lại ${retakes.length} ảnh`} />
+                <Chip icon="camera-outline" tone="amber" label={`Chụp lại ${retakes.length} ảnh`} />
               </Pressable>
             )}
           </View>

@@ -229,7 +229,7 @@ export default function PatientDetail() {
   };
   const entry = (label: Panel, icon: MenuItem['icon']): MenuItem => ({ label, icon, onPress: () => setPanel(label) });
   const menu = [
-    entry('Thông tin hồ sơ', 'document-text-outline'),
+    entry('Thông tin hồ sơ', 'patient-record'),
     ...(canEdit && wounds.length
       ? [
           {
@@ -337,12 +337,7 @@ export default function PatientDetail() {
             <HomeAlert testID="xem-ho-so-tuong-tu" icon="images-outline" text={SIMILAR_TEXT} onPress={openIdentity} />
           )}
           {!!attention && (
-            <HomeAlert
-              testID="xem-ghi-chu"
-              icon="document-text-outline"
-              text={attention}
-              onPress={() => setPanel('Thông tin hồ sơ')}
-            />
+            <HomeAlert testID="xem-ghi-chu" icon="note" text={attention} onPress={() => setPanel('Thông tin hồ sơ')} />
           )}
         </View>
       )}
@@ -389,7 +384,7 @@ export default function PatientDetail() {
               <FlatRow
                 key={w.id}
                 testID={`phac-do-${w.code}`}
-                icon="document-text-outline"
+                icon="treatment-plan"
                 title="Phác đồ"
                 value={planText(w)}
                 sub={following.length > 1 ? doctorWoundName(w, data) : undefined}
@@ -408,7 +403,7 @@ export default function PatientDetail() {
           {canEdit && (
             <FlatRow
               testID="ghi-yeu-to"
-              icon="medkit-outline"
+              icon="comorbidity"
               title={FACTORS}
               value={!factorsLeft ? 'Đã ghi' : factorsLeft === factorsTotal ? 'Chưa ghi' : `Còn ${factorsLeft} câu`}
               onPress={openFactors}
@@ -471,7 +466,7 @@ export default function PatientDetail() {
               )}
               {isDoctor && features.plan && <Chip label={overall.label} tone={overall.tone} icon="medkit-outline" />}
               {flaggedNotes.length > 0 || unlinked.length > 0 ? (
-                <SectionTitle icon="chatbubble-ellipses-outline">Theo dõi gần đây</SectionTitle>
+                <SectionTitle icon="pulse-outline">Theo dõi gần đây</SectionTitle>
               ) : null}
               {flaggedNotes.length > 0 && (
                 <Card>

@@ -1,11 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import type { ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
-import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Text } from '@/components/base/Text';
 import { ListCard } from '@/components/base/ui';
-import { C, numeric, radius, raised, space, T } from '@/theme';
+import { C, numeric, radius, raised, size, space, T } from '@/theme';
 
 /** Màu của khối mức 1 theo bảng nghĩa màu (DESIGN_SYSTEM.md mục 1.11). Màu luôn đi kèm biểu tượng và chữ. */
 const LEAD = {
@@ -81,7 +80,7 @@ export function LeadBlock({
                 backgroundColor: k.ink,
               }}
             >
-              <AppIcon name={icon ?? k.icon} size={18} color={C.onPrimary} />
+              <AppIcon name={icon ?? k.icon} size={20} color={C.onPrimary} />
             </View>
             <Text style={[{ flex: 1, fontSize: T.small, fontWeight: '600', color: k.ink }, numeric]}>{eyebrow}</Text>
           </View>
@@ -100,7 +99,7 @@ export function LeadBlock({
             </Text>
           ))}
         </View>
-        {onPress ? <Ionicons name="chevron-forward" size={20} color={C.textBody} /> : null}
+        {onPress ? <AppIcon name="chevron-forward" size={20} color={C.textBody} /> : null}
       </Pressable>
       {children}
     </View>
@@ -175,8 +174,8 @@ export function FlatRow({
         (icon && (roomy || !sub || iconTone) ? (
           <AppIcon
             name={icon}
-            size={roomy ? 22 : 18}
-            color={iconTone === 'red' ? C.red : iconTone === 'amber' || tone === 'amber' ? C.amber : C.textSoft}
+            size={roomy ? size.icon.row : size.icon.m}
+            color={iconTone === 'red' ? C.red : iconTone === 'amber' || tone === 'amber' ? C.amber : C.primary}
           />
         ) : null)}
       <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
@@ -216,9 +215,9 @@ export function FlatRow({
         ) : null}
       </View>
       {onPress ? (
-        <Ionicons
+        <AppIcon
           name={expanded === undefined ? 'chevron-forward' : expanded ? 'chevron-up' : 'chevron-down'}
-          size={18}
+          size={20}
           color={C.textSoft}
         />
       ) : null}

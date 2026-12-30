@@ -293,6 +293,8 @@ Ngày ở màn của bệnh nhân lấy từ `src/lib/patient/patientDate.ts`:
 Màu và logo:
 
 - `C.action` (navy) dành cho nút chính. Khối mức 1 dùng màu ở mục 1.11. `C.primary` (xanh) dành cho liên kết, mục đang chọn và nút trong buồng chụp nền tối.
+- Biểu tượng là hình đặc, vẽ bằng `AppIcon` (`src/components/base/AppIcon.tsx`), hình nằm trong `src/theme.icons.ts` do `scripts/cong-cu/tao-hinh-bieu-tuong.cjs` sinh từ bộ Phosphor. Nét thường (`line`) chỉ dùng cho tab chưa chọn, nút trợ giúp và chuông trên thanh tiêu đề. Hình rỗng chỉ dùng cho ô chưa chọn và trạng thái chưa có gì. Máy Plasma giữ hình tự vẽ có dây.
+- Mỗi việc một hình ở mọi màn: Khảo sát tiêu chí `criteria-survey`, Góp ý ứng dụng `chatbox-ellipses-outline`, Đánh giá và phiếu `assessment-list`, Phác đồ `treatment-plan`, Bệnh nền và thuốc `comorbidity`, Báo bất thường `warning-outline`, Báo sự cố máy `device-fault`, Lời dặn và ghi chú `note`, Hồ sơ `patient-record`, chụp và chụp lại `camera`, Dữ liệu `server-outline`.
 - Logo chỉ xuất hiện ở biểu tượng cài đặt, màn mở đầu, màn chọn vai trò và đầu thanh bên của màn rộng. Không đặt logo trong nội dung. Hình vẽ ở `AppMark.tsx` phải khớp `scripts/cong-cu/tao-bieu-tuong.cjs`.
 
 ### 1.11 Nghĩa của màu (26/12/2026)
@@ -516,7 +518,7 @@ Không dùng bóng để phân biệt trạng thái. Nút bị khóa không có 
 | `size.input` | 48 | Chiều cao ô nhập |
 | `size.button` | 52 | Nút chính |
 | `size.buttonDanger` | 56 | Nút dừng khi máy đang chạy |
-| `size.icon` | 16 / 20 / 24 | Trong Badge / trong nút và dòng / thanh tiêu đề, thanh tab |
+| `size.icon` | 16 / 20 / 22 / 24 | Trong Badge / trong nút / đầu dòng `FlatRow` / thanh tiêu đề, thanh tab. Ngoài bốn cỡ này chỉ có 12 trong Badge và từ 28 trở lên cho hình minh họa |
 | `size.avatar` | 40 | `IconBadge` |
 | `size.tabBar` | 56 | Bằng `TAB_BAR_HEIGHT` |
 | `size.maxContent` | 600 | Bề rộng nội dung tối đa trên máy tính bảng và web |
@@ -725,7 +727,7 @@ Quy tắc của buồng chụp bác sĩ:
 - Khi sửa component dùng chung hoặc màn của bệnh nhân, quản trị viên: chạy `scripts/kiem-thu/kiem-thu-ba-vai-tro-bo-cuc.cjs` (mọi màn, khung 320 × 568, 360 × 800, 390 × 844, 414 × 896, 430 × 932, chữ 100, 115 và 130%) và `scripts/kiem-thu/kiem-thu-ba-vai-tro.cjs` (luồng thao tác, quyền truy cập, danh sách dài và trống). So ảnh màn bác sĩ trước và sau bằng `scripts/chup-anh/chup-ba-vai-tro.cjs`.
 - Khi sửa màn vết thương, một lần khám, so sánh hoặc kết quả đánh giá: chạy `node scripts/kiem-thu/kiem-thu-vet-thuong-mot-trang.cjs <web bản đầy đủ> <web bản thu thập>`.
 - Khi sửa phác đồ, phiên điều trị, lưu trữ hoặc phiếu nháp: chạy `kiem-thu-phac-do.cjs`, `kiem-thu-phien-dieu-tri.cjs`, `kiem-thu-loi-luu.cjs`, `kiem-thu-phieu-nhap.cjs` trong `scripts/`. Khi sửa thanh tab: chạy `scripts/kiem-thu/kiem-thu-thanh-tab.cjs`.
-- `npm test`: `theme.contrast.test.ts` (mọi cặp chữ/nền ≥ 4,5:1, chữ trắng trên mọi điểm dừng gradient) và `theme.status.test.ts` (vai trò ngữ nghĩa ≥ 4,5:1, nút khóa đọc được, biểu tượng có trong Ionicons, các quy tắc 6.2 và 6.3).
+- `npm test`: `theme.contrast.test.ts` (mọi cặp chữ/nền ≥ 4,5:1, chữ trắng trên mọi điểm dừng gradient) và `theme.status.test.ts` (vai trò ngữ nghĩa ≥ 4,5:1, nút khóa đọc được, biểu tượng có trong `src/theme.icons.ts`, các quy tắc 6.2 và 6.3).
 - Chưa kiểm được trên bản web: cỡ chữ lớn nhất của hệ điều hành, TalkBack, VoiceOver, chế độ tối (`app.json` khóa giao diện sáng).
 
 ## Nguồn

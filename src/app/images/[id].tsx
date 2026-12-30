@@ -434,7 +434,7 @@ function ImageDetailInner({
           ? [
               {
                 label: 'Yêu cầu chụp lại',
-                icon: 'refresh-outline' as const,
+                icon: 'camera-outline' as const,
                 testID: 'menu-chup-lai',
                 onPress: () => setAsking('retake'),
               },
@@ -970,7 +970,7 @@ function ImageDetailInner({
               return (
                 <View style={row} testID="danh-gia-cua-anh">
                   <Disclosure
-                    icon="clipboard-outline"
+                    icon="assessment-list"
                     title="Đánh giá lâm sàng"
                     summary={
                       ev

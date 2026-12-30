@@ -1,8 +1,8 @@
 // Chạy: node src/theme.status.test.ts
-// Kiểm tra token design system: vai trò ngữ nghĩa đạt WCAG AA, biểu tượng có trong Ionicons, ngưỡng độ tin cậy AI.
+// Kiểm tra token design system: vai trò ngữ nghĩa đạt WCAG AA, biểu tượng có trong bộ hình, ngưỡng độ tin cậy AI.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { C, displaySize, FONT_SCALE, interaction, ROLE_SCALE, semantic, size, space, T } from './theme.ts';
+import { ICON_PATHS } from './theme.icons.ts';
 import * as S from './theme.status.ts';
 import { contrast } from './theme.contrast.test.ts';
 import * as F from './lib/format.ts';
@@ -38,16 +38,8 @@ assert.deepEqual(
   'space tăng dần',
 );
 
-// Mọi biểu tượng có trong bộ Ionicons đang cài.
-const glyphs = JSON.parse(
-  readFileSync(
-    new URL(
-      '../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json',
-      import.meta.url,
-    ),
-    'utf8',
-  ),
-);
+// Mọi biểu tượng có trong bộ hình của ứng dụng (src/theme.icons.ts).
+const glyphs: Record<string, string> = ICON_PATHS;
 const tables = {
   USB_LINK: S.USB_LINK,
   CLOUD_LINK: S.CLOUD_LINK,

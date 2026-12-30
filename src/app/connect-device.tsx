@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -283,7 +283,7 @@ export default function ConnectDevice() {
         <Button
           label="Báo sự cố máy"
           variant="secondary"
-          icon="chatbubble-ellipses-outline"
+          icon="device-fault"
           onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })}
         />
       )}
@@ -306,7 +306,7 @@ export default function ConnectDevice() {
           />
         )}
         {viewedOther && plan && (
-          <Notice tone="amber" icon="document-text-outline">
+          <Notice tone="amber" icon="treatment-plan">
             {'Bác sĩ đã đổi phác đồ. Máy sẽ nhận phác đồ mới.'}
           </Notice>
         )}
@@ -330,7 +330,7 @@ export default function ConnectDevice() {
           </>
         ) : acked && plan ? (
           <Card testID="may-da-nhan" style={{ alignItems: 'center', paddingVertical: space.xl }}>
-            <Ionicons name="checkmark-circle" size={88} color={C.green} />
+            <AppIcon name="checkmark-circle" size={88} color={C.green} />
             <Text
               accessibilityRole="header"
               style={{ fontSize: T.titleL, fontWeight: '700', color: C.navy, textAlign: 'center' }}

@@ -96,7 +96,7 @@ export default function DoctorHome() {
           <FlatRows>
             <FlatRow
               testID="nhac-khao-sat"
-              icon="document-text-outline"
+              icon="criteria-survey"
               title="Khảo sát tiêu chí"
               sub={
                 SURVEY_STATUS_LABEL[survey.status] +

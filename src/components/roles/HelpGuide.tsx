@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Children, useRef, useState, type ReactNode } from 'react';
 import {
   Keyboard,
@@ -14,7 +14,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
-import { AppIcon, type AppIconName } from '../base/AppIcon';
 import { GestureGuide, hasGestureGuide } from '../capture/GestureGuide';
 import { GuideSteps, reading } from '../capture/GuideSteps';
 import { CaptureLessons } from '../capture/CaptureLessons';
@@ -66,11 +65,11 @@ function Illustration({ id, icon, clinical }: { id: string; icon: AppIconName; c
     return (
       <View style={row}>
         <View style={[row, { backgroundColor: C.card, borderRadius: radius.m, padding: space.m }]}>
-          <Ionicons name="person-outline" color={C.textSoft} size={22} />
+          <AppIcon name="person-outline" color={C.textSoft} size={24} />
           <Text style={{ fontSize: T.titleM, color: C.text }}>BN-003</Text>
         </View>
         <View style={{ backgroundColor: C.primary, padding: space.s, borderRadius: radius.m }}>
-          <Ionicons name="barcode-outline" color={C.onPrimary} size={26} />
+          <AppIcon name="barcode-outline" color={C.onPrimary} size={24} />
         </View>
       </View>
     );
@@ -132,7 +131,7 @@ export function HelpButton({ compact, ...props }: Props & { compact?: boolean })
           setOpen(true);
         }}
       >
-        <Ionicons name="help-circle-outline" size={26} color={props.color} />
+        <AppIcon line name="help-circle-outline" size={24} color={props.color} />
       </Pressable>
       {open && <Guide {...props} topic={topic} close={() => setOpen(false)} />}
     </>
@@ -217,9 +216,9 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
         },
       ]}
     >
-      <AppIcon name={icon} color={K.primary} size={23} />
+      <AppIcon name={icon} color={K.primary} size={24} />
       <Text style={{ color: K.text, flex: 1, fontSize: T.titleM, fontWeight: '600' }}>{label}</Text>
-      <Ionicons name="chevron-forward" color={K.textSoft} size={19} />
+      <AppIcon name="chevron-forward" color={K.textSoft} size={20} />
     </Pressable>
   );
   const matches = query.trim() ? searchBook(book, query) : [];
@@ -424,7 +423,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                       { borderWidth: 1, borderColor: K.border, borderRadius: radius.m, paddingHorizontal: space.m },
                     ]}
                   >
-                    <Ionicons name="search-outline" size={22} color={K.textSoft} />
+                    <AppIcon name="search-outline" size={24} color={K.textSoft} />
                     <TextInput
                       value={query}
                       onChangeText={setQuery}
@@ -440,7 +439,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                         style={touch}
                         onPress={() => setQuery('')}
                       >
-                        <Ionicons name="close-circle" size={22} color={K.textSoft} />
+                        <AppIcon name="close-circle" size={24} color={K.textSoft} />
                       </Pressable>
                     )}
                   </View>

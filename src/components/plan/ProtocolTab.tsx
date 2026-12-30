@@ -5,7 +5,7 @@ import { notify, success } from '@/lib/dialog';
  * (phiên dự kiến với 9 trạng thái, hoãn hoặc hủy phiên chưa diễn ra), lịch sử phác đồ (chỉ xem), nút "+ Tạo phác đồ mới".
  * Không gửi lệnh nào xuống thiết bị (kết thúc, tạm dừng, hoãn, hủy chỉ đổi dữ liệu trong ứng dụng).
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -588,7 +588,7 @@ const SLOT_ORDER: SlotState[] = [
   'no_data',
 ];
 /** Biểu tượng và màu riêng cho từng trạng thái buổi (hình khác nhau, không chỉ dựa vào màu). */
-const SLOT_MARK: Record<SlotState, { icon: keyof typeof Ionicons.glyphMap; color: string }> = {
+const SLOT_MARK: Record<SlotState, { icon: AppIconName; color: string }> = {
   completed: { icon: 'checkmark-circle', color: bar.green },
   running: { icon: 'play-circle', color: bar.teal },
   due_today: { icon: 'radio-button-on', color: bar.blue },
@@ -602,7 +602,7 @@ const SLOT_MARK: Record<SlotState, { icon: keyof typeof Ionicons.glyphMap; color
 };
 function SlotIcon({ status }: { status: SlotState }) {
   const m = SLOT_MARK[status];
-  return <Ionicons name={m.icon} size={16} color={m.color} />;
+  return <AppIcon name={m.icon} size={16} color={m.color} />;
 }
 const addDays = (ymd: string, n: number) => {
   const d = new Date(`${ymd}T00:00:00Z`);

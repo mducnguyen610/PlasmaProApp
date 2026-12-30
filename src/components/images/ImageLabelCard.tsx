@@ -541,7 +541,7 @@ export function ImageLabelCard({
                 <Button
                   label="Yêu cầu chụp lại"
                   variant="secondary"
-                  icon="refresh"
+                  icon="camera-outline"
                   disabled={!draft.qualityReason}
                   reason="Chọn lý do Không đạt trước khi yêu cầu chụp lại."
                   onPress={() => onRetake(draft.qualityReason ?? '')}

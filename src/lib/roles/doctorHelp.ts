@@ -780,7 +780,7 @@ export const groups = [
   ['Album ảnh', 'images-outline', ['album', 'photo']],
   ['Trang chủ và việc cần làm', 'home-outline', ['notifications']],
   ['Máy plasma', 'plasma-device', ['devices', 'deviceLog']],
-  ['Phác đồ', 'document-text-outline', ['plan']],
+  ['Phác đồ', 'treatment-plan', ['plan']],
   ['Khảo sát và góp ý', 'chatbox-ellipses-outline', ['experience', 'criteria']],
   ['Lưu trữ và bảo vệ dữ liệu', 'lock-closed-outline', ['storage']],
   ['Lỗi thường gặp', 'help-buoy-outline', ['errors']],

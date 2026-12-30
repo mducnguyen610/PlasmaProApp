@@ -1,5 +1,5 @@
 /** Dải ảnh và chế độ xem từng ảnh dùng chung trong buồng chụp và bước chọn ảnh đại diện. */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -32,7 +32,7 @@ function WarningMark({ index }: { index: number }) {
       testID={'danh-dau-anh-' + (index + 1)}
       style={{ position: 'absolute', right: 0, top: 0, borderBottomLeftRadius: 6, backgroundColor: K.bg }}
     >
-      <Ionicons name="alert-circle" size={16} color={K.amber} />
+      <AppIcon name="alert-circle" size={16} color={K.amber} />
     </View>
   );
 }
@@ -118,7 +118,7 @@ export function ShotStrip({
                     {i + 1}
                   </Text>
                   {active && !!arrow && (
-                    <Ionicons testID={'mui-ten-o-' + arrow} name={arrows[arrow]} size={18} color={K.bg} />
+                    <AppIcon testID={'mui-ten-o-' + arrow} name={arrows[arrow]} size={20} color={K.bg} />
                   )}
                 </View>
               )}
@@ -224,7 +224,7 @@ function IconAction({
   testID,
   tone,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: AppIconName;
   label: string;
   onPress: () => void;
   testID?: string;
@@ -248,7 +248,7 @@ function IconAction({
         backgroundColor: pressed ? K.surfaceMuted : 'transparent',
       })}
     >
-      <Ionicons name={icon} size={20} color={tone ?? K.textBody} />
+      <AppIcon name={icon} size={20} color={tone ?? K.textBody} />
       <Text style={{ color: tone ?? K.textSoft, fontSize: T.caption, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
@@ -302,7 +302,7 @@ export function RepresentativeStrip({
             <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
               <Text style={{ color: K.text }}>{i + 1}</Text>
               {!!warnings[i] && (
-                <Ionicons testID={'canh-bao-anh-' + (i + 1)} name="alert-circle" size={18} color={K.amber} />
+                <AppIcon testID={'canh-bao-anh-' + (i + 1)} name="alert-circle" size={20} color={K.amber} />
               )}
             </View>
           )}
@@ -507,7 +507,7 @@ export function ReviewActions({
       {onDelete && (
         <IconAction testID="xoa-anh-dang-xem" label="Xóa" icon="trash-outline" tone={K.red} onPress={onDelete} />
       )}
-      <IconAction testID="chup-lai-anh-dang-xem" label="Chụp lại" icon="camera-reverse-outline" onPress={onRetake} />
+      <IconAction testID="chup-lai-anh-dang-xem" label="Chụp lại" icon="camera-outline" onPress={onRetake} />
       <Pressable
         accessibilityRole="button"
         onPress={onClose}

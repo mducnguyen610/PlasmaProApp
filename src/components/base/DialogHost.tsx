@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Keyboard, View, useWindowDimensions } from 'react-native';
 
@@ -62,7 +62,7 @@ export function DialogHost() {
       title={item.title}
       onClose={close}
       testID={'dialog-' + item.kind}
-      leading={<Ionicons name={icon} size={24} color={color} />}
+      leading={<AppIcon name={icon} size={24} color={color} />}
       footer={
         <DialogActions
           ok={item.okLabel}

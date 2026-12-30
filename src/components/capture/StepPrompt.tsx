@@ -57,7 +57,7 @@ export function StepPrompt({
         }}
       >
         <ToolHint kind={gesture} />
-        <AppIcon name={icon} size={22} color={STAGE_FG[tone]} />
+        <AppIcon name={icon} size={24} color={STAGE_FG[tone]} />
         <Text
           testID={`${testID}-${tone}`}
           style={{ flexShrink: 1, color: stage.text, fontWeight: '600', fontSize: T.body, textAlign: 'center' }}
@@ -85,7 +85,7 @@ export function StepPrompt({
         backgroundColor: l.bg,
       }}
     >
-      <AppIcon name={icon} size={22} color={l.fg} />
+      <AppIcon name={icon} size={24} color={l.fg} />
       <Text testID={`${testID}-${tone}`} style={{ flex: 1, color: C.text, fontWeight: '600', fontSize: T.body }}>
         {text}
       </Text>

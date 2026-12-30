@@ -5,7 +5,7 @@
  * - Trả lời xong chỉ thêm dấu tích cạnh tên câu hỏi, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ "Chưa chọn".
  * Ô nhìn thấy cao 40, vùng chạm cao 48. Ô đang chọn có viền đậm và chữ đậm hơn, không chỉ dựa vào màu.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
@@ -202,8 +202,8 @@ export function QuestionCard({
               <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>
             ) : null}
           </Text>
-          {answered ? <Ionicons name="checkmark" size={18} color={C.primary} /> : null}
-          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.textSoft} />
+          {answered ? <AppIcon name="checkmark" size={20} color={C.primary} /> : null}
+          <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.textSoft} />
         </Pressable>
         {open ? action : null}
       </View>
