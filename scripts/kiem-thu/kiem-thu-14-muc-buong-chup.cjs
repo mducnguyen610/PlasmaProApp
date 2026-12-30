@@ -1358,7 +1358,7 @@ const CA = {
   ],
   // ---------- BC09 ----------
   'BC09-A': [
-    'Không AR, tự chụp: bốn ảnh nghiêng chờ xác nhận từng góc, ảnh chính diện tự chụp khi máy thẳng; đều giữ đủ 3 giây',
+    'Tự chụp: bốn ảnh nghiêng chờ xác nhận từng góc, ảnh chính diện tự chụp khi máy thẳng; đều giữ đủ 3 giây',
     {},
     async (s, ok) => {
       const { p } = s;
@@ -1448,7 +1448,6 @@ const CA = {
       await wait(p, 900);
       ok(!(await mot(p, 'xac-nhan-goc')), 'Từng phần có bước xác nhận góc');
       ok(await hoi(p, async () => (await soAnh(p)) === 2, 12000), 'Từng phần không tự chụp khi đã khớp');
-      s.do('AR không có trên web, phần chuyển AR sang camera thường chưa kiểm trên máy thật');
     },
   ],
   // ---------- BC10 ----------
@@ -1467,8 +1466,8 @@ const CA = {
         'chưa đọc được khung xem mà báo sẵn sàng: ' + (await chuCua(p, 'huong-dan-chup')),
       );
       ok(
-        (await id(p, 'nut-chup-bo').getAttribute('aria-disabled')) === 'true',
-        'chụp được khi chưa đọc được khung xem',
+        (await id(p, 'nut-chup-bo').getAttribute('aria-disabled')) !== 'true' && (await soAnh(p)) === 0,
+        'chưa đo được độ sáng thì vẫn cho chụp tay và không tự chụp',
       );
       await s.canh({ khoa: false });
       const dong = () => chuCua(p, 'huong-dan-chup');
@@ -1583,9 +1582,11 @@ const CA = {
         await hoi(
           p,
           async () =>
-            /^Đỏ/.test((await vien(p)).doc) && (await id(p, 'nut-chup-bo').getAttribute('aria-disabled')) === 'true',
+            /^Cam/.test((await vien(p)).doc) &&
+            /quá tối/.test(await chuCua(p, 'huong-dan-chup')) &&
+            (await id(p, 'nut-chup-bo').getAttribute('aria-disabled')) !== 'true',
         ),
-        'quá tối không khóa nút',
+        'quá tối phải nhắc ánh sáng và vẫn cho chụp tay',
       );
     },
   ],

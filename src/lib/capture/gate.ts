@@ -1,8 +1,7 @@
 /**
- * Cổng điều kiện chụp. Đã bỏ hẳn chức năng "Vẫn chụp (bỏ qua kiểm tra)":
- * không còn tham số, nút hay đường thực thi nào cho chụp khi điều kiện bắt buộc chưa đạt.
+ * Cổng điều kiện chụp. Chụp trực tiếp chỉ đòi camera sẵn sàng. Độ sáng và gợi ý viền được đo, nhắc trên màn
+ * và ghi vào hồ sơ ảnh, không khóa nút chụp: bác sĩ quyết định. Tự chụp vẫn chờ đủ sáng (xem lightOk).
  *
- * - Hai bộ điều kiện riêng: camera thường (standard_live) và camera AR (ar_live). Camera thường không bị đòi điều kiện chỉ AR có.
  * - Trạng thái chưa xác định (ok = null) của điều kiện bắt buộc là CHẶN, không coi là đạt.
  * - Giao diện khóa nút chụp theo captureGate; hàm chụp gọi lại captureGate ngay lúc bấm (guardedCapture), nên gọi thẳng
  *   hàm chụp khi điều kiện chưa đạt cũng không tạo ảnh.
@@ -10,9 +9,10 @@
  * - Ảnh qua cổng chỉ là ảnh đạt điều kiện chụp, KHÔNG được coi là đạt yêu cầu lâm sàng.
  */
 
-import type { CaptureReadiness, LiveCheck } from './ar';
+import type { LiveCheck } from './readiness';
 import type { CaptureQuality } from './types';
 
+/** ar_live chỉ còn ở ảnh và bản nháp của các bản trước. */
 export type CaptureProfile = 'standard_live' | 'ar_live' | 'gallery_static';
 export const CAPTURE_PROFILE_LABEL: Record<CaptureProfile, string> = {
   standard_live: 'Camera thường, chụp trực tiếp',
@@ -36,22 +36,19 @@ export interface GateResult {
 
 /** Bộ điều kiện bắt buộc của từng chế độ (để hiển thị và tài liệu). */
 export const REQUIRED_CHECKS: Record<CaptureProfile, string[]> = {
-  standard_live: ['camera', 'light'],
+  standard_live: ['camera'],
   ar_live: ['camera', 'tracking', 'light', 'distance'],
   gallery_static: ['decoded', 'light', 'sharpness'],
 };
 
 export interface LiveGateInput {
-  ar: boolean;
   /** Camera đã có khung hình, màn đang mở và ứng dụng đang ở tiền cảnh. */
   cameraReady: boolean;
-  readiness: CaptureReadiness;
+  checks: LiveCheck[];
 }
 
-/** Cổng cho chụp trực tiếp. Lấy kết quả assessCapture, thêm điều kiện camera sẵn sàng, áp bộ điều kiện của chế độ. */
-export function captureGate({ ar, cameraReady, readiness }: LiveGateInput): GateResult {
-  const profile: CaptureProfile = ar ? 'ar_live' : 'standard_live';
-  const required = new Set(REQUIRED_CHECKS[profile]);
+/** Cổng cho chụp trực tiếp: chỉ chặn khi camera chưa sẵn sàng. Các kiểm tra trên khung xem đi kèm để nhắc và lưu lại. */
+export function captureGate({ cameraReady, checks }: LiveGateInput): GateResult {
   const camera: GateCheck = {
     key: 'camera',
     label: 'Camera',
@@ -59,18 +56,16 @@ export function captureGate({ ar, cameraReady, readiness }: LiveGateInput): Gate
     ok: cameraReady ? true : null,
     detail: cameraReady ? 'Sẵn sàng' : 'Camera chưa sẵn sàng. Chờ camera có hình hoặc mở lại camera.',
   };
-  const live: GateCheck[] = readiness.checks
-    // Camera thường: bỏ điều kiện chỉ AR có (theo dõi AR, khoảng cách, góc) khỏi danh sách để không đòi điều kiện không đo được.
-    .filter((c: LiveCheck) => ar || (c.key !== 'tracking' && c.key !== 'distance' && c.key !== 'angle'))
-    .map((c) => ({ key: c.key, label: c.label, ok: c.ok, detail: c.detail, required: required.has(c.key) }));
-  const checks = [camera, ...live];
-  // Mọi điều kiện bắt buộc của chế độ phải có mặt; thiếu là chưa xác định (chặn).
-  for (const key of required)
-    if (!checks.some((c) => c.key === key))
-      checks.push({ key, label: key, ok: null, detail: 'Chưa xác định được điều kiện này.', required: true });
-  const blocking = checks.filter((c) => (c.required ? c.ok !== true : c.key === 'angle' && c.ok === false));
-  return { profile, allowed: blocking.length === 0, checks, reasons: blocking.map((c) => `${c.label}: ${c.detail}`) };
+  return {
+    profile: 'standard_live',
+    allowed: cameraReady,
+    checks: [camera, ...checks.map((c) => ({ ...c, required: false }))],
+    reasons: cameraReady ? [] : [`${camera.label}: ${camera.detail}`],
+  };
 }
+
+/** Đủ sáng để tự chụp. Chưa đo được thì chưa tự chụp. Chụp tay không cần điều kiện này. */
+export const lightOk = (gate: GateResult) => gate.checks.some((c) => c.key === 'light' && c.ok === true);
 
 /** Cổng cho ảnh từ thư viện: nhận diện chỉ để gợi ý, đủ sáng, không chói, đủ nét, và phân tích được ảnh. */
 export function galleryGate(input: {

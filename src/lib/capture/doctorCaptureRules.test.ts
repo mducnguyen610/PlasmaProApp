@@ -68,9 +68,10 @@ assert.equal(hasWoundLocation({ location: 'Gót phải (ghi tay)' }), true, 'BC0
   const words = { trái: 'trái', phải: 'phải', lên: 'lên', xuống: 'xuống' };
   const back = { trái: 'phải', phải: 'trái', lên: 'xuống', xuống: 'lên' } as const;
   type Dir = keyof typeof words;
-  const controller = (move: Dir, status: string) =>
+  const controller = (move: Dir, status: string, light = true) =>
     ({
       allowed: true,
+      gate: { checks: [{ key: 'light', ok: light, detail: 'Ảnh quá tối' }] },
       reference: { visible: true, status: 'ready' },
       guidance: {
         mode: 'sections',
@@ -81,6 +82,7 @@ assert.equal(hasWoundLocation({ location: 'Gót phải (ghi tay)' }), true, 'BC0
         overlap: { status },
       },
     }) as unknown as Parameters<typeof cameraPrompt>[0];
+  assert.equal(cameraPrompt(controller('trái', 'matched', false)).action, 'Ảnh quá tối', 'thiếu sáng được nhắc trước');
   for (const move of Object.keys(words) as Dir[]) {
     for (const status of ['insufficient', 'weak']) {
       const p = cameraPrompt(controller(move, status));

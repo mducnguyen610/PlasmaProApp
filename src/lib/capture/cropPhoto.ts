@@ -1,19 +1,16 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { PickedPhoto } from '../images/photos';
-import type { ARCaptureData } from './ar';
-import { centerCrop, cropIntrinsics } from './square';
+import { centerCrop } from './square';
 import { discardTempPhoto } from './tempPhoto';
 
-type Shot = PickedPhoto & { ar?: ARCaptureData };
-
-export function discardShot(photo: Shot) {
-  return discardTempPhoto([photo.uri, photo.ar?.depth?.uri, photo.ar?.depth?.confidenceUri]);
+export function discardShot(photo: PickedPhoto) {
+  return discardTempPhoto([photo.uri]);
 }
 
-// Chỉ nhận ảnh tạm vừa chụp. Bản đồ chiều sâu giữ hệ tọa độ cảm biến.
+// Chỉ nhận ảnh tạm vừa chụp.
 // Cắt giữa ảnh về đúng tỷ lệ khung ngắm, không thu nhỏ. Ảnh đã đúng tỷ lệ thì giữ nguyên tệp gốc.
-export async function cropPhoto(photo: Shot, ratio: number): Promise<Shot> {
-  const { width, height, ar } = photo;
+export async function cropPhoto(photo: PickedPhoto, ratio: number): Promise<PickedPhoto> {
+  const { width, height } = photo;
   let output: string | undefined;
   try {
     const crop = centerCrop(width, height, ratio);
@@ -33,7 +30,6 @@ export async function cropPhoto(photo: Shot, ratio: number): Promise<Shot> {
           ext: 'jpg',
           width: result.width,
           height: result.height,
-          ar: ar && { ...ar, intrinsics: cropIntrinsics(ar.intrinsics, width, height, ratio) },
         };
       } finally {
         rendered.release();

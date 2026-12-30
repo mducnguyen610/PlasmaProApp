@@ -115,7 +115,7 @@ import { distanceSource, estimateAreaCm2, HIT_SOURCE_LABEL } from '@/lib/capture
 
 import { CAPTURE_PROFILE_LABEL, galleryGate, gateRecord } from '@/lib/capture/gate';
 import { automaticMeasurement, otherRois, roiFrom } from '@/lib/capture/recognition';
-import { unknownQuality, type CheckedQuality } from '@/lib/capture/quality';
+import { DARK_LUMA, unknownQuality, type CheckedQuality } from '@/lib/capture/quality';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { Framing, CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
 import { VERIFICATION_LABEL, verificationProblem } from '@/lib/capture/captureRecord';
@@ -1466,10 +1466,14 @@ export default function CaptureFlow() {
       return;
     }
     if (q.sharpness === 'warn' || q.sharpness === 'fail') {
+      // Ảnh quá tối cũng mất chi tiết như ảnh mờ, nên nêu đúng nguyên nhân để bác sĩ biết cần bật đèn.
+      const dark = q.metrics.meanLuma < DARK_LUMA;
       setShotMsg({
         text: target
-          ? `Ảnh mới bị mờ nên chưa thay ${seqText(target)}. Chụp lại.`
-          : 'Ảnh vừa chụp bị mờ nên không tính vào bộ. Chụp lại.',
+          ? `Ảnh mới ${dark ? 'quá tối' : 'bị mờ'} nên chưa thay ${seqText(target)}. ${dark ? 'Bật đèn rồi chụp lại.' : 'Chụp lại.'}`
+          : dark
+            ? 'Ảnh vừa chụp quá tối nên không tính vào bộ. Bật đèn rồi chụp lại.'
+            : 'Ảnh vừa chụp bị mờ nên không tính vào bộ. Chụp lại.',
         tone: 'warn',
       });
       setAuto(false);
@@ -2962,7 +2966,7 @@ export default function CaptureFlow() {
   const areaReason = estimate
     ? null
     : !photo?.ar
-      ? 'Không có dữ liệu AR (camera thường hoặc ảnh thư viện) nên không ước lượng diện tích.'
+      ? 'Ứng dụng không tự ước lượng diện tích từ ảnh này. Đo theo tem hoặc nhập số đo.'
       : !detected
         ? 'Không khoanh được vết thương nên không ước lượng diện tích.'
         : 'Chưa đủ dữ liệu khoảng cách hoặc góc chụp quá nghiêng nên không ước lượng diện tích.';

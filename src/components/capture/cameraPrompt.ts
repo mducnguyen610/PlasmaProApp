@@ -40,7 +40,7 @@ const opposite = { trái: 'phải', phải: 'trái', lên: 'xuống', xuống: '
 // Pick one instruction. Neither a match nor a steady frame authorizes capture.
 export function cameraPrompt(c: CaptureController): Prompt {
   const { guidance: g, reference } = c;
-  const { stamps, pose, overlap } = g;
+  const { stamps, overlap } = g;
   const step = g.move ? moveText[g.move] : g.tip;
   const neutral = (action: string, detail = '', move: Move = null): Prompt => ({
     action,
@@ -54,6 +54,9 @@ export function cameraPrompt(c: CaptureController): Prompt {
   if (c.error) return attention(c.error);
   if (reference.holding) return neutral('Đang xem ảnh trước', g.message);
 
+  // Thiếu sáng thì tem cũng khó đọc, nên nhắc ánh sáng trước. Chỉ nhắc, không khóa nút chụp.
+  const light = c.gate.checks.find((check) => check.key === 'light');
+  if (light?.ok === false) return attention(light.detail);
   if (stamps.missing) {
     if (stamps.count === 0) return attention('Đưa tem vào khung', 'Chưa thấy tem');
     return attention(
@@ -95,31 +98,7 @@ export function cameraPrompt(c: CaptureController): Prompt {
     }
     return neutral(g.tip, reference.status === 'fallback' ? g.message : 'Đối chiếu với ảnh trước', g.move);
   }
-  if (pose?.status === 'tracked' && pose.source === 'ar' && g.direction) {
-    switch (pose.direction) {
-      case 'expected':
-        return {
-          action: 'Hướng ống kính vào tâm',
-          detail: 'Đúng hướng dịch máy',
-          tone: 'positive',
-          move: null,
-        };
-      case 'opposite':
-        return attention(step, 'Đang đi ngược hướng', g.move);
-      case 'off_axis':
-        return attention(step, 'Đang lệch hướng', g.move);
-      case 'stationary':
-        return neutral(step, 'Dịch cả máy, tránh chỉ xoay', g.move);
-    }
-  }
   if (stamps.status === 'unknown') return neutral('Kiểm tra tem trong khung', 'Chưa có dữ liệu tem');
-  if (
-    g.index &&
-    (g.mode === 'standard' || g.mode === 'large') &&
-    c.hasPose &&
-    !(pose?.status === 'tracked' && pose.source === 'ar')
-  )
-    return attention('Kiểm tra góc trước khi chụp tay', 'Chưa xác định hướng máy');
   if (!stamps.overlay || !g.quality) return neutral(g.tip, 'Đang kiểm tra tem');
   if (stamps.overlay.markers.filter((m) => m.valid && !m.issues.length).length < stamps.required)
     return attention('Lấy rõ bốn góc mỗi tem', 'Chưa đủ tem rõ');

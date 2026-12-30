@@ -8,10 +8,8 @@ import {
   type StampPreview,
 } from './liveGuidance.ts';
 import { bandCorrelation, type Edge } from './ghostFrame.ts';
-import { AR_EVENT_MAX_AGE_MS, RECOMMENDED_MAX_M, tiltCos, type ARTrackingEvent } from './ar.ts';
 
 import { estimateOverlap, imageMotion } from './registration.ts';
-import { relativePose, type PoseAnchor } from './relativePose.ts';
 
 import { isWhole, MAX_MEASURE_TILT, requiredStamps, type Mode } from './protocol.ts';
 
@@ -25,12 +23,10 @@ export interface GuidanceInput {
   referenceVisible: boolean;
   holding: boolean;
   fallback: boolean;
-  anchor?: PoseAnchor | null;
   primaryGrid?: Uint8Array | null;
   referenceGrid: Uint8Array | null;
   guide: (GuideSample & { band?: Uint8Array | null }) | null;
   preview: StampPreview | null;
-  tracking: { event: ARTrackingEvent; at: number } | null;
   nearEdge: boolean;
   manualOutline: boolean;
   instruction: string;
@@ -47,7 +43,7 @@ export function registerFrame(
 }
 
 export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typeof registerFrame>) {
-  const { now, mode, index, edge, allowed, holding, busy, referenceVisible, preview, tracking } = input;
+  const { now, mode, index, edge, allowed, holding, busy, referenceVisible, preview } = input;
   const sample = input.guide && now >= input.guide.at && now - input.guide.at <= MAX_GAP ? input.guide : null;
   const seen = preview && now >= preview.at && now - preview.at < STAMP_TTL ? preview : null;
   // Trên hai mặt, ít nhất một tem luôn bị nhìn nghiêng nên không coi tem dẹt là lỗi. Độ nghiêng kiểm lại trên ảnh đã chụp.
@@ -65,26 +61,15 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
         : missing
           ? 'Mới thấy 1/2 tem'
           : `Thấy ${count} tem`;
-  const ar =
-    tracking && tracking.event.state === 'normal' && now >= tracking.at && now - tracking.at <= AR_EVENT_MAX_AGE_MS
-      ? tracking.event
-      : null;
-  const d = ar?.centerDistanceM;
-  const distanceM = d != null && d > 0 && Number.isFinite(d) ? d : null;
-  const cos = tiltCos(ar?.cameraForward, ar?.planeNormal);
-  const tiltDeg = cos !== null && Number.isFinite(cos) ? (Math.acos(Math.min(1, cos)) * 180) / Math.PI : null;
-  const farther = allowed && distanceM !== null && distanceM > RECOMMENDED_MAX_M;
   // Khung xem chỉ có tem khoảng 29 điểm ảnh nên góc đọc được rất thô: chỉ nhắc khi lệch rõ, ảnh đã chụp được kiểm lại chặt hơn.
   const tilts = isWhole(mode) && index === 0 ? (chart?.markers ?? []).flatMap((m) => m.tilt ?? []) : [];
   const correction = input.nearEdge
     ? 'Lùi máy để lấy trọn bờ'
-    : farther
-      ? 'Đưa máy lại gần nếu vẫn lấy đủ bờ'
-      : tilts.length && Math.min(...tilts) > MAX_MEASURE_TILT
-        ? 'Đưa máy song song với mặt vết'
-        : input.manualOutline
-          ? 'Chụp rồi khoanh thủ công.'
-          : null;
+    : tilts.length && Math.min(...tilts) > MAX_MEASURE_TILT
+      ? 'Đưa máy song song với mặt vết'
+      : input.manualOutline
+        ? 'Chụp rồi khoanh thủ công.'
+        : null;
   const move =
     mode !== 'planes' && allowed && !correction && !holding && !busy && (!split || referenceVisible)
       ? movement(split, index ?? 0, edge)
@@ -137,10 +122,7 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
       sample?.band ?? null,
       edge,
     );
-  const pose =
-    !split && mode !== 'planes' && !busy && index
-      ? (relativePose(input.anchor, ar, index) ?? (comparingPrimary ? result.motion : null))
-      : null;
+  const pose = comparingPrimary ? result.motion : null;
   const correlation =
     split && referenceVisible && !holding && sample?.band
       ? bandCorrelation(input.referenceGrid, sample.band, edge)
@@ -159,7 +141,6 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
     stability,
     quality: sample?.quality ?? null,
     sampledAt: sample?.at ?? null,
-    ar: { distanceM, tiltDeg, farther },
     stamps: {
       required,
       count,

@@ -104,7 +104,7 @@ async function lapCamera(page, dau = {}) {
           c.fill();
         }
         if (k.toi) {
-          c.fillStyle = 'rgba(0,0,0,.93)';
+          c.fillStyle = `rgba(0,0,0,${k.toi === true ? 0.93 : k.toi})`;
           c.fillRect(0, 0, N, CAO);
         }
       };

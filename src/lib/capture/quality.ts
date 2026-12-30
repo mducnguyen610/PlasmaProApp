@@ -11,6 +11,14 @@ export const PREVIEW_PROFILE = {
   clippedFraction: 0.2,
   lowDetailVariance: 25,
 } as const;
+/** Độ sáng trung bình dưới mức này là ảnh quá tối, thang 0–255. */
+export const DARK_LUMA = 55;
+/**
+ * Ảnh tối giảm độ tương phản nên phép đo độ nét giảm theo bình phương độ sáng, dù ảnh vẫn nét. Bù lại phần đó để ảnh tối
+ * không bị coi là ảnh mờ. Bù tối đa 3 lần: tối hơn nữa thì phần còn lại chủ yếu là nhiễu.
+ */
+export const detailVariance = (m: Pick<QualityMetrics, 'meanLuma' | 'laplacianVariance'>) =>
+  m.laplacianVariance * Math.min(3, Math.max(1, DARK_LUMA / Math.max(1, m.meanLuma))) ** 2;
 export function validRoi(roi: Roi) {
   return (
     [roi.x, roi.y, roi.width, roi.height].every(Number.isFinite) &&
@@ -131,8 +139,8 @@ function regionQuality(gray: Float32Array, width: number, height: number, roi: R
     warnings.push('Vùng chọn có thể thiếu sáng. Hãy bổ sung ánh sáng.');
   if (metrics.clippedFraction > PREVIEW_PROFILE.clippedFraction)
     warnings.push('Vùng chọn có nhiều điểm quá sáng. Kiểm tra chói và chi tiết bị mất.');
-  if (metrics.laplacianVariance < PREVIEW_PROFILE.lowDetailVariance)
-    warnings.push('Vùng chọn ít chi tiết hoặc chưa rõ nét. Phóng to để kiểm tra.');
+  const lowDetail = detailVariance(metrics) < PREVIEW_PROFILE.lowDetailVariance;
+  if (lowDetail) warnings.push('Vùng chọn ít chi tiết hoặc chưa rõ nét. Phóng to để kiểm tra.');
   return {
     profileId: PREVIEW_PROFILE.id,
     profileValidated: false,
@@ -140,7 +148,7 @@ function regionQuality(gray: Float32Array, width: number, height: number, roi: R
       metrics.darkFraction > PREVIEW_PROFILE.darkFraction || metrics.clippedFraction > PREVIEW_PROFILE.clippedFraction
         ? 'warn'
         : 'unknown',
-    sharpness: metrics.laplacianVariance < PREVIEW_PROFILE.lowDetailVariance ? 'warn' : 'unknown',
+    sharpness: lowDetail ? 'warn' : 'unknown',
     reflection: 'unknown',
     movement: 'unknown',
     metrics,

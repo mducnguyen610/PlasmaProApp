@@ -10,7 +10,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { readColorStamps } from '@/lib/capture/readStamp';
 import { fitSamples } from '@/lib/capture/stampColor';
 
-import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
+import { CAPTURE_DISTANCE } from '@/lib/capture/readiness';
 import type { CaptureShot } from '@/lib/types';
 import { distinct, quickFrame, requiredStamps, type Mode } from '@/lib/capture/protocol';
 import type { Framing } from '@/lib/capture/types';

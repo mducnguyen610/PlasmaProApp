@@ -1,7 +1,7 @@
 import { FIXED_STAMP_LABEL } from '../measure/stampCalibration';
 import { demoBarcodeMode } from '../patient/barcodeVault';
 import { stampRule } from '../capture/protocol';
-import { CAPTURE_DISTANCE } from '../capture/ar';
+import { CAPTURE_DISTANCE } from '../capture/readiness';
 import type { StepName } from '../capture/captureSteps';
 import { ISSUES } from '../errorCatalog';
 import type { Lesson } from './helpBook';
@@ -419,7 +419,8 @@ export const lessons = {
       'Chụp từ trái và từ phải trước để kiểm tra ánh sáng, tem và khung. Ảnh 3 là ảnh chính diện, dùng để đo và gán nhãn: chỉnh theo nhắc nhở rồi giữ máy song song với mặt vết. Sau đó chụp từ trên và từ dưới. Khi đổi góc, luôn hướng ống kính vào tâm. Nếu thấy “Xác nhận góc” cạnh nút chụp, hãy kiểm tra góc rồi nhấn. Mỗi góc cần xác nhận riêng trước khi tự chụp.',
       'Khi chụp hai mặt, chụp 1 ảnh toàn cảnh, rồi mỗi mặt 1 ảnh thẳng để đo và 1 ảnh nghiêng để xem bờ. Chọn “Xác nhận góc” khi máy đã đúng mặt.',
       'Khi chụp từng phần, chọn hướng di chuyển từ đầu. Giữ cùng một chi tiết trong dải ảnh mờ và khung mới. Nếu cần, chọn “Tạm dừng”, “Đổi hướng” rồi “Tự chụp”.',
-      'Viền đỏ khóa nút chụp. Viền cam cho phép chụp tay sau khi kiểm tra. Viền xanh cho biết đủ điều kiện. Nếu bật tự chụp, giữ yên 3 giây. Khi mất tín hiệu, máy đếm lại từ đầu.',
+      'Viền đỏ: camera chưa sẵn sàng. Viền cam: chụp tay được sau khi kiểm tra. Viền xanh: đủ điều kiện. Nếu bật tự chụp, giữ yên 3 giây. Khi mất tín hiệu, máy đếm lại từ đầu.',
+      'Khi thiếu sáng, chọn nút đèn flash ở góc trên khung camera. Đèn sáng liên tục cho tới khi tắt. Ảnh tối vẫn chụp tay được, tự chụp chờ tới khi đủ sáng. Nếu đèn làm vết bị lóa, đổi góc máy hoặc tắt đèn.',
       'Thông báo nằm trong ảnh, mỗi lúc một câu. Thông báo không lưu vào ảnh chụp. Tem đã nhận diện có dấu tích.',
       'Nếu máy ngắm nhầm chỗ, chạm vào vết trên khung camera để lấy nét và tìm viền tại đó. Sau khi chụp, bạn cần xem, sửa và xác nhận viền trên ảnh.',
       'Chạm ảnh đã chụp để xem lại hoặc chụp lại. Nút quay lại đưa về bước chuẩn bị nếu chưa chụp ảnh. Khi đang chụp dở, có thể thoát lần khám để làm tiếp sau, hoặc bỏ các ảnh đã chụp sau khi xác nhận.',

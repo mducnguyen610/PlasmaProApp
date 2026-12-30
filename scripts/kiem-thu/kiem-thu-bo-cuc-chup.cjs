@@ -1,6 +1,6 @@
 // CHROME=... node scripts/kiem-thu/kiem-thu-bo-cuc-chup.cjs <web URL> <thư mục ảnh>
 // Camera giả vẽ sẵn cảnh có một tem rõ (lib-camera-gia.cjs), không cần tệp video. Ảnh 1 chụp từ trái nên cảnh nghiêng 25 độ.
-// Chạy lại với DARK=1 (cảnh tối) hoặc DENIED=1 để kiểm tra khóa chụp và quyền.
+// Chạy lại với DARK=1 (cảnh tối) hoặc DENIED=1 để kiểm tra chụp tay khi thiếu sáng và quyền.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const { lapCamera } = require('../chung/lib-camera-gia.cjs');
@@ -72,13 +72,38 @@ const [base, out] = process.argv.slice(2);
       assert.equal(await btn(old).count(), 0);
     if (dark) {
       await page.waitForTimeout(4000);
-      await signal('Đỏ', 'rgb(255, 154, 165)', true);
+      // Thiếu sáng: nhắc bật đèn, không tự chụp, nút chụp vẫn mở.
+      await signal('Cam', 'rgb(245, 199, 126)', false);
+      assert.match(await id('huong-dan-chup').innerText(), /quá tối/);
       assert.equal(await id('o-anh-1').count(), 0);
-      await snap('red');
+      await snap('dark');
       await page.setViewportSize({ width: 320, height: 568 });
       await page.waitForTimeout(700);
-      await snap('red320');
-      console.log('PASS red locked');
+      await snap('dark320');
+      const lamp = page.getByRole('switch', { name: 'Đèn flash', exact: true });
+      assert.equal(await lamp.getAttribute('aria-checked'), 'false');
+      await lamp.click();
+      assert.equal(await lamp.getAttribute('aria-checked'), 'true');
+      await snap('dark320-den');
+      // Tối tới mức mất hết chi tiết: chụp được nhưng ảnh không tính vào bộ, lời nhắc nêu đúng nguyên nhân.
+      await page.evaluate(() => {
+        window.__canh.toi = 0.995;
+      });
+      await page.waitForTimeout(1000);
+      await id('nut-chup-bo').click();
+      await page.getByText(/Ảnh vừa chụp quá tối/).waitFor();
+      await snap('dark320-khong-tinh');
+      assert.equal(await id('o-anh-1').count(), 0);
+      // Thiếu sáng nhưng còn chi tiết: giữ ảnh, tem khó đọc thì chuyển sang tìm tem bằng tay.
+      await page.evaluate(() => {
+        window.__canh.toi = 0.75;
+      });
+      await page.waitForTimeout(1500);
+      assert.match(await id('khung-camera').innerText(), /quá tối/);
+      await id('nut-chup-bo').click();
+      await btn('Tìm tem trong ảnh').waitFor();
+      await snap('dark320-da-chup');
+      console.log('PASS dark scene: manual shot, torch toggle');
       return;
     }
     // Trên web không đo được tư thế máy: khung màu cam tới khi bác sĩ xác nhận góc của ảnh 1.

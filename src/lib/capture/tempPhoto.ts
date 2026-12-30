@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 /**
  * Ảnh vừa chụp chưa thuộc hồ sơ là dữ liệu tạm. Ảnh chỉ nằm trong bộ nhớ của màn chụp (không ghi vào dữ liệu,
  * không đặt tên theo bệnh nhân); khi hủy, chụp lại hoặc lưu xong (đã chép sang thư mục ảnh của ứng dụng) thì xóa tệp tạm.
- * Chỉ xóa tệp trong thư mục bộ nhớ đệm của ứng dụng (camera, AR, bộ chọn ảnh chép vào đó); không bao giờ xóa ảnh gốc trong thư viện.
+ * Chỉ xóa tệp trong thư mục bộ nhớ đệm của ứng dụng (camera, bộ chọn ảnh chép vào đó); không bao giờ xóa ảnh gốc trong thư viện.
  */
 export function isAppTempUri(uri: string | null | undefined): boolean {
   if (!uri) return false;

@@ -90,7 +90,7 @@ Cần Docker. Các lệnh nằm trong [server/README.md](server/README.md).
 | [src/app](src/app) | Màn hình và điều hướng bằng Expo Router |
 | [src/components](src/components) | Thành phần giao diện dùng chung |
 | [src/lib](src/lib) | Nghiệp vụ, lưu trữ và kiểm thử đơn vị |
-| [modules](modules) | Mô-đun gốc: AR, mã vạch, đo sáng, USB và mô hình V5 |
+| [modules](modules) | Mô-đun gốc: mã vạch, đo sáng, USB và mô hình V5 |
 | [server](server/README.md) | API NestJS, cơ sở dữ liệu PostgreSQL, sao lưu và kiểm thử |
 | [assets](assets) | Biểu tượng, phông chữ và [nguồn ảnh mẫu](assets/public-wounds/README.md) |
 | [scripts](scripts) | Kịch bản kiểm thử trên trình duyệt và công cụ phát triển |

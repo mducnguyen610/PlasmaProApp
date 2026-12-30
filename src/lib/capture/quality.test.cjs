@@ -36,6 +36,19 @@ for (let i = 0; i < pixels.length; i += 4) {
 const neutral = evaluatePixels(pixels, 40, 40, roi);
 assert.equal(neutral.lighting, 'unknown', 'Unvalidated heuristic must never declare pass');
 assert.equal(neutral.sharpness, 'warn');
+// Ảnh nét chụp thiếu sáng không bị coi là mờ. Ảnh đủ sáng giữ nguyên ngưỡng, ảnh phẳng vẫn bị coi là thiếu chi tiết.
+const texture = (low, high) => {
+  const data = new Uint8Array(40 * 40 * 4).fill(255);
+  for (let y = 0; y < 40; y++)
+    for (let x = 0; x < 40; x++)
+      data.fill(((x >> 1) + (y >> 1)) % 2 ? high : low, (y * 40 + x) * 4, (y * 40 + x) * 4 + 3);
+  return evaluatePixels(data, 40, 40, roi);
+};
+const dim = texture(28, 30);
+assert.ok(dim.metrics.laplacianVariance < 25, 'Giữ nguyên số đo gốc trong hồ sơ');
+assert.equal(dim.sharpness, 'unknown');
+assert.equal(texture(128, 130).sharpness, 'warn');
+assert.equal(texture(29, 29).sharpness, 'warn');
 const e = {
   featureEnabled: true,
   validatedProfile: true,

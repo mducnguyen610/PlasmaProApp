@@ -18,7 +18,7 @@ import { requireOptionalNativeModule } from 'expo-modules-core';
 import { findNodeHandle, Platform } from 'react-native';
 
 import { followAim, startAim, type Aim } from './aim';
-import { base64ToBytes, grabFrame, type SmallFrame } from './grabFrame';
+import { grabFrame, type SmallFrame } from './grabFrame';
 import { getRecognizer } from '@/lib/ai';
 
 import { bounded, nextMetering, type Metering } from './metering';
@@ -45,14 +45,9 @@ export interface TrackedWound {
   at: number;
 }
 
-/**
- * Bám theo vết thương trên khung xem trực tiếp.
- * - AR: khung nhỏ đến từ phiên AR (pushBase64Frame).
- * - Camera thường: lấy khung định kỳ (web đọc video, Expo Go chụp ảnh nhỏ im lặng).
- */
+/** Bám theo vết thương trên khung xem trực tiếp. Lấy khung định kỳ: web đọc video, điện thoại chụp ảnh nhỏ im lặng. */
 export function useWoundTracker(
   active: boolean,
-  mode: 'ar' | 'camera',
   camera: RefObject<CameraView | null>,
   view: { width: number; height: number },
   shutter: RefObject<{ readonly locked: boolean }>,
@@ -63,7 +58,7 @@ export function useWoundTracker(
   const [tracked, setTracked] = useState<TrackedWound | null>(null);
   // A new step/reference must never register the last frame of the preceding step,
   // including the render before the sampling effect has had a chance to reset.
-  const scope = useMemo(() => ({ active, mode, guideKey, referenceUri }), [active, mode, guideKey, referenceUri]);
+  const scope = useMemo(() => ({ active, guideKey, referenceUri }), [active, guideKey, referenceUri]);
   const [preview, setPreview] = useState<{ scope: typeof scope; value: StampPreview } | null>(null);
   const lastChart = useRef<StampPreview | null>(null);
   const [guide, setGuide] = useState<{ scope: typeof scope; value: GuideSample & { band: Uint8Array | null } } | null>(
@@ -103,7 +98,6 @@ export function useWoundTracker(
       throw new Error('Camera đang bận. Giữ máy ổn định và thử lại.');
     }
   };
-  const busy = useRef(false);
 
   const accept = useCallback(
     (frame: SmallFrame) => {
@@ -112,11 +106,7 @@ export function useWoundTracker(
 
       let visible = cropFrame(frame, ratio);
       // Dùng chung một lần lấy khung. Số tem xem trước không quyết định điều kiện chụp hay màu lưu.
-      if (
-        visible.width >= 320 &&
-        visible.channels === 4 &&
-        (mode === 'ar' || Date.now() - lastPreview.current >= SCAN_INTERVAL)
-      ) {
+      if (visible.width >= 320 && visible.channels === 4 && Date.now() - lastPreview.current >= SCAN_INTERVAL) {
         lastPreview.current = Date.now();
         const raster = visible;
         const corners = colorGrids(raster, LIVE_STAMP_SIDE);
@@ -158,22 +148,7 @@ export function useWoundTracker(
       previous.current = next.found ? next : null;
       setTracked({ detection: next, at: Date.now() });
     },
-    [guideKey, mode, ratio, scope],
-  );
-
-  const pushBase64Frame = useCallback(
-    (frame: { width: number; height: number; channels: number; data: string }) => {
-      if (!active || mode !== 'ar' || busy.current) return;
-      busy.current = true;
-      try {
-        accept({ ...frame, data: base64ToBytes(frame.data) });
-      } catch {
-        /* bỏ qua khung lỗi */
-      } finally {
-        busy.current = false;
-      }
-    },
-    [accept, active, mode],
+    [guideKey, ratio, scope],
   );
 
   useEffect(() => {
@@ -224,7 +199,6 @@ export function useWoundTracker(
         setGuide(null);
         setAimView(null);
       }
-      if (mode !== 'camera') return;
       while (!cancelled) {
         const started = Date.now();
         if (!pending.current && !shutter.current.locked) {
@@ -244,14 +218,13 @@ export function useWoundTracker(
     return () => {
       cancelled = true;
     };
-  }, [accept, active, camera, mode, shutter, view.height, view.width, referenceUri]);
+  }, [accept, active, camera, shutter, view.height, view.width, referenceUri]);
 
   return {
     waitForIdle,
     guide: active && guide?.scope === scope ? guide.value : null,
     preview: active && preview?.scope === scope ? preview.value : null,
     tracked: active ? tracked : null,
-    pushBase64Frame,
     aim: active ? aimView : null,
     aimAt,
     /** Điểm vết bác sĩ đã chỉ, đọc ngay lúc bấm chụp. */
