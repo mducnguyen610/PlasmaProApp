@@ -5,7 +5,7 @@ const { lapCamera, canh } = require('../chung/lib-camera-gia.cjs');
 const [, , web, only, out] = process.argv;
 
 const chu = async (p) => (await id(p, 'huong-dan-chup').innerText()).replace(/\s+/g, ' ');
-const dem = /Giữ yên · Tự chụp sau [123] giây/;
+const dem = /Hãy giữ yên. Tự chụp sau [123] giây/;
 const coAnh = (p, n) =>
   p
     .getByTestId('o-anh-' + n)
@@ -266,7 +266,7 @@ const groups = [
       rec(
         'BC-36',
         'Ảnh 2 bị lóa thì trước ảnh chính diện nhắc đúng một việc cần chỉnh',
-        await hoi(p, async () => /Đổi hướng đèn/.test(await nhac())),
+        await hoi(p, async () => /Ảnh trước bị lóa/.test(await nhac())),
         await body(p),
       );
       if (out) await p.screenshot({ path: out + '/truoc-anh-chinh.png' });

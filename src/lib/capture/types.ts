@@ -31,13 +31,14 @@ export interface DeviceCapabilities {
   osVersion: string | null;
   cameraSupported: boolean | null;
   cameraPermission: string;
-  arAdapter: 'available' | 'not_in_build' | 'unavailable';
+  /** Các trường AR chỉ có ở ảnh của các bản trước, khi ứng dụng còn camera AR. */
+  arAdapter?: 'available' | 'not_in_build' | 'unavailable';
   arFramework?: 'arkit' | 'arcore' | null;
   arcoreStatus?: string | null;
-  worldTracking: boolean | null;
-  depth: boolean | null;
-  depthConfidence: boolean | null;
-  sceneMesh: boolean | null;
+  worldTracking?: boolean | null;
+  depth?: boolean | null;
+  depthConfidence?: boolean | null;
+  sceneMesh?: boolean | null;
   measurementProfileAvailable: false;
   segmentationModelAvailable: boolean;
 }
@@ -92,7 +93,7 @@ export interface CaptureMetadata {
   quality: CaptureQuality;
   capabilities: DeviceCapabilities;
   visualReview: { framing: boolean; lighting: boolean; sharpness: boolean; reviewedAt: string };
-  /** Khoảng cách từ camera tới điểm giữa khung lúc chụp, do phiên AR ước lượng. Không dùng để tính cm². */
+  /** Khoảng cách do phiên AR của các bản trước ước lượng. Ảnh chụp bằng camera thường không có. Không dùng để tính cm². */
   distance: {
     valueM: number | null;
     source: 'none' | 'ar_plane' | 'ar_estimated_plane' | 'ar_depth' | 'ar_feature_point';
@@ -125,7 +126,7 @@ export interface CaptureMetadata {
     confirmedAt: string | null;
   };
   geometry: null;
-  /** Dữ liệu frame AR đồng bộ với ảnh: nội tham số, tư thế camera, ma trận, tệp chiều sâu. */
+  /** Chỉ có ở ảnh chụp bằng AR của các bản trước: nội tham số, tư thế camera, ma trận, tệp chiều sâu. */
   ar?: ARCaptureData;
   /** Kết quả cổng điều kiện chụp của đúng chế độ (camera thường, AR, ảnh thư viện). Ảnh cũ để trống. */
   gate?: GateRecord;

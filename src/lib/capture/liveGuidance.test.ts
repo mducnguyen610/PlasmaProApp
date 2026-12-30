@@ -1,7 +1,6 @@
 import { aligned, autoStep } from './autoShot.ts';
 import { emptyHold } from './steady.ts';
 import { estimateOverlap, imageMotion } from './registration.ts';
-import { relativePose } from './relativePose.ts';
 import { cameraGuidance, type GuidanceInput } from './cameraGuidance.ts';
 import { ghostReducer, initialGhost, bandCorrelation, bandGeometry, luminanceGrid } from './ghostFrame.ts';
 import assert from 'node:assert/strict';
@@ -48,7 +47,7 @@ assert.match(
     ],
     false,
   )!,
-  /méo/,
+  /Máy đang nghiêng/,
 );
 
 function frame(pixel: (x: number, y: number) => number, channels = 4) {
@@ -100,7 +99,7 @@ assert.match(
     null,
     0,
   )!.hint!,
-  /lấy nét/,
+  /chưa rõ nét/,
 );
 const glare = frame((x, y) => (x > 36 && x < 60 && y > 36 && y < 60 ? 246 : 120));
 assert.match(inspectPreview(glare, null, 0)!.hint!, /lóa/);
@@ -119,7 +118,6 @@ const input: GuidanceInput = {
   edge: 0,
   guide: quiet,
   preview,
-  tracking: null,
   busy: false,
   allowed: true,
   holding: false,
@@ -162,22 +160,6 @@ assert.deepEqual(
   [[], ['uneven']],
 );
 assert.equal(derive({ guide: inspectPreview(glare, null, 1100) }).quality?.code, 'glare');
-const ar: GuidanceInput['tracking'] = {
-  at: 1100,
-  event: {
-    state: 'normal',
-    sessionId: 'test',
-    planes: 1,
-    depthEnabled: true,
-    cameraForward: [0, 0, -1],
-    planeNormal: [0, 0, 1],
-    centerDistanceM: 0.18,
-  },
-};
-assert.equal(derive({ tracking: ar }).ar.tiltDeg, 0);
-assert.equal(derive({ tracking: ar, now: 3000 }).ar.distanceM, null);
-assert.equal(derive({ tracking: { ...ar, event: { ...ar.event, state: 'limited' } } }).ar.tiltDeg, null);
-
 // Slow changes below the adjacent-frame threshold must not accumulate into a full ring.
 let drifting = first;
 for (let i = 1; i <= 4; i++) {
@@ -220,7 +202,7 @@ for (const edge of [0, 1, 2, 3] as const) {
   layer = ghostReducer(layer, 'cycleEdge');
 }
 assert.equal(layer.edge, 0);
-console.log('PASS camera guidance contract, drift, AR freshness, marker evidence and four reference edges');
+console.log('PASS camera guidance contract, drift, marker evidence and four reference edges');
 
 const rhombus: Quad = [
   [0.2, 0.3],
@@ -370,71 +352,23 @@ assert.equal(derive({ ...standard, index: 0 }).pose, null);
 assert.equal(derive({ ...standard, now: 2000 }).pose, null);
 console.log('PASS bám ảnh 2D, xoay, thu phóng, mất ảnh và reset');
 
-// Independently construct a world-to-camera transform with a known optical centre.
-function view(x: number, y: number, z: number, yaw = 0) {
-  const c = Math.cos(yaw),
-    s = Math.sin(yaw);
-  return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, -c * x - s * z, -y, s * x - c * z, 1];
-}
-const anchor = { sessionId: 'test', frameTimestampNs: 10, viewMatrix: view(1, 2, 3) };
-const event = { ...ar.event, timestampNs: 11, viewMatrix: view(0.95, 2, 2.98, Math.PI / 12) };
-const result = relativePose(anchor, event, 1)!;
-assert.ok(Math.abs(result.rightM + 0.05) < 1e-6 && Math.abs(result.forwardM - 0.02) < 1e-6);
-assert.ok(Math.abs(result.angleDeg - 15) < 1e-6 && Math.abs(result.yawDeg - 15) < 1e-6);
-assert.equal(result.direction, 'expected');
-assert.equal(relativePose(anchor, event, 2)?.direction, 'opposite');
-assert.equal(relativePose(anchor, event, 3)?.direction, 'off_axis');
-assert.equal(relativePose(anchor, { ...event, viewMatrix: view(1, 2, 3, Math.PI / 9) }, 2)?.direction, 'stationary');
-for (const [index, x, y] of [
-  [1, -0.03, 0],
-  [2, 0.03, 0],
-  [3, 0, 0.03],
-  [4, 0, -0.03],
-]) {
-  assert.equal(relativePose(anchor, { ...event, viewMatrix: view(1 + x, 2 + y, 3) }, index)?.direction, 'expected');
-}
-const rotatedBase = { ...anchor, viewMatrix: view(1, 2, 3, Math.PI / 2) };
-assert.equal(
-  relativePose(rotatedBase, { ...event, viewMatrix: view(1, 2, 3.04, Math.PI / 2) }, 2)?.direction,
-  'expected',
-);
-for (const change of [
-  { state: 'limited' },
-  { sessionId: 'new' },
-  { timestampNs: 9 },
-  { timestampNs: NaN },
-  { viewMatrix: [] },
-  { viewMatrix: Array(16).fill(0) },
-  { viewMatrix: view(1, NaN, 1) },
-] as const) {
-  assert.equal(relativePose(anchor, { ...event, ...change }, 1), null);
-}
-const measured = { anchor, tracking: { event, at: 1100 } };
-assert.equal(derive(measured).pose?.source, 'ar');
-assert.equal(derive({ ...measured, now: 3000 }).pose, null);
-assert.equal(derive({ ...measured, busy: true }).pose, null);
-assert.equal(derive({ ...measured, mode: 'sections' }).pose, null);
-console.log('PASS tư thế AR, bốn hướng, quay tại chỗ, mất tín hiệu, ma trận lỗi và đổi phiên');
-
 // Auto capture is armed for one frame only. A repeated preview cannot advance the timer.
 const front = derive({ index: 0 });
 // Ảnh chính diện: tem dẹt rõ thì nhắc và không tự chụp; ảnh nghiêng thì không coi là lỗi.
 {
   const flat = (deg: number) => ({ ...preview, markers: preview.markers.map((m) => ({ ...m, tilt: deg })) });
   const tilted = derive({ index: 0, preview: flat(30) });
-  assert.match(tilted.correction ?? '', /song song/);
-  assert.equal(aligned(tilted, false), false);
+  assert.match(tilted.correction ?? '', /Máy đang nghiêng/);
+  assert.equal(aligned(tilted), false);
   assert.equal(
-    aligned(derive({ index: 0, preview: flat(15) }), false),
+    aligned(derive({ index: 0, preview: flat(15) })),
     true,
     'khung xem đọc góc thô nên chỉ chặn khi lệch rõ',
   );
   assert.equal(derive({ index: 1, preview: flat(30) }).correction, null);
 }
-assert.equal(aligned(front, false), true);
-assert.equal(aligned(derive({}), true), false);
-assert.equal(aligned(derive({ anchor, tracking: { event, at: 1100 } }), true), true);
-assert.equal(aligned(derive({ anchor, tracking: { event, at: 1100 }, index: 2 }), true), false);
+assert.equal(aligned(front), true);
+assert.equal(aligned(derive({})), true);
 const two = stampPreview(
   [
     marker,
@@ -451,9 +385,9 @@ const two = stampPreview(
 const extraStamp = derive({ mode: 'standard', index: 0, preview: two });
 assert.equal(extraStamp.stamps.status, 'detected');
 assert.ok(!extraStamp.warning);
-assert.equal(aligned(extraStamp, false), true);
-assert.equal(aligned(derive({ index: 0, preview: stampPreview([], [], 1100) }), false), false);
-assert.equal(aligned(derive({ mode: 'sections', index: 0, preview }), false), false);
+assert.equal(aligned(extraStamp), true);
+assert.equal(aligned(derive({ index: 0, preview: stampPreview([], [], 1100) })), false);
+assert.equal(aligned(derive({ mode: 'sections', index: 0, preview })), false);
 const three = stampPreview(
   [
     ...two.markers.map((m) => m.corners),
@@ -467,20 +401,20 @@ const three = stampPreview(
   [false, false, false],
   1100,
 );
-assert.equal(aligned(derive({ ...section, preview: three }), false), true);
-assert.equal(aligned(derive({ ...section, preview: two }), false), true);
-assert.equal(aligned(derive({ ...section, preview: two, referenceGrid: null }), false), false);
-assert.equal(aligned(derive(section), false), false);
+assert.equal(aligned(derive({ ...section, preview: three })), true);
+assert.equal(aligned(derive({ ...section, preview: two })), true);
+assert.equal(aligned(derive({ ...section, preview: two, referenceGrid: null })), false);
+assert.equal(aligned(derive(section)), false);
 let hold = emptyHold();
 for (let ms = 0; ms <= 3600; ms += 300) {
   const at = 1100 + ms;
   const guide = derive({ index: 0, guide: { ...quiet, at }, now: at, preview: { ...preview, at } });
-  const step = autoStep(hold, guide, true, at, false);
+  const step = autoStep(hold, guide, true, at);
   assert.equal(step.fire, ms === 3000);
   hold = step.state;
-  assert.equal(autoStep(hold, guide, true, at + 150, false).progress, step.progress);
+  assert.equal(autoStep(hold, guide, true, at + 150).progress, step.progress);
 }
-const started = autoStep(emptyHold(), front, true, 1100, false).state;
+const started = autoStep(emptyHold(), front, true, 1100).state;
 for (const change of [
   { allowed: false },
   { busy: true },
@@ -490,11 +424,11 @@ for (const change of [
   { guide: null },
   { preview: stampPreview([marker], [true], 1100) },
 ]) {
-  assert.deepEqual(autoStep(started, derive(change), true, 1100, false).state, emptyHold());
+  assert.deepEqual(autoStep(started, derive(change), true, 1100).state, emptyHold());
 }
-assert.deepEqual(autoStep(started, front, false, 1100, false).state, emptyHold());
-assert.deepEqual(autoStep(started, front, true, 2000, false).state, emptyHold());
-console.log('PASS tự chụp một ảnh, ngắt đếm, hướng AR, tem và vùng chung');
+assert.deepEqual(autoStep(started, front, false, 1100).state, emptyHold());
+assert.deepEqual(autoStep(started, front, true, 2000).state, emptyHold());
+console.log('PASS tự chụp một ảnh, ngắt đếm, tem và vùng chung');
 
 // The countdown must finish on a camera that needs up to 500 ms per frame, not restart at each marker scan.
 for (const cost of [50, 200, 350, 500]) {
@@ -513,7 +447,6 @@ for (const cost of [50, 200, 350, 500]) {
       derive({ index: 0, now, guide: { ...quiet, at: now }, preview: { ...preview, at: 1100 + scanned } }),
       true,
       now,
-      false,
     );
     state = step.state;
     fired = step.fire;

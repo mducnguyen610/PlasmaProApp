@@ -307,7 +307,7 @@ export function TissueRegionEditor({
         addWall(line);
         return;
       }
-      setNote('Vẽ lại, kết thúc gần điểm bắt đầu.');
+      setNote('Nét vẽ chưa khép. Hãy vẽ lại và kết thúc gần điểm đầu.');
       return;
     }
     const polygon = traceOutline(line, ratio);

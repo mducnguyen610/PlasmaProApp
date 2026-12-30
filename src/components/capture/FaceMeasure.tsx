@@ -153,19 +153,18 @@ function OneFace({
   if (drawing)
     return (
       <View testID="man-khoanh-mat" style={{ flex: 1, gap: space.s }}>
-        <ScrollView contentContainerStyle={{ paddingBottom: space.m }}>
-          <OutlineEditor
-            image={{ photoSource: { uri }, capture: { width, height } }}
-            value={points ?? []}
-            mode={drawing.mode}
-            onMode={(mode) => setDrawing({ ...drawing, mode })}
-            onReplace={(next) => {
-              setPoints(next);
-              setDrawing({ ...drawing, mode: undefined });
-            }}
-            onChange={setPoints}
-          />
-        </ScrollView>
+        <OutlineEditor
+          fill
+          image={{ photoSource: { uri }, capture: { width, height } }}
+          value={points ?? []}
+          mode={drawing.mode}
+          onMode={(mode) => setDrawing({ ...drawing, mode })}
+          onReplace={(next) => {
+            setPoints(next);
+            setDrawing({ ...drawing, mode: undefined });
+          }}
+          onChange={setPoints}
+        />
         <BottomActionBar>
           <Button
             label="Hủy"

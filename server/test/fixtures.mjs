@@ -20,9 +20,9 @@ export const jpeg = (n = 0, { width = WIDTH, height = HEIGHT, extra = [] } = {})
 ]);
 export const jpegUrl = (n) => `data:image/jpeg;base64,${jpeg(n).toString('base64')}`;
 
-const gate = gateRecord(captureGate({ ar: false, cameraReady: true, readiness: { checks: [
-  { key: 'wound', label: 'wound', ok: true, detail: '', required: true }, { key: 'light', label: 'light', ok: true, detail: '', required: true },
-], ready: true, headline: '', tone: 'green' } }), now());
+const gate = gateRecord(captureGate({ cameraReady: true, checks: [
+  { key: 'wound', label: 'wound', ok: true, detail: '' }, { key: 'light', label: 'light', ok: true, detail: '' },
+] }), now());
 /** Tem 15 mm ở góc ảnh, tọa độ 0..1. */
 export const STAMP = [[0.7, 0.6], [0.9, 0.6], [0.9, 0.85], [0.7, 0.85]];
 export const capture = (extra = {}) => ({

@@ -87,7 +87,7 @@ const HAI_MAT = [
     rec(
       'VL-02',
       'Một tem thì nhắc lấy tem phía đối diện',
-      await cau(p, /Lấy cả tem ở phía đối diện/),
+      await cau(p, /lấy cả tem ở phía đối diện/),
       await chuCua(p, 'huong-dan-chup'),
     );
     await anh(p, 'vet-lon-thieu-tem');
@@ -126,7 +126,7 @@ const HAI_MAT = [
     rec(
       'HM-01',
       'Ảnh đầu là toàn cảnh, thiếu tem thì nhắc cả hai mặt',
-      /Toàn cảnh/.test(await nhan(p)) && (await cau(p, /Lấy tem của cả hai mặt/)),
+      /Toàn cảnh/.test(await nhan(p)) && (await cau(p, /lấy tem của cả hai mặt/)),
       (await nhan(p)) + (await chuCua(p, 'huong-dan-chup')),
     );
     await L.dungTuChup(p);
@@ -135,7 +135,7 @@ const HAI_MAT = [
     rec(
       'HM-02',
       'Tem nghiêng ở mặt kia không bị coi là lỗi',
-      !/Điều chỉnh góc máy|méo/.test(await chuCua(p, 'huong-dan-chup')),
+      !/Máy đang nghiêng|méo/.test(await chuCua(p, 'huong-dan-chup')),
       await chuCua(p, 'huong-dan-chup'),
     );
     await anh(p, 'hai-mat-toan-canh');

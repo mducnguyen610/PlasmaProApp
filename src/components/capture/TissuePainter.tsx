@@ -5,6 +5,8 @@ import Svg, { Circle, Defs, G, Mask, Path, Polygon, Polyline, Rect } from 'react
 
 import { AppIcon } from '@/components/base/AppIcon';
 import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
+import { useScrollLock } from '@/components/base/scrollLock';
+import { drawingTouch, isDrawn, TAP_SLOP } from '@/lib/capture/strokeTouch';
 import { useInk } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
 import { clamp01, type Point } from '@/lib/images/imageLabel';
@@ -17,8 +19,6 @@ import {
 } from '@/lib/measure/tissueRegions';
 import { space, stage, T, radius } from '@/theme';
 
-/** Ngón tay xê dịch trong khoảng này vẫn là chạm, không phải nét vẽ. */
-const TAP_SLOP = 8;
 /** Bán kính cọ tẩy trên màn hình. Muốn tẩy nhỏ hơn thì phóng to ảnh. */
 export const ERASER_RADIUS = 13;
 const SHORT: Partial<Record<RegionTissue, string>> = {
@@ -73,15 +73,21 @@ export function TissuePainter({
   const stroke = useRef<Point[]>([]);
   const pinch = useRef<{ distance: number; zoom: number; x: number; y: number; focus: Point } | null>(null);
   const erasing = tool === 'erase';
+  useScrollLock(true);
   const { w, h } = size;
   const short = useWindowDimensions().height < 700;
   const [row, setRow] = useState(0);
   /** Lề hai bên khi ảnh bị thu theo chiều cao, để thông báo, nút phóng và kính lúp nằm trên ảnh. */
   const side = row && w ? Math.max(0, (row - w / zoom) / 2) : 0;
-  const point = ({ nativeEvent: e }: GestureResponderEvent): Point => [
+  const at = (e: { locationX: number; locationY: number }): Point => [
     clamp01(e.locationX / w),
     clamp01(e.locationY / h),
   ];
+  const finger = useRef<string | number | undefined>(undefined);
+  const point = ({ nativeEvent }: GestureResponderEvent) => {
+    const touch = drawingTouch(nativeEvent, finger.current);
+    return touch && at(touch);
+  };
   const within = (p: Point, z: number): Point => p.map((v) => Math.min(1 - 0.5 / z, Math.max(0.5 / z, v))) as Point;
   const reset = () => {
     stroke.current = [];
@@ -90,6 +96,8 @@ export function TissuePainter({
   const navigate = (e: GestureResponderEvent) => {
     const [a, b] = e.nativeEvent.touches;
     if (!a || !b) return false;
+    // Đang tô hoặc xóa thì ngón thứ hai chạm nhầm không được đổi sang phóng ảnh.
+    if (!pinch.current && isDrawn(stroke.current, size)) return false;
     reset();
     const d = Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
     const x = (a.pageX + b.pageX) / 2,
@@ -219,13 +227,15 @@ export function TissuePainter({
                 onResponderGrant={(e) => {
                   pinch.current = null;
                   if (navigate(e)) return;
-                  stroke.current = [point(e)];
+                  finger.current = e.nativeEvent.identifier;
+                  stroke.current = [at(e.nativeEvent)];
                   setDraft(stroke.current);
                 }}
                 onResponderMove={(e) => {
                   if (navigate(e) || pinch.current || !stroke.current.length) return;
-                  const p = point(e),
-                    line = stroke.current,
+                  const p = point(e);
+                  if (!p) return;
+                  const line = stroke.current,
                     last = line[line.length - 1];
                   if (Math.hypot((p[0] - last[0]) * w, (p[1] - last[1]) * h) >= 2) {
                     line.push(p);
@@ -239,7 +249,8 @@ export function TissuePainter({
                     return;
                   }
                   if (!stroke.current.length) return;
-                  const line = [...stroke.current, point(e)],
+                  const end = point(e);
+                  const line = end ? [...stroke.current, end] : stroke.current,
                     first = line[0];
                   reset();
                   const tap = line.every((p) => Math.hypot((p[0] - first[0]) * w, (p[1] - first[1]) * h) <= TAP_SLOP);

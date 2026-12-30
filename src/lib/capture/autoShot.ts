@@ -4,7 +4,7 @@ import { advanceHold, emptyHold, type HoldState } from './steady.ts';
 
 // Preview conditions are stricter than the manual shutter. The capture gate
 // is still evaluated at exposure, and the saved photo is checked separately.
-export function aligned(g: CameraGuidance, useAr: boolean) {
+export function aligned(g: CameraGuidance) {
   if (
     g.index == null ||
     g.index < 0 ||
@@ -20,14 +20,11 @@ export function aligned(g: CameraGuidance, useAr: boolean) {
     return false;
   if (g.mode === 'sections') return !g.index || g.overlap?.status === 'matched';
   // Hai mặt không có hướng dịch cố định. Bác sĩ xác nhận từng ảnh trước khi tự chụp.
-  if (!g.index || g.mode === 'planes') return true;
-  // Only AR establishes camera direction. Image translation alone cannot confirm a new angle.
-  if (g.pose?.status === 'tracked' && g.pose.source === 'ar') return g.pose.direction === 'expected';
-  // On an ordinary camera the operator selects the angle and arms each shot separately.
-  return !useAr;
+  // Image translation alone cannot confirm a new angle either: the operator confirms it and arms each shot separately.
+  return true;
 }
 
-export function autoStep(state: HoldState, g: CameraGuidance, enabled: boolean, now: number, useAr: boolean) {
+export function autoStep(state: HoldState, g: CameraGuidance, enabled: boolean, now: number) {
   const at = g.sampledAt,
     chart = g.stamps.detectedAt;
   if (
@@ -38,7 +35,7 @@ export function autoStep(state: HoldState, g: CameraGuidance, enabled: boolean, 
     now - chart >= STAMP_TTL ||
     now < at ||
     now - at > MAX_GAP ||
-    !aligned(g, useAr) ||
+    !aligned(g) ||
     g.stability !== 'steady'
   ) {
     return { state: emptyHold(), progress: 0, fire: false };

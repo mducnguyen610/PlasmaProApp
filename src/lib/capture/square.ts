@@ -1,5 +1,3 @@
-import type { ARIntrinsics } from './ar';
-
 /** Tỷ lệ rộng trên cao của khung ngắm và ảnh lưu khi chụp toàn vết, bằng tỷ lệ cảm biến của điện thoại cầm dọc. */
 export const WHOLE_RATIO = 3 / 4;
 /** Chụp từng phần đối chiếu vùng chung trên khung vuông. */
@@ -12,20 +10,6 @@ export function centerCrop(width: number, height: number, ratio: number) {
   const w = Math.min(width, Math.floor(height * ratio)),
     h = Math.min(height, Math.floor(width / ratio));
   return { originX: Math.floor((width - w) / 2), originY: Math.floor((height - h) / 2), width: w, height: h };
-}
-
-export function cropIntrinsics(k: ARIntrinsics, width: number, height: number, ratio: number) {
-  const crop = centerCrop(width, height, ratio);
-  const sx = width / k.width,
-    sy = height / k.height;
-  return {
-    width: crop.width,
-    height: crop.height,
-    fx: k.fx * sx,
-    fy: k.fy * sy,
-    cx: k.cx * sx - crop.originX,
-    cy: k.cy * sy - crop.originY,
-  };
 }
 
 // Bộ dò chỉ xét phần khung hình người chụp nhìn thấy.

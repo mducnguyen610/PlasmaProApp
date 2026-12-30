@@ -10,6 +10,7 @@ import {
 import { ALL_LESSONS, lessonsFor, missingLessons, readLessons } from './lessons.ts';
 import { shotWarnings, warningNotice, warningText } from './shotWarnings.ts';
 import { doctorWoundName, hasWoundLocation, woundIdentity } from '../wound/woundIdentity.ts';
+import type { LightIssue } from './readiness';
 import { cameraPrompt, scanArrow } from '../../components/capture/cameraPrompt.ts';
 
 const wound = (id: string, startDate?: string, extra = {}) => ({
@@ -68,19 +69,32 @@ assert.equal(hasWoundLocation({ location: 'Gót phải (ghi tay)' }), true, 'BC0
   const words = { trái: 'trái', phải: 'phải', lên: 'lên', xuống: 'xuống' };
   const back = { trái: 'phải', phải: 'trái', lên: 'xuống', xuống: 'lên' } as const;
   type Dir = keyof typeof words;
-  const controller = (move: Dir, status: string) =>
+  const controller = (move: Dir, status: string, issue?: LightIssue, seen = 2) =>
     ({
       allowed: true,
+      gate: { checks: [{ key: 'light', ok: !issue, issue }] },
       reference: { visible: true, status: 'ready' },
       guidance: {
         mode: 'sections',
         index: 1,
         move,
         tip: 'Dịch máy',
-        stamps: { status: 'ok', count: 2, required: 2 },
+        stamps: { status: 'ok', count: seen, required: 2, missing: seen < 2 },
         overlap: { status },
       },
     }) as unknown as Parameters<typeof cameraPrompt>[0];
+  // Đỏ khi ảnh có thể không dùng được, cam khi chỉ nên chỉnh thêm. Câu nhắc theo trạng thái flash.
+  const say = (issue?: LightIssue, seen = 2, flash = false) => {
+    const p = cameraPrompt(controller('trái', 'matched', issue, seen), flash);
+    return [p.action, !!p.stop];
+  };
+  assert.deepEqual(say('too_dark', 0), ['Ảnh đang quá tối. Hãy bật flash', true], 'quá tối được nhắc trước thiếu tem');
+  assert.deepEqual(say('too_dark', 2, true), ['Ảnh vẫn còn tối. Hãy ra vị trí sáng hơn', true]);
+  assert.deepEqual(say('too_bright', 2, true), ['Ảnh đang quá sáng. Hãy tắt flash', true]);
+  assert.deepEqual(say('dark', 0), ['Chưa thấy tem. Hãy đưa tem vào khung', true], 'đỏ được nhắc trước cam');
+  assert.deepEqual(say(undefined, 1), ['Mới thấy 1 tem. Hãy đưa đủ 2 tem vào khung', true]);
+  assert.deepEqual(say('dark'), ['Ảnh hơi tối. Hãy thử bật flash', false]);
+  assert.deepEqual(say('glare'), ['Ảnh bị lóa. Hãy nghiêng máy một chút', false]);
   for (const move of Object.keys(words) as Dir[]) {
     for (const status of ['insufficient', 'weak']) {
       const p = cameraPrompt(controller(move, status));

@@ -6,7 +6,7 @@ import { cropPhoto, discardShot } from '@/lib/capture/cropPhoto';
 import { WHOLE_RATIO } from '@/lib/capture/square';
 import { analyzeImage } from '@/lib/capture/analyzeImage';
 import { DEFAULT_ROI } from '@/lib/capture/quality';
-import { CAPTURE_DISTANCE } from '@/lib/capture/ar';
+import { CAPTURE_DISTANCE } from '@/lib/capture/readiness';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import { localDay } from '@/lib/plan/course';
 import { View, useWindowDimensions } from 'react-native';

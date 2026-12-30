@@ -1,4 +1,4 @@
-import { cameraPrompt } from './cameraPrompt';
+import { cameraPrompt, CHECKING } from './cameraPrompt';
 import { AimLayer, aimText } from './AimLayer';
 import { LiveGuide, ReferenceBand } from './LiveGuide';
 import { aligned, autoStep } from '@/lib/capture/autoShot';
@@ -8,12 +8,11 @@ import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView } from 'expo-camera';
 import { Image } from 'expo-image';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Svg, { Circle } from 'react-native-svg';
 import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 
 import { IssueNotice } from '@/components/wound/RecordParts';
-import { ARCameraView, arViewInBuild } from '@/components/capture/ARCameraView';
 import { useInk, useSurface } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
 import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/base/ui';
@@ -21,16 +20,15 @@ import { WoundOverlay } from '@/components/wound/WoundOverlay';
 import { movement } from '@/lib/capture/liveGuidance';
 import { arcSpot, messagePlace, pointsBox, type Place } from '@/lib/capture/stageLayout';
 import { coverMap } from '@/lib/capture/woundDetect';
-import { CAPTURE_DISTANCE, type ARTone } from '@/lib/capture/ar';
+import { CAPTURE_DISTANCE } from '@/lib/capture/readiness';
 import { CAPTURE_PROFILE_LABEL, type GateCheck } from '@/lib/capture/gate';
 import { C, captureUI, radius, space, stage, T, type Ink } from '@/theme';
 
 export type { CapturedPhoto } from '@/lib/capture/useCaptureCamera';
 
-const toneColor = (K: Ink): Record<ARTone, string> => ({
+const toneColor = (K: Ink) => ({
   green: K.green,
   amber: K.amber,
-  red: K.red,
   gray: K.textSoft,
 });
 
@@ -102,6 +100,30 @@ function Viewfinder() {
   );
 }
 
+/** Bốn trạng thái của khung ngắm. Đỏ và cam vẫn chụp tay được, trừ khi camera báo lỗi. */
+const SIGNAL = {
+  stop: { color: stage.red, icon: 'close-circle', label: 'Đỏ. Chưa nên chụp' },
+  adjust: { color: stage.amber, icon: 'alert-circle', label: 'Cam. Nên chỉnh thêm' },
+  good: { color: stage.green, icon: 'checkmark-circle', label: 'Xanh. Sẵn sàng chụp' },
+  wait: { color: stage.textSoft, icon: 'ellipsis-horizontal-circle', label: 'Xám. Đang chờ' },
+} as const;
+type Signal = keyof typeof SIGNAL;
+const STOP_AFTER_MS = 500;
+
+/** true khi `on` đã giữ liên tục đủ `ms`. Tắt ngay khi `on` tắt. */
+function useSustained(on: boolean, ms: number) {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    const timer = setTimeout(() => setHeld(true), ms);
+    return () => {
+      clearTimeout(timer);
+      setHeld(false);
+    };
+  }, [on, ms]);
+  return on && held;
+}
+
 function GateList({ checks }: { checks: GateCheck[] }) {
   const C = useInk();
   const TONE_COLOR = toneColor(C);
@@ -131,12 +153,12 @@ function GateList({ checks }: { checks: GateCheck[] }) {
 
 /**
  * Bước chụp dùng chung cho luồng A và luồng B. Tách từ guided-capture cũ; đã bỏ hẳn nút chụp không qua điều kiện của bản cũ.
- * Nút chụp chỉ bật khi cổng điều kiện của đúng chế độ đạt; hàm chụp kiểm lại cổng ngay lúc bấm (guardedCapture).
+ * Nút chụp bật khi camera sẵn sàng; hàm chụp kiểm lại ngay lúc bấm (guardedCapture). Độ sáng chỉ nhắc, không khóa nút.
  */
 /**
  * FR9: prefer cho biết lần mở lại sau ảnh mờ. 'camera': mở camera ngay khi đã có quyền (chụp lại là thao tác chính).
  */
-export type CaptureCameraProps = Omit<CaptureOptions, 'arViewInBuild'> & {
+export type CaptureCameraProps = CaptureOptions & {
   auto?: boolean;
   setAuto?: (value: boolean) => void;
   suspendAuto?: boolean;
@@ -169,7 +191,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   } = props;
   const needTwo = mode === 'sections',
     planes = mode === 'planes';
-  const controller = useCaptureCamera({ ...props, arViewInBuild });
+  const controller = useCaptureCamera(props);
   const {
     live,
     liveVisible,
@@ -180,9 +202,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     opening,
     needsPermission,
     permission,
-    arAvailable,
-    useAr,
-    hasPose,
+    lit,
     view,
     liveWound,
     gate,
@@ -194,26 +214,23 @@ export function CaptureCamera(props: CaptureCameraProps) {
     guidance,
     reference,
   } = controller;
-  const { camera, arCamera, focusPoint, onCameraReady, onCameraError, onTracking, onARError, setView } =
-    controller.bindings;
-  const { start, take, switchCamera, aimAt } = controller.actions;
+  const { camera, onCameraReady, onCameraError, setView } = controller.bindings;
+  const { start, take, aimAt } = controller.actions;
   const { uri: previous, visible: ghost, holding } = reference;
-  const {
-    tip,
-    ar: { distanceM: distance, farther },
-    stability,
-  } = guidance;
+  const { tip, stability } = guidance;
   const { height: winH } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   const shutterDisabled = live ? !canTake : busy || opening;
-  const prompt = cameraPrompt(controller);
   const steady = stability === 'steady';
   const [countdown, setCountdown] = useState(0);
+  // Đèn sáng liên tục, không nháy theo lần chụp: khung xem lấy mẫu bằng ảnh nhỏ nên chế độ nháy sẽ chớp liên tục.
+  const [torch, setTorch] = useState(false);
+  const prompt = cameraPrompt(controller, torch);
   const seconds = Math.max(1, Math.ceil(((1 - countdown) * HOLD_MS) / 1000));
   const { auto, setAuto, suspendAuto } = props;
   const firedIndex = useRef<number | undefined>(undefined);
   const [confirmed, confirmAngle] = useState<number | undefined>(undefined);
-  const manualAngle = !needTwo && !!guideIndex && (!hasPose || planes);
+  const manualAngle = !needTwo && !!guideIndex;
   const angleConfirmed = manualAngle && auto && confirmed === guideIndex;
   const verifyAngle = auto && manualAngle && !angleConfirmed;
   // A pause or a different slot invalidates the prior operator confirmation.
@@ -226,11 +243,23 @@ export function CaptureCamera(props: CaptureCameraProps) {
     ready &&
     !error &&
     !issueCode &&
-    (!guideIndex ||
-      (needTwo ? ghost : !hasPose || planes || (guidance.pose?.status === 'tracked' && guidance.pose.source === 'ar')));
-  const good = canTake && steady && aligned(guidance, hasPose) && !holding && !error && !issueCode;
+    (!guideIndex || !needTwo || ghost);
+  const good = canTake && lit && steady && aligned(guidance) && !holding && !error && !issueCode;
   const green = good && (!manualAngle || angleConfirmed);
-  const signal = !canTake ? stage.red : green ? stage.green : stage.amber;
+  // Chỉ báo đỏ khi tình trạng kéo dài, để khung không nhấp nháy theo từng khung xem.
+  const stopping = useSustained(!!prompt.stop && canTake, STOP_AFTER_MS);
+  // Lỗi cần xử lý là đỏ. Đang mở camera hoặc kiểm tra ảnh chỉ là chờ, dùng màu trung tính.
+  const level: Signal =
+    error || issueCode || (ready && !allowed)
+      ? 'stop'
+      : !canTake || !ready
+        ? 'wait'
+        : prompt.stop && stopping
+          ? 'stop'
+          : green
+            ? 'good'
+            : 'adjust';
+  const signal = SIGNAL[level].color;
   const counting = green && auto && autoAvailable && !suspendAuto && !busy;
   const side = Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
   const frame = compact && props.frame ? props.frame : { width: side, height: side };
@@ -261,7 +290,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
       if (auto && (error || issueCode)) setAuto?.(false);
       return;
     }
-    const next = autoStep(hold.current, guidance, good, Date.now(), hasPose);
+    const next = autoStep(hold.current, guidance, good, Date.now());
     hold.current = next.state;
     setCountdown(Math.floor(next.progress * 30) / 30);
     if (next.fire) {
@@ -275,7 +304,6 @@ export function CaptureCamera(props: CaptureCameraProps) {
     busy,
     guidance,
     good,
-    hasPose,
     setAuto,
     verifyAngle,
     guideIndex,
@@ -293,41 +321,33 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const instruction = !compact
     ? tip
     : waiting
-      ? 'Đang xử lý ảnh…'
+      ? CHECKING
       : !allowed
         ? statusText
-        : // Bác sĩ vừa chạm vào vết thì trả lời thao tác đó trước, câu này tự tắt.
-          aimText(controller.aim) && !counting
-          ? aimText(controller.aim)
-          : needsCorrection
-            ? prompt.action
-            : manualCheck
-              ? tip
-              : counting
-                ? 'Giữ yên · Tự chụp sau ' + seconds + ' giây'
-                : green
-                  ? 'Sẵn sàng. Bấm chụp'
-                  : matched
-                    ? 'Giữ yên, kiểm tra vùng chung'
-                    : angleConfirmed
-                      ? 'Giữ yên'
-                      : aligned(guidance, hasPose)
-                        ? tip
-                        : prompt.action;
+        : level === 'stop' && prompt.stop
+          ? prompt.action
+          : // Bác sĩ vừa chạm vào vết thì trả lời thao tác đó trước, câu này tự tắt.
+            aimText(controller.aim) && !counting
+            ? aimText(controller.aim)
+            : needsCorrection
+              ? prompt.action
+              : manualCheck
+                ? tip
+                : counting
+                  ? 'Hãy giữ yên. Tự chụp sau ' + seconds + ' giây'
+                  : green
+                    ? 'Đã sẵn sàng. Bấm để chụp'
+                    : matched
+                      ? 'Giữ yên, kiểm tra vùng chung'
+                      : angleConfirmed
+                        ? 'Giữ yên'
+                        : aligned(guidance)
+                          ? tip
+                          : prompt.action;
   // Một hướng duy nhất cho câu nhắc, cung chỉ hướng và nhãn trợ năng.
   const move =
     still || waiting || !allowed ? null : manualCheck ? guidance.move : good || angleConfirmed ? null : prompt.move;
-  const angleDone =
-    !still &&
-    allowed &&
-    !waiting &&
-    !move &&
-    (angleConfirmed ||
-      matched ||
-      (useAr &&
-        guidance.pose?.status === 'tracked' &&
-        guidance.pose.source === 'ar' &&
-        guidance.pose.direction === 'expected'));
+  const angleDone = !still && allowed && !waiting && !move && (angleConfirmed || matched);
   const target = move ?? (angleDone && !planes ? movement(needTwo, guideIndex ?? 0, reference.edge) : null);
   const stampBoxes = (guidance.stamps.overlay?.corners ?? []).map((q) =>
     pointsBox(q, view.width, view.height, space.s),
@@ -351,15 +371,17 @@ export function CaptureCamera(props: CaptureCameraProps) {
           testID: 'huong-dan-chup',
           text: instruction ?? '',
           tint: signal,
-          icon:
-            waiting || !ready
-              ? ('ellipsis-horizontal-circle' as const)
-              : !canTake
-                ? ('close-circle' as const)
-                : green
-                  ? ('checkmark-circle' as const)
-                  : ('alert-circle' as const),
+          icon: waiting ? SIGNAL.wait.icon : SIGNAL[level].icon,
         };
+  // Nhãn đứng trên câu nhắc, để biết mức độ mà không cần nhớ nghĩa của màu.
+  const verdict =
+    message.testID === 'huong-dan-chup' && !failure && !waiting && prompt.tone === 'attention'
+      ? level === 'stop'
+        ? 'Chưa nên chụp'
+        : level === 'adjust'
+          ? 'Nên chỉnh thêm'
+          : null
+      : null;
   const woundBox =
     liveWound?.found && liveWound.box && view.width > 0
       ? (() => {
@@ -394,17 +416,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
         <ActionPressable
           testID="nut-chup-bo"
           accessibilityRole="button"
-          accessibilityLabel={
-            live
-              ? allowed
-                ? adding
-                  ? 'Chụp thêm'
-                  : 'Chụp ảnh'
-                : 'Chờ đạt điều kiện'
-              : useAr
-                ? 'Mở camera AR'
-                : 'Mở camera'
-          }
+          accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ camera') : 'Mở camera'}
           accessibilityState={{ disabled: shutterDisabled, busy }}
           disabled={shutterDisabled}
           onPress={() => {
@@ -472,7 +484,6 @@ export function CaptureCamera(props: CaptureCameraProps) {
     live,
     allowed,
     busy,
-    useAr,
     shutterDisabled,
     adding,
     autoAvailable,
@@ -487,7 +498,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     guideIndex,
   ]);
   const shootRow = onControls ? null : (
-    <CameraActions {...{ live, allowed, shutterDisabled, busy, useAr, adding, start, take }} />
+    <CameraActions {...{ live, allowed, shutterDisabled, busy, adding, start, take }} />
   );
   if (needsPermission && !permission) return <View />;
   if (needsPermission)
@@ -517,13 +528,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
           {instruction}
         </Text>
       </View>
-      <Text
-        testID="khoang-cach-chup"
-        style={{ fontSize: T.body, textAlign: 'center', color: farther ? K.amber : K.text }}
-      >
-        {farther && distance !== null
-          ? `${Math.round(distance * 1000) / 10} cm · Nên chụp ở ${CAPTURE_DISTANCE}`
-          : `Cách vết thương ${CAPTURE_DISTANCE.replace('–', '\u2060–\u2060')}.`}
+      <Text testID="khoang-cach-chup" style={{ fontSize: T.body, textAlign: 'center', color: K.text }}>
+        {`Cách vết thương ${CAPTURE_DISTANCE.replace('–', '\u2060–\u2060')}.`}
       </Text>
     </View>
   );
@@ -544,36 +550,21 @@ export function CaptureCamera(props: CaptureCameraProps) {
         }}
       >
         {liveVisible ? (
-          useAr ? (
-            <ARCameraView
-              ref={arCamera}
-              style={{ flex: 1 }}
-              focusPoint={focusPoint}
-              onTracking={onTracking}
-              onError={onARError}
-            />
-          ) : (
-            <CameraView
-              ref={camera}
-              style={{ flex: 1 }}
-              facing="back"
-              flash="off"
-              enableTorch={false}
-              animateShutter={false}
-              onCameraReady={onCameraReady}
-              onMountError={onCameraError}
-            />
-          )
+          <CameraView
+            ref={camera}
+            style={{ flex: 1 }}
+            facing="back"
+            flash="off"
+            enableTorch={torch && !still}
+            animateShutter={false}
+            onCameraReady={onCameraReady}
+            onMountError={onCameraError}
+          />
         ) : compact ? null : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 35 }}>
             <Ionicons name="camera-outline" size={44} color={C.onDarkSoft} />
             <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: space.m, lineHeight: 22 }}>
-              {
-                <>
-                  Ứng dụng kiểm tra độ sáng{useAr ? ', theo dõi AR và khoảng cách' : ''} trước khi chụp. Giữ camera
-                  vuông góc với bề mặt vết thương.
-                </>
-              }
+              Ứng dụng kiểm tra độ sáng trước khi chụp. Giữ camera vuông góc với bề mặt vết thương.
             </Text>
           </View>
         )}
@@ -624,15 +615,42 @@ export function CaptureCamera(props: CaptureCameraProps) {
         {controller.canAim && !still && !holding && view.width > 0 && (
           <AimLayer width={view.width} height={view.height} aim={controller.aim} onAim={aimAt} />
         )}
+        {liveVisible && ready && !still && !holding && (
+          <ActionPressable
+            testID="den-flash"
+            accessibilityRole="switch"
+            aria-checked={torch}
+            accessibilityLabel="Đèn flash"
+            accessibilityState={{ checked: torch, disabled: busy }}
+            disabled={busy}
+            onPress={() => setTorch((on) => !on)}
+            style={({ pressed }) => ({
+              position: 'absolute',
+              top: space.m,
+              right: space.m,
+              width: captureUI.touch,
+              height: captureUI.touch,
+              borderRadius: captureUI.touch / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: torch ? stage.accent : stage.messageBg,
+              opacity: pressed ? 0.5 : 1,
+            })}
+          >
+            <Ionicons
+              name={torch ? 'flash' : 'flash-off-outline'}
+              size={captureUI.icon}
+              color={torch ? stage.bg : stage.text}
+            />
+          </ActionPressable>
+        )}
         {compact && !still && liveVisible && !holding && (
           <View
             pointerEvents="none"
             testID="tin-hieu-chup"
             accessible
             accessibilityRole="image"
-            accessibilityLabel={
-              !canTake ? 'Đỏ. Chưa thể chụp' : green ? 'Xanh. Sẵn sàng chụp' : 'Cam. Kiểm tra trước khi chụp tay'
-            }
+            accessibilityLabel={SIGNAL[level].label}
             style={{ position: 'absolute', inset: 0, borderWidth: 3, borderColor: signal, borderRadius: radius.m }}
           />
         )}
@@ -649,7 +667,14 @@ export function CaptureCamera(props: CaptureCameraProps) {
           <View
             pointerEvents="none"
             testID="thong-bao-anh"
-            style={{ position: 'absolute', left: space.m, right: space.m, [place]: space.m, alignItems: 'center' }}
+            style={{
+              position: 'absolute',
+              // Ở mép trên thì chừa chỗ cho nút đèn, hai bên bằng nhau để câu vẫn nằm giữa.
+              left: place === 'top' && !still ? space.m + captureUI.touch + space.s : space.m,
+              right: place === 'top' && !still ? space.m + captureUI.touch + space.s : space.m,
+              [place]: space.m,
+              alignItems: 'center',
+            }}
           >
             <View
               onLayout={({ nativeEvent: { layout } }) =>
@@ -671,19 +696,26 @@ export function CaptureCamera(props: CaptureCameraProps) {
               }}
             >
               <Ionicons name={message.icon} size={22} color={message.tint} />
-              <Text
-                testID={message.testID}
-                accessibilityLiveRegion="polite"
-                accessibilityRole={failure || notice?.warn ? 'alert' : undefined}
-                style={{
-                  flexShrink: 1,
-                  color: stage.text,
-                  fontSize: frame.width < 260 ? T.min : T.body,
-                  fontWeight: '700',
-                }}
-              >
-                {message.text}
-              </Text>
+              <View style={{ flexShrink: 1 }}>
+                {verdict ? (
+                  <Text testID="nhan-tin-hieu" style={{ color: signal, fontSize: T.min, fontWeight: '700' }}>
+                    {verdict}
+                  </Text>
+                ) : null}
+                <Text
+                  testID={message.testID}
+                  accessibilityLiveRegion="polite"
+                  accessibilityRole={failure || notice?.warn ? 'alert' : undefined}
+                  style={{
+                    flexShrink: 1,
+                    color: stage.text,
+                    fontSize: frame.width < 260 ? T.min : T.body,
+                    fontWeight: '700',
+                  }}
+                >
+                  {message.text}
+                </Text>
+              </View>
             </View>
           </View>
         )}
@@ -699,9 +731,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
         </Text>
       ) : null}
       {onStage ? shootRow : null}
-      {!compact && (
-        <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL[useAr ? 'ar_live' : 'standard_live']}${useAr ? '' : '. Camera thường không đo khoảng cách.'}`}</Muted>
-      )}
+      {!compact && <Muted>{`Chế độ: ${CAPTURE_PROFILE_LABEL.standard_live}. Ứng dụng không đo khoảng cách.`}</Muted>}
       {!compact && live && ready && !gate.allowed && firstBlock ? (
         <Text
           accessibilityLiveRegion="polite"
@@ -733,18 +763,6 @@ export function CaptureCamera(props: CaptureCameraProps) {
           </Disclosure>
         </Card>
       )}
-      {arAvailable && (!compact || (useAr && (!!issueCode || !!error || !allowed))) && (
-        <Button
-          label={useAr ? 'Dùng camera thường (không có AR)' : 'Dùng camera AR'}
-          icon="swap-horizontal"
-          variant="ghost"
-          disabled={busy}
-          onPress={() => {
-            setAuto?.(false);
-            switchCamera();
-          }}
-        />
-      )}
     </View>
   );
 }
@@ -754,7 +772,7 @@ export type SetControls = {
   busy: boolean;
   autoAvailable: boolean;
   shutter: ReactNode;
-  /** Có khi không dùng AR và ảnh hiện tại đang chờ bác sĩ xác nhận đúng góc. Chỉ có hiệu lực cho một góc. */
+  /** Có khi ảnh hiện tại đang chờ bác sĩ xác nhận đúng góc. Chỉ có hiệu lực cho một góc. */
   confirmAngle?: () => void;
 };
 
@@ -763,7 +781,6 @@ function CameraActions({
   allowed,
   shutterDisabled,
   busy,
-  useAr,
   adding,
   start,
   take,
@@ -772,7 +789,6 @@ function CameraActions({
   shutterDisabled: boolean;
   allowed: boolean;
   busy: boolean;
-  useAr: boolean;
   prefer?: 'camera' | 'library';
   adding: boolean;
   start: () => void;
@@ -782,7 +798,7 @@ function CameraActions({
     <View testID="camera-actions" style={{ flexDirection: 'row', gap: space.s }}>
       {live ? (
         <Button
-          label={allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ đạt điều kiện'}
+          label={allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ camera'}
           icon="camera"
           loading={busy}
           disabled={shutterDisabled}
@@ -791,7 +807,7 @@ function CameraActions({
         />
       ) : (
         <Button
-          label={useAr ? 'Mở camera AR' : 'Mở camera'}
+          label="Mở camera"
           icon="camera"
           variant="primary"
           loading={busy}

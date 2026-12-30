@@ -144,17 +144,11 @@ const base = (): AppData => ({
 
 const stdGate = gateRecord(
   captureGate({
-    ar: false,
     cameraReady: true,
-    readiness: {
-      checks: [
-        { key: 'wound', label: 'wound', ok: true, detail: '', required: true },
-        { key: 'light', label: 'light', ok: true, detail: '', required: true },
-      ],
-      ready: true,
-      headline: '',
-      tone: 'green',
-    },
+    checks: [
+      { key: 'wound', label: 'wound', ok: true, detail: '' },
+      { key: 'light', label: 'light', ok: true, detail: '' },
+    ],
   }),
   '2026-12-01T01:00:00Z',
 );
@@ -189,11 +183,6 @@ const capture = (id: string, extra: Partial<CaptureMetadata> = {}): CaptureMetad
     osVersion: null,
     cameraSupported: true,
     cameraPermission: 'granted',
-    arAdapter: 'unavailable',
-    worldTracking: null,
-    depth: null,
-    depthConfidence: null,
-    sceneMesh: null,
     measurementProfileAvailable: false,
     segmentationModelAvailable: false,
   },

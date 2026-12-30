@@ -1,5 +1,5 @@
 // Chạy: node src/lib/capture/gate.test.ts
-// Không còn đường bỏ qua kiểm tra; điều kiện thật sự khóa nút chụp và được kiểm lại lúc bấm chụp.
+// Chỉ camera chưa sẵn sàng mới khóa nút chụp, kiểm lại lúc bấm. Ánh sáng chỉ nhắc và chặn tự chụp.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
@@ -9,128 +9,53 @@ import {
   gateRecord,
   gateRecordValid,
   guardedCapture,
+  lightOk,
   REQUIRED_CHECKS,
   type GateResult,
 } from './gate.ts';
 import { bounded, nextMetering } from './metering.ts';
-import type { CaptureReadiness, LiveCheck } from './ar.ts';
+import { assessCapture, type LiveCheck } from './readiness.ts';
 
 let n = 0;
 const tests: [string, () => unknown][] = [];
 const t = (name: string, fn: () => unknown) => tests.push([name, fn]);
 
-const chk = (key: LiveCheck['key'], ok: boolean | null, required = true): LiveCheck => ({
-  key,
-  label: key,
-  ok,
-  detail: `${key} ${ok}`,
-  required,
-});
-const readiness = (checks: LiveCheck[]): CaptureReadiness => ({
-  checks,
-  ready: checks.every((c) => !c.required || c.ok === true),
-  headline: '',
-  tone: 'gray',
-});
-const stdOk = readiness([chk('wound', true), chk('light', true), chk('distance', null, false)]);
-const arOk = readiness([
-  chk('tracking', true),
-  chk('wound', true),
-  chk('light', true),
-  chk('distance', true),
-  chk('angle', null, false),
-]);
+const chk = (key: LiveCheck['key'], ok: boolean | null): LiveCheck => ({ key, label: key, ok, detail: `${key} ${ok}` });
+const stdOk = [chk('wound', true), chk('light', true)];
 
-t('GATE-01 camera thường đạt khi camera sẵn sàng, có vết thương, đủ sáng; không đòi khoảng cách AR', () => {
-  const g = captureGate({ ar: false, cameraReady: true, readiness: stdOk });
+t('GATE-01 camera sẵn sàng thì chụp được', () => {
+  const g = captureGate({ cameraReady: true, checks: stdOk });
   assert.equal(g.allowed, true);
   assert.equal(g.profile, 'standard_live');
-  assert.ok(!g.checks.some((c) => c.key === 'distance' || c.key === 'tracking'));
+  assert.deepEqual(g.reasons, []);
 });
-t(
-  'GATE-02 camera thường vẫn chụp khi không tìm thấy vết, chặn khi thiếu sáng, camera chưa sẵn sàng, hoặc chưa xác định',
-  () => {
-    assert.equal(
-      captureGate({ ar: false, cameraReady: true, readiness: readiness([chk('wound', false), chk('light', true)]) })
-        .allowed,
-      true,
-    );
-    assert.equal(
-      captureGate({ ar: false, cameraReady: true, readiness: readiness([chk('wound', true), chk('light', false)]) })
-        .allowed,
-      false,
-    );
-    assert.equal(captureGate({ ar: false, cameraReady: false, readiness: stdOk }).allowed, false);
-    // Chưa xác định (null) là chặn, không coi là đạt.
-    assert.equal(
-      captureGate({ ar: false, cameraReady: true, readiness: readiness([chk('wound', null), chk('light', true)]) })
-        .allowed,
-      true,
-    );
-    assert.equal(
-      captureGate({ ar: false, cameraReady: true, readiness: readiness([chk('wound', true), chk('light', null)]) })
-        .allowed,
-      false,
-    );
-  },
-);
-t('GATE-03 thiếu hẳn một điều kiện bắt buộc thì chặn', () => {
-  const g = captureGate({ ar: false, cameraReady: true, readiness: readiness([chk('wound', true)]) });
+t('GATE-02 thiếu sáng, chói, chưa đo được hoặc không thấy vết đều không khóa chụp tay', () => {
+  for (const wound of [true, false, null])
+    for (const light of [true, false, null]) {
+      const g = captureGate({ cameraReady: true, checks: [chk('wound', wound), chk('light', light)] });
+      assert.equal(g.allowed, true, `${wound} ${light}`);
+      assert.equal(g.checks.find((c) => c.key === 'light')?.ok, light, 'vẫn báo đúng tình trạng ánh sáng');
+    }
+  assert.equal(captureGate({ cameraReady: true, checks: [] }).allowed, true);
+});
+t('GATE-03 camera chưa sẵn sàng thì chặn và nêu lý do', () => {
+  const g = captureGate({ cameraReady: false, checks: stdOk });
   assert.equal(g.allowed, false);
-  assert.ok(g.reasons.some((r) => r.startsWith('light')));
+  assert.match(g.reasons[0], /^Camera: /);
 });
-t('GATE-04 AR đòi thêm theo dõi AR và khoảng cách', () => {
-  assert.equal(captureGate({ ar: true, cameraReady: true, readiness: arOk }).allowed, true);
-  assert.equal(
-    captureGate({
-      ar: true,
-      cameraReady: true,
-      readiness: readiness([chk('tracking', false), chk('wound', true), chk('light', true), chk('distance', true)]),
-    }).allowed,
-    false,
-  );
-  assert.equal(
-    captureGate({
-      ar: true,
-      cameraReady: true,
-      readiness: readiness([chk('tracking', true), chk('wound', true), chk('light', true), chk('distance', null)]),
-    }).allowed,
-    false,
-  );
-  assert.equal(
-    captureGate({
-      ar: true,
-      cameraReady: true,
-      readiness: readiness([chk('tracking', true), chk('wound', true), chk('light', true), chk('distance', false)]),
-    }).allowed,
-    false,
-  );
-  // Góc không bắt buộc nhưng sai rõ thì chặn (như assessCapture).
-  assert.equal(
-    captureGate({
-      ar: true,
-      cameraReady: true,
-      readiness: readiness([
-        chk('tracking', true),
-        chk('wound', true),
-        chk('light', true),
-        chk('distance', true),
-        chk('angle', false, false),
-      ]),
-    }).allowed,
-    false,
-  );
+t('GATE-04 tự chụp chỉ khi đo được đủ sáng', () => {
+  const lit = (light: boolean | null) => lightOk(captureGate({ cameraReady: true, checks: [chk('light', light)] }));
+  assert.deepEqual([lit(true), lit(false), lit(null)], [true, false, false]);
+  assert.equal(lightOk(captureGate({ cameraReady: true, checks: [] })), false);
 });
-t('GATE-05 trạng thái đổi từ chưa đạt sang đạt rồi lại chưa đạt', () => {
-  const seq = [
-    readiness([chk('wound', null), chk('light', null)]),
-    stdOk,
-    readiness([chk('wound', false), chk('light', false)]),
-  ];
-  assert.deepEqual(
-    seq.map((r) => captureGate({ ar: false, cameraReady: true, readiness: r }).allowed),
-    [false, true, false],
-  );
+t('GATE-05 đo sáng trên khung xem', () => {
+  const at = (meanLuma: number | null, clippedFraction = 0, now = 100) =>
+    assessCapture({ wound: { found: false, meanLuma, clippedFraction }, woundAt: 0, now }).find(
+      (c) => c.key === 'light',
+    )?.ok;
+  assert.deepEqual([at(125), at(35), at(120, 0.3), at(null)], [true, false, false, null]);
+  assert.equal(at(125, 0, 5000), null, 'khung cũ không dùng để kết luận');
+  assert.equal(assessCapture({ wound: null, woundAt: null, now: 0 })[0].ok, null);
 });
 t('GATE-06 ảnh thư viện: kiểm riêng, nhãn nguồn riêng', () => {
   const okQ = {
@@ -159,30 +84,34 @@ t('GATE-06 ảnh thư viện: kiểm riêng, nhãn nguồn riêng', () => {
   assert.equal(galleryGate({ decoded: false, woundFound: null, quality: null }).allowed, false);
 });
 t('GATE-07 bản ghi cổng chỉ tạo từ kết quả đạt; kho kiểm lại bản ghi', () => {
-  const ok = captureGate({ ar: false, cameraReady: true, readiness: stdOk });
+  const ok = captureGate({ cameraReady: true, checks: stdOk });
   const rec = gateRecord(ok, '2026-12-01T00:00:00Z');
   assert.equal(gateRecordValid(rec), true);
-  assert.throws(() => gateRecord(captureGate({ ar: false, cameraReady: false, readiness: stdOk }), 'x'));
+  assert.throws(() => gateRecord(captureGate({ cameraReady: false, checks: stdOk }), 'x'));
   // Bản ghi giả có passed nhưng thiếu điều kiện bắt buộc thì không hợp lệ.
-  assert.equal(gateRecordValid({ ...rec, checks: rec.checks.filter((c) => c.key !== 'light') }), false);
+  assert.equal(gateRecordValid({ ...rec, checks: rec.checks.filter((c) => c.key !== 'camera') }), false);
   assert.equal(
-    gateRecordValid({ ...rec, checks: rec.checks.map((c) => (c.key === 'light' ? { ...c, ok: null } : c)) }),
+    gateRecordValid({ ...rec, checks: rec.checks.map((c) => (c.key === 'camera' ? { ...c, ok: null } : c)) }),
     false,
   );
   assert.equal(gateRecordValid({ ...rec, profile: 'ar_live' }), false);
+  // Ảnh tối do bác sĩ chụp tay vẫn lưu được, hồ sơ giữ kết quả đo sáng.
+  const dark = gateRecord(captureGate({ cameraReady: true, checks: [chk('light', false)] }), 'now');
+  assert.equal(gateRecordValid(dark), true);
+  assert.deepEqual(dark.checks[1], { key: 'light', ok: false, required: false });
+  // Ảnh và bản nháp của các bản trước, khi độ sáng còn bắt buộc hoặc chụp bằng AR, vẫn hợp lệ.
+  const old = (profile: 'standard_live' | 'ar_live', keys: string[]) =>
+    gateRecordValid({ ...rec, profile, checks: keys.map((key) => ({ key, ok: true, required: true })) });
+  assert.equal(old('standard_live', ['camera', 'light']), true);
+  assert.equal(old('ar_live', ['camera', 'tracking', 'light', 'distance']), true);
   assert.equal(gateRecordValid(undefined), false);
-  for (const p of Object.keys(REQUIRED_CHECKS))
-    assert.ok(REQUIRED_CHECKS[p as keyof typeof REQUIRED_CHECKS].length >= 2);
+  for (const keys of Object.values(REQUIRED_CHECKS)) assert.ok(keys.length >= 1);
 });
 t('GATE-08 kiểm lại lúc bấm: điều kiện hỏng ngay trước khi bấm thì không chụp', async () => {
   const shutter = createShutter();
   let shots = 0;
-  let current: GateResult = captureGate({ ar: false, cameraReady: true, readiness: stdOk });
-  current = captureGate({
-    ar: false,
-    cameraReady: true,
-    readiness: readiness([chk('wound', false), chk('light', false)]),
-  });
+  let current: GateResult = captureGate({ cameraReady: true, checks: stdOk });
+  current = captureGate({ cameraReady: false, checks: stdOk });
   const r = await guardedCapture(
     shutter,
     () => current,
@@ -198,7 +127,7 @@ t('GATE-08 kiểm lại lúc bấm: điều kiện hỏng ngay trước khi bấ
 t('GATE-09 khóa nút chụp: bấm liên tiếp chỉ chụp một lần; khóa mở lại sau khi xong hoặc lỗi', async () => {
   const shutter = createShutter();
   let shots = 0;
-  const ok = () => captureGate({ ar: false, cameraReady: true, readiness: stdOk });
+  const ok = () => captureGate({ cameraReady: true, checks: stdOk });
   let release!: () => void;
   const slow = () =>
     new Promise<string>((res) => {
@@ -246,19 +175,12 @@ t('Camera trả kết quả, lỗi hoặc quá hạn đều kết thúc chờ', 
 });
 
 t('Không tìm thấy vết vẫn chụp và giữ đúng kết quả bộ dò trong hồ sơ', () => {
-  for (const ar of [true, false]) {
-    const r = captureGate({
-      ar,
-      cameraReady: true,
-      readiness: readiness([chk('tracking', true), chk('wound', false), chk('light', true), chk('distance', true)]),
-    });
-    const rec = gateRecord(r, '2026-12-18T00:00:00Z');
-    assert.ok(gateRecordValid(rec));
-    assert.deepEqual(
-      rec.checks.find((c) => c.key === 'wound'),
-      { key: 'wound', ok: false, required: false },
-    );
-  }
+  const rec = gateRecord(captureGate({ cameraReady: true, checks: [chk('wound', false), chk('light', true)] }), 'now');
+  assert.ok(gateRecordValid(rec));
+  assert.deepEqual(
+    rec.checks.find((c) => c.key === 'wound'),
+    { key: 'wound', ok: false, required: false },
+  );
 });
 
 for (const [name, fn] of tests) {

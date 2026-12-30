@@ -128,17 +128,11 @@ const base = (): AppData => ({
 
 const stdGate = gateRecord(
   captureGate({
-    ar: false,
     cameraReady: true,
-    readiness: {
-      checks: [
-        { key: 'wound', label: 'wound', ok: true, detail: '', required: true },
-        { key: 'light', label: 'light', ok: true, detail: '', required: true },
-      ],
-      ready: true,
-      headline: '',
-      tone: 'green',
-    },
+    checks: [
+      { key: 'wound', label: 'wound', ok: true, detail: '' },
+      { key: 'light', label: 'light', ok: true, detail: '' },
+    ],
   }),
   '2026-12-01T01:00:00Z',
 );
@@ -173,11 +167,6 @@ const capture = (id: string, extra: Partial<CaptureMetadata> = {}): CaptureMetad
     osVersion: null,
     cameraSupported: true,
     cameraPermission: 'granted',
-    arAdapter: 'unavailable',
-    worldTracking: null,
-    depth: null,
-    depthConfidence: null,
-    sceneMesh: null,
     measurementProfileAvailable: false,
     segmentationModelAvailable: false,
   },
@@ -356,7 +345,7 @@ t('REC-08 ảnh không qua cổng điều kiện, hoặc nguồn không khớp c
   assert.throws(() => applyCaptureRecord(base(), noGate, ctx('6')), /điều kiện/);
   const fake = flowA('CAP-G2');
   fake.photo.capture = capture('CAP-G2', {
-    gate: { ...stdGate, checks: stdGate.checks.map((c) => ({ ...c, ok: c.key === 'light' ? null : c.ok })) },
+    gate: { ...stdGate, checks: stdGate.checks.map((c) => ({ ...c, ok: c.key === 'camera' ? null : c.ok })) },
   });
   assert.throws(() => applyCaptureRecord(base(), fake, ctx('6')), /điều kiện/);
   const gallery = flowA('CAP-G3');

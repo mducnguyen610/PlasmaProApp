@@ -63,9 +63,10 @@ const placeRule = {
   planes: 'Tem của mặt nào chỉ đo được mặt đó.',
 } as const;
 const signals = [
-  ['Đỏ', 'Chưa thể chụp. Làm theo hướng dẫn trong khung.', stage.red, 'close-circle'],
-  ['Cam', 'Kiểm tra lại. Có thể bấm chụp tay nếu phù hợp.', stage.amber, 'alert-circle'],
+  ['Đỏ', 'Chưa nên chụp, ảnh có thể không dùng được. Hãy làm theo câu nhắc.', stage.red, 'close-circle'],
+  ['Cam', 'Chụp được nhưng nên chỉnh thêm theo câu nhắc.', stage.amber, 'alert-circle'],
   ['Xanh', 'Giữ yên 3 giây để máy tự chụp khi đang bật tự động.', stage.green, 'checkmark-circle'],
+  ['Xám', 'Đang mở camera hoặc kiểm tra ảnh. Chờ một chút.', stage.textSoft, 'ellipsis-horizontal-circle'],
 ] as const;
 
 /**
