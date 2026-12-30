@@ -1,4 +1,4 @@
-import { cameraPrompt, CHECKING } from './cameraPrompt';
+import { cameraPrompt, CHECKING, SHOOTING } from './cameraPrompt';
 import { AimLayer, aimText } from './AimLayer';
 import { LiveGuide, ReferenceBand } from './LiveGuide';
 import { aligned, autoStep } from '@/lib/capture/autoShot';
@@ -321,7 +321,9 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const instruction = !compact
     ? tip
     : waiting
-      ? CHECKING
+      ? controller.shooting
+        ? SHOOTING
+        : CHECKING
       : !allowed
         ? statusText
         : level === 'stop' && prompt.stop
