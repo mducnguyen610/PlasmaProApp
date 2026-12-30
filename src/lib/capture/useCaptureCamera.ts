@@ -79,6 +79,8 @@ export function useCaptureCamera({
   const [live, setLive] = useState(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** Từ lúc bấm tới khi có ảnh. Sau đó máy có thể dịch, chỉ còn kiểm tra ảnh. */
+  const [shooting, setShooting] = useState(false);
   const [error, setError] = useState('');
   // Lỗi camera theo bảng sự cố chung (errorCatalog), có nút xử lý ngay.
   const [issueCode, setIssueCode] = useState<'camera_denied' | 'camera_unavailable' | null>(null);
@@ -232,6 +234,7 @@ export function useCaptureCamera({
     setError('');
     setBlocked([]);
     setBusy(true);
+    setShooting(true);
     const token = generation.current;
     // Đọc trước khi khung xem dừng, vì lúc đó điểm chạm bị xóa.
     const aimed = scan ? null : tracker.aimPoint();
@@ -258,6 +261,7 @@ export function useCaptureCamera({
             exif: false,
             skipProcessing: false,
           });
+          setShooting(false);
           if (!picture?.uri) throw new Error('Camera chưa trả về ảnh.');
           return {
             g,
@@ -310,7 +314,10 @@ export function useCaptureCamera({
       setError(e instanceof Error ? e.message : 'Chưa chụp được ảnh.');
     } finally {
       inFlight.current = false;
-      if (mounted.current) setBusy(false);
+      if (mounted.current) {
+        setBusy(false);
+        setShooting(false);
+      }
     }
   };
 
@@ -367,6 +374,7 @@ export function useCaptureCamera({
     liveVisible,
     ready,
     busy,
+    shooting,
     allowed,
     opening,
     needsPermission,

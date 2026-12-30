@@ -10,7 +10,11 @@ export interface WoundRecognizer {
   /** Nhận diện trên ảnh đã chụp. `pixelAreaCm2`: diện tích một điểm ảnh khi có thước đo (AR), để trả areaCm2. */
   recognize(
     uri: string,
-    opts?: { framing?: import('../capture/types').Framing; pixelAreaCm2?: number | null },
+    /** framing có thể chưa đọc xong: mô-đun không cần tem thì chạy ngay, không chờ. */
+    opts?: {
+      framing?: import('../capture/types').Framing | Promise<import('../capture/types').Framing>;
+      pixelAreaCm2?: number | null;
+    },
   ): Promise<RecognitionResult>;
   /**
    * Bám vết thương trên khung xem trực tiếp để hướng dẫn chụp. Mô-đun không hỗ trợ thì bỏ trống,

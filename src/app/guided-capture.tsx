@@ -102,7 +102,7 @@ import {
 } from '@/lib/ai';
 import { noColor } from '@/lib/capture/stampColor';
 import type { StampReading } from '@/lib/capture/colorGrid';
-import { readStamp, readColorStamps } from '@/lib/capture/readStamp';
+import { readStamp, readShot } from '@/lib/capture/readStamp';
 import { STAMP_DETECTOR, type StampResult } from '@/lib/capture/stampDetect';
 import { movement } from '@/lib/capture/liveGuidance';
 import { SQUARE_RATIO, WHOLE_RATIO } from '@/lib/capture/square';
@@ -113,7 +113,7 @@ import { distanceSource, estimateAreaCm2, HIT_SOURCE_LABEL } from '@/lib/capture
 
 import { CAPTURE_PROFILE_LABEL, galleryGate, gateRecord } from '@/lib/capture/gate';
 import { automaticMeasurement, otherRois, roiFrom } from '@/lib/capture/recognition';
-import { DARK_LUMA, unknownQuality, type CheckedQuality } from '@/lib/capture/quality';
+import { DARK_LUMA, evaluateCandidates, unknownQuality, withStamps, type CheckedQuality } from '@/lib/capture/quality';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
 import type { Framing, CaptureMetadata, CaptureQuality, DeviceCapabilities, Roi } from '@/lib/capture/types';
 import { VERIFICATION_LABEL, verificationProblem } from '@/lib/capture/captureRecord';
@@ -1142,13 +1142,15 @@ export default function CaptureFlow() {
     selected && photo?.imageSource === 'gallery'
       ? galleryGate({ decoded: !!selected.quality.metrics, woundFound: !!photoWound?.found, quality: selected.quality })
       : null;
+  // Ảnh vào được bộ khi có tem đã qua kiểm tra độ nét trên tem, nên vết ít chi tiết không chặn bước đo.
+  const sharpByStamp = photo?.imageSource === 'live_camera' && !!representative?.capture.framing?.stamps.length;
   const targetProblem = !checkTarget
     ? null
     : !selected
       ? 'Đang kiểm tra vùng đã chọn…'
       : !selected.quality.metrics
         ? 'Không kiểm tra được vùng đã chọn. Chọn vùng khác hoặc chụp lại.'
-        : selected.quality.sharpness === 'warn'
+        : selected.quality.sharpness === 'warn' && !sharpByStamp
           ? 'Vùng đã chọn chưa rõ nét. Chọn vùng khác hoặc chụp lại.'
           : selectedGate && !selectedGate.allowed
             ? 'Vùng đã chọn thiếu sáng hoặc bị chói. Chọn vùng khác hoặc đổi ảnh.'
@@ -1260,7 +1262,7 @@ export default function CaptureFlow() {
   const today = todayIso();
   // Ảnh đã có không chụp lại được: cảnh báo mờ (nếu có) không chặn gán nhãn; ảnh mờ vẫn không đạt chất lượng khi xuất.
   const missingQuality = !editing && !!photo && !analyzing && !quality.metrics;
-  const blurry = missingQuality || (!editing && !!photo && !analyzing && quality.sharpness === 'warn');
+  const blurry = missingQuality || (!editing && !!photo && !analyzing && quality.sharpness === 'warn' && !sharpByStamp);
 
   const visitText = editIm ? imageSourceLine(editIm, data.visits ?? []) : '';
   // Khối nhận diện ngắn ở đầu buồng chụp: "Gót chân trái" / "BN003".
@@ -1443,22 +1445,31 @@ export default function CaptureFlow() {
     setShotMsg(null);
     setPickedShot(null);
     setNoticeKey(null);
-    const { stamps, color, readings } = await readColorStamps(shot.uri, shot.width, shot.height).catch(() => ({
+    const reading = readShot(shot.uri, shot.width, shot.height).catch(() => ({
       stamps: [],
       readings: [],
       color: noColor('error'),
+      evidence: [],
+      small: null,
     }));
-    const found0 = await recognizePhoto(shot, { mode: mode ?? 'standard', whole: !sections, stamps, color }).then(
+    // Nhận diện vết chạy cùng lúc với đọc tem, không chờ nhau.
+    const recognizing = recognizePhoto(
+      shot,
+      reading.then(({ stamps, color }) => ({ mode: mode ?? 'standard', whole: !sections, stamps, color })),
+    ).then(
       (r) => r.found,
       () => null,
     );
+    const { stamps, color, readings, evidence, small } = await reading;
+    const found0 = await recognizing;
     const found =
       aiOffAfterCaptureForTest() && found0
         ? { ...found0, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null }
         : found0;
-    const q: CheckedQuality = await analyzeImage(shot.uri, roiFrom(found), otherRois(found)).catch(() =>
-      unknownQuality(),
-    );
+    const inWound: CheckedQuality = small
+      ? evaluateCandidates(small.data, small.width, small.height, roiFrom(found), otherRois(found))
+      : await analyzeImage(shot.uri, roiFrom(found), otherRois(found)).catch(() => unknownQuality());
+    const q = withStamps(inWound, evidence);
     setChecking(false);
     const target = retakeKey;
     if (!q.metrics) {
@@ -1467,9 +1478,11 @@ export default function CaptureFlow() {
       void discardTempPhoto([shot.uri]);
       return;
     }
-    if (q.sharpness === 'warn' || q.sharpness === 'fail') {
+    // Có tem thì chỉ khe tem quyết định ảnh mờ, vết ít chi tiết chỉ là lời nhắc. Ảnh mờ nặng không còn đọc được tem,
+    // nên không có tem mà vùng vết cũng thiếu chi tiết thì vẫn coi là mờ.
+    if (q.sharpness === 'fail' || (q.sharpness === 'warn' && !stamps.length)) {
       // Ảnh quá tối cũng mất chi tiết như ảnh mờ, nên nêu đúng nguyên nhân để bác sĩ biết cần bật flash.
-      const dark = q.metrics.meanLuma < DARK_LUMA;
+      const dark = !stamps.length && q.metrics.meanLuma < DARK_LUMA;
       setShotMsg({
         text: target
           ? `Ảnh mới ${dark ? 'quá tối' : 'bị mờ'} nên chưa thay ${seqText(target)}. ${dark ? 'Hãy bật flash hoặc ra vị trí sáng hơn rồi chụp lại.' : 'Hãy giữ yên máy và chụp lại.'}`

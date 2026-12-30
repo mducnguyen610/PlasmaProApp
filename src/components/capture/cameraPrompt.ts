@@ -36,6 +36,7 @@ const moveText = {
   xuống: 'Dịch máy xuống dưới',
 };
 export const CHECKING = 'Đang kiểm tra ảnh. Chờ một chút nhé';
+export const SHOOTING = 'Đang chụp. Hãy giữ yên máy';
 const opposite = { trái: 'phải', phải: 'trái', lên: 'xuống', xuống: 'lên' } as const;
 
 // Pick one instruction. Neither a match nor a steady frame authorizes capture.
@@ -50,7 +51,7 @@ export function cameraPrompt(c: CaptureController, flash = false): Prompt {
     move,
   });
 
-  if (c.busy) return neutral(CHECKING);
+  if (c.busy) return neutral(c.shooting ? SHOOTING : CHECKING);
   if (!c.allowed) return attention(c.statusText);
   if (c.error) return attention(c.error);
   if (reference.holding) return neutral('Đang xem ảnh trước', g.message);

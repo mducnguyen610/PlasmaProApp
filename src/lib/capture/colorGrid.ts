@@ -1,6 +1,6 @@
 import type { Point } from '../images/photoMarks';
 import { applyHomography, homographyFrom, orderCorners, type Quad } from '../measure/stampCalibration.ts';
-import { markerGeometry, MIN_STAMP_SIDE, seamQuality } from './markerQuality.ts';
+import { markerGeometry, MIN_STAMP_SIDE, seamDepth, seamQuality } from './markerQuality.ts';
 import { refineCorners } from './stampRefine.ts';
 import { fitSamples, matchesChart, sample, type Raster } from './stampColor.ts';
 
@@ -110,6 +110,8 @@ function locate(image: Raster, cx: number, cy: number, radians: number, scale: n
   return matchesChart(image, ordered, minimum) ? ordered : null;
 }
 
+export const luma = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
 /** B2 chỉ định vị sơ bộ. Tính hình học theo bốn cạnh đo được. */
 export function colorGrids(image: Raster, minimum = MIN_STAMP_SIDE): Quad[] {
   const { data, width: w, height: h } = image;
@@ -173,6 +175,45 @@ export function colorGrids(image: Raster, minimum = MIN_STAMP_SIDE): Quad[] {
   return result;
 }
 
+/** Bản ảnh dùng để tìm tem. gain là số lần đã nhân sáng so với ảnh gốc. */
+export interface StampSearch {
+  corners: Quad[];
+  raster: Raster;
+  gain: number;
+}
+
+/** Tìm tem trên khung xem hoặc ảnh đã chụp. Ảnh tối thì tìm lại trên bản sao làm sáng, vì bộ tìm tem dựa vào ngưỡng sáng cố định. */
+export function findStamps(raster: Raster, minimum: number): StampSearch {
+  const plain = { corners: colorGrids(raster, minimum), raster, gain: 1 };
+  if (plain.corners.length) return plain;
+  const { data } = raster;
+  const counts = new Uint32Array(256);
+  let total = 0;
+  for (let i = 0; i + 2 < data.length; i += 28) {
+    counts[Math.max(data[i], data[i + 1], data[i + 2])]++;
+    total++;
+  }
+  let top = 255;
+  for (let seen = counts[255]; top > 8 && seen < total * 0.005; seen += counts[top]) top--;
+  const base = 240 / top;
+  // Lượt sáng hơn dành cho tem nằm trong bóng của một ảnh vốn đủ sáng.
+  for (const gain of [base, base * 1.8]) {
+    if (gain < 1.08) continue;
+    const table = Uint8Array.from({ length: 256 }, (_, i) => Math.min(255, Math.round(i * gain)));
+    const lifted = new Uint8Array(data.length);
+    for (let i = 0; i < data.length; i += 4) {
+      lifted[i] = table[data[i]];
+      lifted[i + 1] = table[data[i + 1]];
+      lifted[i + 2] = table[data[i + 2]];
+      lifted[i + 3] = data[i + 3];
+    }
+    const copy = { ...raster, data: lifted };
+    const corners = colorGrids(copy, minimum);
+    if (corners.length) return { corners, raster: copy, gain };
+  }
+  return plain;
+}
+
 export type Crop = { originX: number; originY: number; width: number; height: number };
 export type StampReading = NonNullable<ReturnType<typeof sample>> & {
   method: 'automatic' | 'assisted';
@@ -214,15 +255,22 @@ export function inspectCharts(image: Raster, w: number, h: number, region?: Crop
     (crop.originY + y * crop.height) / h,
   ];
   const result: StampReading[] = [];
-  for (const found of colorGrids(image)) {
+  // Ảnh tối thì tìm và khớp góc trên bản làm sáng, rồi chia lại để lưu đúng màu của ảnh gốc.
+  const search = findStamps(image, MIN_STAMP_SIDE),
+    lifted = search.raster;
+  for (const found of search.corners) {
     // Diện tích tính từ bốn góc này, nên khớp lại với toàn bộ bản vẽ tem. Khung xem trực tiếp không cần bước này.
-    const refined = refineCorners(image, found);
-    const quad = refined && matchesChart(image, refined) ? refined : found;
-    const data = sample(image, quad);
+    const refined = refineCorners(lifted, found);
+    const quad = refined && matchesChart(lifted, refined) ? refined : found;
+    const data = sample(lifted, quad);
     if (!data) continue;
+    if (search.gain > 1)
+      data.samples = data.samples.map((rgb) => rgb.map((v) => Math.round(v / search.gain)) as typeof rgb);
     evidence.push({
       geometry: markerGeometry(quad, image.width, image.height),
-      seams: seamQuality(image, quad),
+      seams: seamQuality(lifted, quad),
+      depth: seamDepth(image, quad),
+      white: luma(...data.samples[0]),
       uneven: data.bad,
     });
     result.push({

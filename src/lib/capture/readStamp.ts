@@ -2,6 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 import { detectStamp, type StampResult } from './stampDetect';
 import { inspectCharts, type Crop } from './colorGrid';
+import { shrink } from './quality';
 import type { Raster } from './stampColor';
 import { discardTempPhoto } from './tempPhoto';
 
@@ -42,6 +43,11 @@ async function withRaster<T>(
 /** Ảnh cũ dùng tem trắng. Không dùng bộ dò đó cho ảnh mới vì có thể nhầm riêng ô A1 với cả tem. */
 export function readStamp(uri: string, w: number, h: number): Promise<StampResult> {
   return withRaster(uri, w, h, (image) => detectStamp(image.data, image.width, image.height));
+}
+
+/** Đọc ảnh vừa chụp một lần cho cả tem, độ sáng và độ nét. small dùng cho evaluateCandidates. */
+export function readShot(uri: string, w: number, h: number) {
+  return withRaster(uri, w, h, (image) => ({ ...inspectCharts(image, w, h), small: shrink(image, 256) }));
 }
 
 export function readColorStamps(uri: string, w: number, h: number, region?: Crop) {

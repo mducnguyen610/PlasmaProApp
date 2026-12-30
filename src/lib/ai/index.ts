@@ -19,13 +19,15 @@ const colorRecognizer: WoundRecognizer = {
   id: DETECTOR_ID,
   version: '2',
   kind: 'on_device',
-  recognize: async (uri, opts) =>
-    fromColorDetection(
-      await detectInPhoto(uri, opts?.framing),
+  recognize: async (uri, opts) => {
+    const framing = await opts?.framing;
+    return fromColorDetection(
+      await detectInPhoto(uri, framing),
       DETECTOR_ID,
-      opts?.framing?.color?.status === 'estimated' ? '2+' + opts.framing.color.version : '2',
+      framing?.color?.status === 'estimated' ? '2+' + framing.color.version : '2',
       opts?.pixelAreaCm2,
-    ),
+    );
+  },
   trackFrame: (data, width, height, channels, stamps) => detectWound(data, width, height, channels, stamps),
 };
 
@@ -38,12 +40,16 @@ const v5Recognizer: WoundRecognizer | null = native && {
   ...colorRecognizer,
   id: V5_ID,
   version: V5_VERSION,
-  recognize: (uri, opts) =>
-    recognizeV5(
-      () => native.segment(uri),
-      () => colorRecognizer.recognize(uri, opts),
-      opts?.framing?.mode === 'sections',
-    ),
+  recognize: async (uri, opts) => {
+    const mask = Promise.resolve().then(() => native.segment(uri));
+    mask.catch(() => {}); // Lỗi được xử lý trong recognizeV5, sau khi đọc xong tem.
+    const framing = await opts?.framing;
+    return recognizeV5(
+      () => mask,
+      () => colorRecognizer.recognize(uri, { ...opts, framing }),
+      framing?.mode === 'sections',
+    );
+  },
 };
 
 export function getRecognizer(): WoundRecognizer {
@@ -66,11 +72,11 @@ export async function recognizeAt(
 /** Nhận diện ảnh. Có điểm chạm trên màn chụp thì chỉ nhận viền tại điểm đó. */
 export async function recognizePhoto(
   photo: { uri: string; width: number; height: number; target?: [number, number] },
-  framing?: import('@/lib/capture/types').Framing,
+  framing?: import('@/lib/capture/types').Framing | Promise<import('@/lib/capture/types').Framing>,
 ) {
   const base = await getRecognizer().recognize(photo.uri, { framing });
   const found = photo.target
-    ? ((await recognizeAt(base, photo, photo.target, framing?.stamps)) ?? nothingAtTap(base))
+    ? ((await recognizeAt(base, photo, photo.target, (await framing)?.stamps)) ?? nothingAtTap(base))
     : base;
   return { base, found };
 }
