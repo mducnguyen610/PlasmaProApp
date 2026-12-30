@@ -43,10 +43,11 @@ const [, , web, loc, out] = process.argv;
 if (!web) throw new Error('Thiếu thư mục bản web.');
 if (out) fs.mkdirSync(out, { recursive: true });
 
-const NHAN = 'Ước tính theo tem · Chưa kiểm chứng',
-  DA_DUYET = 'Ước tính theo tem · Bác sĩ đã duyệt viền';
+const DA_DUYET = 'Ước tính theo tem · Bác sĩ đã duyệt viền';
 const PHAN_MODE = { mode: 'Chụp từng phần', quet: 0 };
 const nhanTem = (t, nhan = DA_DUYET) => t.replace(/\u00a0/g, ' ').includes(nhan);
+/** Màn viền trước khi bấm "Đúng": số đo ghi là ước tính và chưa được ghi là đã duyệt. */
+const chuaDuyet = (t) => nhanTem(t, 'Diện tích ước tính theo tem') && !nhanTem(t);
 /** Nhãn cũ đứng riêng cạnh diện tích, làm số đo trông như đã kiểm chứng. */
 const nhanSai = (t) => /Đã xác nhận theo tem|(?<!Ước tính )[Đđ]o theo tem/.test(t.replace(/\u00a0/g, ' '));
 const giao = (a, b) =>
@@ -1170,7 +1171,7 @@ const CA = {
   ],
   // ---------- BC08 ----------
   'BC08-A': [
-    'Xác nhận bờ và tem: trước khi duyệt ghi chưa kiểm chứng, sau đó mọi màn ghi ước tính và đã duyệt viền',
+    'Xác nhận bờ và tem: trước khi duyệt ghi ước tính, sau đó mọi màn ghi ước tính và đã duyệt viền',
     {},
     async (s, ok) => {
       const { p, go } = s;
@@ -1186,7 +1187,7 @@ const CA = {
       await wait(p, 700);
       await chupBo(s);
       await coVien(p);
-      await xem('màn đo', undefined, NHAN);
+      ok(chuaDuyet(await body(p)), 'màn đo phải ghi ước tính theo tem và chưa ghi đã duyệt viền');
       await s.anh('man-do');
       const soCm = (t) => t.replace(/\u00a0/g, ' ').match(/\d+(?:,\d+)? cm²/)?.[0];
       const so = soCm(await body(p));
@@ -1252,13 +1253,13 @@ const CA = {
       }
       await btn(p, 'Sai').click();
       await wait(p, 500);
-      // Bảng nền trắng mở từ buồng chụp nền tối: chữ trên nút phải đọc được.
-      const mauChu = await vis(p.getByText('Chỉnh đường viền', { exact: true }))
+      // Bảng "Cần sửa gì?" nền tối như buồng chụp: chữ trên ô phải sáng.
+      const mauChu = await vis(id(p, 'bang-sua-do').getByText('Đường viền', { exact: true }))
         .last()
         .evaluate((e) => getComputedStyle(e).color.match(/\d+/g).map(Number));
       ok(
-        mauChu.slice(0, 3).some((x) => x < 80),
-        'chữ nút trong bảng Sửa trùng nền trắng: ' + mauChu,
+        mauChu.slice(0, 3).every((x) => x > 180),
+        'chữ nút trong bảng Sửa không nổi trên nền tối: ' + mauChu,
       );
       await btn(p, 'Chỉnh đường viền').click();
       await wait(p, 900);
@@ -1272,7 +1273,7 @@ const CA = {
       await wait(p, 500);
       await btn(p, 'Lưu đường viền').click();
       await wait(p, 900);
-      ok(nhanTem(await body(p), NHAN), 'sửa viền xong phải về chưa kiểm chứng');
+      ok(chuaDuyet(await body(p)), 'sửa viền xong phải về chưa duyệt viền');
       await btn(p, 'Đúng').click();
       await wait(p, 900);
       await traLoiAnhDo(p);
