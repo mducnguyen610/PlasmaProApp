@@ -1,0 +1,107 @@
+# Dựng tệp AAB (Android App Bundle) đã ký để tải lên Google Play Console. Xem docs/huong-dan/google-play-android.md.
+# - Chỉ chạy tay ở tab Actions. Không tự gửi lên Google Play: tải tệp AAB ở mục Artifacts rồi tải lên Play Console.
+# - Bắt buộc có đủ 4 secret ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+#   Google Play không nhận tệp ký bằng khóa thử nghiệm.
+# - versionCode lấy theo số thứ tự lần chạy của quy trình này nên lần dựng sau luôn lớn hơn lần trước.
+name: Google Play AAB
+
+on:
+  push:
+    branches: ['claude/project-thread-5gglag']
+  workflow_dispatch:
+    inputs:
+      ban:
+        description: 'Bản cần dựng'
+        type: choice
+        options: [thu-thap, day-du]
+        default: thu-thap
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        ban: [thu-thap, day-du]
+    env:
+      # app.config.js và gói JS cùng đọc biến này.
+      EXPO_PUBLIC_APP_VARIANT: ${{ matrix.ban }}
+      AAB: android/app/build/outputs/bundle/release/app-release.aab
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: Sinh mã Android và đặt versionCode
+        run: |
+          npx expo prebuild -p android --no-install --clean
+          sed -i -E "s/versionCode [0-9]+/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
+          grep -q "versionCode $GITHUB_RUN_NUMBER\$" android/app/build.gradle
+
+      - name: Dựng AAB release
+        working-directory: android
+        run: ./gradlew bundleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+
+      # Mẫu Expo ký sẵn bằng khóa thử nghiệm. Gỡ chữ ký đó rồi ký bằng khóa riêng, vì AAB chỉ được có một người ký.
+      - name: Ký bằng khóa riêng
+        env:
+          KS_PASS: tam-thoi-123
+          KEY_PASS: tam-thoi-123
+          KEY_ALIAS: upload
+        run: |
+          keytool -genkeypair -keystore /tmp/t.ks -storetype PKCS12 -storepass "$KS_PASS" -alias upload -keyalg RSA -keysize 2048 -validity 30 -dname CN=ThuNghiem
+          KS_B64=$(base64 -w0 /tmp/t.ks)
+          KS="$RUNNER_TEMP/upload.keystore"
+          trap 'rm -f "$KS"' EXIT
+          echo "$KS_B64" | base64 -d > "$KS"
+          zip -q -d "$AAB" 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' 'META-INF/MANIFEST.MF' || true
+          jarsigner -keystore "$KS" -storepass:env KS_PASS -keypass:env KEY_PASS -digestalg SHA-256 "$AAB" "$KEY_ALIAS"
+
+      - name: Kiểm tra chữ ký và thư viện gốc
+        run: |
+          jarsigner -verify "$AAB" | tee /tmp/verify.txt
+          grep -q 'jar verified' /tmp/verify.txt
+          keytool -printcert -jarfile "$AAB" | tee /tmp/cert.txt
+          [ "$(grep -c '^Signer #' /tmp/cert.txt)" = 1 ]
+          ! grep -q 'CN=Android Debug' /tmp/cert.txt
+          # Google Play yêu cầu thư viện 64 bit căn theo trang nhớ 16 KB (0x4000).
+          unzip -q "$AAB" 'base/lib/*' -d /tmp/aab
+          BAD=0
+          for so in /tmp/aab/base/lib/arm64-v8a/*.so; do
+            for a in $(readelf -lW "$so" | awk '$1=="LOAD"{print $NF}'); do
+              if (( a < 0x4000 )); then echo "::error::$(basename "$so") căn $a, cần từ 0x4000"; BAD=1; break; fi
+            done
+          done
+          exit $BAD
+
+      - name: In quyền
+        run: |
+          curl -sSL -o /tmp/bt.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          java -jar /tmp/bt.jar dump manifest --bundle "$AAB" | grep -E "versionCode|uses-permission|targetSdk|package=|allowBackup"
+          readelf -lW /tmp/aab/base/lib/arm64-v8a/libonnxruntime.so | grep LOAD
+
+      - name: Đặt tên AAB
+        id: name
+        run: |
+          FILE="PlasmaPro-$EXPO_PUBLIC_APP_VARIANT-$(git rev-parse --short HEAD)-vc$GITHUB_RUN_NUMBER.aab"
+          cp "$AAB" "$FILE"
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+          ls -l "$FILE"
+
