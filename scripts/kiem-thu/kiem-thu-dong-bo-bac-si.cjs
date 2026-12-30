@@ -147,9 +147,9 @@ async function run() {
       await go('/evaluate/w-3?imageId=IMG9103');
       // Phiếu chưa gắn ảnh vừa mở ở trên có thể đã tự lưu nháp. Khi đó ứng dụng hỏi trước khi tạo phiếu cho ảnh.
       const fresh = tid('chon-tao-moi').last();
-      await fresh.or(btn('Gán nhãn vùng mô')).first().waitFor();
+      await fresh.or(btn('Khoanh vùng mô trên ảnh')).first().waitFor();
       if (await fresh.isVisible()) await fresh.click();
-      await btn('Gán nhãn vùng mô').waitFor();
+      await btn('Khoanh vùng mô trên ảnh').waitFor();
       await primary('Tiếp tục');
       await go('/images/IMG9103');
       await tid('so-do-anh').waitFor();

@@ -20,6 +20,7 @@ export function MarkingFrame({
   ratio,
   zoom = 1,
   compact,
+  reserved,
   checking,
   locked,
   focus,
@@ -30,13 +31,14 @@ export function MarkingFrame({
   ratio: number;
   zoom?: number;
   compact?: boolean;
+  reserved?: number;
   checking?: boolean;
   locked?: boolean;
   children: ReactNode;
   testID?: string;
 }) {
   const [width, setWidth] = useState(0);
-  const frame = usePhotoFrame(ratio, checking ? CHECK_RESERVED : compact ? 360 : 290);
+  const frame = usePhotoFrame(ratio, reserved ?? (checking ? CHECK_RESERVED : compact ? 360 : 290));
   const horizontal = useRef<ScrollViewInstance>(null);
   const vertical = useRef<ScrollViewInstance>(null);
   const height = width / ratio;

@@ -233,7 +233,7 @@ const CA = {
         await chupBo(s, { den: 2 });
         await id(p, 'lui-buoc-chup').click();
         await wait(p, 600);
-        await btn(p, 'Thoát lần khám').click();
+        await btn(p, 'Thoát, làm tiếp sau').click();
         await wait(p, 800);
       }
       let d = await store(p);
@@ -335,7 +335,7 @@ const CA = {
       await chupBo(s, { den: 1 });
       await id(p, 'lui-buoc-chup').click();
       await wait(p, 600);
-      await btn(p, 'Thoát lần khám').click();
+      await btn(p, 'Thoát, làm tiếp sau').click();
       await wait(p, 800);
       const loc2 = async () => {
         await go('/doctor/patients');

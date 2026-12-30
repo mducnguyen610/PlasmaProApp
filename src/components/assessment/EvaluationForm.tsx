@@ -34,7 +34,14 @@ import {
   StepBar,
   type StepMark,
 } from '@/components/assessment/CriteriaParts';
-import { cardError, ChoiceGrid, CriterionCard, QuestionCard } from '@/components/assessment/QuestionCard';
+import {
+  cardError,
+  ChoiceGrid,
+  CriterionCard,
+  QuestionCard,
+  QuestionSheet,
+} from '@/components/assessment/QuestionCard';
+import { PhotoStrip } from '@/components/assessment/PhotoStrip';
 import { Guide } from '@/components/roles/HelpGuide';
 import { NoAccess, useCanManage } from '@/components/roles/Guard';
 import { LastPhotoCompare } from '@/components/patient/PatientCheck';
@@ -1796,7 +1803,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                   {sectioned ? null : st === 'none' ? (
                     <Button
                       variant="secondary"
-                      label="Gán nhãn vùng mô"
+                      label="Khoanh vùng mô trên ảnh"
                       icon="color-palette-outline"
                       onPress={() => void openTool('tissue')}
                     />
@@ -2241,6 +2248,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       <View key={c.id} {...track('cau-hoi', c.id)}>
         <CriterionCard
           c={c}
+          title={c.id === 'bed-tissue' ? 'Nền vết có mô nào?' : undefined}
           ef={ef}
           onChange={(e) => setEntry(c.id, e)}
           error={showsError(c.id)}
@@ -2264,7 +2272,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const pct = comp?.pct[region];
     return { dot: TISSUE_COLOR[region], ...(pct ? { note: `${comma(Math.round(pct))}%` } : {}) };
   };
-  /** Vùng mô dưới câu "Loại mô thấy được": mở công cụ khoanh, hoặc ghi lý do không khoanh được. */
+  /** Vùng mô dưới câu hỏi về mô: mở công cụ khoanh, hoặc ghi lý do không khoanh được. */
   const tissueTools = () => {
     if (!image || sectioned) return null;
     const st = tissueState(image.tissue);
@@ -2295,7 +2303,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l }}>
           <TextLink
-            label={st === 'none' ? 'Gán nhãn vùng mô' : 'Chỉnh vùng mô'}
+            label={st === 'none' ? 'Khoanh vùng mô trên ảnh' : 'Chỉnh vùng mô'}
             onPress={() => void openTool('tissue')}
           />
           {missing ? (
@@ -2352,6 +2360,68 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       </QuestionCard>
     );
   };
+  // Dải ảnh đứng yên dưới thanh bước. Chỉ dùng khi còn tệp ảnh.
+  const stripShots = (() => {
+    if (!cards || !image || (!image.uri && image.demoAsset == null)) return [];
+    const set = setOf(data, image.captureSetId);
+    const list = set ? setImages(data, set) : [];
+    // Ảnh đang đánh giá có thể mang viền chưa lưu, nên luôn lấy bản đang sửa.
+    return list.length
+      ? list.map((x) => (x.image.id === image.id ? { ...x, image } : x))
+      : [{ image, seq: 1, representative: true }];
+  })();
+  const areaValue = linkedValue('measure.area', image, comp);
+  const areaText = collecting ? (reading.value?.areaCm2 ?? null) : areaValue.value;
+  const stripLast = [prev.image, lastPhoto].find((x) => x && x.id !== image?.id && (x.uri || x.demoAsset != null));
+  const stripLastArea = (stripLast && stripLast.id === prev.image?.id ? prev.area : null) ?? stripLast?.areaCm2 ?? null;
+  /** Số đo đã có và không cần bác sĩ xử lý gì: ghi ngay cạnh ảnh, bỏ thẻ diện tích ở bước đầu. */
+  const areaInStrip =
+    stripShots.length > 0 &&
+    !collecting &&
+    !sectioned &&
+    areaValue.value !== null &&
+    !ackBanner('measure') &&
+    !setOf(data, image?.captureSetId)?.needsReconfirm &&
+    !problems.some((x) => x.criterionId === 'size-area');
+  const strip = () => {
+    if (!page || !stripShots.length) return null;
+    const here = areaInStrip && page.has({ id: 'size-area', group: 'size' });
+    const c = cat.criteria.find((x) => x.active && x.link === 'measure.area');
+    const method = image ? methodOfArea(image) : undefined;
+    return (
+      <PhotoStrip
+        shots={stripShots}
+        last={stripLast}
+        lastDate={stripLast ? fmtDate(stripLast.captureDate) : null}
+        lastArea={stripLast ? formatAreaDisplay(stripLastArea) : undefined}
+        reach={
+          page.has({ id: 'peri-skin', group: 'periwound' })
+            ? 'skin'
+            : page.has({ id: 'size-edge', group: 'size' })
+              ? 'edge'
+              : 'wound'
+        }
+        testID={here ? 'ket-qua-do' : undefined}
+        area={areaText !== null ? formatAreaDisplay(areaText) : 'Chưa có số đo'}
+        source={
+          areaText === null
+            ? null
+            : isStampMethod(method) && !collecting
+              ? here
+                ? stampLabel(method)
+                : 'Ước tính theo tem'
+              : areaMethodText(method) || 'Đo độc lập'
+        }
+      >
+        {here && c ? (
+          <>
+            {historyLine(c)}
+            <TextLink label="Chỉnh đường viền" onPress={() => void openTool('outline')} />
+          </>
+        ) : null}
+      </PhotoStrip>
+    );
+  };
   const areaCard = () => {
     const c = cat.criteria.find((x) => x.active && x.link === 'measure.area');
     const body = (
@@ -2394,6 +2464,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               ) : null}
               {measureBlock()}
             </>
+          ) : stripShots.length && !setOf(data, image.captureSetId)?.needsReconfirm ? (
+            body
           ) : setOf(data, image.captureSetId) ? (
             collecting ? (
               <>
@@ -2431,31 +2503,33 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         }}
         style={{ gap: space.m }}
       >
-        {has({ id: 'size-area', group: 'size' }) ? areaCard() : null}
-        {first.map((c) => cardOf(c))}
-        {core
-          .filter((c) => !first.includes(c))
-          .flatMap((c) => [cardOf(c), ...(c.id === 'sym-pain' ? [sourceCard()] : [])])}
-        {asked.map((c) => cardOf(c))}
-        {optional.length ? (
-          <Card testID={`bo-sung-${g}`} style={{ paddingVertical: space.xs }}>
-            <Disclosure
-              compact
-              title={`Bổ sung · ${optional.length} mục tùy chọn${filled ? ` · Đã nhập ${filled}` : ''}`}
-              open={!!openExtras[g] || bad}
-              onToggle={(next) => {
-                setOpenExtras({ ...openExtras, [g]: next });
-                if (next) {
-                  usage.clock.extrasOpened += 1;
-                  for (const c of optional) usage.clock.shown.add(c.id);
-                }
-              }}
-            >
-              {null}
-            </Disclosure>
-          </Card>
-        ) : null}
-        {openExtras[g] || bad ? optional.map((c) => cardOf(c)) : null}
+        {has({ id: 'size-area', group: 'size' }) && !areaInStrip ? areaCard() : null}
+        <QuestionSheet>
+          {first.map((c) => cardOf(c))}
+          {core
+            .filter((c) => !first.includes(c))
+            .flatMap((c) => [cardOf(c), ...(c.id === 'sym-pain' ? [sourceCard()] : [])])}
+          {asked.map((c) => cardOf(c))}
+          {optional.length ? (
+            <View testID={`bo-sung-${g}`} style={{ borderTopWidth: 1, borderTopColor: C.divider }}>
+              <Disclosure
+                compact
+                title={`Thêm ${optional.length} mục không bắt buộc${filled ? ` · Đã nhập ${filled}` : ''}`}
+                open={!!openExtras[g] || bad}
+                onToggle={(next) => {
+                  setOpenExtras({ ...openExtras, [g]: next });
+                  if (next) {
+                    usage.clock.extrasOpened += 1;
+                    for (const c of optional) usage.clock.shown.add(c.id);
+                  }
+                }}
+              >
+                {null}
+              </Disclosure>
+            </View>
+          ) : null}
+          {openExtras[g] || bad ? optional.map((c) => cardOf(c)) : null}
+        </QuestionSheet>
         {groups.includes('course') && (prev.image || hasPrevious) ? (
           <Card testID="doi-chieu-anh" style={{ paddingVertical: space.xs }}>
             <Disclosure compact title="Đối chiếu ảnh hai lần">
@@ -2786,9 +2860,12 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           </Header>
           {cards ? (
             page && (
-              <View testID="dau-buoc" style={{ paddingHorizontal: space.l, backgroundColor: C.card }}>
-                <StepBar slim current={step} marks={marks} onJump={(i) => void goTo(i)} items={pages} />
-              </View>
+              <>
+                <View testID="dau-buoc" style={{ paddingHorizontal: space.l, backgroundColor: C.card }}>
+                  <StepBar slim current={step} marks={marks} onJump={(i) => void goTo(i)} items={pages} />
+                </View>
+                {strip()}
+              </>
             )
           ) : (
             <View
@@ -2989,13 +3066,13 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             ...(pending
               ? [
                   {
-                    label: sectioned ? 'Về bộ ảnh' : 'Về bước gán vùng mô',
+                    label: sectioned ? 'Xem lại 5 ảnh' : 'Về bước gán vùng mô',
                     icon: 'arrow-back' as const,
                     disabledReason: busy ? 'Đang lưu…' : undefined,
                     onPress: () => void openTool('tissue'),
                   },
                   {
-                    label: 'Thoát lần khám',
+                    label: 'Thoát, làm tiếp sau',
                     icon: 'exit-outline' as const,
                     disabledReason: busy ? 'Đang lưu…' : undefined,
                     onPress: () =>
