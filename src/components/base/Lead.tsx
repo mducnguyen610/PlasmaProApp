@@ -217,8 +217,10 @@ export function FlatRow({
       {onPress ? (
         <AppIcon
           name={expanded === undefined ? 'chevron-forward' : expanded ? 'chevron-up' : 'chevron-down'}
-          size={20}
+          size={size.icon.m}
           color={C.textSoft}
+          // Hình có lề trong; kéo ra để dòng phụ dài vẫn nằm trên một hàng.
+          style={{ marginRight: -space.xxs }}
         />
       ) : null}
     </Pressable>
