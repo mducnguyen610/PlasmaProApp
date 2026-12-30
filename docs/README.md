@@ -18,6 +18,7 @@
 | [Máy chủ](../server/README.md) | Chạy, đưa lên tên miền, API, bảng dữ liệu, sao lưu và khôi phục |
 | [Kết nối USB trên Android](huong-dan/chay-usb-android.md) | Tạo tệp APK và kiểm tra giao tiếp với mạch Plasma Pro |
 | [Đưa lên TestFlight](huong-dan/testflight-ios.md) | Dựng bản iPhone bằng EAS và mời người thử |
+| [Đưa lên Google Play](huong-dan/google-play-android.md) | Tạo khóa, dựng AAB trên GitHub Actions và tải lên kênh thử nghiệm nội bộ |
 | [Quét mã bệnh nhân trên Android](huong-dan/quet-ma-benh-nhan.md) | Liên kết mã với hồ sơ, kiểm tra và xuất ảnh đối chiếu |
 | [Quét mã thử nghiệm trên Expo Go](huong-dan/quet-ma-thu-nghiem.md) | Quét mã thử nghiệm trên iPhone và Expo Go Android |
 

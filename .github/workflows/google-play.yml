@@ -6,8 +6,6 @@
 name: Google Play AAB
 
 on:
-  push:
-    branches: ['claude/project-thread-5gglag']
   workflow_dispatch:
     inputs:
       ban:
@@ -23,15 +21,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        ban: [thu-thap, day-du]
     env:
       # app.config.js và gói JS cùng đọc biến này.
-      EXPO_PUBLIC_APP_VARIANT: ${{ matrix.ban }}
+      EXPO_PUBLIC_APP_VARIANT: ${{ inputs.ban }}
       AAB: android/app/build/outputs/bundle/release/app-release.aab
     steps:
+      - name: Kiểm tra khóa ký
+        env:
+          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Chưa có đủ 4 secret ANDROID_*. Cách tạo khóa: docs/huong-dan/google-play-android.md, bước 1."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -62,12 +65,11 @@ jobs:
       # Mẫu Expo ký sẵn bằng khóa thử nghiệm. Gỡ chữ ký đó rồi ký bằng khóa riêng, vì AAB chỉ được có một người ký.
       - name: Ký bằng khóa riêng
         env:
-          KS_PASS: tam-thoi-123
-          KEY_PASS: tam-thoi-123
-          KEY_ALIAS: upload
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          keytool -genkeypair -keystore /tmp/t.ks -storetype PKCS12 -storepass "$KS_PASS" -alias upload -keyalg RSA -keysize 2048 -validity 30 -dname CN=ThuNghiem
-          KS_B64=$(base64 -w0 /tmp/t.ks)
           KS="$RUNNER_TEMP/upload.keystore"
           trap 'rm -f "$KS"' EXIT
           echo "$KS_B64" | base64 -d > "$KS"
@@ -91,12 +93,6 @@ jobs:
           done
           exit $BAD
 
-      - name: In quyền
-        run: |
-          curl -sSL -o /tmp/bt.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
-          java -jar /tmp/bt.jar dump manifest --bundle "$AAB" | grep -E "versionCode|uses-permission|targetSdk|package=|allowBackup"
-          readelf -lW /tmp/aab/base/lib/arm64-v8a/libonnxruntime.so | grep LOAD
-
       - name: Đặt tên AAB
         id: name
         run: |
@@ -105,3 +101,8 @@ jobs:
           echo "file=$FILE" >> "$GITHUB_OUTPUT"
           ls -l "$FILE"
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.file }}
+          path: ${{ steps.name.outputs.file }}
+          retention-days: 30
