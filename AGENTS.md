@@ -11,9 +11,10 @@ npx expo install <gói>   # thêm thư viện: chọn phiên bản khớp SDK (t
 npx tsc --noEmit         # kiểm kiểu
 npx expo lint            # lint
 npm test --silent > /tmp/test.log 2>&1 || tail -40 /tmp/test.log   # kiểm thử đơn vị, chỉ in đoạn cuối khi lỗi
+npm test -- viewAngle    # khi đang sửa: chỉ các tệp có đường dẫn chứa chuỗi này
 ```
 
-Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Sửa `server/` thì chạy thêm `npm test` trong thư mục đó. Sửa giao diện còn phải qua bốn bước ở mục "Khi tạo hoặc sửa màn hình". Mỗi tệp kiểm thử chạy bằng `node` và được liệt kê từng tệp trong script `test` của `package.json`: tệp kiểm thử mới phải thêm vào đó.
+Một việc chỉ xong khi cả ba lệnh kiểm tra đều đạt. Sửa `server/` thì chạy thêm `npm test` trong thư mục đó. Sửa giao diện còn phải qua bốn bước ở mục "Khi tạo hoặc sửa màn hình". `scripts/chay-logic.cjs` tự tìm mọi tệp `*.test.*` trong `src/` và `modules/`, chạy từng tệp bằng `node` và chạy song song: tệp mới không phải khai báo, không được dùng chung tệp tạm với tệp khác.
 
 ## Đọc tiết kiệm
 
@@ -107,6 +108,10 @@ git diff origin/master -U0 -- src | grep -E "^\+" | grep -nE "(gap|[pP]adding[A-
 
 ## Kiểm thử giao diện trên web
 
-`npm run kiem-thu:web` chạy mọi kịch bản trong `scripts/kiem-thu/` (Playwright) trên hai bản web tĩnh; lệnh dựng và tham số ghi ở đầu `scripts/chay-kiem-thu.cjs`. Chạy một kịch bản: tham số ghi ở đầu mỗi tệp. Dựng luôn kèm `--clear`: thiếu cờ này Metro dùng bộ nhớ đệm và bản dựng có thể mang mã cũ.
+`npm run kiem-thu:web` chạy mọi kịch bản trong `scripts/kiem-thu/` (Playwright) trên hai bản web tĩnh; tham số ghi ở đầu `scripts/chay-kiem-thu.cjs`. Chạy một kịch bản: tham số ghi ở đầu mỗi tệp.
+
+- Khi đang sửa: `npm run kiem-thu:web -- --dung --loc=<tên kịch bản liên quan>`. Có lượt không đạt thì sửa rồi chạy lại bằng `--dung --chi-loi`.
+- Trước khi xin merge: chạy đủ một lần `npm run kiem-thu:web -- --dung`. Mã không đổi thì dùng lại kết quả đó.
+- `--dung` giữ bộ nhớ đệm riêng cho từng bản. Tự dựng bằng `npx expo export` thì phải kèm `--clear`, vì hai bản dùng chung bộ nhớ đệm mặc định và bản dựng có thể mang mã của bản kia.
 
 `scripts/chung/` là thư viện và dữ liệu mẫu của các kịch bản, `scripts/chup-anh/` chụp ảnh màn hình để so sánh, `scripts/cong-cu/` sinh từ điển, biểu tượng, phông chữ và kiểm mã ngoài TypeScript.
