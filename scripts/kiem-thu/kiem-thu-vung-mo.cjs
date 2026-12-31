@@ -1,5 +1,5 @@
 // Gán vùng mô bằng một công cụ: chạm để tô, di tay để vẽ, làm tiếp để nối vùng. Camera giả, bản web tĩnh.
-// node scripts/kiem-thu/kiem-thu-vung-mo.cjs <thư mục web> [nhóm: cham,ve-tay,ket-hop,chong,vach,tay,man-nho] [thư mục kết quả]
+// node scripts/kiem-thu/kiem-thu-vung-mo.cjs <thư mục web> [nhóm: cham,ve-tay,ket-hop,chong,vach,tay,man-nho,phong] [thư mục kết quả]
 const { wait, id, btn, store, vis, chay } = require('../chung/lib-kiem-thu.cjs');
 const { lapCamera } = require('../chung/lib-camera-gia.cjs');
 const [web, only, out] = process.argv.slice(2);
@@ -452,6 +452,42 @@ async function nhomTay(s) {
   await wait(p, 900);
   rec('VM-36', 'Hoàn tác khôi phục vùng vừa xóa', (await vung(p)).length === 1);
 }
+/** Trên Android mỗi svg là một bitmap bằng cỡ của nó. Lớn hơn khung nhìn khi phóng 4× thì ứng dụng tắt. */
+async function nhomPhong(s) {
+  const { p, rec } = s;
+  await toiVungMo(s);
+  await id(p, 'loai-mo-granulation').click();
+  await wait(p);
+  for (const muc of [1, 2, 4]) {
+    if (muc > 1) await btn(p, `Phóng ${muc}×`).click();
+    await wait(p, 400);
+    const o = await id(p, 've-vien-moi').boundingBox();
+    // Khung ảnh có thể rộng ra khi bắt đầu phóng, nên suy từ cỡ ảnh đang phóng. Tâm khung lấy theo lớp nét vẽ.
+    const lop = await id(p, 'lop-net-ve').boundingBox();
+    const khung = { x: lop.x, y: lop.y, width: o.width / muc, height: o.height / muc };
+    const x = khung.x + khung.width * 0.5,
+      y = khung.y + khung.height * 0.5;
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x + 24, y + 12, { steps: 4 });
+    const lup = await id(p, 'kinh-lup').count();
+    const lon = await p.evaluate(() =>
+      [...document.querySelectorAll('svg')]
+        .map((e) => e.getBoundingClientRect())
+        .reduce((m, r) => (r.width * r.height > m[0] * m[1] ? [r.width, r.height] : m), [0, 0])
+        .map(Math.round),
+    );
+    await chup(p, `phong-${muc}`);
+    await p.mouse.up();
+    await wait(p, 700);
+    rec(
+      `VM-4${muc}`,
+      `Tô ở ${muc}×: có kính lúp, không lớp nét vẽ nào lớn hơn khung`,
+      lup > 0 && (muc === 1 || o.width > lop.width * 1.5) && lon[0] <= khung.width + 2 && lon[1] <= khung.height + 2,
+      JSON.stringify({ khung: [khung.width, khung.height].map(Math.round), anh: Math.round(o.width), lon }),
+    );
+  }
+}
 chay({
   web,
   only,
@@ -464,5 +500,6 @@ chay({
     ['vach', 'doctor', nhomVach],
     ['tay', 'doctor', nhomTay],
     ['man-nho', 'doctor', nhomNho],
+    ['phong', 'doctor', nhomPhong],
   ],
 });
