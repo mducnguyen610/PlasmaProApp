@@ -84,7 +84,7 @@ const [base] = process.argv.slice(2);
     await button('Phóng 2×').waitFor();
     console.log('PASS xem ảnh toàn màn hình');
 
-    // Chỉnh tem: chụm, kéo ảnh bằng một ngón, chạm vẫn đặt góc đúng chỗ dù đang phóng
+    // Xem tem trên ảnh cũ: chụm quanh điểm dưới tay, kéo ảnh đang phóng bằng một ngón
     await page.evaluate((src) => {
       const key = 'plasmapro.demo.v2',
         d = new Function('d', src)(JSON.parse(localStorage.getItem(key)));
@@ -110,52 +110,18 @@ const [base] = process.argv.slice(2);
     }, require('../chung/du-lieu-danh-gia-6-buoc.cjs')());
     const id = (name) => page.getByTestId(name).last();
     await page.goto(base + '/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so');
-    await id('khung-within').click();
     await id('tem-tu-dong').waitFor();
-    await button('Chỉnh tem').last().click();
     await id('khung-hieu-chuan').waitFor();
     await page.waitForTimeout(500);
     const frame = id('vung-anh-chung'),
       stamp = id('khung-hieu-chuan');
-    if (
-      await id('dem-goc-tem')
-        .innerText()
-        .then((t) => !t.startsWith('0'))
-    )
-      await id('dat-lai-tem').click();
-    m = await check('Chỉnh tem', frame, stamp);
+    m = await check('Xem tem', frame, stamp);
     const g = await frame.boundingBox();
     await drag(g.x + g.width / 2, g.y + g.height / 2, -40, -30);
     n = await stamp.boundingBox();
     // Trừ quãng nhích đầu (Chromium giữ lại khoảng 15 px) dùng để phân biệt chạm với kéo.
-    near(n.x - m.x, -40, 16, 'Chỉnh tem kéo một ngón');
-    assert.match(await id('dem-goc-tem').innerText(), /^0/, 'Chụm và kéo không được đặt góc');
-    const px = g.x + g.width * 0.4,
-      py = g.y + g.height * 0.4;
-    await page.touchscreen.tap(px, py);
-    const corner = await id('goc-tem-1').boundingBox();
-    near(corner.x + corner.width / 2, px, 2, 'Góc đặt đúng chỗ chạm (ngang)');
-    near(corner.y + corner.height / 2, py, 2, 'Góc đặt đúng chỗ chạm (dọc)');
-    // Hai ngón đặt ngay trên góc vừa chấm vẫn phóng được ảnh, góc không bị kéo đi.
-    const before = await stamp.boundingBox();
-    await send('touchStart', [px, py]);
-    await send('touchStart', [px, py], [px + 60, py]);
-    for (let k = 1; k <= 6; k++) {
-      await send('touchMove', [px, py], [px + 60 + k * 5, py]);
-      await page.waitForTimeout(20);
-    }
-    await send('touchEnd');
-    await page.waitForTimeout(200);
-    const after = await stamp.boundingBox(),
-      moved = await id('goc-tem-1').boundingBox();
-    assert(after.width > before.width * 1.3, 'Chụm trên góc tem phải phóng ảnh');
-    near(
-      (moved.x + moved.width / 2 - after.x) / after.width,
-      (px - before.x) / before.width,
-      0.01,
-      'Góc tem giữ đúng điểm ảnh',
-    );
-    console.log('PASS chỉnh tem');
+    near(n.x - m.x, -40, 16, 'Xem tem kéo một ngón');
+    console.log('PASS xem tem');
 
     // Lệnh quay lại của hệ thống ở buồng chụp chưa có ảnh: hỏi trước, chọn ở lại thì không rời màn
     await page.goto(base + '/wounds/w-3');

@@ -74,8 +74,6 @@ async function run() {
           assert(Math.abs(image[k] - r[k]) < 1.5, JSON.stringify({ content, image, r }));
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       };
-      await check('anh-vua-chup', 'xem-anh-chup');
-      await id('khung-within').click();
       await id('tem-tu-dong').waitFor();
       for (const [width, height] of [
         [320, 568],
@@ -85,16 +83,11 @@ async function run() {
         await check('vung-anh-chung', 'khung-hieu-chuan');
         await shot(width === 320 ? '-320' : '');
       }
-      await btn('Chỉnh tem').click();
-      await check('vung-anh-chung', 'khung-hieu-chuan');
       const original = await id('khung-hieu-chuan').boundingBox();
       await id('phong-to-tem').click();
       await page.waitForTimeout(350);
       const zoom = await id('khung-hieu-chuan').boundingBox();
       assert(Math.abs(zoom.width - 2 * original.width) < 2 && Math.abs(zoom.height - 2 * original.height) < 2);
-      await btn('Hủy').click();
-      await id('tem-tu-dong').waitFor();
-      await page.waitForTimeout(450);
       await btn('Dùng ảnh này').click();
       await check('vung-anh-chung', 'anh-huong-dau');
       console.log('PASS', label);

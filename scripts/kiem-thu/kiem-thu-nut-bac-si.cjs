@@ -77,10 +77,9 @@ async function run() {
     await go('/capture?bn=p-3');
     await page.getByText('Chụp vết nào?', { exact: true }).last().waitFor();
     await go('/guided-capture?woundId=w-3&anh=IMG9101');
-    await page.getByTestId('khung-within').click();
     // Buồng chụp dùng cỡ gốc để chừa chỗ cho ảnh và công cụ.
-    // Ảnh này không có tem nên hành động chính là chỉnh tem (gộp tem vào Kiểm tra ảnh).
-    await check('Chỉnh tem', 'Bold', '19px');
+    // Ảnh này không có tem nên hành động chính là bỏ qua hiệu chuẩn.
+    await check('Bỏ qua hiệu chuẩn', 'Medium', '19px');
     await go('/experience-survey');
     await check('Bắt đầu khảo sát');
     await button('Bắt đầu khảo sát').click();

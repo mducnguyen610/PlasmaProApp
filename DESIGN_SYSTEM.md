@@ -78,7 +78,7 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | Chụp ảnh | Hồ sơ đang mở, vị trí vết và khung ngắm | Gộp thông tin nhận diện vào thanh trên. Đặt dải 5 ảnh dưới khung ngắm, trên nút chụp. Hiện hướng dẫn ngay trong khung, tránh che vết thương và tem. |
 | Chọn ảnh đại diện | Ảnh đang xem và dải ảnh cùng bộ | Đánh dấu rõ ảnh được chọn bằng viền và dấu chọn. Cho phép xem lại trước khi đo. |
 | Kiểm tra ảnh | Phạm vi và tem | Tự nhận diện tem trên cả 5 ảnh. Chỉ mở công cụ chọn vùng khi chưa nhận diện đủ. |
-| Chỉnh tem, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
+| Khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
 | Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Ảnh và số đo ở đầu, mỗi câu một thẻ thu gọn được, chỉ rõ mục bắt buộc còn thiếu |
 | Xem lại phiếu | Mục còn thiếu, diện tích, 5 ảnh, tiến triển và dấu hiệu nghi nhiễm trùng | Một thẻ chính với một ảnh lớn: ảnh đang chọn trong dải 5 ảnh. Dòng dưới ảnh ghi góc chụp, “Ảnh đo”, “Ảnh bìa”. Không thêm ảnh đại diện lần nữa. Ảnh lần trước là ảnh nhỏ, chạm để phóng. “Sửa” ở hàng tên của từng nhóm, thấy được cả khi thu. |
 | Xem lại nhãn | Bốn nhóm khớp bốn bước gán, ảnh viền nhỏ cạnh diện tích | Mỗi nhóm có “Sửa” về đúng bước. “Quay lại” và nút chính ở chân màn, còn thiếu gì thì ghi ngay trên nút. “Lưu nháp” ở hàng tên bước, nút × đóng phần gán. |
@@ -98,7 +98,7 @@ Bước đo toàn vết ghim ở chân màn, theo thứ tự: một dòng diện
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 
-- Dùng khung theo tỷ lệ ảnh gốc khi kiểm tra ảnh, chỉnh tem, xác định hướng, khoanh viền và gán vùng mô. Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng tỷ lệ. Không thêm dải đen, kéo méo hoặc cắt ảnh để lấp khung. Khi phóng ảnh, giữ nguyên khung nhìn. Mọi khung ảnh dùng một bộ thao tác của `useZoom.tsx`: hai ngón phóng 1× đến 4× và kéo cùng lúc, điểm giữa hai ngón đứng yên; một ngón thuộc công cụ đang chọn, không có công cụ thì kéo ảnh đang phóng; một nút ở góc dưới bên phải ảnh đổi 1×, 2×, 4×. Nét hoặc điểm đang kéo thì bỏ qua ngón thứ hai. Riêng tìm tem chụm được tới 12×. Kéo ngang giữa màn là vẽ, kéo ảnh hoặc đổi ảnh, không phải quay lại; iPhone chỉ quay lại khi vuốt từ mép trái. Không chặn vuốt quay lại, nhưng thao tác đó rời buồng chụp thì luôn hỏi trước. Bước chỉnh đường viền thu ảnh để các nút dưới ảnh hiện trọn, vì màn khóa cuộn khi vẽ.
+- Dùng khung theo tỷ lệ ảnh gốc khi kiểm tra ảnh, xem tem, xác định hướng, khoanh viền và gán vùng mô. Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng tỷ lệ. Không thêm dải đen, kéo méo hoặc cắt ảnh để lấp khung. Giới hạn bề rộng (`maxWidth`) và giữ tỷ lệ (`aspectRatio`) phải nằm ở hai lớp khác nhau, vì trên điện thoại đặt chung sẽ thừa khoảng trống dưới ảnh. Khi phóng ảnh, giữ nguyên khung nhìn. Mọi khung ảnh dùng một bộ thao tác của `useZoom.tsx`: hai ngón phóng 1× đến 4× và kéo cùng lúc, điểm giữa hai ngón đứng yên; một ngón thuộc công cụ đang chọn, không có công cụ thì kéo ảnh đang phóng; một nút ở góc dưới bên phải ảnh đổi 1×, 2×, 4×. Nét hoặc điểm đang kéo thì bỏ qua ngón thứ hai. Riêng tìm tem chụm được tới 12×. Kéo ngang giữa màn là vẽ, kéo ảnh hoặc đổi ảnh, không phải quay lại; iPhone chỉ quay lại khi vuốt từ mép trái. Không chặn vuốt quay lại, nhưng thao tác đó rời buồng chụp thì luôn hỏi trước. Bước chỉnh đường viền thu ảnh để các nút dưới ảnh hiện trọn, vì màn khóa cuộn khi vẽ.
 - Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Vùng sáng của hướng dẫn và vùng nhận điểm khớp với ảnh. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
 - Đặt công cụ dưới ảnh. Tại Gán vùng mô, ảnh sát hai mép; thông báo, “Tô nốt” và nút phóng nằm trong ảnh. Một hàng chọn cọ gồm 5 chấm mô, vạch ngăn và Tẩy, chỉ một vòng chọn. Chân màn cố định Hoàn tác, Làm lại, Xong. Sửa từng vùng mở từ nút ba chấm.
 
@@ -125,7 +125,8 @@ Bước đo toàn vết ghim ở chân màn, theo thứ tự: một dòng diện
 
 - Lớp hướng dẫn làm tối cả màn hình. Hình mẫu chuyển động nằm trong hộp ở giữa màn hình. Chạm “Đã hiểu” trước khi thao tác trên ảnh. Không chuyển tiếp sự kiện chạm xuống ảnh.
 - Mặc định bật. Mỗi thao tác chỉ tự hiện một lần trên máy, tính từ lúc chạm “Đã hiểu”. Tắt rồi bật lại công tắc thì hiện lại từ đầu. Công tắc “Hướng dẫn thao tác” trong mục “Hướng dẫn” của menu ba chấm và trên lớp hướng dẫn dùng chung tùy chọn lưu trên thiết bị. “Xem lại hướng dẫn” mở lại thao tác hiện tại kể cả khi đã tắt tự động. “Xem từ đầu” cho phép xem lần lượt các hình mẫu mà không chuyển bước trên hồ sơ.
-- Chỉ hướng dẫn đánh dấu bốn góc trong trình chỉnh tem thủ công. Không vẽ thao tác minh họa lên ảnh bệnh nhân. Khi bật giảm chuyển động, dùng hình tĩnh và chỉ dẫn chữ.
+- Loại vết chỉ chọn một lần trước khi chụp, không hỏi lại phạm vi ảnh. Ảnh cũ và ảnh bệnh nhân gửi mặc định thấy trọn vết, đổi trong nút ba chấm.
+- Vị trí tem do ứng dụng nhận, không có bước kéo góc. Khung lệch thì chụp lại, ảnh cũ thì chọn “Bỏ qua hiệu chuẩn”. Không vẽ thao tác minh họa lên ảnh bệnh nhân. Khi bật giảm chuyển động, dùng hình tĩnh và chỉ dẫn chữ.
 - Kiểm thử luồng 5 ảnh bằng `scripts/kiem-thu/kiem-thu-nam-anh.cjs` với camera giả lập. Tạo ảnh hình học cho bài thử tem bằng `scripts/cong-cu/tao-anh-kiem-thu-tem.py` trong thư mục `kt-anh` của bản web.
 
 ### Vị trí nút thao tác

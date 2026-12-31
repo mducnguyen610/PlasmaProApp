@@ -364,48 +364,50 @@ export function PatientScanner({
           <Text accessibilityLiveRegion="polite" style={{ color: C.navy, fontWeight: '600' }}>
             {busy ? 'Đang kiểm tra mã…' : !ready ? 'Đang mở camera…' : automatic ? guidance[hint] : guidance.frame}
           </Text>
-          <View
-            onLayout={(e) => {
-              side.current = e.nativeEvent.layout.width;
-            }}
-            style={{
-              width: '100%',
-              maxWidth: 420,
-              alignSelf: 'center',
-              aspectRatio: 1,
-              overflow: 'hidden',
-              borderRadius: radius.card,
-              backgroundColor: C.text,
-            }}
-          >
-            {revival.mounted ? (
-              <CameraView
-                ref={camera}
-                facing="back"
-                enableTorch={torch}
-                style={{ flex: 1 }}
-                barcodeScannerSettings={settings}
-                onCameraReady={() => {
-                  revival.healthy();
-                  setReady(true);
-                }}
-                onBarcodeScanned={automatic ? detect : undefined}
-                onMountError={() => fail(new BarcodeError('Không mở được camera. Kiểm tra quyền camera rồi thử lại.'))}
-              />
-            ) : null}
+          <View style={{ width: '100%', maxWidth: 420, alignSelf: 'center' }}>
             <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                left: space.l,
-                right: space.l,
-                top: '21%',
-                bottom: '21%',
-                borderWidth: 2,
-                borderColor: hint === 'inside' ? C.green : C.onPrimary,
-                borderRadius: radius.m,
+              onLayout={(e) => {
+                side.current = e.nativeEvent.layout.width;
               }}
-            />
+              style={{
+                width: '100%',
+                aspectRatio: 1,
+                overflow: 'hidden',
+                borderRadius: radius.card,
+                backgroundColor: C.text,
+              }}
+            >
+              {revival.mounted ? (
+                <CameraView
+                  ref={camera}
+                  facing="back"
+                  enableTorch={torch}
+                  style={{ flex: 1 }}
+                  barcodeScannerSettings={settings}
+                  onCameraReady={() => {
+                    revival.healthy();
+                    setReady(true);
+                  }}
+                  onBarcodeScanned={automatic ? detect : undefined}
+                  onMountError={() =>
+                    fail(new BarcodeError('Không mở được camera. Kiểm tra quyền camera rồi thử lại.'))
+                  }
+                />
+              ) : null}
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: space.l,
+                  right: space.l,
+                  top: '21%',
+                  bottom: '21%',
+                  borderWidth: 2,
+                  borderColor: hint === 'inside' ? C.green : C.onPrimary,
+                  borderRadius: radius.m,
+                }}
+              />
+            </View>
           </View>
           {!automatic && <Button label="Chụp mã" loading={busy} disabled={!ready} onPress={() => void read()} />}
           {manual && !busy && (

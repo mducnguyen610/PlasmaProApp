@@ -102,7 +102,9 @@ async function run() {
     console.log('PASS ảnh dọc thiếu kích thước và lớp đánh dấu trùng khớp');
 
     await go('/guided-capture?woundId=w-3&anh=IMG9101');
-    await tid('khung-beyond').click();
+    await tid('menu-gan-nhan').click();
+    await page.getByText('Ảnh chỉ thấy một phần vết', { exact: true }).last().click();
+    await tid('nhanh-vuot-khung').waitFor();
     for (const name of ['Lưu ảnh', 'Bỏ qua hướng đầu', 'Tiếp', 'Lưu nhãn']) {
       await page.waitForTimeout(350); // Chờ hiệu ứng chuyển bước và khóa chống nhấn đúp.
       await page.getByRole('button', { name, exact: true }).first().click();

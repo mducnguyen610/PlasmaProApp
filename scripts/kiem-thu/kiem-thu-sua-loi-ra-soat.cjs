@@ -106,8 +106,13 @@ async function run() {
           localStorage.setItem(k, JSON.stringify(d));
         });
         await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 1500);
-        await page.getByTestId('khung-within').last().click();
-        await page.getByRole('button', { name: 'Chỉnh tem', exact: true }).last().click();
+        // Minh họa của bước Kiểm tra ảnh cũng chỉ tự hiện một lần. Đóng nó để tới bước cần kiểm.
+        await page.waitForTimeout(500);
+        if (await page.getByTestId('minh-hoa-fit').count()) await page.getByTestId('dong-huong-dan-thao-tac').click();
+        for (const name of ['Bỏ qua hiệu chuẩn', 'Không có tem']) {
+          await page.getByRole('button', { name, exact: true }).last().click();
+          await page.waitForTimeout(450);
+        }
         await page.waitForTimeout(700);
       };
       await visit();

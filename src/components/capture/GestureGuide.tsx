@@ -12,8 +12,6 @@ export const captions = {
   review: 'Kiểm tra đúng bệnh nhân, vị trí vết thương, ảnh và nhãn trước khi lưu. Chọn “Sửa” nếu cần.',
   outline:
     'Kiểm tra đường viền gợi ý nếu có. Khi cần, kéo điểm trên viền đến sát bờ hoặc khoanh thủ công bằng một nét liên tục.',
-  stamp: 'Chạm lần lượt bốn góc theo một chiều quanh tem.',
-  corner: 'Kéo từng điểm về đúng góc tem.',
   target: 'Chạm bên trong vết thương, cách xa bờ.',
   head: 'Chạm về phía đầu bệnh nhân. Kéo đầu mũi tên để chỉnh hướng.',
   drag: 'Kéo điểm trên đường viền đến sát bờ vết thương.',
@@ -31,7 +29,7 @@ export const captions = {
   capture:
     'Chụp từ trái, từ phải rồi chính diện. Ảnh chính diện dùng để đo. Khi chụp từng phần, giữ vùng chung và lấy rõ ít nhất 2 tem mỗi ảnh.',
   scan: 'Đưa toàn bộ mã vạch vào khung rồi giữ máy ổn định.',
-  verify: 'Đối chiếu diện tích. Chọn “Đo lại” khi cần chỉnh tem hoặc đường viền.',
+  verify: 'Đối chiếu diện tích. Chọn “Đo lại” khi cần kiểm tra tem hoặc sửa đường viền.',
   menu: 'Chạm nút ba chấm để xem thêm thao tác.',
   position: 'Tìm vị trí theo từ khóa và bên cơ thể hoặc chọn theo vùng.',
   trend: 'Đọc ngày và diện tích từng lần đo. Kiểm tra cùng vết thương và phương pháp đo.',
@@ -41,7 +39,7 @@ const clips: Partial<Record<Topic, Gesture[]>> = {
   fit: ['fit', 'zoom'],
   capture: ['capture'],
   set: ['set'],
-  calib: ['stamp', 'corner', 'zoom'],
+  calib: ['fit', 'zoom'],
   head: ['head'],
   outline: ['free', 'pinch', 'zoom'],
   tissue: ['free', 'pinch', 'menu'],
@@ -91,12 +89,6 @@ export function useMotion() {
 }
 
 type Pair = [number, number];
-const corners: Pair[] = [
-  [44, 15],
-  [94, 15],
-  [94, 65],
-  [44, 65],
-];
 const points: Pair[] = [
   [30, 40],
   [48, 18],
@@ -115,10 +107,10 @@ function Diagram({ kind, t, dark }: { kind: Gesture; t: number; dark: boolean })
   const K = inkFor(dark ? 'stage' : 'light');
   const line = K.primary;
   const p = Math.min(1, t * 1.25);
-  const path = kind === 'stamp' ? corners : kind === 'free' ? loop : points;
+  const path = kind === 'free' ? loop : points;
   const i = Math.min(path.length - 1, Math.floor(p * path.length));
   const trace = path.slice(0, i + 1);
-  const pulse = (p * (kind === 'stamp' ? 4 : kind === 'points' ? 6 : 1)) % 1;
+  const pulse = (p * (kind === 'points' ? 6 : 1)) % 1;
   let x = 70,
     y = 39;
   const oval = <Ellipse cx={70} cy={39} rx={40} ry={23} fill={line} fillOpacity={0.12} stroke={line} strokeWidth={2} />;
@@ -136,18 +128,6 @@ function Diagram({ kind, t, dark }: { kind: Gesture; t: number; dark: boolean })
       );
       x = p < 0.5 ? 70 : 23;
       y = p < 0.5 ? 39 : 16;
-      break;
-    case 'stamp':
-    case 'corner':
-      [x, y] = kind === 'stamp' ? path[i] : [78 + 16 * p, 29 - 14 * p];
-      shape = (
-        <>
-          <Rect x={44} y={15} width={50} height={50} fill={K.card} stroke={line} strokeWidth={2} />
-          {corners.map(([a, b], j) =>
-            kind === 'corner' ? node(j === 1 ? x : a, j === 1 ? y : b, j) : j <= i && node(a, b, j),
-          )}
-        </>
-      );
       break;
     case 'points':
     case 'free':

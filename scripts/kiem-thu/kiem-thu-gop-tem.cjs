@@ -43,9 +43,14 @@ async function run() {
       assert.equal(await id('lop-huong-dan').count(), 0);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     }
-    await id('khung-beyond').click();
+    assert.equal(await id('phan-loai-khung').count(), 0, 'Không hỏi lại phạm vi ảnh');
+    await id('menu-gan-nhan').click();
+    await page.getByText('Ảnh chỉ thấy một phần vết', { exact: true }).last().click();
+    await id('nhanh-vuot-khung').waitFor();
+    await id('bang-tuy-chon').waitFor({ state: 'hidden' });
     assert.equal(await id('vung-tem').count(), 0);
-    await id('khung-within').click();
+    await id('menu-gan-nhan').click();
+    await page.getByText('Ảnh thấy trọn vết', { exact: true }).last().click();
     await id('tem-tu-dong').waitFor();
     await btn('Dùng ảnh này').click();
     await id('anh-huong-dau').waitFor();
@@ -63,13 +68,8 @@ async function run() {
     await page.waitForTimeout(450);
     await btn('Bước trước').click();
     await id('vung-tem').waitFor();
-    await btn('Chỉnh tem').click();
     await page.waitForTimeout(450);
-    await btn('Hủy').click();
-    await id('man-hieu-chuan').waitFor();
-    await id('dem-goc-tem').waitFor({ state: 'hidden' });
-    await page.waitForTimeout(450);
-    await id('vung-tem').waitFor();
+    assert.equal(await btn('Chỉnh tem').count(), 0, 'Không còn chỉnh tem thủ công');
     await btn('Bỏ qua hiệu chuẩn').click();
     await page.waitForTimeout(450);
     await btn('Không có tem').click();
@@ -83,7 +83,7 @@ async function run() {
       ),
     );
     assert.deepEqual(errors, []);
-    console.log('PASS nhận diện, đổi phạm vi, xác nhận một lần, sửa, hủy và bỏ qua tem');
+    console.log('PASS nhận diện, đổi phạm vi, xác nhận một lần, không còn chỉnh tay, bỏ qua tem');
   } catch (e) {
     console.error(await browser.contexts()[0].pages()[0].locator('body').innerText());
     throw e;
