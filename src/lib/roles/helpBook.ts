@@ -1,4 +1,5 @@
 import type { IssueEntry } from '../errorCatalog';
+import type { ICON_PATHS } from '../../theme.icons';
 
 /** Khuôn chung của sách hướng dẫn. Ba vai trò dùng cùng cách trình bày (HelpGuide), nội dung tách theo quyền của từng vai trò. */
 export type Lesson = {
@@ -12,7 +13,7 @@ export type Lesson = {
 };
 
 /** Tên nhóm, biểu tượng, các bài trong nhóm. */
-export type HelpGroup = readonly [string, string, readonly string[]];
+export type HelpGroup = readonly [string, keyof typeof ICON_PATHS | 'plasma-device', readonly string[]];
 
 export type HelpBook = {
   lessons: Readonly<Record<string, Lesson>>;

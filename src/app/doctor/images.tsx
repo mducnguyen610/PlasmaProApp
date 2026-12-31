@@ -4,7 +4,7 @@ import { AlbumBand, ActivityHeading, useActivityDay } from '@/components/base/Ac
 import { activityTime, byPeriod, photoTime, recordTime, type Period } from '@/lib/roles/activityGroups';
 import { localDay } from '@/lib/plan/course';
 import { PatientScanRow } from '@/components/base/SearchRow';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, useWindowDimensions, View } from 'react-native';
@@ -495,7 +495,7 @@ function Album({
         </Muted>
         <Muted>Nếu ảnh chưa đủ điều kiện, ứng dụng hiển thị lý do đầu tiên.</Muted>
         <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start' }}>
-          <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: space.xs }} />
+          <AppIcon name="lock-closed-outline" size={16} color={C.textSoft} style={{ marginTop: space.xs }} />
           <Muted style={{ flex: 1 }}>
             {features.doctorExport
               ? 'Xuất dữ liệu ở mục Dữ liệu.'

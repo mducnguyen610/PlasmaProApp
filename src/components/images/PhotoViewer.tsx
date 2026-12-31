@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Image, type ImageProps } from 'expo-image';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -35,7 +35,7 @@ export function PhotoError({ compact, retry }: { compact: boolean; retry: () => 
         style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' }}
       >
         {!compact && <Text style={styles.label}>Không thể mở ảnh</Text>}
-        <Ionicons name="refresh-outline" color={stage.text} size={22} />
+        <AppIcon name="refresh-outline" color={stage.text} size={24} />
         {!compact && <Text style={styles.label}>Thử lại</Text>}
       </Pressable>
     </View>
@@ -149,7 +149,7 @@ export function PhotoLightbox({ onClose, closeLabel, ...photo }: Photo & { onClo
 export function ExpandBadge({ compact, testID }: { compact?: boolean; testID?: string }) {
   return (
     <View testID={testID} pointerEvents="none" style={[styles.badge, compact && styles.small]}>
-      <Ionicons name="expand-outline" size={compact ? 16 : 21} color={stage.text} />
+      <AppIcon name="expand-outline" size={compact ? 16 : 20} color={stage.text} />
     </View>
   );
 }

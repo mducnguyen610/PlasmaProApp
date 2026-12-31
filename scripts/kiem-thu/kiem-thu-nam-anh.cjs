@@ -310,7 +310,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
           await spot.waitFor();
           assert.match(await p.locator('body').innerText(), /Đã nhận 1\/2 tem/);
           for (const direction of [1, -1]) {
-            await click('Phóng 2 lần');
+            if (direction === 1) await click('Phóng 2×');
             const r = await spot.boundingBox();
             const x = r.x + r.width * (direction === 1 ? 0.12 : 0.88),
               y = r.y + r.height * 0.5;

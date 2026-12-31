@@ -1,5 +1,5 @@
 // Quy tắc màu cho trạng thái thiết bị, quá trình điều trị và kết quả AI (DESIGN_SYSTEM.md mục 6).
-// Mỗi trạng thái trả về một vai trò ngữ nghĩa (Semantic) và một biểu tượng Ionicons; màu lấy từ `semantic[role]` trong theme.ts.
+// Mỗi trạng thái trả về một vai trò ngữ nghĩa (Semantic) và một biểu tượng; màu lấy từ `semantic[role]` trong theme.ts.
 // Tệp chạy được bằng node trong kiểm thử nên chỉ import kiểu, không import giá trị.
 //
 // Các bảng này là chuẩn ĐÍCH. Một số chỗ khác với tông màn hình đang dùng (ví dụ PLAN_STATUS.active đang 'green',
@@ -13,7 +13,7 @@ import type { Semantic } from './theme';
 
 export interface StatusStyle {
   role: Semantic;
-  /** Tên biểu tượng Ionicons. Màu không bao giờ đứng một mình: luôn kèm biểu tượng và chữ. */
+  /** Tên biểu tượng trong src/theme.icons.ts. Màu không bao giờ đứng một mình: luôn kèm biểu tượng và chữ. */
   icon: string;
 }
 

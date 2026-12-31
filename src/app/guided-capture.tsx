@@ -30,7 +30,7 @@ import { BottomTools, TopMenu } from '@/components/capture/StageMenu';
 import { GuideOptions, ShutterRow, Spotlight } from '@/components/capture/Spotlight';
 import { confirmDanger, notify } from '@/lib/dialog';
 import { LEAVE_VISIT } from '@/lib/roles/inProgress';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Asset } from 'expo-asset';
 import * as Crypto from 'expo-crypto';
 import { Image } from 'expo-image';
@@ -219,7 +219,6 @@ import {
   stage,
   T,
 } from '@/theme';
-import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 
 function estimateFor(photo: CapturedPhoto | null, found: RecognitionResult | null) {
   const hit = photo?.ar?.centerHit;
@@ -857,7 +856,16 @@ export default function CaptureFlow() {
   const [openedAs] = useState(snapshot);
   const editDirty =
     editing && (snapshot !== openedAs || manualOpen || drawingOpen || (name === 'tissue' && tissuePhase === 'edit'));
-  const allowLeave = useDiscardGuard(editing ? editDirty && !saved : photo !== null && !saved && !assessment);
+  // Vuốt quay lại (iPhone, Android) rời cả buồng chụp chứ không lùi một bước, nên luôn hỏi trước, kể cả khi chưa có ảnh.
+  const inBooth = flow === 'B' ? !!w : !!patientChoice && !woundLocationProblem(loc, locDetail);
+  const allowLeave = useDiscardGuard(
+    editing ? editDirty && !saved : inBooth && !saved && !assessment,
+    editing || (photo && !shotSet?.shots.length) || draftSave === 'error'
+      ? undefined
+      : shotSet?.shots.length
+        ? { ...LEAVE_VISIT, ok: 'Thoát' }
+        : { title: 'Thoát buồng chụp?', message: 'Chưa có ảnh nào được chụp.', ok: 'Thoát' },
+  );
   // Luồng gán nhãn ảnh đã có: mỗi lần đổi bước, giữ phần đang gán làm nháp (mở lại tiếp tục được sau gián đoạn).
   const draftState = (step: StepName = name) =>
     JSON.stringify({
@@ -1215,6 +1223,7 @@ export default function CaptureFlow() {
           }}
           onEdit={() => {
             if (w) return router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } });
+            allowLeave();
             if (router.canGoBack()) router.back();
             else
               router.replace({
@@ -1362,10 +1371,11 @@ export default function CaptureFlow() {
   const lessonMode = learning ?? mode;
   if (inCamera && course && (replay || (lessonMode && lessonsLeft(lessonMode).length))) {
     const close = () => (replay ? setReplay(false) : learning ? setLearning(undefined) : leave());
+    const systemBack = () => (replay || learning || !router.canGoBack() ? close() : router.back());
     // Ôn bài không đổi tiến độ. Ảnh, hướng quét và bước chụp được giữ; tự chụp chỉ tiếp tục khi bác sĩ bấm lại.
     return (
       <SurfaceContext.Provider value="stage">
-        <CaptureBack onBack={close} />
+        <CaptureBack onBack={systemBack} />
         <CaptureTraining
           key={replay ? 'on' : 'hoc'}
           replay={replay}
@@ -1883,7 +1893,7 @@ export default function CaptureFlow() {
       setBusy(false);
     }
   };
-  const cancel = () => {
+  const cancel = (ask?: boolean) => {
     if (editing) {
       // Hủy: bỏ phần đang gán (kể cả nháp làm dở), nhãn đã lưu của ảnh giữ nguyên.
       const drop = () => {
@@ -1926,7 +1936,9 @@ export default function CaptureFlow() {
       return;
     }
     if (!photo) {
-      leave();
+      // Lệnh quay lại của Android: để màn tự hỏi trước khi rời.
+      if (ask && router.canGoBack()) router.back();
+      else leave();
       return;
     }
     confirmDanger('Hủy lần chụp?', 'Ảnh và thông tin chưa lưu sẽ bị xóa.', leave, 'Hủy lần chụp', 'Ở lại');
@@ -3095,10 +3107,10 @@ export default function CaptureFlow() {
         : 'Chưa gán vùng mô';
     return '';
   };
-  const MARK_ICON: Partial<Record<StepName, keyof typeof Ionicons.glyphMap>> = {
+  const MARK_ICON: Partial<Record<StepName, AppIconName>> = {
     calib: 'scan-outline',
     head: 'navigate-outline',
-    outline: 'shapes-outline',
+    outline: 'capture-edit-outline',
     tissue: 'color-palette-outline',
   };
   /** Câu nhắc bước Đường viền theo trạng thái thực tế (gợi ý phù hợp, thuộc vết khác, chưa có gợi ý, đã quyết định). */
@@ -3551,10 +3563,12 @@ export default function CaptureFlow() {
               <Muted>Đang kiểm tra ảnh…</Muted>
             ) : blurry ? (
               <View testID="anh-mo" accessibilityRole="alert" style={{ alignItems: 'center', gap: space.s }}>
-                <Text style={{ color: K.amber, fontSize: T.titleM, fontWeight: '700' }}>
-                  <Ionicons name="warning-outline" size={22} />{' '}
-                  {missingQuality ? 'Chưa kiểm tra được độ nét' : 'Ảnh bị mờ'}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+                  <AppIcon name="warning-outline" size={24} color={K.amber} />
+                  <Text style={{ flexShrink: 1, color: K.amber, fontSize: T.titleM, fontWeight: '700' }}>
+                    {missingQuality ? 'Chưa kiểm tra được độ nét' : 'Ảnh bị mờ'}
+                  </Text>
+                </View>
                 <Text style={{ color: K.text }}>Giữ máy ổn định và chụp lại.</Text>
               </View>
             ) : (
@@ -3628,7 +3642,6 @@ export default function CaptureFlow() {
               prompt={
                 <StepPrompt
                   gesture={head ? 'head' : undefined}
-                  tap
                   text={head ? 'Kéo đầu mũi tên để chỉnh hướng' : 'Chạm trên ảnh về phía đầu bệnh nhân'}
                   tone={head ? 'done' : 'todo'}
                 />
@@ -3687,22 +3700,15 @@ export default function CaptureFlow() {
                   setOutline({ ...outline, points });
                   setError('');
                 }}
-                extra={
-                  !drawing.mode ? (
-                    <Button
-                      label="Hoàn tác"
-                      icon="capture-undo"
-                      variant="ghost"
-                      disabled={drawing.history.length === 0}
-                      onPress={() => {
-                        const h = drawing.history;
-                        setOutline(h[h.length - 1]);
-                        setDrawing({ ...drawing, history: h.slice(0, -1) });
-                        setError('');
-                      }}
-                    />
-                  ) : null
-                }
+                undo={{
+                  disabled: drawing.history.length === 0,
+                  onPress: () => {
+                    const h = drawing.history;
+                    setOutline(h[h.length - 1]);
+                    setDrawing({ ...drawing, history: h.slice(0, -1) });
+                    setError('');
+                  },
+                }}
               />
             </View>
           );
@@ -3774,7 +3780,7 @@ export default function CaptureFlow() {
               <View style={{ gap: space.s }} testID="nut-duong-vien">
                 <Button
                   label={keptOutline ? 'Chỉnh đường viền' : 'Khoanh thủ công'}
-                  icon={keptOutline ? 'capture-edit-outline' : 'shapes-outline'}
+                  icon={keptOutline ? 'capture-edit-outline' : 'capture-draw-outline'}
                   variant={keptOutline ? 'secondary' : 'primary'}
                   onPress={openDraw}
                 />
@@ -4027,7 +4033,7 @@ export default function CaptureFlow() {
                 {
                   short: 'Đường viền',
                   label: 'Chỉnh đường viền',
-                  icon: 'create-outline',
+                  icon: 'capture-edit-outline',
                   main: true,
                   onPress: () => {
                     if (editing) goTo('outline');
@@ -4255,7 +4261,7 @@ export default function CaptureFlow() {
                   {errText}
                   <Button
                     label={shown ? 'Sửa số đo thủ công' : 'Ghi số đo thủ công'}
-                    icon="create-outline"
+                    icon="keypad-outline"
                     variant="secondary"
                     onPress={openManual}
                   />
@@ -4498,7 +4504,7 @@ export default function CaptureFlow() {
                   }
                 : {
                     label: keptOutline ? 'Chỉnh đường viền' : 'Khoanh thủ công',
-                    icon: keptOutline ? ('capture-edit-outline' as const) : ('shapes-outline' as const),
+                    icon: keptOutline ? ('capture-edit-outline' as const) : ('capture-draw-outline' as const),
                     onPress: openDraw,
                   },
           }
@@ -4569,7 +4575,7 @@ export default function CaptureFlow() {
         }
       : null;
   const pending = busy || checking || restoring || !!cameraActions?.busy || draftSave === 'saving';
-  const exitFlow = () => {
+  const exitFlow = (ask?: boolean) => {
     if (pending) return;
     if (setMode && draftSave === 'error' && shots.length) {
       setDraftMenu(true);
@@ -4589,10 +4595,10 @@ export default function CaptureFlow() {
       );
       return;
     }
-    cancel();
+    cancel(ask);
   };
   // Hai cách lùi dùng chung thứ tự ưu tiên, từ thao tác con tới bước chính.
-  const previousStep = () => {
+  const stepBack = (ask?: boolean) => {
     if (auto) setAuto(false);
     if (pending) return;
     if (draftMenu) return setDraftMenu(false);
@@ -4608,7 +4614,7 @@ export default function CaptureFlow() {
       if (pickedShot) return setPickedShot(null);
       if (retakeKey) return cancelRetake();
       if (shots.length) return setDraftMenu(true);
-      return exitFlow();
+      return exitFlow(ask);
     }
     if (subFooter) {
       confirmDanger('Bỏ thay đổi ở bước này?', 'Phần đang chỉnh sẽ bị bỏ.', subFooter.cancel, 'Bỏ thay đổi', 'Ở lại');
@@ -4622,12 +4628,13 @@ export default function CaptureFlow() {
     if (name === 'fit' && noStampOpen) return setNoStampOpen(false);
     if (annotating) return backTissue();
     // Đủ ảnh thì bộ ảnh là màn đầu của phần sau khi chụp. Lùi về buồng chụp chỉ hiện lại đúng 5 ảnh này.
-    if (idx === 0 || (setMode && name === 'set' && shots.length >= SET_MAX)) return exitFlow();
+    if (idx === 0 || (setMode && name === 'set' && shots.length >= SET_MAX)) return exitFlow(ask);
     back();
   };
+  const previousStep = () => stepBack();
   const previousButton = (
     <Button
-      label={stampEdit ? 'Hủy' : drawingNow ? 'Hủy chỉnh sửa' : 'Bước trước'}
+      label={stampEdit || drawingNow ? 'Hủy' : 'Bước trước'}
       icon="chevron-back"
       variant="ghost"
       disabled={pending}
@@ -4668,7 +4675,8 @@ export default function CaptureFlow() {
         <Button
           disabled={drawingNow && (!!drawing?.mode || !outline || outline.points.length < 3)}
           label={subFooter.label}
-          icon="checkmark"
+          // Màn hẹp bỏ biểu tượng để hai nút chung một hàng, nhường chỗ cho ảnh.
+          icon={screenWidth < 360 ? undefined : 'save-outline'}
           onPress={subFooter.onPress}
         />
       </BottomActionBar>
@@ -4756,7 +4764,7 @@ export default function CaptureFlow() {
               )}
               <Button
                 label={`Chụp lại ${unit} ${noticeIndex + 1}`}
-                icon="camera-reverse-outline"
+                icon="camera-outline"
                 variant="secondary"
                 disabled={pending}
                 onPress={() => onceTap('left', () => startRetake(shots[noticeIndex].key, false))}
@@ -4780,7 +4788,7 @@ export default function CaptureFlow() {
                   <SlotButton
                     testID="chup-lai-canh-bao"
                     label={`Chụp lại ${unit} ${noticeIndex + 1}`}
-                    icon="camera-reverse-outline"
+                    icon="camera-outline"
                     disabled={pending}
                     onPress={() => onceTap('left', () => startRetake(shots[noticeIndex].key, false))}
                   />
@@ -4812,7 +4820,7 @@ export default function CaptureFlow() {
                     onPress={() => onceTap('left', previousStep)}
                     style={captureUI.action}
                   >
-                    <Ionicons name="close-circle-outline" size={captureUI.icon} color={K.primary} />
+                    <AppIcon name="close-circle-outline" size={captureUI.icon} color={K.primary} />
                     <Text style={captureUI.label}>Hủy</Text>
                   </Pressable>
                 ) : (
@@ -4855,7 +4863,7 @@ export default function CaptureFlow() {
                       onPress={() => onceTap('right', () => setAuto(!auto))}
                       style={captureUI.action}
                     >
-                      <Ionicons
+                      <AppIcon
                         name={auto ? 'pause-circle-outline' : 'play-circle-outline'}
                         size={captureUI.icon}
                         color={K.primary}
@@ -5015,7 +5023,7 @@ export default function CaptureFlow() {
               onPress={() => void saveLabels()}
             />
           ) : name === 'fit' && blurry ? (
-            <Button label="Chụp lại" icon="camera-reverse-outline" onPress={retakeNow} />
+            <Button label="Chụp lại" icon="camera-outline" onPress={retakeNow} />
           ) : beyondOpen || missingStamp || (name === 'fit' && noStampOpen) ? null : primaryFor[name] ? (
             <Button
               label={primaryFor[name]!.label}
@@ -5170,7 +5178,7 @@ export default function CaptureFlow() {
             icon: 'exit-outline' as const,
             testID: 'thoat-quy-trinh',
             disabledReason: waiting,
-            onPress: exitFlow,
+            onPress: () => exitFlow(),
           },
         ]
       : []),
@@ -5298,7 +5306,7 @@ export default function CaptureFlow() {
               setReplay(true);
             }}
           >
-            <Ionicons name="help-circle-outline" size={24} color={K.text} />
+            <AppIcon line name="help-circle-outline" size={24} color={K.text} />
           </Pressable>
         ) : hasMenu ? (
           <Pressable
@@ -5313,7 +5321,7 @@ export default function CaptureFlow() {
             }}
             style={captureUI.action}
           >
-            <Ionicons name="ellipsis-vertical" color={pending ? K.textSoft : K.text} size={24} />
+            <AppIcon name="ellipsis-vertical" color={pending ? K.textSoft : K.text} size={24} />
           </Pressable>
         ) : null
       }
@@ -5449,7 +5457,7 @@ export default function CaptureFlow() {
                         : undefined
             }
           >
-            <CaptureBack onBack={previousStep} />
+            <CaptureBack onBack={() => stepBack(true)} />
             <Screen
               scrollRef={scrollRef}
               padded={!shooting}
@@ -5645,7 +5653,7 @@ function SlotButton({
 }: {
   testID: string;
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: AppIconName;
   disabled: boolean;
   onPress: () => void;
 }) {
@@ -5659,7 +5667,7 @@ function SlotButton({
       onPress={onPress}
       style={[captureUI.action, { maxWidth: '100%' }]}
     >
-      <Ionicons name={icon} size={captureUI.icon} color={K.primary} />
+      <AppIcon name={icon} size={captureUI.icon} color={K.primary} />
       <Text style={captureUI.label}>{label}</Text>
     </Pressable>
   );
@@ -5698,7 +5706,7 @@ function HistoryButton({
         opacity: disabled ? 0.45 : 1,
       }}
     >
-      <AppIcon name={icon} size={22} color={stage.text} />
+      <AppIcon name={icon} size={24} color={stage.text} />
     </Pressable>
   );
 }
@@ -5726,7 +5734,7 @@ function MarkRow({
   onPress,
   testID,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: AppIconName;
   label: string;
   value: string;
   warn?: boolean;
@@ -5749,12 +5757,12 @@ function MarkRow({
         backgroundColor: pressed ? K.surfaceMuted : 'transparent',
       })}
     >
-      <Ionicons name={icon} size={20} color={warn ? K.amber : K.primary} />
+      <AppIcon name={icon} size={20} color={warn ? K.amber : K.primary} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: K.textSoft, fontSize: T.small }}>{label}</Text>
         <Text style={[{ color: warn ? K.amber : K.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{value}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={K.textSoft} />
+      <AppIcon name="chevron-forward" size={20} color={K.textSoft} />
     </Pressable>
   );
 }

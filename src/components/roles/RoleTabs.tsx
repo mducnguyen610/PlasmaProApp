@@ -19,7 +19,6 @@ type TabDef = {
   title: string;
   short?: string;
   icon: AppIconName;
-  iconOn: AppIconName;
   badge?: number;
   hidden?: boolean;
   parent?: string;
@@ -111,7 +110,7 @@ function BottomBar({
             />
           )}
           <View>
-            <AppIcon name={on ? x.def.iconOn : x.def.icon} size={24} color={on ? C.primary : C.textFaint} />
+            <AppIcon name={x.def.icon} line={!on} size={24} color={on ? C.primary : C.textFaint} />
           </View>
           {x.def.badge ? (
             <View
@@ -272,7 +271,7 @@ function SideBar({
                   backgroundColor: on ? C.brandMint : 'transparent',
                 }}
               />
-              <AppIcon name={on ? x.def.iconOn : x.def.icon} size={20} color={on ? C.onPrimary : C.onPrimarySoft} />
+              <AppIcon name={x.def.icon} line={!on} size={20} color={on ? C.onPrimary : C.onPrimarySoft} />
               <Text
                 style={{
                   flex: 1,

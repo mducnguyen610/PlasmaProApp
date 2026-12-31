@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { EvaluationFrame } from '@/components/assessment/EvaluationMark';
 import type { EvaluationTodo } from '@/theme.status';
 import { Pressable, View } from 'react-native';
@@ -17,15 +17,15 @@ import { shortAreaStatus } from '@/lib/wound/areaLabel';
 import { withStampArea } from '@/lib/measure/stampArea';
 import { angleName } from '@/lib/images/photoShape';
 
-type IconName = keyof typeof Ionicons.glyphMap;
+type IconName = AppIconName;
 
 // Giai đoạn 4 giao diện theo tác vụ: thành phần dùng chung cho Lịch sử vết thương (wound-history), chi tiết bản ghi, so sánh ảnh.
 
 export const KIND_META: Record<RecordKind, { label: string; icon: IconName; tone: Tone }> = {
-  'danh-gia': { label: 'Đánh giá', icon: 'clipboard-outline', tone: 'teal' },
+  'danh-gia': { label: 'Đánh giá', icon: 'assessment-list', tone: 'teal' },
   anh: { label: 'Ảnh chụp', icon: 'image-outline', tone: 'teal' },
-  dot: { label: 'Phác đồ', icon: 'flash-outline', tone: 'teal' },
-  buoi: { label: 'Phiên điều trị', icon: 'time-outline', tone: 'teal' },
+  dot: { label: 'Phác đồ', icon: 'treatment-plan', tone: 'teal' },
+  buoi: { label: 'Phiên điều trị', icon: 'pulse-outline', tone: 'teal' },
 };
 
 /** Nhãn trạng thái lưu theo loại bản ghi. Chỉ đặt tên cho trạng thái có sẵn trong dữ liệu, không thêm trạng thái mới. */
@@ -171,7 +171,7 @@ export function HistoryPhotoTile({
               {checked ? (
                 <Text style={{ color: C.onPrimary, fontWeight: '700', fontSize: T.caption }}>{pick}</Text>
               ) : (
-                <Ionicons name="ellipse-outline" size={16} color={C.textSoft} />
+                <AppIcon name="ellipse-outline" size={16} color={C.textSoft} />
               )}
             </View>
           )}

@@ -1,6 +1,6 @@
 import { PhotoGallery } from '@/components/images/PhotoGallery';
 /** Chi tiết bộ ảnh và phiếu tương ứng. Hồ sơ cũ có thể có nhiều vết trong một lượt. */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -104,11 +104,11 @@ export default function VisitScreen() {
           opacity: pressed ? 0.6 : 1,
         })}
       >
-        <Ionicons name="calendar-outline" size={18} color={C.primary} />
+        <AppIcon name="calendar-outline" size={20} color={C.primary} />
         <Text
           style={{ flex: 1, color: C.primary, fontWeight: '600' }}
         >{`Xem cùng thời điểm (${visit.wounds.length} vết)`}</Text>
-        <Ionicons name="chevron-forward" size={16} color={C.primary} />
+        <AppIcon name="chevron-forward" size={16} color={C.primary} />
       </Pressable>
     ) : null;
   if (only && group && me?.role === 'doctor')
@@ -286,7 +286,7 @@ function WoundGroup({
             {doctor ? `${images.length} ảnh` : `${w.code} · ${images.length} ảnh`}
           </Text>
         </View>
-        <Ionicons name="chevron-forward" size={20} color={C.textSoft} />
+        <AppIcon name="chevron-forward" size={20} color={C.textSoft} />
       </Pressable>
       {images.length ? (
         <View
@@ -380,7 +380,7 @@ function FormLinks({
           woundName={woundName}
           key={e.id}
           testID={evaluations.length > 1 ? `xem-phieu-${w.code}-${e.id}` : `xem-phieu-${w.code}`}
-          icon="document-text-outline"
+          icon="assessment-list"
           label={evaluations.length > 1 ? `Xem phiếu ${i + 1} · ${summary(e)}` : 'Xem phiếu'}
           onPress={() => router.push({ pathname: '/evaluations/[id]', params: { id: e.id } })}
         />
@@ -426,7 +426,7 @@ function OutlineLink({
   label: string;
   woundName: string;
   onPress: () => void;
-  icon: 'document-text-outline' | 'create-outline' | 'add-circle-outline';
+  icon: 'assessment-list' | 'create-outline' | 'add-circle-outline';
   testID?: string;
   tone?: 'amber';
 }) {
@@ -449,9 +449,9 @@ function OutlineLink({
         backgroundColor: pressed ? C.surfaceMuted : C.card,
       })}
     >
-      <Ionicons name={icon} size={20} color={color} />
+      <AppIcon name={icon} size={20} color={color} />
       <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{label}</Text>
-      <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+      <AppIcon name="chevron-forward" size={20} color={C.textSoft} />
     </Pressable>
   );
 }

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Pressable, View } from 'react-native';
 
 import { C, navigation, stage } from '@/theme';
@@ -39,9 +39,9 @@ export function NavCircle({ action, onPress, label, dark, photo, disabled, testI
             opacity: pressed || disabled ? 0.55 : 1,
           }}
         >
-          <Ionicons
+          <AppIcon
             name={back ? 'chevron-back' : 'close'}
-            size={back ? 22 : 24}
+            size={back ? 24 : 24}
             color={dark || photo ? stage.text : C.text}
           />
         </View>

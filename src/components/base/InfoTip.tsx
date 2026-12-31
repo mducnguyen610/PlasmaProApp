@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 
@@ -26,7 +26,7 @@ export function InfoTip({ title, text, testID }: { title: string; text: string; 
         hitSlop={4}
         style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Ionicons name="information-circle-outline" size={22} color={K.textSoft} />
+        <AppIcon name="information-circle-outline" size={24} color={K.textSoft} />
       </Pressable>
       <Sheet
         centered

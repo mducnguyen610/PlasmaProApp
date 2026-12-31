@@ -39,7 +39,7 @@ export default function Onboarding() {
       ],
     },
     {
-      icon: 'calendar',
+      icon: 'calendar-outline',
       title: 'Lịch điều trị của bạn',
       points: [
         active

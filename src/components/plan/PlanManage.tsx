@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 
 import { Text } from '@/components/base/Text';
 import { Button, Card, InfoRow, Muted, Notice, SectionTitle, WoundPhoto } from '@/components/base/ui';
@@ -19,7 +19,7 @@ import { C, T, radius, space } from '@/theme';
 export function PlanEligibility({ woundId }: { woundId: string }) {
   return (
     <Card flat testID="dieu-kien-phac-do" style={{ gap: space.s }}>
-      <SectionTitle icon="clipboard-outline">Kiểm tra điều kiện</SectionTitle>
+      <SectionTitle icon="assessment-list">Kiểm tra điều kiện</SectionTitle>
       <Notice tone="blue" icon="camera-outline">
         Cần một ảnh chụp hôm nay, chất lượng Đạt và không bị đánh dấu “Không sử dụng”.
       </Notice>
@@ -72,7 +72,7 @@ export function BasisPhotoPicker({
                 style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.m }}
               />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-                <Ionicons
+                <AppIcon
                   name={on ? 'radio-button-on' : 'radio-button-off'}
                   size={16}
                   color={on ? C.primary : C.textSoft}

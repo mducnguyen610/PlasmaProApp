@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -30,12 +30,12 @@ function LegalItem({ it }: { it: LegalRef }) {
           <Text style={{ color: C.textBody, fontSize: T.small, lineHeight: 20 }}>{it.title}</Text>
           {it.verified ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-              <Ionicons name="checkmark-circle" size={15} color={C.green} />
+              <AppIcon name="checkmark-circle" size={16} color={C.green} />
               <Text style={{ fontSize: T.caption, color: C.green, fontWeight: '600' }}>Đã đối chiếu nguồn</Text>
             </View>
           ) : null}
         </View>
-        <Ionicons
+        <AppIcon
           name={open ? 'chevron-up' : 'chevron-down'}
           size={20}
           color={C.textSoft}

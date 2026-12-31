@@ -12,7 +12,7 @@ import type { InProgressKind } from '@/lib/roles/inProgress';
 import { C } from '@/theme';
 
 const ICON: Record<Exclude<TodoKind, 'unfinished'>, AppIconName> = {
-  retakes: 'camera-reverse-outline',
+  retakes: 'camera-outline',
   forms: 'assessment-list',
   unlabeled: 'pricetag-outline',
   revisit: 'calendar-outline',
@@ -72,7 +72,7 @@ export function TodoGroup<T>({
 const ALERT: Record<AlertRow['kind'], { icon: AppIconName; tone: 'red' | 'amber' }> = {
   fault: { icon: 'plasma-device', tone: 'red' },
   device_report: { icon: 'plasma-device', tone: 'amber' },
-  symptom: { icon: 'chatbubble-ellipses-outline', tone: 'amber' },
+  symptom: { icon: 'warning-outline', tone: 'amber' },
   held: { icon: 'time-outline', tone: 'amber' },
 };
 

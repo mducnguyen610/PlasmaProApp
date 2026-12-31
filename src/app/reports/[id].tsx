@@ -190,7 +190,7 @@ export default function ReportDetail() {
               {wrong && doctor && w ? (
                 <LinkRow
                   testID="mo-phac-do"
-                  icon="document-text-outline"
+                  icon="treatment-plan"
                   tone="teal"
                   title="Mở phác đồ"
                   onPress={() =>
@@ -220,7 +220,7 @@ export default function ReportDetail() {
                 <LinkRow
                   key={x.id}
                   testID={`bao-cao-khac-${x.id}`}
-                  icon={x.kind === 'device' ? 'plasma-device' : 'chatbubble-ellipses-outline'}
+                  icon={x.kind === 'device' ? 'plasma-device' : 'warning-outline'}
                   tone={x.handled ? 'gray' : 'amber'}
                   title={reportTitle(x)}
                   sub={`${fmtDateTime(x.date)} · ${x.handled ? 'Đã xử lý' : 'Chưa xử lý'}`}

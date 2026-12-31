@@ -1,5 +1,6 @@
 import { adjustContour } from '@/lib/capture/seedContour';
-import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
+import { MarkingFrame } from '@/components/capture/MarkingFrame';
+import { useZoom } from '@/components/capture/useZoom';
 import { Image } from 'expo-image';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -44,7 +45,7 @@ export function OutlineEditor({
   onReplace,
   region,
   fill,
-  extra,
+  undo,
 }: {
   target?: Point | null;
   region?: {
@@ -82,8 +83,8 @@ export function OutlineEditor({
   below?: ReactNode;
   /** Màn không cuộn: ảnh cố định ở trên, chỉ phần nút bên dưới cuộn khi thiếu chỗ. */
   fill?: boolean;
-  /** Thao tác phụ đặt sau các nút của khung vẽ. */
-  extra?: ReactNode;
+  /** Hoàn tác, đặt cùng hàng với các nút của khung vẽ. */
+  undo?: { disabled: boolean; onPress: () => void };
 }) {
   const C = useInk();
   const k = useMarkInk();
@@ -100,9 +101,8 @@ export function OutlineEditor({
   const [dragging, setDragging] = useState<Point | null>(null);
   const selected = selection !== null && selection < value.length ? selection : null;
   const [detail, setDetail] = useState(false);
-  const [focus, setFocus] = useState<Point>([0.5, 0.5]);
-  const pinch = useRef<{ distance: number; zoom: number; x: number; y: number; focus: Point } | null>(null);
-  const [zoom, setZoom] = useState<number>(1);
+  const view = useZoom();
+  const { zoom, center } = view.view;
   const [draft, setDraft] = useState<Point[]>([]);
   const stroke = useRef<Point[]>([]);
   const start = useRef<Point | null>(null);
@@ -113,6 +113,10 @@ export function OutlineEditor({
   useScrollLock(!!mode || !!correction || grabbing);
   // Đổi thao tác hoặc có cảnh báo thì đưa câu nhắc về lại chỗ nhìn thấy trên máy nhỏ.
   const panel = useRef<ScrollViewInstance>(null);
+  // Màn không cuộn: đo phần nút dưới ảnh rồi thu ảnh cho vừa, để không nút nào bị che. Trong một thao tác giữ số đo lớn nhất, để ảnh không đổi cỡ khi câu nhắc dài ra.
+  const [screen, setScreen] = useState(0);
+  const phase = `${mode ?? correction ?? ''}${detail}`;
+  const [controlsSize, setControlsSize] = useState({ phase: '', height: 0 });
   useLayoutEffect(() => {
     panel.current?.scrollTo({ y: 0, animated: false });
   }, [mode, correction, warning]);
@@ -121,23 +125,6 @@ export function OutlineEditor({
     clamp01(e.locationY / size.h),
   ];
   const point = ({ nativeEvent }: GestureResponderEvent) => at(nativeEvent);
-  const within = (p: Point, z: number): Point => p.map((v) => Math.min(1 - 0.5 / z, Math.max(0.5 / z, v))) as Point;
-  const navigate = (e: GestureResponderEvent) => {
-    const [a, b] = e.nativeEvent.touches;
-    if (!a || !b) return false;
-    start.current = null;
-    stroke.current = [];
-    setDraft([]);
-    const d = Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
-    const x = (a.pageX + b.pageX) / 2,
-      y = (a.pageY + b.pageY) / 2;
-    if (!pinch.current) pinch.current = { distance: Math.max(1, d), zoom, x, y, focus };
-    const init = pinch.current;
-    const z = Math.min(4, Math.max(1, (init.zoom * d) / init.distance));
-    setZoom(z);
-    setFocus(within([init.focus[0] - (x - init.x) / size.w, init.focus[1] - (y - init.y) / size.h], z));
-    return true;
-  };
   const reset = () => {
     stroke.current = [];
     setDraft([]);
@@ -195,17 +182,6 @@ export function OutlineEditor({
               tone={warning || region?.message ? 'warn' : 'todo'}
             />
           </View>
-          {mode !== 'free' || region?.adding ? (
-            <ZoomButton
-              zoom={zoom <= 1 ? 1 : zoom < 3 ? 2 : 3}
-              onChange={(z) => {
-                setZoom(z);
-                if (region?.zoomTo && z > 1 && zoom <= 1) setFocus(within(region.zoomTo, z));
-                else setFocus(within(focus, z));
-              }}
-              testID={region ? 'phong-to' : 'phong-to-vien'}
-            />
-          ) : null}
         </View>
       ) : (
         below
@@ -312,6 +288,7 @@ export function OutlineEditor({
               onMode('free');
             }}
           />
+          {undo ? <SmallAction label="Hoàn tác" disabled={undo.disabled} onPress={undo.onPress} /> : null}
         </View>
       ) : null}
       {!readOnly && minWarn ? (
@@ -333,18 +310,22 @@ export function OutlineEditor({
           {aiHull && aiHull.length >= 3 ? '. Viền cam nét đứt là viền AI gốc, chỉ để đối chiếu.' : '.'}
         </Text>
       ) : null}
-      {extra}
     </>
   );
 
   return (
-    <View style={{ gap: space.s, ...(fill ? { flex: 1 } : {}) }}>
+    <View
+      onLayout={fill ? (e) => setScreen(e.nativeEvent.layout.height) : undefined}
+      style={{ gap: space.s, ...(fill ? { flex: 1 } : {}) }}
+    >
       <View style={{ alignItems: 'center' }}>
         <MarkingFrame
-          focus={mode === 'free' ? focus : undefined}
           ratio={ratio}
-          zoom={zoom}
+          zoom={readOnly ? undefined : view}
+          zoomTo={region?.zoomTo}
+          zoomID={region ? 'phong-to' : 'phong-to-vien'}
           compact={!!onMode}
+          room={fill && screen && controlsSize.height ? screen - controlsSize.height - space.s : undefined}
           locked={mode === 'free' || grabbing}
         >
           <View
@@ -440,17 +421,16 @@ export function OutlineEditor({
                   ...(Platform.OS === 'web' && mode === 'free' ? { touchAction: 'none' } : {}),
                 }}
                 onStartShouldSetResponder={() => true}
-                onResponderTerminationRequest={() => mode !== 'free'}
+                // Nét đã thành hình thì không nhường. Lòng bàn tay chạm thêm không xóa nét, không phóng ảnh.
+                onResponderTerminationRequest={() => mode !== 'free' || !isDrawn(stroke.current, size)}
                 onResponderTerminate={() => {
                   start.current = null;
                   if (mode !== 'free') return;
                   // Hệ thống ngắt giữa chừng thì giữ phần đã vẽ để vẽ tiếp.
-                  if (region || pinch.current || !isDrawn(stroke.current, size)) reset();
+                  if (region || !isDrawn(stroke.current, size)) reset();
                   else setWarning('Nét vẽ bị ngắt. Hãy vẽ tiếp từ điểm cuối.');
                 }}
                 onResponderGrant={(e) => {
-                  pinch.current = null;
-                  if (navigate(e)) return;
                   start.current = point(e);
                   finger.current = e.nativeEvent.identifier;
                   setWarning('');
@@ -461,9 +441,6 @@ export function OutlineEditor({
                   }
                 }}
                 onResponderMove={(e) => {
-                  // Đang vẽ thì chỉ theo ngón đầu tiên. Lòng bàn tay chạm thêm không xóa nét, không phóng ảnh.
-                  const drawing = !pinch.current && !!start.current && isDrawn(stroke.current, size);
-                  if (!drawing && (navigate(e) || pinch.current)) return;
                   if (!start.current) return;
                   const touch = drawingTouch(e.nativeEvent, finger.current);
                   if (!touch) return;
@@ -481,11 +458,6 @@ export function OutlineEditor({
                   }
                 }}
                 onResponderRelease={(e) => {
-                  if (pinch.current) {
-                    pinch.current = null;
-                    reset();
-                    return;
-                  }
                   if (!start.current) return;
                   start.current = null;
                   if (correction) {
@@ -588,7 +560,7 @@ export function OutlineEditor({
             style={{
               position: 'absolute',
               top: 6,
-              ...(cursor[0] < focus[0] ? { right: 6 } : { left: 6 }),
+              ...(cursor[0] < center[0] ? { right: 6 } : { left: 6 }),
               width: lens,
               height: lens,
               borderRadius: lens / 2,
@@ -629,6 +601,9 @@ export function OutlineEditor({
       {fill ? (
         <ScrollView
           ref={panel}
+          onContentSizeChange={(_, h) =>
+            setControlsSize((old) => ({ phase, height: old.phase === phase ? Math.max(old.height, h) : h }))
+          }
           style={{ flex: 1 }}
           contentContainerStyle={{ gap: space.s }}
           keyboardShouldPersistTaps="handled"
@@ -677,7 +652,8 @@ export function DragHandle({
       accessibilityState={{ selected }}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
-      onResponderTerminationRequest={() => false}
+      // Chưa kéo thì nhường cho hai ngón phóng ảnh.
+      onResponderTerminationRequest={() => !start.current?.moved}
       onResponderGrant={(e) => {
         start.current = { pt: point, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
         onSelect();
@@ -686,6 +662,7 @@ export function DragHandle({
         const st = start.current;
         if (!st) return;
         if (!st.moved) {
+          if (Math.hypot(e.nativeEvent.pageX - st.x, e.nativeEvent.pageY - st.y) < 3) return;
           st.moved = true;
           onDragStart?.();
         }
@@ -763,7 +740,7 @@ function SmallAction({
         flexGrow: 1,
         alignItems: 'center',
         minHeight: 48,
-        paddingHorizontal: space.m,
+        paddingHorizontal: space.s,
         justifyContent: 'center',
         borderRadius: radius.m,
         borderWidth: 1,

@@ -79,11 +79,12 @@ async function run() {
       await controls.waitFor({ state: 'hidden' });
       await canvas.tap();
       await controls.waitFor();
-      await button('Phóng 2 lần').tap();
+      await button('Phóng 2×').tap();
       await swipe(canvas, -1);
       await at('IMG9105');
       assert((await canvas.locator('img').first().boundingBox()).height > height);
-      await button('Phóng 1 lần').tap();
+      await button('Phóng 4×').tap();
+      await button('Thu về 1×').tap();
       await swipe(canvas, -1);
       assert(await modal.isVisible());
       // Vuốt trong lớp toàn màn không đổi màn; đóng lại mới mở chi tiết của ảnh vừa xem.
@@ -119,7 +120,7 @@ async function run() {
         const original = await canvas.boundingBox();
         assert(original.width >= width - 2 || original.height > height * 0.65);
         for (const factor of [2, 4, 1]) {
-          await full.getByRole('button', { name: 'Phóng ' + factor + ' lần' }).click();
+          await full.getByRole('button', { name: factor === 1 ? 'Thu về 1×' : 'Phóng ' + factor + '×' }).click();
           await page.waitForFunction(
             ([w, f]) =>
               Math.abs(
@@ -138,19 +139,23 @@ async function run() {
       await page.goto(base + '/images/' + id);
       await page.getByTestId('anh-xem-truoc').click();
       const full = page.getByTestId('anh-toan-man-hinh');
-      const layer = full.locator('svg').first();
+      const layer = full.locator('svg[viewBox="0 0 1 1"]').first();
       await layer.waitFor();
       await page.waitForFunction((portrait) => {
-        const box = document.querySelector('[data-testid="anh-toan-man-hinh"] svg')?.getBoundingClientRect();
+        const box = document
+          .querySelector('[data-testid="anh-toan-man-hinh"] svg[viewBox="0 0 1 1"]')
+          ?.getBoundingClientRect();
         return box && Math.abs(box.width / box.height - (portrait ? 0.5 : 2)) < 0.02;
       }, id === 'IMG9105');
       const size = await layer.boundingBox();
       if (out) await page.screenshot({ path: out + '/nhan-' + id + '.png' });
-      await page.getByRole('button', { name: 'Phóng 2 lần' }).click();
+      await page.getByRole('button', { name: 'Phóng 2×' }).click();
       await page.waitForFunction(
         (w) =>
           Math.abs(
-            document.querySelector('[data-testid="anh-toan-man-hinh"] svg').getBoundingClientRect().width - 2 * w,
+            document.querySelector('[data-testid="anh-toan-man-hinh"] svg[viewBox="0 0 1 1"]').getBoundingClientRect()
+              .width -
+              2 * w,
           ) < 1,
         size.width,
       );

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Polygon, Rect } from 'react-native-svg';
@@ -195,7 +195,7 @@ export function LiveGuide({
             backgroundColor: stage.underlay,
           }}
         >
-          <Ionicons testID="mui-ten-dich" name={arrows[arc.side]} size={arc.arrow.diameter * 0.7} color={tint} />
+          <AppIcon testID="mui-ten-dich" name={arrows[arc.side]} size={arc.arrow.diameter * 0.7} color={tint} />
         </View>
       )}
     </View>

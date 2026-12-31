@@ -5,7 +5,7 @@
  * - ReasonSheet: bảng nhập lý do (bắt buộc), gợi ý lý do, ghi chú; dùng cho kết thúc theo dõi, mở lại, khôi phục.
  * - ArchiveSheet: hộp thoại lưu trữ hồ sơ: lý do, ngày hiệu lực, ô xác nhận nêu hệ quả, máy đang giữ, phác đồ đang mở.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -95,7 +95,7 @@ export function UndoNotice({
         backgroundColor: C.greenSoft,
       }}
     >
-      <Ionicons name="checkmark-circle" size={20} color={C.green} />
+      <AppIcon name="checkmark-circle" size={20} color={C.green} />
       <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{text}</Text>
       <Pressable
         accessibilityRole="button"
@@ -118,7 +118,7 @@ export function UndoNotice({
         onPress={onClose}
         style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Ionicons name="close" size={20} color={C.textSoft} />
+        <AppIcon name="close" size={20} color={C.textSoft} />
       </Pressable>
     </View>
   );
@@ -171,7 +171,7 @@ export function CheckBox({
       onPress={onToggle}
       style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-start', minHeight: 44, paddingVertical: space.s }}
     >
-      <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? C.primary : C.textSoft} />
+      <AppIcon name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? C.primary : C.textSoft} />
       <Text style={{ flex: 1, color: C.text }}>{label}</Text>
     </Pressable>
   );

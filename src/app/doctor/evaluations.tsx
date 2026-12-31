@@ -279,7 +279,7 @@ function EvaluationList({
                   'Khảo sát tiêu chí · ' +
                   SURVEY_STATUS_LABEL[survey.status] +
                   (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : ''),
-                icon: 'chatbox-ellipses-outline',
+                icon: 'criteria-survey',
                 testID: 'the-khao-sat',
                 onPress: () => router.push('/criteria-survey'),
               },
@@ -337,7 +337,7 @@ function EvaluationList({
       ) : exact || count > 0 ? (
         <NoFilterResults text="Không có phiếu phù hợp." onClear={() => clearPatient(false)} />
       ) : (
-        <Empty icon="clipboard-outline" text={emptyMessage} />
+        <Empty icon="assessment-list" text={emptyMessage} />
       )}
     </Screen>
   );

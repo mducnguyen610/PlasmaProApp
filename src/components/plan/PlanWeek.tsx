@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { View } from 'react-native';
 
 import { LeadBlock } from '@/components/base/Lead';
@@ -118,11 +118,11 @@ export function WeekStrip({ days, today }: { days: WeekDay[]; today: string }) {
             </Text>
             <View style={{ height: 16, alignItems: 'center', justifyContent: 'center' }}>
               {state === 'done' ? (
-                <Ionicons name="checkmark" size={16} color={C.green} />
+                <AppIcon name="checkmark" size={16} color={C.green} />
               ) : state === 'planned' ? (
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.primary }} />
               ) : state === 'other' ? (
-                <Ionicons name="help" size={14} color={C.textSoft} />
+                <AppIcon name="help" size={16} color={C.textSoft} />
               ) : null}
             </View>
           </View>

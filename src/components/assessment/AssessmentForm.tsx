@@ -1,5 +1,5 @@
 import { Sheet } from '@/components/base/Sheet';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { frequentCauses, managedWounds, searchCauses, type CauseOption } from '@/lib/wound/woundSuggestions';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -135,7 +135,7 @@ export function CausePicker({
               : group.label
             : 'Chọn nguyên nhân'}
         </Text>
-        <Ionicons name="chevron-down" size={20} color={C.textSoft} />
+        <AppIcon name="chevron-down" size={20} color={C.textSoft} />
       </Pressable>
       {!group && !!frequent.length && (
         <View testID="nguyen-nhan-thuong-dung" style={{ gap: space.s }}>
@@ -212,7 +212,7 @@ export function OptionChip({
         style,
       ]}
     >
-      {hideIcon ? null : <Ionicons name={icon} size={18} color={on ? C.onPrimary : C.textSoft} />}
+      {hideIcon ? null : <AppIcon name={icon} size={20} color={on ? C.onPrimary : C.textSoft} />}
       <Text style={{ flexShrink: 1, color: on ? C.onPrimary : C.textBody, fontWeight: on ? '700' : '500' }}>
         {label}
       </Text>
@@ -509,7 +509,7 @@ export function SavedAssessment({
           borderColor: C.border,
         }}
       >
-        <Ionicons name="archive-outline" size={18} color={C.textSoft} />
+        <AppIcon name="archive-outline" size={20} color={C.textSoft} />
         <Text style={{ flex: 1, color: C.textBody, fontSize: T.small }}>
           Đánh giá theo danh mục cũ (trước revPWAT). Không có điểm PWAT. Dữ liệu được giữ nguyên.
         </Text>

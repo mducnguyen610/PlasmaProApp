@@ -1,9 +1,8 @@
 import { recordLabel } from '@/lib/patient/patientMatch';
-import { AppIcon } from '@/components/base/AppIcon';
 import { TabActions } from '@/components/base/TabActions';
 import { ActivityCard } from '@/components/base/ActivityHeading';
 import { SearchRow } from '@/components/base/SearchRow';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useIsFocused } from 'expo-router';
 import { Linking, Platform, Pressable, View } from 'react-native';
@@ -210,9 +209,9 @@ export function DeviceList({
             borderRadius: radius.m,
           }}
         >
-          <Ionicons name="warning-outline" size={22} color={C.red} />
+          <AppIcon name="warning-outline" size={24} color={C.red} />
           <Text style={{ flex: 1, color: C.red, fontWeight: '700' }}>{faults} máy đang báo lỗi</Text>
-          <Ionicons name="chevron-forward" size={18} color={C.red} />
+          <AppIcon name="chevron-forward" size={20} color={C.red} />
         </Pressable>
       )}
       {(admin || filter !== 'fault') && (

@@ -1,5 +1,5 @@
 import { radius, space } from '@/theme';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Pressable } from 'react-native';
 
 import { useInk } from '@/components/base/surface';
@@ -31,7 +31,7 @@ export function CheckRow({ on, label, onPress }: { on: boolean; label: string; o
         backgroundColor: on ? K.primarySoft : K.card,
       }}
     >
-      <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? K.primary : K.textSoft} />
+      <AppIcon name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? K.primary : K.textSoft} />
       <Text style={{ flexShrink: 1, color: K.text, fontWeight: on ? '700' : '500' }}>{label}</Text>
     </Pressable>
   );

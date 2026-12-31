@@ -1,5 +1,5 @@
 import { notify, success } from '@/lib/dialog';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -73,7 +73,7 @@ export default function AdminCriteria() {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, flexWrap: 'wrap' }}>
           {c.link ? (
-            <Ionicons name="lock-closed" size={14} color={C.textSoft} accessibilityLabel="Lấy từ ảnh, có mục bị khóa" />
+            <AppIcon name="lock-closed" size={16} color={C.textSoft} accessibilityLabel="Lấy từ ảnh, có mục bị khóa" />
           ) : null}
           <Text style={{ color: C.text, fontWeight: '700' }}>{c.name}</Text>
           {!c.active ? <Chip label="Ngừng sử dụng" tone="gray" /> : null}
@@ -170,7 +170,7 @@ export default function AdminCriteria() {
                         borderTopColor: C.divider,
                       }}
                     >
-                      <Ionicons name="add-circle-outline" size={20} color={C.primary} />
+                      <AppIcon name="add-circle-outline" size={20} color={C.primary} />
                       <Text style={{ color: C.primary, fontWeight: '700' }}>Thêm tiêu chí</Text>
                     </Pressable>
                   </Disclosure>

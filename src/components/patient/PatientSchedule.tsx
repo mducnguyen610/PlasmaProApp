@@ -338,7 +338,7 @@ export function PatientSchedule() {
             <FlatRow
               key={w.id}
               testID={`dot-dieu-tri-${w.code}`}
-              icon="document-text-outline"
+              icon="treatment-plan"
               title={courses.length > 1 ? `Phác đồ, ${woundDisplayName(w, data.wounds)}` : 'Phác đồ'}
               sub={plan!.status === 'active' ? undefined : PLAN_STATUS[plan!.status].label}
               value={`${pr.done}/${pr.total} buổi`}

@@ -525,13 +525,13 @@ export function ImageLabelCard({
           {editable && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
               {outline.length >= 3 && !editingOutline && (
-                <Button label="Chỉnh viền" variant="secondary" icon="create-outline" onPress={openOutline} />
+                <Button label="Chỉnh viền" variant="secondary" icon="capture-edit-outline" onPress={openOutline} />
               )}
               {!!aiHull?.length && (
                 <Button
                   label={outline.length ? 'Lấy lại viền AI' : 'Dùng viền AI'}
                   variant="secondary"
-                  icon="scan-outline"
+                  icon="sparkles-outline"
                   onPress={() => startOutline('ai')}
                 />
               )}
@@ -539,7 +539,7 @@ export function ImageLabelCard({
                 <Button
                   label="Khoanh từ viền mặc định"
                   variant="secondary"
-                  icon="shapes-outline"
+                  icon="capture-draw-outline"
                   onPress={() => startOutline('manual')}
                 />
               )}
@@ -674,7 +674,7 @@ export function ImageLabelCard({
                 <Button
                   label="Yêu cầu chụp lại"
                   variant="secondary"
-                  icon="refresh"
+                  icon="camera-outline"
                   disabled={!draft.qualityReason}
                   reason="Chọn lý do Không đạt trước khi yêu cầu chụp lại."
                   onPress={() => onRetake(draft.qualityReason ?? '')}
@@ -747,7 +747,7 @@ export function ImageLabelCard({
                 </Disclosure>
               )}
               {outline.length >= 3 && (
-                <Disclosure icon="scan-outline" title="Xem vùng khoanh" summary={outlineSource}>
+                <Disclosure icon="capture-edit-outline" title="Xem vùng khoanh" summary={outlineSource}>
                   <OutlineEditor image={im} value={outline} aiHull={aiHull} readOnly />
                 </Disclosure>
               )}

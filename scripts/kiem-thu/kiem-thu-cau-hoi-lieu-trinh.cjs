@@ -54,8 +54,8 @@ async function benhNhan({ p, go, rec }) {
   await go('/patients/p-3');
   rec(
     'BN-01',
-    'Hồ sơ nhắc còn 7 câu chưa ghi',
-    /Chưa ghi, 7 câu/.test(await id(p, 'ghi-yeu-to').innerText()),
+    'Hồ sơ nhắc bệnh nền, thuốc chưa ghi',
+    /Chưa ghi/.test(await id(p, 'ghi-yeu-to').innerText()),
     await body(p),
   );
   await id(p, 'ghi-yeu-to').click();

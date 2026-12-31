@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
@@ -40,7 +40,7 @@ export function PartPair({
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ color: K.text, fontWeight: '700' }}>{shotName(mode, index + i)}</Text>
-            <Ionicons name="expand-outline" size={20} color={K.primary} />
+            <AppIcon name="expand-outline" size={20} color={K.primary} />
           </View>
           <Image
             source={{ uri: shot.uri }}
@@ -140,7 +140,7 @@ export function CoverageReview({
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ color: K.text, fontWeight: '600' }}>{i + 1}</Text>
               {!!warnings[i] && (
-                <Ionicons testID={'canh-bao-anh-' + (i + 1)} name="alert-circle" size={18} color={K.amber} />
+                <AppIcon testID={'canh-bao-anh-' + (i + 1)} name="alert-circle" size={20} color={K.amber} />
               )}
             </View>
           </Pressable>
@@ -211,7 +211,7 @@ export function CoverageReview({
                   backgroundColor: on ? K.primarySoft : K.card,
                 }}
               >
-                <Ionicons
+                <AppIcon
                   name={on ? 'radio-button-on' : 'radio-button-off'}
                   size={20}
                   color={on ? K.primary : K.textSoft}

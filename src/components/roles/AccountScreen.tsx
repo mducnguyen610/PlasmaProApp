@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -32,7 +32,7 @@ import { fmtDate } from '@/lib/format';
 import { patientTasks } from '@/lib/patient/patientTasks';
 import { useStore } from '@/lib/store';
 import { APP_NAME, features } from '@/lib/variant';
-import { C, space, T } from '@/theme';
+import { C, size, space, T } from '@/theme';
 
 function Row({
   icon,
@@ -64,12 +64,12 @@ function Row({
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      <Ionicons name={icon} size={22} color={C.primary} />
+      <AppIcon name={icon} size={size.icon.row} color={C.primary} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: C.text, fontWeight: '600' }}>{title}</Text>
         {value ? <Text style={{ color: C.textSoft, fontSize: T.small }}>{value}</Text> : null}
       </View>
-      {onPress ? <Ionicons name="chevron-forward" size={20} color={C.textFaint} /> : null}
+      {onPress ? <AppIcon name="chevron-forward" size={20} color={C.textFaint} /> : null}
     </Pressable>
   );
 }
@@ -151,10 +151,15 @@ export function AccountScreen() {
           />
         )}
         {doctor && !server && (
-          <Row last icon="clipboard-outline" title="Góp ý ứng dụng" onPress={() => router.push('/experience-survey')} />
+          <Row
+            last
+            icon="chatbox-ellipses-outline"
+            title="Góp ý ứng dụng"
+            onPress={() => router.push('/experience-survey')}
+          />
         )}
         {doctor && !server && (
-          <Row last icon="list-outline" title="Khảo sát tiêu chí" onPress={() => router.push('/criteria-survey')} />
+          <Row last icon="criteria-survey" title="Khảo sát tiêu chí" onPress={() => router.push('/criteria-survey')} />
         )}
       </FlatRows>
       <ListCard>
