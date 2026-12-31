@@ -10,7 +10,7 @@ import { C, radius, stage, T, space } from '@/theme';
 export type PromptTone = 'todo' | 'done' | 'warn';
 
 const LOOK: Record<PromptTone, { icon: AppIconName; fg: string; bg: string; border: string }> = {
-  todo: { icon: 'hand-left-outline', fg: C.primary, bg: C.primarySoft, border: C.primary },
+  todo: { icon: 'capture-tap', fg: C.primary, bg: C.primarySoft, border: C.primary },
   done: { icon: 'capture-done', fg: C.green, bg: C.greenSoft, border: C.green },
   warn: { icon: 'alert-circle', fg: C.amber, bg: C.amberSoft, border: C.amber },
 };
@@ -20,24 +20,22 @@ const STAGE_FG: Record<PromptTone, string> = { todo: stage.accent, done: stage.g
 /**
  * Câu nhắc từng thao tác (kiểu Face ID), đặt ngay DƯỚI ảnh (bản nền tối), ngoài vùng ảnh để không che bờ vết hay điểm kéo.
  * Một câu ngắn cho biết bác sĩ cần làm gì tiếp theo, đổi theo trạng thái thực tế. Trạng thái biểu thị bằng cả chữ và hình:
- * bàn tay (cần làm), dấu ✓ tròn (đã ghi nhận), dấu chấm than (cần chú ý). Ảnh nằm trên câu nhắc để giữ vị trí khi nội dung đổi.
+ * ngón tay chạm (cần làm), dấu ✓ tròn (đã ghi nhận), dấu chấm than (cần chú ý). Ảnh nằm trên câu nhắc để giữ vị trí khi nội dung đổi.
  * Trình đọc màn hình đọc lại câu nhắc khi câu đổi (accessibilityLiveRegion).
  */
 export function StepPrompt({
   gesture,
   text,
   tone = 'todo',
-  tap = false,
   testID = 'cau-nhac',
 }: {
   gesture?: Gesture;
   text: string;
   tone?: PromptTone;
-  tap?: boolean;
   testID?: string;
 }) {
   const l = LOOK[tone];
-  const icon = tap && tone === 'todo' ? 'capture-tap' : l.icon;
+  const icon = l.icon;
   // Một câu chữ trắng ngay DƯỚI ảnh, không khung màu; biểu tượng giữ hình theo trạng thái.
   // Dành chỗ cho hai dòng, cho phép xuống dòng khi phóng chữ hoặc dùng màn hẹp.
   if (useSurface() === 'stage')

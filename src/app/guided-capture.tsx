@@ -3650,7 +3650,6 @@ export default function CaptureFlow() {
               prompt={
                 <StepPrompt
                   gesture={head ? 'head' : undefined}
-                  tap
                   text={head ? 'Kéo đầu mũi tên để chỉnh hướng' : 'Chạm trên ảnh về phía đầu bệnh nhân'}
                   tone={head ? 'done' : 'todo'}
                 />

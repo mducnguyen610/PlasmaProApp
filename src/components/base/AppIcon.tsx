@@ -26,7 +26,12 @@ const OWN = {
 
 /** Hình đặc trong src/theme.icons.ts, máy Plasma và đường viền vết do ứng dụng tự vẽ. */
 export type AppIconName =
-  keyof typeof ICON_PATHS | 'plasma-device' | 'capture-edit-outline' | 'capture-draw-outline' | keyof typeof OWN;
+  | keyof typeof ICON_PATHS
+  | 'plasma-device'
+  | 'capture-edit-outline'
+  | 'capture-draw-outline'
+  | 'capture-tap'
+  | keyof typeof OWN;
 
 /** `line`: nét thường, chỉ dùng cho tab chưa chọn, nút trợ giúp và chuông trên thanh tiêu đề. */
 export function AppIcon({
@@ -60,6 +65,14 @@ export function AppIcon({
     return (
       <Svg {...box} viewBox="0 0 24 24" fill={color}>
         <Path fillRule="evenodd" d={OWN[name]} />
+      </Svg>
+    );
+  // Bàn tay đủ năm ngón, ngón trỏ đang chạm: việc cần làm trên ảnh.
+  if (name === 'capture-tap')
+    return (
+      <Svg {...box} viewBox="0 0 24 24" fill={color}>
+        <Path d="M5.6 7.2A4.3 4.3 0 1 1 13.6 7.2" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" />
+        <Path d="M8 6a1.5 1.5 0 0 1 3 0v5.7a.45.45 0 0 0 .9 0V10.5a1.3 1.3 0 0 1 2.6 0v1.7a.45.45 0 0 0 .9 0v-1a1.3 1.3 0 0 1 2.6 0v1.5a.45.45 0 0 0 .9 0v-.5a1.25 1.25 0 0 1 2.5 0V16.3c0 3.6-2.4 6.2-6 6.2h-2c-2.3 0-3.9-.9-5.1-2.6l-3.7-5.2a1.5 1.5 0 0 1 2.4-1.8L8 14.2Z" />
       </Svg>
     );
   // Bút trên viền nét đứt đã có sẵn: chỉnh đường viền.

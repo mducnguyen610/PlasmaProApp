@@ -322,7 +322,7 @@ export default function SessionMonitor() {
   // Không có lệnh dừng qua cáp trong giao thức hiện tại (chỉ giả lập có): nói rõ, không tự tạo cơ chế thay thế.
   const noStopNotice =
     running && !canStop ? (
-      <Notice tone={semantic.danger.tone} icon="hand-left-outline">
+      <Notice tone={semantic.danger.tone} icon="stop-circle-outline">
         {linkLost
           ? 'Đang mất kết nối nên không dừng được từ ứng dụng. Muốn dừng ngay, hãy bấm nút dừng trên máy.'
           : 'Muốn dừng, hãy bấm nút dừng trên máy.'}

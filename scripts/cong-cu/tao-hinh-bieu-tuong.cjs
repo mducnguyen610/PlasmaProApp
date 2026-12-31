@@ -60,8 +60,6 @@ const FILL = {
   'flash-off-outline': 'lightning-slash',
   'eye-outline': 'eye',
   'eye-off-outline': 'eye-slash',
-  'hand-left-outline': 'hand',
-  'capture-tap': 'hand-tap',
   'capture-erase': 'eraser',
   // Thao tác.
   'create-outline': 'pencil-simple',
