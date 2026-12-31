@@ -9,9 +9,10 @@ import { AppIcon } from '@/components/base/AppIcon';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
-import { NumberInput } from '@/components/assessment/CriteriaParts';
+import { InfoButton, NumberInput } from '@/components/assessment/CriteriaParts';
+import { WoundSketch } from '@/components/assessment/WoundSketch';
 import { Text } from '@/components/base/Text';
-import { Card } from '@/components/base/ui';
+import { Card, Notice } from '@/components/base/ui';
 import {
   entryFor,
   resultText,
@@ -181,6 +182,7 @@ export function QuestionCard({
   optional,
   action,
   note,
+  mismatch,
   previous,
   error,
   summary,
@@ -192,6 +194,8 @@ export function QuestionCard({
   optional?: boolean;
   action?: ReactNode;
   note?: string | null;
+  /** Câu này không khớp câu khác: nhắc xem lại, không chặn lưu. */
+  mismatch?: string | null;
   previous?: string | null;
   error?: string | null;
   /** Câu trả lời đang chọn, hiện khi thẻ đã thu. */ summary?: string | null;
@@ -263,6 +267,11 @@ export function QuestionCard({
         </Text>
       ) : null}
       {open && note ? <Text style={{ color: C.textBody, fontSize: T.small }}>{note}</Text> : null}
+      {mismatch ? (
+        <View testID={testID ? `nhac-${testID}` : undefined}>
+          <Notice>{mismatch}</Notice>
+        </View>
+      ) : null}
       {open ? children : null}
     </Box>
   );
@@ -350,6 +359,27 @@ export function ScaleGrid({
   );
 }
 
+/** Nút (i) cạnh tên câu: cách khám và nghĩa của từng lựa chọn, kèm hình mặt cắt với câu về bờ và hốc. */
+function Definitions({ c }: { c: CatalogCriterion }) {
+  const rows = activeOptions(c).filter((o) => o.hint);
+  const sketch = c.id === 'size-undermining';
+  if (!c.description && !rows.length) return null;
+  return (
+    <InfoButton testID={`tc-${c.id}-giai-thich`} title={c.name} text={c.description}>
+      {sketch ? <WoundSketch kind="undermined" /> : null}
+      {rows.map((o) => (
+        <View key={o.code} style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+          {c.id === 'size-edge' ? <WoundSketch kind={o.code} /> : null}
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: C.text, fontWeight: '700' }}>{o.label}</Text>
+            <Text style={{ color: C.textBody, fontSize: T.small }}>{o.hint}</Text>
+          </View>
+        </View>
+      ))}
+    </InfoButton>
+  );
+}
+
 /** Một tiêu chí của danh mục dưới dạng thẻ câu hỏi. decorate: chấm màu và tỷ lệ của loại mô. */
 export function CriterionCard({
   c,
@@ -359,6 +389,7 @@ export function CriterionCard({
   previous,
   error,
   note,
+  mismatch,
   decorate,
   children,
 }: {
@@ -369,6 +400,7 @@ export function CriterionCard({
   previous?: string | null;
   error?: string | null;
   note?: string | null;
+  mismatch?: string | null;
   decorate?: (code: string) => Pick<Choice, 'dot' | 'note'>;
   children?: ReactNode;
 }) {
@@ -473,9 +505,15 @@ export function CriterionCard({
       title={title ?? c.name}
       answered={!empty && !error}
       optional={!c.required}
-      action={links}
+      action={
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 'auto', gap: space.xs }}>
+          <Definitions c={c} />
+          {links}
+        </View>
+      }
       error={error ? (empty ? (c.kind === 'number' ? 'Chưa nhập' : 'Chưa chọn') : error) : null}
       note={note}
+      mismatch={mismatch}
       previous={previous ? `Lần trước: ${previous}` : null}
     >
       {answer()}

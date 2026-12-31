@@ -4,6 +4,10 @@
 import assert from 'node:assert/strict';
 import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG, TRIAL_CATALOG } from './criteriaCatalog.ts';
 import {
+  cmToMm,
+  mismatches,
+  mmToCm,
+  valueProblem,
   createDraftWriter,
   applyFinalizeCriteria,
   applySaveCriteriaDraft,
@@ -758,4 +762,73 @@ console.log('criteriaAssessment: đạt');
     'empty',
     'thấy mô nhưng chưa vẽ vùng thì không có tỷ lệ',
   );
+}
+
+// ---- V1.1: điều kiện theo loại mô, câu nhắc hai câu không khớp, độ sâu theo mm ----
+{
+  const v = (id: string) => TRIAL_CATALOG.criteria.find((x) => x.id === id)!;
+  const one = (value: string) => ({ status: 'assessed' as const, value, source: 'manual' as const });
+  const many = (...value: string[]) => ({ status: 'assessed' as const, value, source: 'manual' as const });
+  const ctx = { image: undefined, hasPrevious: false };
+  const necrotic = (entries: CriteriaDraft['entries']) => effective(v('bed-necrotic-type'), { entries }, ctx).status;
+  assert.equal(necrotic({}), 'not_applicable');
+  assert.equal(necrotic({ 'bed-tissue': many('granulation') }), 'not_applicable');
+  assert.equal(necrotic({ 'bed-tissue': many('granulation', 'slough') }), 'empty');
+  const image = {
+    id: 'i',
+    label: { outline },
+    tissue: {
+      version: 1,
+      regions: [
+        {
+          id: 'R1',
+          tissue: 'slough',
+          polygon: [
+            [0.2, 0.2],
+            [0.4, 0.2],
+            [0.4, 0.6],
+          ],
+        },
+      ],
+      confirmedAt: '2026-12-26T00:00:00.000Z',
+      confirmedBy: 'bs',
+      confirmedVersion: 1,
+    },
+  } as unknown as WoundImage;
+  assert.equal(
+    effective(v('bed-necrotic-type'), { entries: {} }, { image, hasPrevious: false }).status,
+    'empty',
+    'vùng giả mạc đã xác nhận cũng mở câu loại hoại tử',
+  );
+
+  const notes = (entries: CriteriaDraft['entries']) =>
+    mismatches(TRIAL_CATALOG, { ...newCriteriaDraft(TRIAL_CATALOG), entries }, ctx);
+  assert.deepEqual(notes({}), {});
+  assert.ok(notes({ 'size-edge': one('attached'), 'size-undermining': one('present') })['size-undermining']);
+  assert.deepEqual(notes({ 'size-edge': one('rolled'), 'size-undermining': one('present') }), {});
+  const intact = { status: 'no_sign' as const, value: ['intact'], source: 'manual' as const };
+  const noSigns = { status: 'no_sign' as const, value: ['none_observed'], source: 'manual' as const };
+  assert.match(notes({ 'peri-skin': intact, 'sym-infection': many('warmth') })['sym-infection'], /da lành/);
+  assert.deepEqual(notes({ 'peri-skin': intact, 'sym-infection': many('fever') }), {});
+  assert.match(
+    notes({ 'exu-amount': one('low'), 'exu-type': one('purulent'), 'sym-infection': noSigns })['sym-infection'],
+    /có mủ/,
+  );
+  assert.deepEqual(
+    notes({ 'exu-amount': one('none'), 'exu-type': one('purulent'), 'sym-infection': noSigns }),
+    {},
+    'câu tính chất dịch đang ẩn thì không nhắc',
+  );
+
+  assert.deepEqual(toggleOption(v('sym-infection'), ['erythema_near', 'fever'], 'erythema_2cm'), [
+    'fever',
+    'erythema_2cm',
+  ]);
+
+  const depth = v('size-depth');
+  assert.equal(resultText({ status: 'assessed', value: 0.7, unit: 'cm' }, depth), '7 mm');
+  assert.equal(resultText({ status: 'assessed', value: 0.35, unit: 'cm' }, depth), '3,5 mm');
+  assert.equal(mmToCm(7), 0.7);
+  assert.equal(cmToMm(mmToCm(12.5)), 12.5);
+  assert.match(valueProblem(depth, { status: 'assessed', value: 31 })!, /từ 0 mm đến 300 mm/);
 }

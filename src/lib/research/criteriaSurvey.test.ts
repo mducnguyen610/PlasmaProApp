@@ -12,6 +12,9 @@ import {
   ensureTrialCatalog,
   FIRST_TRIAL_CATALOG,
   isV1,
+  isV11,
+  V1_CATALOG,
+  catalogProblems,
   preparedCatalog,
   TRIAL_CATALOG,
   TRIAL_LABEL,
@@ -137,8 +140,8 @@ const fullAnswers = (r: SurveyResponse): SurveyResponse => ({
   likert: { D1: 4, D2: 4, D3: 5, D4: 3, D5: 4, D6: 4, D7: 'no_basis', D8: 2, D9: 5 },
 });
 
-// ---- Bộ tiêu chí V1.0 ----
-t('B01 V1.0: 11 mục cốt lõi bắt buộc, 4 mục bổ sung, đủ mọi mã cũ để đọc phiếu cũ, mã lựa chọn cũ không mất', () => {
+// ---- Bộ tiêu chí V1.1 ----
+t('B01 V1.1: 11 mục cốt lõi bắt buộc, 4 mục bổ sung, đủ mọi mã cũ để đọc phiếu cũ, mã lựa chọn cũ không mất', () => {
   assert.equal(TRIAL_CATALOG.label, TRIAL_LABEL);
   assert.deepEqual([...CORE].sort(), [...V1_CORE].sort());
   assert.ok(TRIAL_CATALOG.criteria.filter((c) => c.tier === 'core').every((c) => c.required && c.active));
@@ -165,26 +168,26 @@ t('B01 V1.0: 11 mục cốt lõi bắt buộc, 4 mục bổ sung, đủ mọi m�
         `${o.id}.${x.code}`,
       );
   }
-  assert.equal(new Set(catalogList({}).map((c) => c.label ?? c.version)).size, 3, 'nhãn phiên bản không trùng nhau');
+  assert.equal(new Set(catalogList({}).map((c) => c.label ?? c.version)).size, 4, 'nhãn phiên bản không trùng nhau');
 });
-t('B02 dữ liệu mới: phiếu mới dùng V1.0; phiên bản 1 vẫn đọc được', () => {
-  assert.equal(currentCatalog({}).label, 'V1.0');
+t('B02 dữ liệu mới: phiếu mới dùng V1.1; phiên bản 1 vẫn đọc được', () => {
+  assert.equal(currentCatalog({}).label, 'V1.1');
   assert.equal(catalogList({}).find((c) => c.version === 1)!.criteria.length, 25);
 });
 t(
-  'B03 nâng cấp dữ liệu đã có danh mục: thêm V1.0 thành phiên bản kỹ thuật mới, không ghi đè, chạy lặp không thêm nữa',
+  'B03 nâng cấp dữ liệu đã có danh mục: thêm V1.1 thành phiên bản kỹ thuật mới, không ghi đè, chạy lặp không thêm nữa',
   () => {
     const old = { criteriaCatalogs: [DEFAULT_CATALOG, { ...DEFAULT_CATALOG, version: 2, note: 'QT sửa' }] };
     const up = ensureTrialCatalog(old, now);
     assert.equal(up.criteriaCatalogs!.length, 3);
     assert.equal(up.criteriaCatalogs![2].version, 3);
-    assert.equal(up.criteriaCatalogs![2].label, 'V1.0');
+    assert.equal(up.criteriaCatalogs![2].label, 'V1.1');
     assert.deepEqual(up.criteriaCatalogs!.slice(0, 2), old.criteriaCatalogs);
     assert.equal(ensureTrialCatalog(up, now), up);
   },
 );
 t(
-  'B03b dữ liệu đang dùng V1.0 bản đầu: giữ nội dung bản cũ, đổi nhãn, thêm V1.0 mới và giữ tiêu chí quản trị viên tự thêm',
+  'B03b dữ liệu đang dùng V1.0 bản đầu: giữ nội dung bản cũ, đổi nhãn, thêm V1.1 và giữ tiêu chí quản trị viên tự thêm',
   () => {
     const own = {
       id: 'tu-them',
@@ -219,7 +222,45 @@ t(
     assert.equal(ensureTrialCatalog(up, now), up);
   },
 );
-t('B03c đợt mặc định chuyển sang V1.0 mới khi chưa ai trả lời; có phản hồi thì giữ phiên bản đang khảo sát', () => {
+t('B03d dữ liệu đang dùng V1.0: thêm V1.1, giữ V1.0 nguyên văn, giữ tên và trạng thái quản trị viên đã đổi', () => {
+  const edited = {
+    ...V1_CATALOG,
+    criteria: V1_CATALOG.criteria.map((c) =>
+      c.id === 'size-edge'
+        ? {
+            ...c,
+            name: 'Mép vết',
+            options: c.options!.map((o) =>
+              o.code === 'rolled'
+                ? { ...o, label: 'Cuộn mép' }
+                : o.code === 'indistinct'
+                  ? { ...o, inactive: true }
+                  : o,
+            ),
+          }
+        : c,
+    ),
+  };
+  const prepared = { ...edited, version: 4, label: undefined, prepared: true };
+  const up = ensureTrialCatalog({ criteriaCatalogs: [DEFAULT_CATALOG, edited, prepared] }, now);
+  assert.deepEqual(up.criteriaCatalogs![1], edited);
+  const cur = currentCatalog(up);
+  assert.equal(cur.label, 'V1.1');
+  assert.equal(cur.version, 5);
+  const edge = cur.criteria.find((c) => c.id === 'size-edge')!;
+  assert.equal(edge.name, 'Mép vết');
+  const label = (code: string) => edge.options!.find((o) => o.code === code)!;
+  assert.equal(label('rolled').label, 'Cuộn mép');
+  assert.equal(label('attached').label, 'Phẳng, liền nền');
+  assert.equal(label('indistinct').inactive, true);
+  assert.ok(label('fibrotic').hint);
+  const prep = preparedCatalog(up)!;
+  assert.equal(prep.version, 6, 'bản chuẩn bị vẫn mới nhất khi phát hành');
+  assert.ok(isV11(prep));
+  assert.equal(ensureTrialCatalog(up, now), up);
+  assert.deepEqual(catalogProblems(cur), []);
+});
+t('B03c đợt mặc định chuyển sang V1.1 khi chưa ai trả lời; có phản hồi thì giữ phiên bản đang khảo sát', () => {
   const first = { ...base(), criteriaCatalogs: catalogList({}) };
   const camp = { ...first.surveyCampaigns![0], catalogVersion: FIRST_TRIAL_CATALOG.version };
   const d = { ...first, surveyCampaigns: [camp] };

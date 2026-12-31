@@ -57,7 +57,11 @@ function values(c: CatalogCriterion) {
           .filter(Boolean)
           .join(', ');
   return rule.values
-    .flatMap((v, i) => (v ? [`\`${i}\` ${c.options?.find((o) => o.code === v)?.label ?? v}`] : []))
+    .flatMap((v, i) => {
+      const o = c.options?.find((x) => x.code === v);
+      const notes = [o?.hint?.replace(/\.$/, ''), o?.inactive ? 'đã ngừng dùng' : ''].filter(Boolean).join('; ');
+      return v ? [`\`${i}\` ${o?.label ?? v}${notes ? ` (${notes})` : ''}`] : [];
+    })
     .join('; ');
 }
 

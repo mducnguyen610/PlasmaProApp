@@ -670,8 +670,8 @@ export const lessons = {
     steps: [
       'Đọc diện tích và nguồn số đo. Phân biệt giá trị tạm tính với kết quả bác sĩ đã xác nhận.',
       'Nếu cần sửa đường viền, chọn “Chỉnh đường viền”. Sau khi trở về phiếu, kiểm tra lại các giá trị đã thay đổi.',
-      'Đối chiếu các vùng mô với ảnh, chỉnh vùng nếu cần. Chọn mọi loại mô thấy được, rồi trả lời các câu về bờ vết, hốc dưới bờ và độ sâu.',
-      'Khi có hốc hoặc vết qua hết da, phiếu hỏi thêm độ sâu đo bằng que thăm. Chưa đo được thì chọn “Không rõ”; phiếu ghi “Không thể đánh giá”.',
+      'Đối chiếu các vùng mô với ảnh, chỉnh vùng nếu cần. Chọn mọi loại mô thấy được, rồi trả lời các câu về bờ vết, hốc dưới bờ và độ sâu. Chạm nút (i) cạnh tên câu để xem cách khám và nghĩa của từng lựa chọn.',
+      'Khi có hốc hoặc vết qua hết da, phiếu hỏi thêm độ sâu đo bằng que thăm, nhập theo mm. Chưa đo được thì chọn “Không rõ”; phiếu ghi “Không thể đánh giá”.',
     ],
     result: 'Phiếu thể hiện thông tin diện tích và tình trạng mô đã ghi nhận cho bộ ảnh.',
     note: 'Không điền 0% chỉ vì chưa có vùng mô được khoanh trên ảnh.',
@@ -687,7 +687,7 @@ export const lessons = {
     steps: [
       'Chọn mức lượng dịch tiết phù hợp với quan sát của bác sĩ. Kiểm tra các trường hiện ra sau khi chọn.',
       'Khi có dịch tiết, ghi nhận tính chất dịch theo các lựa chọn trên phiếu. Nếu thay đổi lượng dịch, kiểm tra lại mục này.',
-      'Xem xét từng biểu hiện ở vùng da xung quanh. Chọn các biểu hiện đã ghi nhận. Chọn “Da lành” khi không thấy bất thường.',
+      'Xem xét từng biểu hiện ở vùng da xung quanh. Chọn các biểu hiện đã ghi nhận. Chọn “Da lành” khi không thấy bất thường. Nút (i) ghi phạm vi cần xem và mốc của từng mức dịch.',
     ],
     result: 'Các lựa chọn được tổng hợp trong phần xem lại của phiếu đánh giá.',
     note: 'Danh sách tiêu chí có thể khác nhau giữa các khoa. Ưu tiên hoàn thành các mục bắt buộc đang hiển thị.',

@@ -1,10 +1,10 @@
-// Phiếu đánh giá V1.0: mỗi câu một thẻ, câu độ sâu hiện theo điều kiện, tỷ lệ mô lấy từ vùng đã vẽ, lần trước chỉ để tham khảo, nháp danh mục cũ.
+// Phiếu đánh giá V1.1: mỗi câu một thẻ, câu độ sâu hiện theo điều kiện, tỷ lệ mô lấy từ vùng đã vẽ, lần trước chỉ để tham khảo, nháp danh mục cũ.
 // node scripts/kiem-thu/kiem-thu-phieu-danh-gia.cjs <thư mục web> [nhóm: dien,bo-cuc,nhap-cu] [thư mục ảnh]
 const { wait, id, btn, store, body, seed, vis, chay } = require('../chung/lib-kiem-thu.cjs');
 const [web, only, out] = process.argv.slice(2);
 if (out) require('fs').mkdirSync(out, { recursive: true });
 
-/** Vết w-3: phiếu trước ngày 15/12 (danh mục V1.0) và ảnh mới có đường viền, số đo, hai vùng mô chưa xác nhận. */
+/** Vết w-3: phiếu trước ngày 15/12 (danh mục V1.1) và ảnh mới có đường viền, số đo, hai vùng mô chưa xác nhận. */
 const SEED = `
   const viem = (id, day, area) => ({ id, woundId: 'w-3', patientId: 'p-3', uri: null, demoAsset: 7, ext: 'jpg', filename: id + '.jpg', captureDate: day, uploadDate: day, capturedAt: day + 'T02:00:00.000Z',
     uploadedBy: 'u-bs1', source: 'doctor', areaCm2: area, measureMethod: 'Thước đo trên vết thương', status: 'labeled', frameFit: 'within', history: [],
@@ -19,8 +19,8 @@ const SEED = `
     'peri-skin': ['dry'], 'sym-pain': 4, 'sym-infection': ['none_observed'], 'course-progress': 'insufficient', 'size-area': 4.8 };
   d.evaluations.push({ id: 'e-truoc', woundId: 'w-3', patientId: 'p-3', imageId: 'IMG-CU', date: '2026-12-15', evaluatedAt: '2026-12-15T03:00:00.000Z', doctorId: 'u-bs1', areaCm2: 4.8,
     characteristics: '', symptoms: '', symptomSource: 'Bác sĩ', instructions: '', trend: 'insufficient', visibleToPatient: false, revision: 1,
-    criteria: { kind: 'criteria', catalogVersion: 3, imageId: 'IMG-CU', measureVersion: null, tissueVersion: null, tissueCoverage: null, symptomSource: 'doctor_exam', visibleToPatient: false,
-      confirmedBy: 'u-bs1', confirmedAt: '2026-12-15T03:00:00.000Z', results: Object.entries(kq).map(([criterionId, value]) => ({ criterionId, catalogVersion: 3, name: criterionId, value,
+    criteria: { kind: 'criteria', catalogVersion: 4, imageId: 'IMG-CU', measureVersion: null, tissueVersion: null, tissueCoverage: null, symptomSource: 'doctor_exam', visibleToPatient: false,
+      confirmedBy: 'u-bs1', confirmedAt: '2026-12-15T03:00:00.000Z', results: Object.entries(kq).map(([criterionId, value]) => ({ criterionId, catalogVersion: 4, name: criterionId, value,
         unit: criterionId === 'size-area' ? 'cm²' : null, source: 'manual', status: 'assessed', confirmedBy: 'u-bs1', confirmedAt: '2026-12-15T03:00:00.000Z', imageId: 'IMG-CU', measureVersion: null, tissueVersion: null })) } });`;
 const anh = async (p, ten) => {
   if (out) await p.screenshot({ path: `${out}/${ten}.png` });
@@ -92,15 +92,31 @@ async function dien({ p, go, rec }) {
     /Lần trước: Cuộn, dày/.test((await body(p)).replace(/\u00a0/g, ' ')),
   );
   await anh(p, 'man-2');
+  await tap(p, 'tc-size-edge-giai-thich');
+  await wait(p, 300);
+  const nghia = (await body(p)).replace(/\u00a0/g, ' ');
+  rec(
+    'PD-21',
+    'Nút (i) của câu bờ vết: nghĩa từng lựa chọn kèm hình mặt cắt',
+    /Bờ ngang mặt nền vết/.test(nghia) && /Xơ cứng, sừng hóa/.test(nghia),
+    nghia,
+  );
+  await anh(p, 'nghia-bo-vet');
+  await p.keyboard.press('Escape');
+  await wait(p, 300);
+  await tap(p, 'tc-size-edge-attached');
+  await tap(p, 'tc-size-undermining-present');
+  rec('PD-22', 'Bờ phẳng mà có hốc: nhắc xem lại', await co(p, 'nhac-tieu-chi-size-undermining'));
+  await anh(p, 'nhac-hoc');
   await tap(p, 'tc-size-edge-rolled');
   await tap(p, 'tc-size-undermining-none');
   await tap(p, 'tc-size-depth-class-superficial');
-  rec('PD-04', 'Vết nông, không hốc: không hỏi độ sâu cm', !(await co(p, 'tieu-chi-size-depth')));
+  rec('PD-04', 'Vết nông, không hốc: không hỏi độ sâu', !(await co(p, 'tieu-chi-size-depth')));
   await tap(p, 'tc-size-undermining-present');
-  rec('PD-05', 'Có hốc: hỏi độ sâu cm', await co(p, 'tc-size-depth-o-so'));
+  rec('PD-05', 'Có hốc: hỏi độ sâu', await co(p, 'tc-size-depth-o-so'));
   await tap(p, 'tc-size-undermining-none');
   await tap(p, 'tc-size-depth-class-full');
-  rec('PD-06', 'Qua hết da: hỏi độ sâu cm', await co(p, 'tc-size-depth-o-so'));
+  rec('PD-06', 'Qua hết da: hỏi độ sâu', await co(p, 'tc-size-depth-o-so'));
   await btn(p, 'Tiếp tục').click();
   await wait(p, 600);
   await tap(p, 'tc-exu-amount-low');
@@ -128,13 +144,20 @@ async function dien({ p, go, rec }) {
   await anh(p, 'man-4');
   await btn(p, 'Tiếp tục').click();
   await wait(p, 600);
+  await tap(p, 'tc-sym-infection-erythema_near');
   await tap(p, 'tc-sym-infection-erythema_2cm');
+  rec(
+    'PD-23',
+    'Hai mức đỏ da loại trừ nhau, da không lành thì không nhắc',
+    (await id(p, 'tc-sym-infection-erythema_near').getAttribute('aria-checked')) === 'false' &&
+      !(await co(p, 'nhac-tieu-chi-sym-infection')),
+  );
   await anh(p, 'man-5');
   await btn(p, 'Xem lại').click();
   await wait(p, 800);
   rec(
     'PD-10',
-    'Thiếu độ sâu cm thì chưa lưu được',
+    'Thiếu độ sâu thì chưa lưu được',
     /Còn 1 mục/.test((await body(p)).replace(/\u00a0/g, ' ')) && !(await btn(p, 'Lưu phiếu').count()),
   );
   await btn(p, 'Bổ sung').click();
@@ -147,7 +170,7 @@ async function dien({ p, go, rec }) {
     JSON.stringify(o),
   );
   await anh(p, 'con-thieu');
-  await id(p, 'tc-size-depth-o-so').fill('0,8');
+  await id(p, 'tc-size-depth-o-so').fill('8');
   await wait(p, 900);
   const luu = await draft(p);
   rec(
@@ -159,6 +182,7 @@ async function dien({ p, go, rec }) {
   await btn(p, 'Xem lại').click();
   await wait(p, 800);
   await anh(p, 'xem-lai');
+  rec('PD-24', 'Xem lại ghi độ sâu theo mm', /8 mm/.test((await body(p)).replace(/\u00a0/g, ' ')), await body(p));
   await btn(p, 'Lưu phiếu').click();
   await p.waitForURL(/\/evaluations\//);
   await wait(p, 900);

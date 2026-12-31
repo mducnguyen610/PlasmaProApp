@@ -339,7 +339,8 @@ export function conditionMet(c: CatalogCriterion, entries: Record<string, DraftE
   if (c.applyAny)
     return c.applyAny.some((rule) => {
       const v = entries[rule.criterionId];
-      return v?.status === 'assessed' && typeof v.value === 'string' && rule.values.includes(v.value);
+      if (v?.status !== 'assessed') return false;
+      return (Array.isArray(v.value) ? v.value : [v.value]).some((x) => rule.values.includes(x as string));
     });
   if (!c.applyIf) return true;
   const e = entries[c.applyIf.criterionId];
@@ -365,7 +366,12 @@ export function effective(
   ctx: EvalContext,
 ): Effective {
   const unit = c.unit ?? null;
-  if (!conditionMet(c, draft.entries))
+  // Loại mô lấy từ vùng đã xác nhận không nằm trong câu trả lời của bác sĩ.
+  const seenTissue = c.applyAny?.some((r) => r.criterionId === 'bed-tissue') ? tissuesOf(ctx, true) : [];
+  const entries: Record<string, DraftEntry> = seenTissue.length
+    ? { ...draft.entries, 'bed-tissue': { status: 'assessed', value: seenTissue } }
+    : draft.entries;
+  if (!conditionMet(c, entries))
     return { status: 'not_applicable', value: null, source: null, unit, auto: 'condition' };
   if (c.kind === 'linked' && c.link) {
     const lv = linkedValue(c.link, ctx.image, ctx.comp);
@@ -444,6 +450,12 @@ export function effective(
   };
 }
 
+/** Độ sâu lưu bằng cm như số đo dài, rộng và gói dữ liệu, nhưng nhập và hiện bằng mm vì vết thường chỉ sâu vài mm. */
+export const inMm = (criterionId: string | undefined) => criterionId === 'size-depth';
+// Làm tròn để 0,7 cm không thành 7,000000000000001 mm.
+export const cmToMm = (cm: number) => Math.round(cm * 1000) / 100;
+export const mmToCm = (mm: number) => Math.round(mm * 100) / 1000;
+
 /** Giá trị nhập hợp lệ theo kiểu dữ liệu; null nếu hợp lệ. */
 export function valueProblem(c: CatalogCriterion, e: Pick<DraftEntry, 'status' | 'value'>): string | null {
   if (e.status === 'not_measured' && c.id === 'size-area') return null;
@@ -459,7 +471,10 @@ export function valueProblem(c: CatalogCriterion, e: Pick<DraftEntry, 'status' |
       if (typeof v !== 'number' || !Number.isFinite(v)) return 'Nhập số hợp lệ.';
       const min = c.kind === 'number' ? (c.min ?? 0) : 0,
         max = c.kind === 'number' ? (c.max ?? Infinity) : 100;
-      return v < min || v > max ? `Giá trị phải từ ${min} đến ${max === Infinity ? 'không giới hạn' : max}.` : null;
+      const shown = (n: number) => (inMm(c.id) ? `${cmToMm(n)} mm` : n);
+      return v < min || v > max
+        ? `Giá trị phải từ ${shown(min)} đến ${max === Infinity ? 'không giới hạn' : shown(max)}.`
+        : null;
     }
     case 'scale':
       return typeof v === 'number' && Number.isInteger(v) && v >= (c.min ?? 0) && v <= (c.max ?? 10)
@@ -508,8 +523,33 @@ export function entryFor(c: CatalogCriterion, value: CriterionValue): DraftEntry
 export function toggleOption(c: CatalogCriterion, cur: CriterionValue, code: string): string[] {
   const arr = Array.isArray(cur) ? cur : [];
   if (arr.includes(code)) return arr.filter((x) => x !== code);
-  const ns = c.options?.find((o) => o.code === code)?.noSign;
-  return ns ? [code] : [...arr.filter((x) => !c.options?.find((o) => o.code === x)?.noSign), code];
+  const picked = c.options?.find((o) => o.code === code);
+  const keep = (x: string) => !c.options?.find((o) => o.code === x)?.noSign && !picked?.excludes?.includes(x);
+  return picked?.noSign ? [code] : [...arr.filter(keep), code];
+}
+
+/**
+ * Hai câu trả lời không khớp nhau, theo mã tiêu chí cần xem lại. Chỉ nhắc, không chặn lưu: bác sĩ có thể có lý do.
+ * Chỉ áp dụng cho danh mục có câu tương ứng.
+ */
+export function mismatches(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext): Record<string, string> {
+  const codes = (id: string): string[] => {
+    const c = cat.criteria.find((x) => x.id === id && x.active);
+    const v = c && effective(c, draft, ctx).value;
+    return Array.isArray(v) ? v : typeof v === 'string' ? [v] : [];
+  };
+  const out: Record<string, string> = {};
+  if (codes('size-edge').includes('attached') && codes('size-undermining').includes('present'))
+    out['size-undermining'] = 'Bờ đang ghi là phẳng, liền nền. Bờ này thường không có hốc. Kiểm tra lại hai câu.';
+  const signs = codes('sym-infection');
+  const notes: string[] = [];
+  const skin = ['erythema', 'erythema_near', 'erythema_2cm', 'warmth', 'edema'];
+  if (codes('peri-skin').includes('intact') && signs.some((x) => skin.includes(x)))
+    notes.push('Da quanh vết đang ghi là da lành. Kiểm tra lại hai câu.');
+  if (signs.includes('none_observed') && codes('exu-type').some((x) => x === 'purulent' || x === 'seropurulent'))
+    notes.push('Dịch tiết đang ghi là có mủ. Mủ là một dấu hiệu nghi nhiễm trùng. Kiểm tra lại hai câu.');
+  if (notes.length) out['sym-infection'] = notes.join(' ');
+  return out;
 }
 
 export interface Problem {
@@ -1149,6 +1189,7 @@ export function resultText(
     return v ? (c?.link?.startsWith('tissue.') ? 'Có · chưa ước lượng tỷ lệ' : 'Có') : 'Không';
   if (Array.isArray(v)) return v.map((x) => c?.options?.find((o) => o.code === x)?.label ?? x).join(', ');
   if (typeof v === 'string') return c?.options?.find((o) => o.code === v)?.label ?? v;
+  if (inMm(c?.id) && r.unit === 'cm') return `${String(cmToMm(v)).replace('.', ',')} mm`;
   const n = String(v).replace('.', ',');
   if (c?.kind === 'scale') return `${n}/${c.max ?? 10}`;
   return r.unit ? (r.unit === '%' ? `${n}%` : `${n} ${r.unit}`) : n;

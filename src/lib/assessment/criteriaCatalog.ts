@@ -64,6 +64,10 @@ export const LINK_LABEL: Record<LinkKey, string> = {
 export interface CriterionOption {
   code: string;
   label: string;
+  /** Định nghĩa ngắn, hiện trong bảng giải thích của câu hỏi. */
+  hint?: string;
+  /** Mã của các lựa chọn không đi cùng lựa chọn này (câu chọn nhiều). */
+  excludes?: string[];
   /** Chọn lựa chọn này nghĩa là "Không ghi nhận dấu hiệu" (ví dụ dịch tiết "Không"). */
   noSign?: boolean;
   /** Lựa chọn ngừng sử dụng: không hiện ở phiếu mới, phiếu cũ vẫn đọc được. Mặc định đang dùng. */
@@ -85,7 +89,7 @@ export interface CatalogCriterion {
   allowNA: boolean;
   /** Chỉ áp dụng khi tiêu chí khác (chọn một) có một trong các giá trị này; không thỏa thì tự là "Không áp dụng". */
   applyIf?: { criterionId: string; values: string[] };
-  /** Chỉ hỏi khi ít nhất một tiêu chí chọn một trong danh sách có giá trị tương ứng (ví dụ độ sâu cm khi có hốc hoặc vết sâu). */
+  /** Chỉ hỏi khi ít nhất một tiêu chí trong danh sách có giá trị tương ứng (ví dụ độ sâu khi có hốc hoặc vết sâu). */
   applyAny?: { criterionId: string; values: string[] }[];
   link?: LinkKey;
   /** Lần đánh giá đầu tiên của vết: chỉ còn lựa chọn này (ví dụ "Chưa đủ dữ liệu"), không so sánh được. */
@@ -496,7 +500,9 @@ export const EXTRA_IDS = [
   'sym-pain-up',
   'course-healing',
 ] as const;
-export const TRIAL_LABEL = 'V1.0';
+export const V1_LABEL = 'V1.0';
+/** Bộ tiêu chí hiện hành. */
+export const TRIAL_LABEL = 'V1.1';
 /** Tên hiển thị theo biên bản 15/12/2026 (chỉ tên; mã, kiểu dữ liệu, lựa chọn giữ nguyên). */
 const TRIAL_NAMES: Record<string, string> = {
   'peri-skin': 'Tình trạng da quanh vết thương',
@@ -527,7 +533,7 @@ export function buildTrialCatalog(base: CriteriaCatalog, version: number, now: s
   );
   return {
     version,
-    label: TRIAL_LABEL,
+    label: V1_LABEL,
     publishedAt: now,
     publishedBy: 'he-thong',
     note: 'Bộ tiêu chí thử nghiệm V1.0: 12 tiêu chí cốt lõi, 13 tiêu chí bổ sung, dùng chung cho các khoa trong đợt khảo sát.',
@@ -537,7 +543,7 @@ export function buildTrialCatalog(base: CriteriaCatalog, version: number, now: s
 /** Bản đầu của V1.0 (phiên bản kỹ thuật 2). Chỉ giữ để đọc phiếu và nháp đã lưu bằng bản này. */
 export const FIRST_TRIAL_CATALOG: CriteriaCatalog = {
   ...buildTrialCatalog(DEFAULT_CATALOG, 2, '2026-12-16T00:00:00.000Z'),
-  label: `${TRIAL_LABEL} (bản đầu)`,
+  label: `${V1_LABEL} (bản đầu)`,
 };
 
 // ---- V1.0 được ghi đè (11 mục cốt lõi, 4 mục bổ sung) ----
@@ -741,32 +747,198 @@ export function buildV1Catalog(base: CriteriaCatalog, version: number, now: stri
   );
   return {
     version,
-    label: TRIAL_LABEL,
+    label: V1_LABEL,
     publishedAt: now,
     publishedBy: 'he-thong',
     note: 'V1.0 ghi đè: 11 mục cốt lõi, 4 mục bổ sung.',
     criteria,
   };
 }
-export const TRIAL_CATALOG: CriteriaCatalog = buildV1Catalog(FIRST_TRIAL_CATALOG, 3, '2026-12-26T00:00:00.000Z');
+export const V1_CATALOG: CriteriaCatalog = buildV1Catalog(FIRST_TRIAL_CATALOG, 3, '2026-12-26T00:00:00.000Z');
+
+// ---- V1.1: V1.0 thêm định nghĩa lựa chọn và lựa chọn còn thiếu ----
+/**
+ * Định nghĩa lấy từ: BWAT (Bates-Jensen 2001: bờ, hốc, độ sâu, hoại tử, dịch tiết, phạm vi 4 cm), revPWAT (Houghton 2013: chọn theo phần
+ * chiếm hơn nửa, tím bầm), NPIAP 2016 (lộ cân, cơ, gân, xương; đáy bị che), IWII 2022 (quá phát, dịch tăng, chậm liền) và bảng PEDIS trong
+ * Quyết định 1530/QĐ-BYT năm 2023 (mốc đỏ da 2 cm). Tên tiếng Việt và thời điểm hỏi đau là đề xuất, chờ nhóm chuyên môn duyệt.
+ */
+interface Calibration {
+  name?: string;
+  description?: string;
+  applyAny?: CatalogCriterion['applyAny'];
+  /** Lựa chọn theo thứ tự hiển thị. Mã đã có: đổi nhãn, thêm định nghĩa. Mã mới: thêm vào. */
+  options?: CriterionOption[];
+}
+const V11: Record<string, Calibration> = {
+  'size-edge': {
+    description: 'Bờ có nhiều dạng thì chọn dạng chiếm hơn nửa chu vi. Không quan sát được thì chọn “Không rõ”.',
+    options: [
+      { code: 'attached', label: 'Phẳng, liền nền', hint: 'Bờ ngang mặt nền vết, không có thành.' },
+      { code: 'unattached', label: 'Có thành, nền sâu hơn bờ', hint: 'Thấy thành vết. Đáy thấp hơn bờ.' },
+      { code: 'rolled', label: 'Cuộn, dày', hint: 'Mép da cuộn xuống, gờ dày. Sờ mềm đến chắc.' },
+      { code: 'fibrotic', label: 'Xơ cứng, sừng hóa', hint: 'Bờ cứng khi sờ, hoặc dày như chai.' },
+      {
+        code: 'indistinct',
+        label: 'Không thấy ranh giới',
+        hint: 'Không phân biệt được đường viền vết, ví dụ khi đang lên da.',
+      },
+    ],
+  },
+  'size-undermining': {
+    description: 'Luồn que thăm vô khuẩn dưới bờ, đi hết mức mà không ép. Que đi được dưới da là có hốc.',
+  },
+  'size-depth-class': {
+    options: [
+      { code: 'superficial', label: 'Nông', hint: 'Mất một phần bề dày da: trầy, phồng rộp hoặc hố nông.' },
+      { code: 'full', label: 'Qua hết da', hint: 'Mất hết bề dày da. Chưa lộ cân, cơ, gân, xương.' },
+      { code: 'deep', label: 'Lộ cân, cơ, gân, xương', hint: 'Nhìn thấy hoặc chạm được một trong các mô này.' },
+      { code: 'obscured', label: 'Bị che, không thấy đáy', hint: 'Hoại tử hoặc giả mạc che đáy vết.' },
+    ],
+  },
+  'bed-necrotic-type': {
+    name: 'Loại hoại tử, giả mạc',
+    description: 'Có nhiều loại thì chọn loại chiếm nhiều nhất.',
+    applyAny: [{ criterionId: 'bed-tissue', values: ['slough', 'necrotic'] }],
+    options: [
+      { code: 'soft_slough', label: 'Mềm, vàng xám', hint: 'Giả mạc vàng, trắng hoặc xám.' },
+      { code: 'soft_eschar', label: 'Mảng đen, mềm', hint: 'Mảng đen ẩm, bám chắc vào nền.' },
+      { code: 'hard_eschar', label: 'Mảng đen, cứng', hint: 'Mảng đen khô như vảy, bám chắc vào nền và bờ.' },
+      { code: 'none', label: 'Không có', noSign: true, inactive: true },
+    ],
+  },
+  'bed-gran-quality': {
+    description: 'Có nhiều loại thì chọn loại chiếm hơn nửa mô hạt.',
+    options: [
+      { code: 'healthy', label: 'Đỏ tươi, hạt đều', hint: 'Đỏ tươi, bóng, bề mặt hạt đều.' },
+      { code: 'pale', label: 'Nhạt màu', hint: 'Hồng nhạt, hoặc đỏ xỉn, sẫm.' },
+      { code: 'friable', label: 'Dễ chảy máu', hint: 'Chạm nhẹ là chảy máu.' },
+      { code: 'hyper', label: 'Quá phát', hint: 'Mô hạt nhô cao, mềm, bóng.' },
+    ],
+  },
+  'exu-amount': {
+    description: 'Xem dịch thấm trên băng vừa tháo. Không có băng thì xem nền vết.',
+    options: [
+      { code: 'none', label: 'Không', noSign: true, hint: 'Nền vết khô.' },
+      { code: 'low', label: 'Ít', hint: 'Nền ẩm, hoặc dịch thấm dưới 25% băng.' },
+      { code: 'medium', label: 'Vừa', hint: 'Nền đẫm dịch, dịch thấm 25 đến 75% băng.' },
+      { code: 'high', label: 'Nhiều', hint: 'Nền ngập dịch, dịch thấm trên 75% băng.' },
+    ],
+  },
+  'exu-type': {
+    description: 'Rửa nhẹ vết bằng nước muối sinh lý rồi xem. Có nhiều loại thì chọn loại chiếm nhiều nhất.',
+    options: [
+      { code: 'serous', label: 'Dịch trong', hint: 'Loãng, trong.' },
+      { code: 'serosanguineous', label: 'Lẫn máu', hint: 'Loãng, đỏ nhạt đến hồng.' },
+      { code: 'sanguineous', label: 'Máu', hint: 'Loãng, đỏ tươi.' },
+      { code: 'seropurulent', label: 'Lẫn mủ', hint: 'Dịch loãng, hơi đục, có ít mủ.' },
+      { code: 'purulent', label: 'Mủ', hint: 'Đục, màu nâu nhạt, vàng hoặc xanh. Có thể hôi.' },
+    ],
+  },
+  'peri-skin': {
+    description: 'Xem da trong vòng 4 cm quanh bờ vết.',
+    options: [
+      { code: 'intact', label: 'Da lành', noSign: true },
+      { code: 'dry', label: 'Khô, bong vảy' },
+      { code: 'callus', label: 'Chai, dày' },
+      { code: 'pigment', label: 'Đổi sắc tố', hint: 'Da sậm hoặc nhạt hơn vùng lành.' },
+      { code: 'bruise', label: 'Tím, bầm' },
+      { code: 'dermatitis', label: 'Viêm, trợt' },
+      { code: 'maceration', label: 'Mềm do ẩm', hint: 'Da trắng, nhăn vì ngấm dịch.' },
+      { code: 'induration', label: 'Cứng, chắc', hint: 'Da chắc bất thường, không véo lên được.' },
+    ],
+  },
+  'sym-pain': { description: 'Hỏi mức đau hiện tại, lúc nghỉ, trước khi tháo băng. 0 là không đau, 10 là đau nhất.' },
+  'sym-infection': {
+    description: 'Chỉ ghi nhận dấu hiệu, không phải chẩn đoán. Mủ ghi ở câu tính chất dịch tiết.',
+    options: [
+      { code: 'none_observed', label: 'Không ghi nhận', noSign: true },
+      {
+        code: 'erythema_near',
+        label: 'Đỏ da ≤ 2 cm',
+        hint: 'Đỏ không quá 2 cm tính từ bờ vết.',
+        excludes: ['erythema_2cm'],
+      },
+      {
+        code: 'erythema_2cm',
+        label: 'Đỏ lan > 2 cm',
+        hint: 'Đỏ lan quá 2 cm tính từ bờ vết.',
+        excludes: ['erythema_near'],
+      },
+      { code: 'warmth', label: 'Nóng' },
+      { code: 'edema', label: 'Sưng' },
+      { code: 'pain_up', label: 'Đau tăng' },
+      { code: 'odor', label: 'Mùi hôi' },
+      { code: 'exudate_up', label: 'Dịch tăng', hint: 'Dịch nhiều hơn lần trước.' },
+      { code: 'friable', label: 'Dễ chảy máu', hint: 'Mô hạt chạm nhẹ là chảy máu.' },
+      { code: 'hypergranulation', label: 'Mô hạt quá phát', hint: 'Mô hạt nhô cao, mềm, bóng.' },
+      { code: 'delayed', label: 'Chậm liền', hint: 'Liền chậm hơn dự kiến.' },
+      { code: 'breakdown', label: 'Vết rộng ra' },
+      { code: 'fever', label: 'Sốt' },
+      { code: 'erythema', label: 'Đỏ da', inactive: true },
+    ],
+  },
+  'course-progress': { description: 'So với lần khám trước. Bác sĩ kết luận sau khi xem ảnh và số đo.' },
+};
+/** Nhận theo nội dung: danh mục quản trị viên sửa từ V1.1 không còn nhãn "V1.1". */
+export const isV11 = (c: Pick<CriteriaCatalog, 'criteria'>) =>
+  c.criteria.some((x) => x.id === 'size-depth-class' && x.options?.some((o) => o.code === 'obscured'));
+/** Dựng V1.1 từ một danh mục V1.0. Tên, nhãn và trạng thái ngừng dùng do quản trị viên đặt được giữ. */
+export function buildV11Catalog(base: CriteriaCatalog, version: number, now: string): CriteriaCatalog {
+  const criteria = base.criteria.map((c): CatalogCriterion => {
+    const k = V11[c.id];
+    if (!k) return c;
+    const origin = V1_CATALOG.criteria.find((x) => x.id === c.id);
+    const next: CatalogCriterion = { ...c };
+    if (k.name && c.name === origin?.name) next.name = k.name;
+    if (k.description && (!c.description || c.description === origin?.description)) next.description = k.description;
+    if (k.applyAny) next.applyAny = k.applyAny;
+    if (k.options) {
+      const old = c.options ?? [];
+      next.options = [
+        ...k.options.map((o) => {
+          const was = old.find((x) => x.code === o.code);
+          if (!was) return o;
+          const renamed = was.label !== origin?.options?.find((x) => x.code === o.code)?.label;
+          return { ...o, ...(renamed ? { label: was.label } : {}), ...(was.inactive ? { inactive: true } : {}) };
+        }),
+        ...old.filter((x) => !k.options!.some((o) => o.code === x.code)),
+      ];
+    }
+    return next;
+  });
+  return {
+    version,
+    label: TRIAL_LABEL,
+    publishedAt: now,
+    publishedBy: 'he-thong',
+    note: 'V1.1: thêm định nghĩa từng lựa chọn và các lựa chọn còn thiếu. Số mục như V1.0.',
+    criteria,
+  };
+}
+export const TRIAL_CATALOG: CriteriaCatalog = buildV11Catalog(V1_CATALOG, 4, '2026-12-31T00:00:00.000Z');
 /** Danh mục đã có bộ phân tầng chưa. */
 export const hasTrial = (list: readonly CriteriaCatalog[]) =>
-  list.some((c) => c.label === TRIAL_LABEL || c.criteria.some((x) => x.tier));
+  list.some((c) => c.label === TRIAL_LABEL || c.label === V1_LABEL || c.criteria.some((x) => x.tier));
 /**
- * Đưa V1.0 hiện hành vào dữ liệu đã có (chạy khi đọc dữ liệu, chỉ tác động một lần). Phiếu và nháp cũ giữ phiên bản lúc tạo,
- * nên V1.0 cũ được đổi tên thành "V1.0 (bản đầu)" và V1.0 mới nhận số phiên bản kỹ thuật tiếp theo.
+ * Đưa V1.1 vào dữ liệu đã có (chạy khi đọc dữ liệu, chỉ tác động một lần). Phiếu và nháp cũ giữ phiên bản lúc tạo; V1.1 nhận số phiên bản
+ * kỹ thuật tiếp theo. V1.0 kiểu 25 tiêu chí được đổi tên thành "V1.0 (bản đầu)". Bản đang chuẩn bị cũng được đưa lên V1.1 và cấp số mới,
+ * để khi phát hành nó vẫn là bản mới nhất.
  * Danh mục không phân tầng do quản trị viên phát hành sau V1.0 vẫn là danh mục hiện hành.
  */
 export function ensureTrialCatalog<D extends CData>(d: D, now: string): D {
   const stored = d.criteriaCatalogs && d.criteriaCatalogs.length ? d.criteriaCatalogs : null;
   if (!stored) return d;
   const cur = stored.filter((c) => !c.prepared).reduce((a, b) => (b.version > a.version ? b : a));
-  if (isV1(cur) || (hasTrial(stored) && !cur.criteria.some((c) => c.tier))) return d;
+  if (isV11(cur) || (hasTrial(stored) && !cur.criteria.some((c) => c.tier))) return d;
   const top = Math.max(...stored.map((c) => c.version));
-  const kept = stored.map((c) =>
-    c.label === TRIAL_LABEL && !isV1(c) ? { ...c, label: `${TRIAL_LABEL} (bản đầu)` } : c,
-  );
-  return { ...d, criteriaCatalogs: [...kept, buildV1Catalog(cur, top + 1, now)] };
+  const kept = stored.map((c) => (c.label === V1_LABEL && !isV1(c) ? { ...c, label: `${V1_LABEL} (bản đầu)` } : c));
+  const next = buildV11Catalog(isV1(cur) ? cur : buildV1Catalog(cur, top + 1, now), top + 1, now);
+  const prep = kept.filter((c) => c.prepared && isV1(c) && !isV11(c));
+  const moved = prep.map((c, i) => {
+    const { version, criteria } = buildV11Catalog(c, top + 2 + i, now);
+    return { ...c, version, criteria };
+  });
+  return { ...d, criteriaCatalogs: [...kept.filter((c) => !prep.includes(c)), next, ...moved] };
 }
 /** Tên phiên bản để hiển thị: "V1.0 (phiên bản kỹ thuật 2)" hoặc "Phiên bản 3". */
 export const catalogName = (c: Pick<CriteriaCatalog, 'version' | 'label'>) =>
@@ -823,11 +995,11 @@ export const tierCriteria = (c: CriteriaCatalog, group: GroupCode, tier: 'core' 
 
 // ---- Đọc danh mục ----
 type CData = { criteriaCatalogs?: CriteriaCatalog[] };
-/** Mọi phiên bản (kể cả bản đang chuẩn bị). Dữ liệu chưa lưu danh mục: phiên bản 1, V1.0 bản đầu (2) và V1.0 (3). */
+/** Mọi phiên bản (kể cả bản đang chuẩn bị). Dữ liệu chưa lưu danh mục: phiên bản 1, V1.0 bản đầu (2), V1.0 (3) và V1.1 (4). */
 export function catalogList(d: CData): CriteriaCatalog[] {
   return d.criteriaCatalogs && d.criteriaCatalogs.length
     ? d.criteriaCatalogs
-    : [DEFAULT_CATALOG, FIRST_TRIAL_CATALOG, TRIAL_CATALOG];
+    : [DEFAULT_CATALOG, FIRST_TRIAL_CATALOG, V1_CATALOG, TRIAL_CATALOG];
 }
 /** Phiên bản hiện hành cho phiếu mới: lớn nhất trong các phiên bản đã phát hành (bỏ qua bản đang chuẩn bị). */
 export function currentCatalog(d: CData): CriteriaCatalog {
@@ -896,7 +1068,7 @@ export function criterionProblems(c: CatalogCriterion, all: CatalogCriterion[]):
     const src = all.find((x) => x.id === rule.criterionId);
     if (
       !src ||
-      src.kind !== 'single' ||
+      (src.kind !== 'single' && src.kind !== 'multi') ||
       src.id === c.id ||
       !rule.values.length ||
       rule.values.some((v) => !src.options?.some((o) => o.code === v))

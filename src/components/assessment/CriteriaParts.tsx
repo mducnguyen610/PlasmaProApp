@@ -23,6 +23,9 @@ import {
   type CriterionValue,
   type DraftEntry,
   type Effective,
+  cmToMm,
+  inMm,
+  mmToCm,
 } from '@/lib/assessment/criteriaAssessment';
 import { activeOptions, CRITERIA_GROUPS, type CatalogCriterion } from '@/lib/assessment/criteriaCatalog';
 import { choiceColumns } from '@/lib/typography';
@@ -632,7 +635,17 @@ export function valueLabel(c: CatalogCriterion, v: CriterionValue): string | nul
 }
 
 /** Nút (i): mở mô tả, hướng dẫn của tiêu chí trong bảng dưới đáy (không chiếm chỗ trên màn nhập). */
-export function InfoButton({ title, text, testID }: { title: string; text: string; testID?: string }) {
+export function InfoButton({
+  title,
+  text,
+  testID,
+  children,
+}: {
+  title: string;
+  text?: string;
+  testID?: string;
+  children?: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -647,7 +660,8 @@ export function InfoButton({ title, text, testID }: { title: string; text: strin
         <AppIcon name="information-circle-outline" size={20} color={C.textSoft} />
       </Pressable>
       <Sheet centered visible={open} title={title} onClose={() => setOpen(false)}>
-        <Text style={{ ...boxText.body, color: C.textBody }}>{text}</Text>
+        {text ? <Text style={{ ...boxText.body, color: C.textBody }}>{text}</Text> : null}
+        {children}
       </Sheet>
     </>
   );
@@ -1022,17 +1036,20 @@ export function NumberInput({
   onChange: (v: number | null) => void;
   error: boolean;
 }) {
-  const [text, setText] = useState(value === null ? '' : String(value).replace('.', ','));
+  const mm = inMm(c.id) && c.unit === 'cm';
+  const unit = mm ? 'mm' : c.unit;
+  const textOf = (v: number | null) => (v === null ? '' : String(mm ? cmToMm(v) : v).replace('.', ','));
+  const [text, setText] = useState(textOf(value));
   const [last, setLast] = useState(value);
   if (value !== last) {
     setLast(value);
-    setText(value === null ? '' : String(value).replace('.', ','));
+    setText(textOf(value));
   }
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
       <TextInput
         testID={`tc-${c.id}-o-so`}
-        accessibilityLabel={`${c.name}${c.unit ? `, ${c.unit}` : ''}`}
+        accessibilityLabel={`${c.name}${unit ? `, ${unit}` : ''}`}
         keyboardType="decimal-pad"
         value={text}
         placeholder="Nhập số"
@@ -1041,7 +1058,7 @@ export function NumberInput({
           const s = t.replace(/[^0-9.,]/g, '');
           setText(s);
           const n = Number(s.replace(',', '.'));
-          onChange(s === '' || !Number.isFinite(n) ? null : n);
+          onChange(s === '' || !Number.isFinite(n) ? null : mm ? mmToCm(n) : n);
         }}
         style={[
           {
@@ -1057,7 +1074,7 @@ export function NumberInput({
           numeric,
         ]}
       />
-      {c.unit ? <Text style={{ color: C.textBody, fontWeight: '600' }}>{c.unit}</Text> : null}
+      {unit ? <Text style={{ color: C.textBody, fontWeight: '600' }}>{unit}</Text> : null}
     </View>
   );
 }

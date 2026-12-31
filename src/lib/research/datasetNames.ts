@@ -13,7 +13,11 @@ export const DATASET_CODES: Rule[] = [
   { id: 'size-width', code: 'CR', values: 'cm' },
   { id: 'size-area', code: 'DT', values: 'cm2' },
   { id: 'size-depth', code: 'DS', values: 'cm' },
-  { id: 'size-edge', code: 'BO', values: ['', 'attached', 'unattached', 'rolled', 'undermined', 'indistinct'] },
+  {
+    id: 'size-edge',
+    code: 'BO',
+    values: ['', 'attached', 'unattached', 'rolled', 'undermined', 'indistinct', 'fibrotic'],
+  },
   { id: 'size-closure', code: 'KM', values: ['', 'closed', 'partial', 'open'] },
   { id: 'bed-necrotic-type', code: 'LHT', values: ['none', 'soft_slough', 'soft_eschar', 'hard_eschar'] },
   { id: 'bed-necrotic-pct', code: 'HT', values: '%' },
@@ -27,7 +31,7 @@ export const DATASET_CODES: Rule[] = [
   {
     id: 'peri-skin',
     code: 'DQ',
-    values: ['intact', 'dry', 'callus', 'pigment', 'dermatitis', 'induration', 'maceration'],
+    values: ['intact', 'dry', 'callus', 'pigment', 'dermatitis', 'induration', 'maceration', 'bruise'],
     multiple: true,
   },
   { id: 'peri-erythema', code: 'DD', values: 'boolean' },
@@ -52,6 +56,10 @@ export const DATASET_CODES: Rule[] = [
       'pain_up',
       'odor',
       'erythema_2cm',
+      'erythema_near',
+      'hypergranulation',
+      'exudate_up',
+      'delayed',
     ],
     multiple: true,
   },
@@ -64,7 +72,7 @@ export const DATASET_CODES: Rule[] = [
   // Mục mới của V1.0. Mục và lựa chọn mới luôn thêm cuối, mã cũ không đổi nghĩa.
   { id: 'bed-tissue', code: 'LM', values: ['', 'granulation', 'slough', 'necrotic', 'epithelial'], multiple: true },
   { id: 'size-undermining', code: 'HD', values: ['none', 'present'] },
-  { id: 'size-depth-class', code: 'MDS', values: ['', 'superficial', 'full', 'deep'] },
+  { id: 'size-depth-class', code: 'MDS', values: ['', 'superficial', 'full', 'deep', 'obscured'] },
 ];
 
 function encode({ values, multiple }: Rule, { value, status }: CriterionResult): string | null {
