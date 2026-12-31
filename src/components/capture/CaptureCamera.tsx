@@ -424,7 +424,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   if (wanted !== place) setPlace(wanted);
   // Đĩa góc nhường chỗ cho tem, cung chỉ hướng và thông báo.
   const dial =
-    angle && level !== 'stop' && !still && !holding && !waiting && guideIndex !== undefined && view.width > 0
+    controller.dial && !still && !holding && !waiting && guideIndex !== undefined && view.width > 0
       ? dialSpot(view, captureUI.dial, space.m, captureUI.touch, messageBox(wanted, view, messageSize, space.m), [
           ...stampBoxes,
           ...(arc ? [arc.box] : []),
@@ -637,8 +637,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
             preview={guidance.stamps.overlay}
           />
         )}
-        {dial && angle && guideIndex !== undefined && (
-          <AngleDial at={dial} angle={angle.tracker} index={guideIndex} done={angleReady} />
+        {dial && controller.dial && guideIndex !== undefined && (
+          <AngleDial at={dial} angle={controller.dial} index={guideIndex} done={angleReady && level !== 'stop'} />
         )}
         {controller.canAim && !still && !holding && view.width > 0 && (
           <AimLayer width={view.width} height={view.height} aim={controller.aim} onAim={aimAt} />

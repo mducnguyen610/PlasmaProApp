@@ -505,4 +505,4 @@ const slanted: Quad = [
 ];
 const slant = { preview: stampPreview([slanted], [false], 1100) };
 assert.equal(derive({ ...slant, index: 1 }).stamps.status, 'review');
-assert.equal(derive({ ...slant, index: 1, turning: true }).stamps.status, 'detected');
+assert.equal(derive({ ...slant, index: 1, posed: true }).stamps.status, 'detected');

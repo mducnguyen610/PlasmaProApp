@@ -30,8 +30,8 @@ export interface GuidanceInput {
   nearEdge: boolean;
   manualOutline: boolean;
   instruction: string;
-  /** Đã biết máy lệch góc và cần dịch về phía nào. Câu nhắc có hướng thay cho câu “Máy đang nghiêng”. */
-  turning?: boolean;
+  /** Đã đo được góc máy theo phối cảnh. Không dùng thêm độ dẹt của tem, vì độ dẹt đổi theo chỗ tem nằm trong khung. */
+  posed?: boolean;
 }
 
 // Kept separate so the controller can memoize registration across timer and UI updates.
@@ -49,7 +49,7 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
   const sample = input.guide && now >= input.guide.at && now - input.guide.at <= MAX_GAP ? input.guide : null;
   const seen = preview && now >= preview.at && now - preview.at < STAMP_TTL ? preview : null;
   // Trên hai mặt, ít nhất một tem luôn bị nhìn nghiêng nên không coi tem dẹt là lỗi. Độ nghiêng kiểm lại trên ảnh đã chụp.
-  const chart = seen && (mode === 'planes' || input.turning) ? withoutSkew(seen) : seen;
+  const chart = seen && (mode === 'planes' || input.posed) ? withoutSkew(seen) : seen;
   const split = mode === 'sections';
   const required = requiredStamps(mode, index);
   const missing = !!chart && chart.count < required;
@@ -64,8 +64,7 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
           ? 'Mới thấy 1/2 tem'
           : `Thấy ${count} tem`;
   // Khung xem chỉ có tem khoảng 29 điểm ảnh nên góc đọc được rất thô: chỉ nhắc khi lệch rõ, ảnh đã chụp được kiểm lại chặt hơn.
-  const tilts =
-    isWhole(mode) && index === 0 && !input.turning ? (chart?.markers ?? []).flatMap((m) => m.tilt ?? []) : [];
+  const tilts = isWhole(mode) && index === 0 && !input.posed ? (chart?.markers ?? []).flatMap((m) => m.tilt ?? []) : [];
   const correction = input.nearEdge
     ? 'Vết thương sát mép. Hãy lùi máy một chút'
     : tilts.length && Math.min(...tilts) > MAX_MEASURE_TILT

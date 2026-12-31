@@ -128,8 +128,8 @@ function turnBy(rate: Vec, seconds: number): Turn {
 }
 
 const MEMORY_MS = 3000;
-/** Cảm biến ngắt quãng lâu hơn mức này thì không biết máy đã xoay bao nhiêu. */
-const SENSOR_GAP_MS = 250;
+/** Luồng JS bận xử lý khung nên cảm biến có thể thiếu tín hiệu tới hơn một giây. Quá mức này thì không đoán máy đã xoay bao nhiêu. */
+const SENSOR_GAP_MS = 1500;
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
 
 /**
@@ -139,6 +139,7 @@ const median = (values: number[]) => values.sort((a, b) => a - b)[values.length 
 export function createViewAngle() {
   let turn = STILL;
   let sensorAt: number | null = null;
+  let lastRate: Vec = [0, 0, 0];
   let trail: { at: number; turn: Turn }[] = [];
   // normal giữ trong hệ trục cố định của chuỗi cảm biến.
   let reads: { at: number; normal: Vec }[] = [];
@@ -184,11 +185,13 @@ export function createViewAngle() {
     rotate(rate: Vec, at: number) {
       const gap = sensorAt === null ? 0 : at - sensorAt;
       if (gap < 0) return;
-      // Mất tín hiệu thì các lần đọc cũ không còn khớp với tư thế hiện tại.
-      if (gap > SENSOR_GAP_MS || (sensorAt === null && reads.length)) {
-        reads = [];
-        trail = [];
-      } else turn = times(turn, turnBy(rate, gap / 1000));
+      // Thiếu tín hiệu lâu thì chỉ giữ lần đọc mới nhất, không xóa hết: đĩa góc sẽ tắt giữa hai khung.
+      if (gap > SENSOR_GAP_MS || (sensorAt === null && reads.length)) reads = reads.slice(-1);
+      else {
+        const mean = rate.map((v, i) => (v + lastRate[i]) / 2) as Vec;
+        turn = times(turn, turnBy(mean, gap / 1000));
+      }
+      lastRate = rate;
       sensorAt = at;
       trail = [...trail.filter((s) => at - s.at < MEMORY_MS), { at, turn }];
       changed(at);
@@ -209,3 +212,7 @@ export function createViewAngle() {
   };
 }
 export type ViewAngle = ReturnType<typeof createViewAngle>;
+
+/** Góc giữa hai hướng nhìn vào mặt da, độ. */
+export const angleBetween = (a: Vec, b: Vec) =>
+  Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * DEG;

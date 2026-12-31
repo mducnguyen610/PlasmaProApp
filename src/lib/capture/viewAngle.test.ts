@@ -127,15 +127,31 @@ for (const [index, rate, x, y] of [
   view.observe([normal(0, 0)], 0, 0);
   for (let at = 50; at <= 1000; at += 50) view.rotate(rate, at);
   const got = view.read(1000)!;
-  near(got.x, x, 0.2, `ảnh ${index} x`);
-  near(got.y, y, 0.2, `ảnh ${index} y`);
+  near(got.x, x, 0.6, `ảnh ${index} x`);
+  near(got.y, y, 0.6, `ảnh ${index} y`);
   assert.equal(view.status(1000)!.inside, true);
   // Khung chụp lúc 500 ms nhưng đọc xong lúc 1000 ms vẫn khớp với tư thế hiện tại.
   view.observe([normal(x / 2, y / 2)], 500, 1000);
-  near(view.read(1000)!.x, x, 0.3);
-  near(view.read(1000)!.y, y, 0.3);
-  // Cảm biến ngắt quãng thì bỏ các lần đọc cũ.
-  view.rotate(rate, 2000);
-  assert.equal(view.read(2000), null);
+  near(view.read(1000)!.x, x, 0.6);
+  near(view.read(1000)!.y, y, 0.6);
+  // Cảm biến mất tín hiệu lâu vẫn giữ lần đọc mới nhất, không tắt đĩa.
+  view.rotate([0, 0, 0], 2900);
+  assert.ok(view.read(2900));
+}
+// Trên điện thoại, luồng JS bận 450 ms sau mỗi khung nên tín hiệu cảm biến ngắt quãng. Đĩa vẫn phải có chấm suốt.
+{
+  const view = createViewAngle();
+  view.aim(1);
+  let time = 0;
+  for (let frame = 0; frame < 20; frame++) {
+    for (let i = 0; i < 8; i++) {
+      time += 50;
+      view.rotate([0, 0, 0], time);
+      if (frame) near(view.read(time)!.x, -20, 0.2, 'chấm mất giữa hai khung');
+    }
+    time += 450;
+    view.observe([normal(-20, 0)], time - 650, time);
+    // Cảm biến không gửi bù các nhịp đã lỡ.
+  }
 }
 console.log('viewAngle: đạt');

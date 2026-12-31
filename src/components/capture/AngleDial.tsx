@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { View } from 'react-native';
-import { viewStatus, viewTarget, viewTolerance, type View as Angle, type ViewAngle } from '@/lib/capture/viewAngle';
+import { viewTarget, viewTolerance, type View as Angle, type ViewAngle } from '@/lib/capture/viewAngle';
 import { captureUI, stage } from '@/theme';
 
 const SIZE = captureUI.dial;
@@ -11,7 +11,7 @@ const REACH = 35;
 const SCALE = (MIDDLE - 8) / REACH;
 const REFRESH_MS = 100;
 
-/** Chấm là góc máy hiện tại, vòng là góc cần chụp. Tự vẽ lại theo cảm biến để không vẽ lại cả màn camera. */
+/** Chấm là góc máy hiện tại, vòng là góc cần chụp. Chưa đọc được góc thì chỉ có vòng màu xám. Tự vẽ lại theo cảm biến để không vẽ lại cả màn camera. */
 export function AngleDial({
   at,
   angle,
@@ -24,21 +24,17 @@ export function AngleDial({
   done: boolean;
 }) {
   const [view, setView] = useState<Angle | null>(() => angle.read(Date.now()));
+  // Đọc theo nhịp, không chờ tín hiệu, để chấm tự tắt khi số đo hết hạn.
   useEffect(() => {
-    let last = 0;
-    return angle.subscribe(() => {
-      const now = Date.now();
-      if (now - last < REFRESH_MS) return;
-      last = now;
-      setView(angle.read(now));
-    });
+    const timer = setInterval(() => {
+      const next = angle.read(Date.now());
+      setView((last) => (last && next && last.x === next.x && last.y === next.y ? last : next));
+    }, REFRESH_MS);
+    return () => clearInterval(timer);
   }, [angle]);
-  if (!view) return null;
   const target = viewTarget(index);
-  const far = Math.max(1, Math.hypot(view.x, view.y) / REACH);
-  const x = MIDDLE + (view.x / far) * SCALE,
-    y = MIDDLE + (view.y / far) * SCALE;
-  const tint = done || viewStatus(view, index).inside ? stage.green : stage.amber;
+  const far = view ? Math.max(1, Math.hypot(view.x, view.y) / REACH) : 1;
+  const tint = !view ? stage.textSoft : done ? stage.green : stage.amber;
   const ring = { x: MIDDLE + target.x * SCALE, y: MIDDLE + target.y * SCALE, r: viewTolerance(index) * SCALE };
   return (
     <View
@@ -53,7 +49,17 @@ export function AngleDial({
         <Line x1={MIDDLE} y1={8} x2={MIDDLE} y2={SIZE - 8} stroke={stage.border} />
         <Line x1={8} y1={MIDDLE} x2={SIZE - 8} y2={MIDDLE} stroke={stage.border} />
         <Circle testID="vong-dich" cx={ring.x} cy={ring.y} r={ring.r} fill="none" stroke={tint} strokeWidth={3} />
-        <Circle testID="cham-goc" cx={x} cy={y} r={6} fill={tint} stroke={stage.bg} strokeWidth={2} />
+        {view && (
+          <Circle
+            testID="cham-goc"
+            cx={MIDDLE + (view.x / far) * SCALE}
+            cy={MIDDLE + (view.y / far) * SCALE}
+            r={6}
+            fill={tint}
+            stroke={stage.bg}
+            strokeWidth={2}
+          />
+        )}
       </Svg>
     </View>
   );

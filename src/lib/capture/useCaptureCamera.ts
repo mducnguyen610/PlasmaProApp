@@ -449,7 +449,7 @@ export function useCaptureCamera({
       nearEdge: !!(compact && primaryPhoto && liveWound?.box && nearEdge(liveWound.box)),
       manualOutline: !compact && allowed && !liveWound?.found,
       instruction,
-      turning: !!angleKey && angleKey !== 'inside',
+      posed: !!angleKey,
     },
     registered,
   );
@@ -481,9 +481,10 @@ export function useCaptureCamera({
     blocked,
     guidance,
     reference,
+    /** Đĩa góc chỉ có khi chụp toàn vết. */
+    dial: measuring && tracking ? angle : null,
     /** Góc máy đo từ tem. null: chưa đo được, bác sĩ tự xác nhận góc. */
     angle: angleKey && {
-      tracker: angle,
       inside: angleKey === 'inside',
       toward: angleKey === 'inside' ? null : (angleKey as Toward),
     },

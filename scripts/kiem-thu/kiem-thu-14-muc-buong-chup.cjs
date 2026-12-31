@@ -1366,16 +1366,16 @@ const CA = {
       await vao(s, 'kt-d');
       for (let n = 1; n <= 5; n++) {
         if (n === 3) {
-          await s.canh({ ...GOC[2], nghieng: 38 });
+          await s.canh({ ...GOC[2], gocMay: [-28, 0] });
           await wait(p, 900);
           ok(
-            await hoi(p, async () => /Máy đang nghiêng/.test(await chuCua(p, 'huong-dan-chup'))),
+            await hoi(p, async () => /Dịch máy sang phải để hướng thẳng/.test(await chuCua(p, 'huong-dan-chup'))),
             'ảnh chính diện: máy nghiêng mà không nhắc',
           );
           await s.anh('chinh-dien-nghieng');
           ok(await khongThem(p, 2, 3700), 'ảnh chính diện: tự chụp khi máy còn nghiêng');
           const tu = Date.now();
-          await s.canh(GOC[2]);
+          await s.canh({ ...GOC[2], gocMay: null });
           ok(
             (await hoi(p, async () => (await soAnh(p)) === 3, 12000)) && Date.now() - tu >= 2900,
             'ảnh chính diện: không tự chụp khi máy đã thẳng',
