@@ -75,12 +75,28 @@ const HOLD_MS = 3000;
 
 export const cameraGate = createCameraGate();
 
-/** Rời màn có camera: chờ ảnh dở rồi mới đi. Không có ảnh dở thì đi ngay. */
+let leavingUntil = -Infinity;
+
+/**
+ * Rời màn có camera: chờ ảnh dở và chờ giao diện vẽ xong rồi mới đi. Bấm thêm trong lúc chờ không lùi thêm một màn.
+ * Trên Android, bố cục vừa đổi mà màn bị gỡ ngay thì hai việc gộp vào một lượt vẽ và ứng dụng có thể bị tắt
+ * (react-native-screens #4677, react-native #59776).
+ */
 export function afterShot(go: () => void) {
-  if (!cameraGate.busy) return go();
+  if (Date.now() < leavingUntil) return;
+  leavingUntil = Date.now() + HOLD_MS;
   cameraGate.hold();
-  void cameraGate.idle(CLOSE_WAIT_MS).then(go);
+  void cameraGate
+    .idle(CLOSE_WAIT_MS)
+    .then(() => new Promise((resolve) => setTimeout(resolve, SETTLE_MS)))
+    .then(() => {
+      leavingUntil = -Infinity;
+      go();
+    });
 }
+
+/** Đủ vài khung hình để lần vẽ trước lên màn, người dùng chưa thấy chậm. */
+export const SETTLE_MS = 100;
 
 /** Người dùng đang chờ rời màn nên chỉ chờ ngắn. */
 export const CLOSE_WAIT_MS = 1500;

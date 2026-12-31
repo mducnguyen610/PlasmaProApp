@@ -138,6 +138,22 @@ const [base] = process.argv.slice(2);
     await page.getByRole('button', { name: 'Thoát', exact: true }).click();
     await page.waitForURL((u) => !u.href.includes('guided-capture'));
     console.log('PASS hỏi trước khi rời buồng chụp');
+
+    // Bấm nút quay lại liên tiếp ở màn chuẩn bị: chỉ rời buồng chụp, không lùi thêm một màn
+    await page.waitForTimeout(600);
+    await page.getByRole('button', { name: /Chụp/ }).last().click();
+    await page.waitForURL('**/guided-capture**');
+    await page.waitForTimeout(800);
+    const back = page.getByRole('button', { name: 'Quay lại', exact: true }).last();
+    await back.evaluate((el) => {
+      el.click();
+      el.click();
+      el.click();
+    });
+    await page.waitForURL((u) => !u.href.includes('guided-capture'));
+    await page.waitForTimeout(800);
+    assert.match(page.url(), /\/wounds\/w-3/, 'Bấm quay lại nhiều lần vẫn dừng ở hồ sơ vết');
+    console.log('PASS bấm thoát nhiều lần chỉ lùi một màn');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
