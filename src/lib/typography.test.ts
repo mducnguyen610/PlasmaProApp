@@ -43,7 +43,7 @@ assert.deepEqual(
   ],
 );
 assert.equal(
-  gridRows(['Dính, phẳng', 'Không dính', 'Cuộn, dày', 'Mờ, không rõ'], 360, 1).columns,
+  gridRows(['Phẳng, liền', 'Có thành', 'Cuộn, dày', 'Xơ cứng, dày'], 360, 1).columns,
   2,
   'bốn mục không xếp 3 + 1',
 );

@@ -16,6 +16,7 @@ import {
   CRITERIA_GROUPS,
   onAssessmentForm,
   TRIAL_LABEL,
+  V1_LABEL,
   tierOf,
   type CatalogCriterion,
   type CriteriaCatalog,
@@ -340,17 +341,19 @@ export function applyCampaignMin<D extends SData>(
   };
 }
 
-/** Đợt mặc định đang mở mà chưa có phản hồi thì chuyển sang V1.0 hiện hành. Đã có phản hồi thì giữ phiên bản đang khảo sát. */
+/** Đợt mặc định đang mở mà chưa có phản hồi thì chuyển sang bộ tiêu chí hiện hành. Đã có phản hồi thì giữ phiên bản đang khảo sát. */
+const campaignName = (label: string) => `Khảo sát bộ tiêu chí ${label}, đợt 1`;
 function moveUnansweredCampaign<D extends SData>(d: D, now: string): D {
   const c = d.surveyCampaigns?.find((x) => x.id === DEFAULT_CAMPAIGN_ID && x.status === 'open');
   const next = catalogList(d).find((x) => x.label === TRIAL_LABEL && !x.prepared);
   if (!c || !next || c.catalogVersion === next.version || (d.surveyResponses ?? []).some((r) => r.campaignId === c.id))
     return d;
-  if (catalogAt(d, c.catalogVersion)?.label !== `${TRIAL_LABEL} (bản đầu)`) return d;
+  if (![V1_LABEL, `${V1_LABEL} (bản đầu)`].includes(catalogAt(d, c.catalogVersion)?.label ?? '')) return d;
   const moved: SurveyCampaign = {
     ...c,
+    name: c.name === campaignName(V1_LABEL) ? campaignName(TRIAL_LABEL) : c.name,
     catalogVersion: next.version,
-    history: [...(c.history ?? []), { at: now, by: 'he-thong', action: 'update', note: 'Chuyển sang V1.0 đã ghi đè' }],
+    history: [...(c.history ?? []), { at: now, by: 'he-thong', action: 'update', note: `Chuyển sang ${TRIAL_LABEL}` }],
   };
   return { ...d, surveyCampaigns: d.surveyCampaigns!.map((x) => (x.id === c.id ? moved : x)) };
 }
@@ -366,7 +369,7 @@ export function ensureDefaultCampaign<D extends SData>(d: D, now: string): D {
   if (!trial) return { ...d, surveyCampaigns: [] };
   const c: SurveyCampaign = {
     id: DEFAULT_CAMPAIGN_ID,
-    name: 'Khảo sát bộ tiêu chí V1.0, đợt 1',
+    name: campaignName(TRIAL_LABEL),
     catalogVersion: trial.version,
     surveyVersion: SURVEY_VERSION,
     minEvaluations: 1,

@@ -94,6 +94,7 @@ import {
   sameMeasure,
   newCriteriaDraft,
   previousOf,
+  mismatches,
   resultText,
   reviewValues,
   SOURCE_LABEL,
@@ -2243,6 +2244,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   // ---- Phiếu từ 26/12/2026: mỗi câu một thẻ, thứ tự theo cách bác sĩ khám ----
   const showsError = (id: string) =>
     warn || showErrors ? problems.find((x) => x.criterionId === id)?.message.replace(/^[^:]+: /, '') : undefined;
+  const unmatched = cards ? mismatches(cat, cd, ctx) : {};
   const cardOf = (c: CatalogCriterion) => {
     const ef = effective(c, cd, ctx);
     if (ef.auto === 'condition' || ef.auto === 'first') return null;
@@ -2256,6 +2258,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           onChange={(e) => setEntry(c.id, e)}
           error={showsError(c.id)}
           previous={prevText(c)}
+          mismatch={unmatched[c.id]}
           note={
             c.id === 'bed-tissue' && ef.auto === 'linked'
               ? 'Lấy từ vùng mô đã xác nhận.'
@@ -2492,8 +2495,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       .flatMap((g) => tierCriteria(cat, g, 'extra'))
       .filter((c) => !c.link && has(c) && !effective(c, cd, ctx).auto);
     // Độ sâu đo bằng que thăm chỉ hiện khi có hốc hoặc vết sâu, ngay dưới câu quyết định.
-    const asked = extras.filter((c) => c.applyAny),
-      optional = extras.filter((c) => !c.applyAny);
+    const asked = extras.filter((c) => c.applyAny && c.required),
+      optional = extras.filter((c) => !asked.includes(c));
     const first = groups.includes('size') ? core.filter((c) => c.id === 'bed-tissue') : [];
     const filled = optional.filter((c) => effective(c, cd, ctx).status !== 'empty').length;
     const bad = warn && problems.some((x) => optional.some((c) => c.id === x.criterionId));
@@ -2682,6 +2685,11 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             <Text style={{ flex: 1, color: C.green, fontWeight: '700' }}>Phiếu đã đủ mục bắt buộc</Text>
           </View>
         )}
+        {Object.entries(unmatched).map(([id, text]) => (
+          <View key={id} testID={`xem-lai-nhac-${id}`}>
+            <Notice>{`${cat.criteria.find((c) => c.id === id)?.name}: ${text}`}</Notice>
+          </View>
+        ))}
         {changed.length > 0 && (
           <View testID="doi-chieu-phieu" style={{ gap: space.xs }}>
             <Pressable

@@ -116,6 +116,10 @@ export function clinicalTags(e: Pick<Evaluation, 'labels'> & { criteria?: Evalua
                 pain_up: 'Đau tăng',
                 odor: 'Mùi hôi',
                 erythema_2cm: 'Đỏ lan trên 2 cm',
+                erythema_near: 'Đỏ da trong 2 cm',
+                hypergranulation: 'Mô hạt quá phát',
+                exudate_up: 'Dịch tăng',
+                delayed: 'Chậm liền',
               }) as Record<string, string>
             )[c] ?? c,
         ),

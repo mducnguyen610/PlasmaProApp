@@ -135,7 +135,7 @@ async function session(b, video = 'wound.y4m') {
   await s.go('/evaluate/w-3?imageId=IMG9103', 2000);
   check(
     'B-UI-01',
-    'Phiếu V1.0: 5 màn, ẩn phiên bản khi nhập',
+    'Phiếu V1.1: 5 màn, ẩn phiên bản khi nhập',
     /^Bước 1\/5/.test(await s.tid('so-buoc').getAttribute('aria-label')) && !(await s.has('phien-ban-tieu-chi')),
     `${await s.text('so-buoc')} · ${await s.text('phien-ban-tieu-chi')}`,
   );
@@ -147,7 +147,7 @@ async function session(b, video = 'wound.y4m') {
   await s.clickBtn('Tiếp tục', 900);
   check(
     'B-UI-03',
-    '"Bổ sung" thu gọn mặc định; chưa hỏi độ sâu cm khi chưa có hốc',
+    '"Bổ sung" thu gọn mặc định; chưa hỏi độ sâu khi chưa có hốc',
     (await s.has('bo-sung-size')) && !(await s.has('tieu-chi-size-closure')) && !(await s.has('tieu-chi-size-depth')),
   );
   await s.full('10-phieu-danh-gia-v1-man-1');
@@ -156,8 +156,8 @@ async function session(b, video = 'wound.y4m') {
   const body = await s.p.locator('body').innerText();
   check(
     'B-UI-04',
-    'Mở "Bổ sung": thấy Khép mép vết mổ, Loại mô hoại tử, Chất lượng mô hạt',
-    /Khép mép vết mổ/.test(body) && /Loại mô hoại tử/.test(body) && /Chất lượng mô hạt/.test(body),
+    'Mở "Bổ sung": thấy Khép mép vết mổ, Chất lượng mô hạt; chưa hỏi loại hoại tử khi chưa chọn giả mạc hay hoại tử',
+    /Khép mép vết mổ/.test(body) && !/Loại hoại tử/.test(body) && /Chất lượng mô hạt/.test(body),
     '',
   );
   await s.click(s.tid('menu-phieu'), 600);
@@ -246,7 +246,7 @@ async function session(b, video = 'wound.y4m') {
   await s.clickId('menu-danh-gia');
   check(
     'C-UI-01',
-    'Menu Đánh giá có mục "Khảo sát tiêu chí", chưa đủ điều kiện (0/1 phiếu V1.0)',
+    'Menu Đánh giá có mục "Khảo sát tiêu chí", chưa đủ điều kiện (0/1 phiếu V1.1)',
     (await s.has('the-khao-sat')) && /Chưa đủ điều kiện/.test(await s.text('the-khao-sat')),
     await s.text('the-khao-sat'),
   );
@@ -264,7 +264,7 @@ async function session(b, video = 'wound.y4m') {
   await s.go('/doctor', 1500);
   check(
     'C-UI-03',
-    'Đủ 1 phiếu V1.0: Trang chủ có dòng khảo sát bộ tiêu chí, không phải mở menu',
+    'Đủ 1 phiếu V1.1: Trang chủ có dòng khảo sát bộ tiêu chí, không phải mở menu',
     await s.has('nhac-khao-sat'),
   );
   await s.go('/criteria-survey', 1500);
@@ -273,7 +273,7 @@ async function session(b, video = 'wound.y4m') {
     'C-UI-04',
     'Màn khảo sát: "Chưa thực hiện", 1/1 phiếu, nút "Bắt đầu khảo sát"',
     /Chưa thực hiện/.test(await s.text('khao-sat-nhan-trang-thai')) &&
-      /V1\.0: 1 \(cần ít nhất 1\)/.test(await s.text('khao-sat-dieu-kien')) &&
+      /V1\.1: 1 \(cần ít nhất 1\)/.test(await s.text('khao-sat-dieu-kien')) &&
       (await s.hasBtn('Bắt đầu khảo sát')),
   );
   await s.clickBtn('Bắt đầu khảo sát', 1200);
@@ -533,7 +533,7 @@ async function session(b, video = 'wound.y4m') {
   await s.p.getByRole('button', { name: /^Mức sử dụng từng tiêu chí/ }).click();
   check(
     'C-UI-23',
-    'Thống kê sử dụng: số phiếu V1.0 và từng tiêu chí',
+    'Thống kê sử dụng: số phiếu V1.1 và từng tiêu chí',
     (await s.has('su-dung-tong')) && (await s.has('sd-size-area')),
     await s.text('su-dung-tong'),
   );
@@ -550,8 +550,8 @@ async function session(b, video = 'wound.y4m') {
   await s.go('/admin-criteria', 1500);
   check(
     'C-UI-25',
-    'Tiêu chí đánh giá: danh mục hiện hành ghi "V1.0"',
-    /V1\.0/.test(await s.p.locator('body').innerText()),
+    'Tiêu chí đánh giá: danh mục hiện hành ghi "V1.1"',
+    /V1\.1/.test(await s.p.locator('body').innerText()),
   );
   const pageErrAdmin = [...s.errors];
   check(

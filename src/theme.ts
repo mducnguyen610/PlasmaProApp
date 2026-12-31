@@ -434,3 +434,13 @@ export const captureUI = {
   action: { minHeight: navigation.touch, minWidth: navigation.touch, alignItems: 'center', justifyContent: 'center' },
   label: { color: stage.accent, fontSize: T.small, fontWeight: '600', textAlign: 'center' },
 } as const;
+
+/** Hình mặt cắt bờ vết (WoundSketch): da, mô dưới da, nền vết, viền da, que thăm, phần trống. */
+export const sketch = {
+  skin: '#F3C6B0',
+  under: '#FBE8B5',
+  bed: '#C8413B',
+  line: '#7A4A3A',
+  probe: C.primary,
+  air: C.card,
+} as const;
