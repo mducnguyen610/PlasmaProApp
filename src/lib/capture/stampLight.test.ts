@@ -177,3 +177,32 @@ assert.notEqual(
 assert.deepEqual(withStamps(flat, []), flat, 'không có tem thì giữ nguyên');
 
 console.log('đo sáng bằng tem: đạt');
+
+// Ảnh cháy sáng kèm lớp mờ trắng: ô đen lên khoảng 150 như ảnh thật trên Galaxy A54. Vẫn nhận tem và báo quá sáng.
+{
+  const washed = (cell: (i: number) => number[]) => {
+    const raster = scene(SKIN, () => 1);
+    for (let y = 500; y < 500 + SIDE; y++)
+      for (let x = 60; x < 60 + SIDE; x++) {
+        const u = ((x - 60) * 15) / SIDE - 1,
+          v = ((y - 500) * 15) / SIDE - 1;
+        const i = Math.floor(u / 4.5),
+          j = Math.floor(v / 4.5);
+        if (Math.min(u, v) >= 0 && Math.max(u, v) < 13 && u - i * 4.5 < 4 && v - j * 4.5 < 4)
+          raster.data.set(cell(j * 3 + i), 4 * (y * W + x));
+      }
+    for (let k = 0; k < raster.data.length; k++)
+      if (k % 4 < 3) {
+        const x = (raster.data[k] / 255) ** 2.2 * 2 + 0.25;
+        const y = x < 0.7 ? x : 0.7 + 0.3 * (1 - Math.exp(-(x - 0.7) / 0.3));
+        raster.data[k] = Math.round(255 * y ** (1 / 2.2));
+      }
+    return raster;
+  };
+  const seen = read(washed((i) => cells[i]));
+  assert.equal(seen.count, 1, 'tem cháy sáng vẫn được nhận');
+  assert.equal(seen.light?.issue, 'too_bright', 'tem cháy sáng thì báo quá sáng');
+  // Ô vuông có tâm vàng nhưng màu khác tem thì không được nhận dù cháy sáng.
+  const other = [4, 2, 0, 1, 4, 5, 3, 0, 2].map((i) => cells[i]);
+  assert.equal(read(washed((i) => other[i])).count, 0, 'hình có tâm vàng nhưng sai màu');
+}

@@ -908,7 +908,16 @@ export default function CaptureFlow() {
     } satisfies EditSeed);
   const shots = shotSet?.shots ?? [];
   const resumeText =
-    resumedAt && !restoring && !retakeKey && !shotMsg && shots.length && !photo && shots.length < SET_MAX
+    resumedAt &&
+    !restoring &&
+    !checking &&
+    !retakeKey &&
+    !shotMsg &&
+    shots.length &&
+    // Chụp thêm rồi thì câu này không còn đúng.
+    shots.length === restoreSource?.shots.length &&
+    !photo &&
+    shots.length < SET_MAX
       ? `Đã mở lại ${shots.length}/${SET_MAX} ảnh, lưu lúc ${fmtDateTime(resumedAt)}`
       : '';
   const freshMsg = useBriefly(shotMsg?.tone === 'warn' ? shotMsg : null);

@@ -44,6 +44,7 @@ const moveText = {
 /** Hướng đo từ tem. front: ảnh chính diện, cần máy vuông góc với da. */
 export const angleText = (toward: NonNullable<Move>, front: boolean) =>
   front ? `${moveText[toward]} để hướng thẳng vào vết` : moveText[toward];
+export const READING_ANGLE = 'Đang đọc tem để đo góc. Hãy giữ tem trong khung';
 export const CHECKING = 'Đang kiểm tra ảnh. Chờ một chút nhé';
 export const SHOOTING = 'Đang chụp. Hãy giữ yên máy';
 const opposite = { trái: 'phải', phải: 'trái', lên: 'xuống', xuống: 'lên' } as const;

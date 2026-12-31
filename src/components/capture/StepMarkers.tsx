@@ -1,9 +1,10 @@
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { useZoom } from '@/components/capture/useZoom';
+import { ZoomSvg } from '@/components/capture/ZoomSvg';
 import { Image } from 'expo-image';
 import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Line, Path, Polygon } from 'react-native-svg';
+import { Circle, Line, Path, Polygon } from 'react-native-svg';
 
 import { useSurface } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
@@ -190,14 +191,7 @@ export function MarkedPhoto({
             contentFit="fill"
             accessibilityLabel="Ảnh vừa chụp"
           />
-          <Svg
-            pointerEvents="none"
-            width="100%"
-            height="100%"
-            style={{ position: 'absolute', left: 0, top: 0 }}
-            viewBox="0 0 1 1"
-            preserveAspectRatio="none"
-          >
+          <ZoomSvg view={view.view}>
             {k.lined && m.aiHull && m.aiHull.length >= 3 ? (
               <Polygon points={pts(m.aiHull)} fill="none" stroke={k.underlay} strokeWidth={0.01} />
             ) : null}
@@ -277,7 +271,7 @@ export function MarkedPhoto({
                   );
                 })()
               : null}
-          </Svg>
+          </ZoomSvg>
           {m.target && size.w ? (
             <View
               pointerEvents="none"

@@ -155,3 +155,14 @@ for (const [index, rate, x, y] of [
   }
 }
 console.log('viewAngle: đạt');
+
+// Máy đọc một khung mỗi 1,9 giây và một khung hỏng: có cảm biến thì góc còn dùng được, vẫn theo máy, rồi mới hết hạn.
+{
+  const view = createViewAngle();
+  view.rotate([0, 0, 0], 0);
+  view.observe([normal(0, 0)], 0, 0);
+  for (let at = 100; at <= 3800; at += 100) view.rotate(at <= 1000 ? [0, 20 * RAD, 0] : [0, 0, 0], at);
+  near(view.read(3800)!.x, -20, 1);
+  for (let at = 3900; at <= 5000; at += 100) view.rotate([0, 0, 0], at);
+  assert.equal(view.read(5000), null);
+}

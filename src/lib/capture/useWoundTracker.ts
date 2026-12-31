@@ -27,7 +27,7 @@ import { followAim, startAim, type Aim } from './aim';
 import { CameraRefused, grabFrame, type SmallFrame } from './grabFrame';
 import { getRecognizer } from '@/lib/ai';
 
-import { bounded, nextMetering, type Metering } from './metering';
+import { bounded, nextBias, nextMetering, NO_BIAS, type Bias, type Metering } from './metering';
 import { cameraGate } from './cameraGate';
 import { FRAME_TIMEOUT_MS } from './cameraRevival';
 import { coverMap, smoothDetection, type WoundDetection } from './woundDetect';
@@ -38,6 +38,12 @@ const meter =
         meter(tag: number, x: number, y: number, focus: boolean): Promise<boolean>;
       }>('PlasmaMetering')
     : null;
+
+/** Có ở cả Android và iPhone. Expo Go và trình duyệt không có, khi đó camera giữ độ sáng tự động. */
+const exposure =
+  Platform.OS === 'web'
+    ? null
+    : requireOptionalNativeModule<{ setBias?: (tag: number, ev: number) => Promise<boolean> }>('PlasmaMetering');
 
 const TRACK_INTERVAL = 500;
 /** Từ lúc gọi chụp khung tới lúc máy mở sáng, ước lượng. Dùng để khớp khung với cảm biến xoay. */
@@ -90,6 +96,23 @@ export function useWoundTracker(
   const previous = useRef<WoundDetection | null>(null);
   const aim = useRef<Aim | null>(null);
   const lastMeter = useRef<Metering | null>(null);
+  const bias = useRef<Bias>(NO_BIAS);
+  const applyBias = useCallback(
+    async (ev: number) => {
+      // iPhone đổi thẳng trên camera của máy nên không cần khung xem, kể cả lúc rời buồng chụp.
+      const tag = Platform.OS === 'ios' ? 0 : camera.current && findNodeHandle(camera.current);
+      if (tag == null || !exposure?.setBias) return;
+      await bounded(exposure.setBias(tag, ev), 1100, false).catch(() => false);
+    },
+    [camera],
+  );
+  // iPhone giữ mức bù sáng sau khi đóng camera. Trả về 0 để màn quét mã không bị tối theo.
+  useEffect(
+    () => () => {
+      if (Platform.OS === 'ios') void applyBias(0);
+    },
+    [applyBias],
+  );
   const [aimView, setAimView] = useState<AimView | null>(null);
   const aimAt = useCallback((x: number, y: number) => {
     aim.current = startAim([x, y], Date.now());
@@ -138,6 +161,11 @@ export function useWoundTracker(
         else lastChart.current.lost = lostReason(lastSeen.current, Date.now());
         lastLight.current = stampLight(raster, found, LIVE_STAMP_SIDE);
         setPreview({ scope, value: lastChart.current, light: lastLight.current });
+        const change = nextBias(lastLight.current?.issue ?? null, bias.current, takenAt, Date.now());
+        if (change) {
+          bias.current = change;
+          void applyBias(change.ev);
+        }
         // Bốn góc thô lệch góc nhìn tới gần 20 độ, nên chỉ đo trên góc đã khớp lại với bản vẽ tem.
         angle?.observe(
           corners
@@ -184,7 +212,7 @@ export function useWoundTracker(
       previous.current = next.found ? next : null;
       setTracked({ detection: next, at: Date.now() });
     },
-    [angle, guideKey, ratio, scope],
+    [angle, applyBias, guideKey, ratio, scope],
   );
 
   useEffect(() => {
@@ -262,6 +290,8 @@ export function useWoundTracker(
         setGuide(null);
         setAimView(null);
       }
+      // Camera vừa gắn lại thì độ sáng về mặc định trên Android, còn iPhone giữ mức của lần mở trước.
+      if (!cancelled && (bias.current.ev || Platform.OS === 'ios')) await applyBias(bias.current.ev);
       while (!cancelled) {
         const started = Date.now();
         if (!pending.current && !shutter.current.locked) {
@@ -281,7 +311,7 @@ export function useWoundTracker(
     return () => {
       cancelled = true;
     };
-  }, [accept, active, camera, onFrame, onStall, shutter, view.height, view.width, referenceUri]);
+  }, [accept, active, applyBias, camera, onFrame, onStall, shutter, view.height, view.width, referenceUri]);
 
   return {
     waitForIdle,

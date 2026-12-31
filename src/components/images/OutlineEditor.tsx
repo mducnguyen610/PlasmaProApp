@@ -1,6 +1,7 @@
 import { adjustContour } from '@/lib/capture/seedContour';
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { useZoom } from '@/components/capture/useZoom';
+import { ZoomSvg } from '@/components/capture/ZoomSvg';
 import { Image } from 'expo-image';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, View, type GestureResponderEvent, type ScrollViewInstance } from 'react-native';
@@ -350,14 +351,7 @@ export function OutlineEditor({
                   setRatio(e.source.width / e.source.height);
               }}
             />
-            <Svg
-              pointerEvents="none"
-              width="100%"
-              height="100%"
-              style={{ position: 'absolute', left: 0, top: 0 }}
-              viewBox="0 0 1 1"
-              preserveAspectRatio="none"
-            >
+            <ZoomSvg view={view.view}>
               {region?.background}
               {mode ? (
                 <>
@@ -410,7 +404,7 @@ export function OutlineEditor({
                   )}
                 </>
               )}
-            </Svg>
+            </ZoomSvg>
             {!mode && size.w > 0 ? region?.badges(size.w, size.h) : null}
             {(mode || correction) && size.w > 0 && size.h > 0 ? (
               <View

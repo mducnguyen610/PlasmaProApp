@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import { View } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import { Polygon } from 'react-native-svg';
 
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { useZoom } from '@/components/capture/useZoom';
+import { ZoomSvg } from '@/components/capture/ZoomSvg';
 import type { Point } from '@/lib/images/photoMarks';
 import { stage, space } from '@/theme';
 
@@ -34,14 +35,7 @@ export function StampPreview({
             accessibilityLabel="Ảnh gốc"
           />
           {corners.length === 4 && (
-            <Svg
-              pointerEvents="none"
-              width="100%"
-              height="100%"
-              style={{ position: 'absolute', left: 0, top: 0 }}
-              viewBox="0 0 1 1"
-              preserveAspectRatio="none"
-            >
+            <ZoomSvg view={zoom.view}>
               <Polygon
                 testID="vung-tem"
                 points={points}
@@ -50,7 +44,7 @@ export function StampPreview({
                 strokeWidth={0.012 / zoom.view.zoom}
               />
               <Polygon points={points} fill="none" stroke="#FFB020" strokeWidth={0.006 / zoom.view.zoom} />
-            </Svg>
+            </ZoomSvg>
           )}
         </View>
       </MarkingFrame>

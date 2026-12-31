@@ -128,6 +128,11 @@ function turnBy(rate: Vec, seconds: number): Turn {
 }
 
 const MEMORY_MS = 3000;
+/**
+ * Có cảm biến xoay thì góc vẫn theo máy giữa hai lần đọc tem, nên giữ được lâu hơn.
+ * Galaxy A54 đọc một khung mỗi 1,9 giây: mức này chịu được một khung đọc hỏng mà đĩa góc không tắt.
+ */
+const TRACKED_MS = 5000;
 /** Luồng JS bận xử lý khung nên cảm biến có thể thiếu tín hiệu tới hơn một giây. Quá mức này thì không đoán máy đã xoay bao nhiêu. */
 const SENSOR_GAP_MS = 1500;
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
@@ -148,8 +153,11 @@ export function createViewAngle() {
   let toward: Toward | undefined;
   const listeners = new Set<() => void>();
   const read = (now: number): View | null => {
-    if (!reads.length || now - reads[reads.length - 1].at >= STAMP_TTL) return null;
-    const recent = reads.filter((r) => now - r.at < MEMORY_MS).slice(sensorAt === null ? -3 : -5);
+    const tracked = sensorAt !== null && now - sensorAt < SENSOR_GAP_MS;
+    if (!reads.length || now - reads[reads.length - 1].at >= (tracked ? TRACKED_MS : STAMP_TTL)) return null;
+    const recent = reads
+      .filter((r) => now - r.at < (tracked ? TRACKED_MS : MEMORY_MS))
+      .slice(sensorAt === null ? -3 : -5);
     const views = recent.map((r) => viewOf(undo(turn, r.normal)));
     return { x: median(views.map((v) => v.x)), y: median(views.map((v) => v.y)) };
   };
