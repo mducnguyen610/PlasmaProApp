@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 
-import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
+import { MarkingFrame } from '@/components/capture/MarkingFrame';
+import { useZoom } from '@/components/capture/useZoom';
 import { StepPrompt } from '@/components/capture/StepPrompt';
 import type { StampResult } from '@/lib/capture/stampDetect';
 import type { Point } from '@/lib/images/photoMarks';
@@ -37,12 +38,12 @@ export function StampEditor({
   status: StampResult['status'] | 'scanning' | 'saved' | 'skipped';
 }) {
   const ratio = width && height ? width / height : 4 / 3;
-  const [zoom, setZoom] = useState<1 | 2 | 3>(1);
+  const zoom = useZoom();
   const points = corners.map(([x, y]) => `${x},${y}`).join(' ');
   const prompt = messages[status];
   return (
     <View testID="man-hieu-chuan" style={{ gap: space.s }}>
-      <MarkingFrame checking compact={compact} ratio={ratio} zoom={zoom} testID="vung-xem-tem">
+      <MarkingFrame checking compact={compact} ratio={ratio} zoom={zoom} zoomID="phong-to-tem" testID="vung-xem-tem">
         <View testID="khung-hieu-chuan" style={{ width: '100%', aspectRatio: ratio }}>
           <Image
             draggable={false}
@@ -60,19 +61,22 @@ export function StampEditor({
               viewBox="0 0 1 1"
               preserveAspectRatio="none"
             >
-              <Polygon testID="vung-tem" points={points} fill="none" stroke={stage.underlay} strokeWidth={0.012} />
-              <Polygon points={points} fill="none" stroke="#FFB020" strokeWidth={0.006} />
+              <Polygon
+                testID="vung-tem"
+                points={points}
+                fill="none"
+                stroke={stage.underlay}
+                strokeWidth={0.012 / zoom.view.zoom}
+              />
+              <Polygon points={points} fill="none" stroke="#FFB020" strokeWidth={0.006 / zoom.view.zoom} />
             </Svg>
           )}
         </View>
       </MarkingFrame>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.m }}>
-        <ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} />
-        {action ? <View style={{ flexShrink: 1 }}>{action}</View> : null}
-      </View>
+      {action ? <View style={{ alignItems: 'center' }}>{action}</View> : null}
       {!compact && (
         <StepPrompt
-          gesture={corners.length === 4 ? (zoom === 1 ? 'zoom' : 'pan') : undefined}
+          gesture={corners.length === 4 ? (zoom.view.zoom === 1 ? 'zoom' : 'pan') : undefined}
           testID="cau-nhac-hieu-chuan"
           text={prompt}
           tone={corners.length === 4 ? 'done' : status === 'scanning' || status === 'skipped' ? 'todo' : 'warn'}

@@ -6,7 +6,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   type ScrollViewInstance,
   StyleSheet,
   View,
@@ -18,6 +17,7 @@ import { AppIcon, type AppIconName } from '../base/AppIcon';
 import { GestureGuide, hasGestureGuide } from '../capture/GestureGuide';
 import { GuideSteps, reading } from '../capture/GuideSteps';
 import { CaptureLessons } from '../capture/CaptureLessons';
+import { LockableScrollView } from '@/components/base/scrollLock';
 import { CaptureDocument } from '../capture/CaptureDocument';
 import { NavCircle } from '../base/NavCircle';
 import { FontScaleContext, Text, TextInput } from '../base/Text';
@@ -302,7 +302,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
               </Text>
               <NavCircle action="close" label="Đóng hướng dẫn" dark={dark} onPress={close} />
             </View>
-            <ScrollView
+            <LockableScrollView
               key={pages.length}
               ref={scroll}
               testID="noi-dung-huong-dan"
@@ -522,7 +522,7 @@ export function Guide({ topic, dark, close }: Props & { close: () => void }) {
                   )}
                 </View>
               )}
-            </ScrollView>
+            </LockableScrollView>
             {!!sheet && (
               <Pressable
                 accessibilityRole="button"

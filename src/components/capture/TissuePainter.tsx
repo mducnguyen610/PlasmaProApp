@@ -4,7 +4,8 @@ import { Platform, Pressable, useWindowDimensions, View, type GestureResponderEv
 import Svg, { Circle, Defs, G, Mask, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 
 import { AppIcon } from '@/components/base/AppIcon';
-import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
+import { MarkingFrame } from '@/components/capture/MarkingFrame';
+import { useZoom } from '@/components/capture/useZoom';
 import { useScrollLock } from '@/components/base/scrollLock';
 import { drawingTouch, isDrawn, TAP_SLOP } from '@/lib/capture/strokeTouch';
 import { useInk } from '@/components/base/surface';
@@ -67,11 +68,10 @@ export function TissuePainter({
   const C = useInk();
   const mask = 'tay' + useId().replace(/\W/g, '');
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [focus, setFocus] = useState<Point>([0.5, 0.5]);
+  const view = useZoom();
+  const { zoom, center } = view.view;
   const [draft, setDraft] = useState<Point[]>([]);
   const stroke = useRef<Point[]>([]);
-  const pinch = useRef<{ distance: number; zoom: number; x: number; y: number; focus: Point } | null>(null);
   const erasing = tool === 'erase';
   useScrollLock(true);
   const { w, h } = size;
@@ -88,28 +88,10 @@ export function TissuePainter({
     const touch = drawingTouch(nativeEvent, finger.current);
     return touch && at(touch);
   };
-  const within = (p: Point, z: number): Point => p.map((v) => Math.min(1 - 0.5 / z, Math.max(0.5 / z, v))) as Point;
   const reset = () => {
     stroke.current = [];
     setDraft([]);
   };
-  const navigate = (e: GestureResponderEvent) => {
-    const [a, b] = e.nativeEvent.touches;
-    if (!a || !b) return false;
-    // Đang tô hoặc xóa thì ngón thứ hai chạm nhầm không được đổi sang phóng ảnh.
-    if (!pinch.current && isDrawn(stroke.current, size)) return false;
-    reset();
-    const d = Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
-    const x = (a.pageX + b.pageX) / 2,
-      y = (a.pageY + b.pageY) / 2;
-    if (!pinch.current) pinch.current = { distance: Math.max(1, d), zoom, x, y, focus };
-    const init = pinch.current;
-    const z = Math.min(4, Math.max(1, (init.zoom * d) / init.distance));
-    setZoom(z);
-    setFocus(within([init.focus[0] - (x - init.x) / w, init.focus[1] - (y - init.y) / h], z));
-    return true;
-  };
-
   /** Lớp đánh dấu, tọa độ theo điểm ảnh trên màn để cọ tẩy luôn tròn. */
   const layer = (id: string) => {
     const px = ([x, y]: Point): Point => [x * w, y * h];
@@ -185,7 +167,7 @@ export function TissuePainter({
         onLayout={(e) => setRow(e.nativeEvent.layout.width)}
         style={{ marginHorizontal: -space.l, alignItems: 'center' }}
       >
-        <MarkingFrame ratio={ratio} zoom={zoom} focus={focus} compact={short} locked>
+        <MarkingFrame ratio={ratio} zoom={view} zoomTo={zoomTo} zoomID="phong-to" compact={short} locked>
           <View
             testID="khung-vung-mo"
             onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
@@ -222,17 +204,16 @@ export function TissuePainter({
                   ...(Platform.OS === 'web' ? ({ touchAction: 'none' } as object) : {}),
                 }}
                 onStartShouldSetResponder={() => true}
-                onResponderTerminationRequest={() => false}
+                // Đang tô hoặc xóa thì ngón thứ hai chạm nhầm không được đổi sang phóng ảnh.
+                onResponderTerminationRequest={() => !isDrawn(stroke.current, size)}
                 onResponderTerminate={reset}
                 onResponderGrant={(e) => {
-                  pinch.current = null;
-                  if (navigate(e)) return;
                   finger.current = e.nativeEvent.identifier;
                   stroke.current = [at(e.nativeEvent)];
                   setDraft(stroke.current);
                 }}
                 onResponderMove={(e) => {
-                  if (navigate(e) || pinch.current || !stroke.current.length) return;
+                  if (!stroke.current.length) return;
                   const p = point(e);
                   if (!p) return;
                   const line = stroke.current,
@@ -243,11 +224,6 @@ export function TissuePainter({
                   }
                 }}
                 onResponderRelease={(e) => {
-                  if (pinch.current) {
-                    pinch.current = null;
-                    reset();
-                    return;
-                  }
                   if (!stroke.current.length) return;
                   const end = point(e);
                   const line = end ? [...stroke.current, end] : stroke.current,
@@ -271,7 +247,7 @@ export function TissuePainter({
             style={{
               position: 'absolute',
               top: 8,
-              ...(cursor[0] < focus[0] ? { right: side + 8 } : { left: side + 8 }),
+              ...(cursor[0] < center[0] ? { right: side + 8 } : { left: side + 8 }),
               width: lens,
               height: lens,
               borderRadius: lens / 2,
@@ -312,11 +288,11 @@ export function TissuePainter({
           style={{
             position: 'absolute',
             left: side + 8,
-            right: side + 8,
+            // Chừa chỗ cho nút phóng ở góc dưới bên phải ảnh.
+            right: side + 8 + 56 + space.s,
             bottom: 8,
             flexDirection: 'row',
             alignItems: 'flex-end',
-            gap: space.s,
           }}
         >
           <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'flex-start' }}>
@@ -350,14 +326,6 @@ export function TissuePainter({
               </Pressable>
             ) : null}
           </View>
-          <ZoomButton
-            testID="phong-to"
-            zoom={zoom <= 1 ? 1 : zoom < 3 ? 2 : 3}
-            onChange={(z) => {
-              setZoom(z);
-              setFocus(within(zoomTo && z > 1 && zoom <= 1 ? zoomTo : focus, z));
-            }}
-          />
         </View>
       </View>
       <View

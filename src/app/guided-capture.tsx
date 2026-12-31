@@ -857,7 +857,16 @@ export default function CaptureFlow() {
   const [openedAs] = useState(snapshot);
   const editDirty =
     editing && (snapshot !== openedAs || manualOpen || drawingOpen || (name === 'tissue' && tissuePhase === 'edit'));
-  const allowLeave = useDiscardGuard(editing ? editDirty && !saved : photo !== null && !saved && !assessment);
+  // Vuốt quay lại (iPhone, Android) rời cả buồng chụp chứ không lùi một bước, nên luôn hỏi trước, kể cả khi chưa có ảnh.
+  const inBooth = flow === 'B' ? !!w : !!patientChoice && !woundLocationProblem(loc, locDetail);
+  const allowLeave = useDiscardGuard(
+    editing ? editDirty && !saved : inBooth && !saved && !assessment,
+    editing || (photo && !shotSet?.shots.length) || draftSave === 'error'
+      ? undefined
+      : shotSet?.shots.length
+        ? { ...LEAVE_VISIT, ok: 'Thoát' }
+        : { title: 'Thoát buồng chụp?', message: 'Chưa có ảnh nào được chụp.', ok: 'Thoát' },
+  );
   // Luồng gán nhãn ảnh đã có: mỗi lần đổi bước, giữ phần đang gán làm nháp (mở lại tiếp tục được sau gián đoạn).
   const draftState = (step: StepName = name) =>
     JSON.stringify({
@@ -1215,6 +1224,7 @@ export default function CaptureFlow() {
           }}
           onEdit={() => {
             if (w) return router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } });
+            allowLeave();
             if (router.canGoBack()) router.back();
             else
               router.replace({
@@ -1362,10 +1372,11 @@ export default function CaptureFlow() {
   const lessonMode = learning ?? mode;
   if (inCamera && course && (replay || (lessonMode && lessonsLeft(lessonMode).length))) {
     const close = () => (replay ? setReplay(false) : learning ? setLearning(undefined) : leave());
+    const systemBack = () => (replay || learning || !router.canGoBack() ? close() : router.back());
     // Ôn bài không đổi tiến độ. Ảnh, hướng quét và bước chụp được giữ; tự chụp chỉ tiếp tục khi bác sĩ bấm lại.
     return (
       <SurfaceContext.Provider value="stage">
-        <CaptureBack onBack={close} />
+        <CaptureBack onBack={systemBack} />
         <CaptureTraining
           key={replay ? 'on' : 'hoc'}
           replay={replay}
@@ -1883,7 +1894,7 @@ export default function CaptureFlow() {
       setBusy(false);
     }
   };
-  const cancel = () => {
+  const cancel = (ask?: boolean) => {
     if (editing) {
       // Hủy: bỏ phần đang gán (kể cả nháp làm dở), nhãn đã lưu của ảnh giữ nguyên.
       const drop = () => {
@@ -1926,7 +1937,9 @@ export default function CaptureFlow() {
       return;
     }
     if (!photo) {
-      leave();
+      // Lệnh quay lại của Android: để màn tự hỏi trước khi rời.
+      if (ask && router.canGoBack()) router.back();
+      else leave();
       return;
     }
     confirmDanger('Hủy lần chụp?', 'Ảnh và thông tin chưa lưu sẽ bị xóa.', leave, 'Hủy lần chụp', 'Ở lại');
@@ -3708,22 +3721,15 @@ export default function CaptureFlow() {
                   setOutline({ ...outline, points });
                   setError('');
                 }}
-                extra={
-                  !drawing.mode ? (
-                    <Button
-                      label="Hoàn tác"
-                      icon="capture-undo"
-                      variant="ghost"
-                      disabled={drawing.history.length === 0}
-                      onPress={() => {
-                        const h = drawing.history;
-                        setOutline(h[h.length - 1]);
-                        setDrawing({ ...drawing, history: h.slice(0, -1) });
-                        setError('');
-                      }}
-                    />
-                  ) : null
-                }
+                undo={{
+                  disabled: drawing.history.length === 0,
+                  onPress: () => {
+                    const h = drawing.history;
+                    setOutline(h[h.length - 1]);
+                    setDrawing({ ...drawing, history: h.slice(0, -1) });
+                    setError('');
+                  },
+                }}
               />
             </View>
           );
@@ -4590,7 +4596,7 @@ export default function CaptureFlow() {
         }
       : null;
   const pending = busy || checking || restoring || !!cameraActions?.busy || draftSave === 'saving';
-  const exitFlow = () => {
+  const exitFlow = (ask?: boolean) => {
     if (pending) return;
     if (setMode && draftSave === 'error' && shots.length) {
       setDraftMenu(true);
@@ -4610,10 +4616,10 @@ export default function CaptureFlow() {
       );
       return;
     }
-    cancel();
+    cancel(ask);
   };
   // Hai cách lùi dùng chung thứ tự ưu tiên, từ thao tác con tới bước chính.
-  const previousStep = () => {
+  const stepBack = (ask?: boolean) => {
     if (auto) setAuto(false);
     if (pending) return;
     if (draftMenu) return setDraftMenu(false);
@@ -4629,7 +4635,7 @@ export default function CaptureFlow() {
       if (pickedShot) return setPickedShot(null);
       if (retakeKey) return cancelRetake();
       if (shots.length) return setDraftMenu(true);
-      return exitFlow();
+      return exitFlow(ask);
     }
     if (subFooter) {
       confirmDanger('Bỏ thay đổi ở bước này?', 'Phần đang chỉnh sẽ bị bỏ.', subFooter.cancel, 'Bỏ thay đổi', 'Ở lại');
@@ -4643,12 +4649,13 @@ export default function CaptureFlow() {
     if (name === 'fit' && noStampOpen) return setNoStampOpen(false);
     if (annotating) return backTissue();
     // Đủ ảnh thì bộ ảnh là màn đầu của phần sau khi chụp. Lùi về buồng chụp chỉ hiện lại đúng 5 ảnh này.
-    if (idx === 0 || (setMode && name === 'set' && shots.length >= SET_MAX)) return exitFlow();
+    if (idx === 0 || (setMode && name === 'set' && shots.length >= SET_MAX)) return exitFlow(ask);
     back();
   };
+  const previousStep = () => stepBack();
   const previousButton = (
     <Button
-      label={stampEdit ? 'Hủy' : drawingNow ? 'Hủy chỉnh sửa' : 'Bước trước'}
+      label={stampEdit || drawingNow ? 'Hủy' : 'Bước trước'}
       icon="chevron-back"
       variant="ghost"
       disabled={pending}
@@ -4689,7 +4696,8 @@ export default function CaptureFlow() {
         <Button
           disabled={drawingNow && (!!drawing?.mode || !outline || outline.points.length < 3)}
           label={subFooter.label}
-          icon="checkmark"
+          // Màn hẹp bỏ biểu tượng để hai nút chung một hàng, nhường chỗ cho ảnh.
+          icon={screenWidth < 360 ? undefined : 'checkmark'}
           onPress={subFooter.onPress}
         />
       </BottomActionBar>
@@ -5191,7 +5199,7 @@ export default function CaptureFlow() {
             icon: 'exit-outline' as const,
             testID: 'thoat-quy-trinh',
             disabledReason: waiting,
-            onPress: exitFlow,
+            onPress: () => exitFlow(),
           },
         ]
       : []),
@@ -5470,7 +5478,7 @@ export default function CaptureFlow() {
                         : undefined
             }
           >
-            <CaptureBack onBack={previousStep} />
+            <CaptureBack onBack={() => stepBack(true)} />
             <Screen
               scrollRef={scrollRef}
               padded={!shooting}

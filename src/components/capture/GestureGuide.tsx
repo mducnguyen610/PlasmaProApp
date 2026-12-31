@@ -23,9 +23,9 @@ export const captions = {
   free: 'Vẽ một nét liên tục trở về gần điểm đầu.',
   add: 'Chọn “Mở rộng đường viền”. Chạm sát phía ngoài viền.',
   remove: 'Chọn “Loại vùng”. Chạm sát phía trong viền.',
-  zoom: 'Chạm nút mức phóng để chuyển từ 1× sang 2×, 3× rồi về 1×.',
-  pan: 'Khi ảnh đã phóng to, kéo phần ảnh trống để di chuyển. Tránh các điểm chỉnh.',
-  pinch: 'Trong trình xem ảnh, tách hai ngón để phóng to. Chụm lại để thu nhỏ.',
+  zoom: 'Chạm nút mức phóng để chuyển từ 1× sang 2×, 4× rồi về 1×.',
+  pan: 'Khi ảnh đã phóng to, kéo phần ảnh trống để di chuyển. Khi đang vẽ hoặc tô, kéo bằng hai ngón.',
+  pinch: 'Trên mọi ảnh có nút 1×, tách hai ngón để phóng to. Chụm lại để thu nhỏ.',
   swipe: 'Ở mức 1×, vuốt ngang để chuyển ảnh trong bộ.',
   set: 'Chạm ảnh thu nhỏ để xem. Khi đo toàn vết, chọn ảnh chính diện rõ bờ và tem.',
   capture:
@@ -230,7 +230,7 @@ function Diagram({ kind, t, dark }: { kind: Gesture; t: number; dark: boolean })
         <>
           <Rect x={38} y={14} width={64} height={48} rx={10} fill={K.card} stroke={line} strokeWidth={2} />
           <Label x={70} y={47} textAnchor="middle" fontSize={26} fill={line}>
-            {[1, 2, 3, 1][Math.floor(3 * p)]}×
+            {[1, 2, 4, 1][Math.floor(3 * p)]}×
           </Label>
         </>
       );
