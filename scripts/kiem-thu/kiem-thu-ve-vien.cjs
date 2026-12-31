@@ -81,8 +81,44 @@ const nhom = (width, height) => async (s) => {
     return keo;
   };
 
+  /** Tách hai ngón trên lớp vẽ: ảnh phóng quanh điểm giữa hai ngón, không để lại nét. Xong thì thu về 1×. */
+  const chum = async (ma, ten, nut) => {
+    const lop = id(p, 've-vien-moi');
+    const a = await lop.boundingBox();
+    const x = a.x + a.width * 0.6,
+      y = a.y + a.height * 0.45;
+    const hai = (r) => [
+      [x - r, y],
+      [x + r, y],
+    ];
+    await cham('touchStart', [hai(25)[0]]);
+    await cham('touchStart', hai(25));
+    for (let r = 30; r <= 60; r += 5) {
+      await cham('touchMove', hai(r));
+      await wait(p, 15);
+    }
+    await cham('touchEnd', []);
+    await wait(p, 400);
+    const c = await lop.boundingBox();
+    const lech = Math.hypot(c.x + 0.6 * c.width - x, c.y + 0.45 * c.height - y);
+    const muc = c.width / a.width;
+    if (out) await p.screenshot({ path: `${out}/zoom-${width}-${ma}.png` });
+    for (let i = 0; i < 3 && (await id(p, nut).getAttribute('aria-label')) !== 'Phóng 2×'; i++) {
+      await id(p, nut).click();
+      await wait(p, 200);
+    }
+    const ve = await lop.boundingBox();
+    rec(
+      ma,
+      ten,
+      muc > 2.1 && muc < 2.7 && lech < 5 && Math.abs(ve.width - a.width) < 1.5 && !/Nét vẽ/.test(await body(p)),
+      JSON.stringify({ muc, lech, a, ve }),
+    );
+  };
+
   await p.addStyleTag({ content: BO_CHAN });
   await moVe(p);
+  await chum('VV-09', 'Vẽ viền: hai ngón phóng quanh điểm dưới tay', 'phong-to-vien');
   if (out) await p.screenshot({ path: `${out}/ve-vien-${width}.png` });
   let keo = await cung(0, 40);
   rec('VV-01', 'Vẽ một vòng: màn đứng yên, viền khép', keo === 0 && !(await dangVe()), `kéo ${keo} px`);
@@ -96,7 +132,7 @@ const nhom = (width, height) => async (s) => {
   const ngat = await body(p);
   if (out) await p.screenshot({ path: `${out}/ve-vien-${width}-ngat.png` });
   const cau = await id(p, 'cau-nhac').boundingBox(),
-    huy = await btn(p, 'Hủy chỉnh sửa').boundingBox();
+    huy = await btn(p, 'Hủy').boundingBox();
   rec('VV-03', 'Nét bị ngắt: giữ phần đã vẽ và nhắc vẽ tiếp', /Hãy vẽ tiếp từ điểm cuối/.test(ngat), ngat);
   const anh = await id(p, 'vung-anh-chung').boundingBox();
   rec(
@@ -107,6 +143,28 @@ const nhom = (width, height) => async (s) => {
   );
   await cung(22, 40);
   rec('VV-04', 'Vẽ tiếp từ điểm cuối thì viền khép', !(await dangVe()));
+  await wait(p, 300);
+  const cho = await p.evaluate(() => {
+    const hien = (e) => e.checkVisibility();
+    return ['Sửa một đoạn', 'Vẽ lại', 'Hoàn tác', 'Phóng 2×'].filter((ten) => {
+      const nut = [...document.querySelectorAll('[role="button"]')].filter(
+        (e) => hien(e) && (e.getAttribute('aria-label') ?? e.textContent).trim() === ten,
+      );
+      const b = nut.at(-1)?.getBoundingClientRect();
+      // Điểm sát mép trên và mép dưới của nút đều phải chạm được, tức không bị vùng cuộn cắt.
+      return (
+        !b ||
+        ![b.top + 4, b.bottom - 4].every((y) => nut.at(-1).contains(document.elementFromPoint(b.x + b.width / 2, y)))
+      );
+    });
+  });
+  if (out) await p.screenshot({ path: `${out}/ve-vien-${width}-nut.png` });
+  rec(
+    'VV-11',
+    'Sửa một đoạn, Vẽ lại, Hoàn tác và nút phóng hiện trọn, không phải cuộn',
+    !cho.length,
+    'bị che: ' + cho.join(', '),
+  );
 
   await btn(p, 'Sửa một đoạn').click();
   await wait(p);
@@ -127,8 +185,10 @@ const nhom = (width, height) => async (s) => {
   const dau = (await keoDiem.boundingBox()).y;
   keo = 0;
   await cham('touchStart', [[x, y]]);
+  // Máy hẹp ảnh nhỏ hơn: kéo 60 px sẽ làm viền tự cắt và không lưu được, nên kéo ngắn lại.
+  const xa = width < 360 ? 30 : 60;
   for (let k = 1; k <= 15; k++) {
-    await cham('touchMove', [[x, y - k * 4]]);
+    await cham('touchMove', [[x, y - (k * xa) / 15]]);
     await wait(p, 14);
     keo = Math.max(keo, (await cuon(p, 'khung-vien')).top);
   }
@@ -137,8 +197,8 @@ const nhom = (width, height) => async (s) => {
   const di = Math.round(dau - (await keoDiem.boundingBox()).y);
   rec(
     'VV-05',
-    'Kéo một điểm lên 60 px: điểm đi đúng, màn đứng yên',
-    keo === 0 && Math.abs(di - 60) <= 2,
+    `Kéo một điểm lên ${xa} px: điểm đi đúng, màn đứng yên`,
+    keo === 0 && Math.abs(di - xa) <= 2,
     `${di}/${keo}`,
   );
 
@@ -158,6 +218,7 @@ const nhom = (width, height) => async (s) => {
   await id(p, 'loai-mo-granulation').click();
   await wait(p);
   if (out) await p.screenshot({ path: `${out}/ve-vien-${width}-mo.png` });
+  await chum('VV-10', 'Tô mô: hai ngón phóng quanh điểm dưới tay', 'phong-to');
   const mo = await cuon(p, 've-vien-moi');
   rec('VV-06', 'Màn gán vùng mô khóa cuộn khi tô mà không giấu nút nào', mo.con <= 1, JSON.stringify(mo));
 

@@ -7,7 +7,7 @@ import { emptyHold, HOLD_MS } from '@/lib/capture/steady';
 import { cameraGate } from '@/lib/capture/cameraGate';
 import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
 import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { CameraView } from 'expo-camera';
 import { Image } from 'expo-image';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -139,9 +139,9 @@ function GateList({ checks }: { checks: GateCheck[] }) {
             style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}
             accessibilityLabel={`${c.label}: ${c.ok === true ? 'đạt' : c.ok === false ? 'chưa đạt' : 'chưa xác định'}. ${c.detail}`}
           >
-            <Ionicons
+            <AppIcon
               name={c.ok === true ? 'checkmark-circle' : c.ok === false ? 'alert-circle' : 'ellipsis-horizontal-circle'}
-              size={22}
+              size={24}
               color={color}
             />
             <Text style={{ minWidth: 92, maxWidth: '40%', color: C.text, fontWeight: '700' }}>{c.label}</Text>
@@ -165,7 +165,7 @@ export type CaptureCameraProps = CaptureOptions & {
   setAuto?: (value: boolean) => void;
   suspendAuto?: boolean;
   onControls?: (controls: SetControls | null) => void;
-  direction?: keyof typeof Ionicons.glyphMap;
+  direction?: AppIconName;
   adding?: boolean;
   /** Cỡ khung ngắm do màn chụp tính, xem stageLayout. */
   frame?: { width: number; height: number };
@@ -493,9 +493,9 @@ export function CaptureCamera(props: CaptureCameraProps) {
             {busy || opening ? (
               <ActivityIndicator color={stage.bg} />
             ) : !live ? (
-              <Ionicons name="camera" size={28} color={stage.bg} />
+              <AppIcon name="camera" size={28} color={stage.bg} />
             ) : shutterDisabled ? (
-              <Ionicons name="lock-closed" size={22} color={stage.bg} />
+              <AppIcon name="lock-closed" size={24} color={stage.bg} />
             ) : null}
           </View>
         </ActionPressable>
@@ -544,7 +544,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const instructionText = compact ? null : (
     <View style={{ alignItems: 'center', gap: space.xxs }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-        {direction && allowed && !guidance.correction && <Ionicons name={direction} size={22} color={K.text} />}
+        {direction && allowed && !guidance.correction && <AppIcon name={direction} size={24} color={K.text} />}
         <Text
           testID="huong-dan-chup"
           accessibilityLiveRegion="polite"
@@ -587,7 +587,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
           />
         ) : compact ? null : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 35 }}>
-            <Ionicons name="camera-outline" size={44} color={C.onDarkSoft} />
+            <AppIcon name="camera-outline" size={44} color={C.onDarkSoft} />
             <Text style={{ color: C.onDarkSoft, textAlign: 'center', marginTop: space.m, lineHeight: 22 }}>
               Ứng dụng kiểm tra độ sáng trước khi chụp. Giữ camera vuông góc với bề mặt vết thương.
             </Text>
@@ -665,7 +665,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
               opacity: pressed ? 0.5 : 1,
             })}
           >
-            <Ionicons
+            <AppIcon
               name={torch ? 'flash' : 'flash-off-outline'}
               size={captureUI.icon}
               color={torch ? stage.bg : stage.text}
@@ -723,7 +723,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
                 backgroundColor: stage.messageBg,
               }}
             >
-              <Ionicons name={message.icon} size={22} color={message.tint} />
+              <AppIcon name={message.icon} size={24} color={message.tint} />
               <View style={{ flexShrink: 1 }}>
                 {verdict ? (
                   <Text testID="nhan-tin-hieu" style={{ color: signal, fontSize: T.min, fontWeight: '700' }}>

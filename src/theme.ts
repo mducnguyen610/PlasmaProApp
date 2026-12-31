@@ -360,7 +360,7 @@ export const size = {
   /** Nút cao 52 (nguyên tắc 52 đến 56 cho nút chính); vùng chạm tối thiểu vẫn 44. */
   button: 52,
   buttonDanger: 56,
-  icon: { s: 16, m: 20, l: 24 },
+  icon: { s: 16, m: 20, row: 22, l: 24 },
   avatar: 40,
   /** Ảnh vết là dấu hiệu nhận ra bệnh nhân nên lớn hơn ảnh trong các danh sách khác. */
   patientPhoto: 72,

@@ -2,7 +2,7 @@
  * "Chụp lần khám mới" có một tên và một cách chạy ở mọi nơi. Một vết thì vào thẳng buồng chụp, từ hai vết thì hỏi
  * "Chụp vết nào?" bằng bảng chọn từ đáy: ảnh, vị trí, lần khám gần nhất; chạm một vết là bắt đầu chụp vết đó. Không chọn sẵn, để tránh chụp nhầm.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -88,7 +88,7 @@ export function CaptureVisitButton({
             })}
           >
             <View style={{ width: 64, alignItems: 'center' }}>
-              <Ionicons name="add" size={size.icon.l} color={C.primary} />
+              <AppIcon name="add" size={size.icon.l} color={C.primary} />
             </View>
             <Text style={{ flex: 1, color: C.primary, fontWeight: '700' }}>Vết thương mới</Text>
           </Pressable>
@@ -152,7 +152,7 @@ function WoundOption({
             justifyContent: 'center',
           }}
         >
-          <Ionicons name="image-outline" size={size.icon.l} color={C.textSoft} />
+          <AppIcon name="image-outline" size={size.icon.l} color={C.textSoft} />
         </View>
       )}
       <View style={{ flex: 1, gap: space.xxs }}>
@@ -161,7 +161,7 @@ function WoundOption({
         <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{last}</Text>
         {note ? <Text style={[{ color: C.amber, fontSize: T.small, fontWeight: '600' }, numeric]}>{note}</Text> : null}
       </View>
-      <Ionicons name="chevron-forward" size={size.icon.s} color={C.textSoft} />
+      <AppIcon name="chevron-forward" size={size.icon.s} color={C.textSoft} />
     </Pressable>
   );
 }

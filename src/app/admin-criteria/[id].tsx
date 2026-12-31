@@ -1,5 +1,5 @@
 import { confirmDanger, notify, success } from '@/lib/dialog';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
@@ -366,7 +366,7 @@ export default function AdminCriterion() {
                       onPress={() => set({ options: (f.options ?? []).filter((_, k) => k !== i) })}
                       style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
                     >
-                      <Ionicons name="trash-outline" size={20} color={C.red} />
+                      <AppIcon name="trash-outline" size={20} color={C.red} />
                     </Pressable>
                   )}
                 </View>
@@ -445,9 +445,9 @@ export default function AdminCriterion() {
                           borderColor: on ? C.primary : C.cardBorder,
                         }}
                       >
-                        <Ionicons
+                        <AppIcon
                           name={on ? 'checkbox' : 'square-outline'}
-                          size={18}
+                          size={20}
                           color={on ? C.primary : C.textSoft}
                         />
                         <Text style={{ color: C.text, fontWeight: on ? '700' : '500' }}>{o.label}</Text>

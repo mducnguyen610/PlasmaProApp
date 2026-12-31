@@ -69,6 +69,7 @@ const jobsOf = ({ url, media, shots }) => ({
   'ty-le-anh': [['', [url]]],
   'vet-thuong-mot-trang': [['', [full, collect]]],
   'xem-anh': [['', [url]]],
+  zoom: [['', [url]]],
 });
 
 function python(script, dir) {

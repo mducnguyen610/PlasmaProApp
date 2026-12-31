@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Text } from '@/components/base/Text';
 import { Button, Header, Screen } from '@/components/base/ui';
 import { captureUI, radius, space, stage, T } from '@/theme';
@@ -32,7 +32,7 @@ export function DirectionPicker({ select }: { select: (edge: Edge) => void }) {
             { flexDirection: 'row', alignItems: 'center', minHeight: captureUI.touch, gap: space.m },
           ]}
         >
-          <Ionicons name={icon} color={stage.accent} size={28} />
+          <AppIcon name={icon} color={stage.accent} size={28} />
           <Text style={{ color: stage.text, fontWeight: '600' }}>{moves[i]}</Text>
         </Pressable>
       ))}
@@ -238,7 +238,7 @@ export function CaptureTraining({
           <>
             {signals.map(([name, label, color, icon]) => (
               <View key={name} style={{ flexDirection: 'row', gap: space.s }}>
-                <Ionicons name={icon} size={22} color={color} />
+                <AppIcon name={icon} size={24} color={color} />
                 <Text style={{ ...copy, flex: 1 }}>
                   <Text style={{ color, fontWeight: '700' }}>{name}. </Text>
                   {label}

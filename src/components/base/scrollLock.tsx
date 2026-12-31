@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
+import { ScrollView } from 'react-native';
 
 const Lock = createContext<((step: 1 | -1) => void) | null>(null);
 
@@ -30,4 +39,14 @@ export function useScrollLock(active: boolean) {
     change(1);
     return () => change(-1);
   }, [active, change]);
+}
+
+/** Vùng cuộn đứng yên khi ảnh bên trong đang được vẽ, kéo hoặc phóng. */
+export function LockableScrollView({ children, scrollEnabled = true, ...props }: ComponentProps<typeof ScrollView>) {
+  const { locked, change } = useScrollLockHost();
+  return (
+    <ScrollView {...props} scrollEnabled={scrollEnabled && !locked}>
+      <ScrollLockProvider change={change}>{children}</ScrollLockProvider>
+    </ScrollView>
+  );
 }

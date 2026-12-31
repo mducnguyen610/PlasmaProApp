@@ -113,6 +113,7 @@ function OtherInput({ q, onAdd }: { q: Question; onAdd: (text: string) => void }
           placeholderTextColor={C.textFaint}
           style={{
             flex: 1,
+            minWidth: 0,
             minHeight: 48,
             borderWidth: 1,
             borderColor: C.cardBorder,

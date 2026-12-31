@@ -82,7 +82,7 @@ async function run() {
       await button('Trang sau').click();
       await text('Trang 2 / 14').waitFor();
       await readable();
-      await button('Phóng to 2×').click();
+      await button('Phóng 2×').click();
       await page.waitForFunction(() =>
         [...document.images].some((img) => img.src.includes('trang-02') && img.naturalWidth > 0),
       );

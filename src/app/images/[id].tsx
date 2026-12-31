@@ -423,7 +423,7 @@ function ImageDetailInner({
           ? [
               {
                 label: 'Sửa số đo',
-                icon: 'create-outline' as const,
+                icon: 'keypad-outline' as const,
                 testID: 'menu-sua-so-do',
                 disabledReason: labelDirty ? 'Lưu nháp nhãn trước khi sửa số đo.' : undefined,
                 onPress: () => startEdit('area'),
@@ -434,7 +434,7 @@ function ImageDetailInner({
           ? [
               {
                 label: 'Yêu cầu chụp lại',
-                icon: 'refresh-outline' as const,
+                icon: 'camera-outline' as const,
                 testID: 'menu-chup-lai',
                 onPress: () => setAsking('retake'),
               },
@@ -503,7 +503,7 @@ function ImageDetailInner({
             <Button label="Hủy" variant="secondary" onPress={() => setEditing(false)} />
             <Button
               label={replacing ? 'Lưu số mới' : 'Lưu diện tích'}
-              icon="checkmark"
+              icon="save-outline"
               disabled={!preview}
               onPress={save}
             />
@@ -631,7 +631,7 @@ function ImageDetailInner({
             <View style={{ paddingTop: space.s }}>
               <Button
                 label="Nhập diện tích bác sĩ đã đo"
-                icon="create-outline"
+                icon="keypad-outline"
                 variant="secondary"
                 disabled={labelDirty}
                 reason="Lưu nháp nhãn trước khi nhập số đo."
@@ -970,7 +970,7 @@ function ImageDetailInner({
               return (
                 <View style={row} testID="danh-gia-cua-anh">
                   <Disclosure
-                    icon="clipboard-outline"
+                    icon="assessment-list"
                     title="Đánh giá lâm sàng"
                     summary={
                       ev

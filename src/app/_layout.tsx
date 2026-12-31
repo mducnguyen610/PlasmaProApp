@@ -59,7 +59,12 @@ function Root() {
           {/* Màn ngoài phạm vi của bản đang dựng thì về trang chủ, kể cả khi mở bằng đường dẫn. */}
           <TopNoticeHeight.Provider value={noticeHeight}>
             <Stack
-              screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: C.bg },
+                // Từ iOS 26, mặc định vuốt sang phải ở giữa màn cũng quay lại, trùng với nét vẽ, kéo ảnh và vuốt đổi ảnh. Chỉ giữ vuốt từ mép trái.
+                fullScreenGestureEnabled: false,
+              }}
               screenLayout={({ route, children }) =>
                 !routeAllowed(route.name) ? (
                   <Redirect href="/" />

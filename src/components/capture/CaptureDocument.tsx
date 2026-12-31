@@ -2,11 +2,13 @@ import { Asset } from 'expo-asset';
 import { Image } from 'expo-image';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Platform, Pressable, View } from 'react-native';
 
 import { GuideSteps, reading } from './GuideSteps';
 import { Text } from '../base/Text';
 import { lessons, type Topic } from '@/lib/roles/doctorHelp';
+import { MarkingFrame } from '@/components/capture/MarkingFrame';
+import { useZoom } from '@/components/capture/useZoom';
 import { inkFor, radius, T, space } from '@/theme';
 
 // Bản xem nhanh được kết xuất từ chính PDF. Metro cần đường dẫn tĩnh để đóng gói ngoại tuyến.
@@ -73,12 +75,29 @@ const firstPage: Partial<Record<Topic, number>> = {
   assess: 13,
 };
 
+/** Mỗi trang mở ở 1×. */
+function PageImage({ page, onError, onLoad }: { page: number; onError: () => void; onLoad: () => void }) {
+  const zoom = useZoom();
+  return (
+    <MarkingFrame ratio={900 / 608} reserved={0} zoom={zoom} zoomID="phong-tai-lieu">
+      <Image
+        testID="trang-tai-lieu"
+        draggable={false}
+        onError={onError}
+        onLoad={onLoad}
+        source={pages[page - 1]}
+        contentFit="contain"
+        accessibilityLabel={'Hướng dẫn buồng chụp, trang ' + page}
+        style={{ width: '100%', height: '100%' }}
+      />
+    </MarkingFrame>
+  );
+}
+
 export function CaptureDocument({ topic, dark }: { topic?: Topic; dark?: boolean }) {
   const K = inkFor(dark ? 'stage' : 'light');
   const [page, setPage] = useState(topic ? (firstPage[topic] ?? 1) : 1);
   const [heading, lines] = summaries[page - 1];
-  const [width, setWidth] = useState(0);
-  const [zoom, setZoom] = useState(1);
   const [failedPage, setFailedPage] = useState<number>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -141,27 +160,8 @@ export function CaptureDocument({ topic, dark }: { topic?: Topic; dark?: boolean
         {control('Trang trước', () => setPage(page - 1), page === 1)}
         {control('Trang sau', () => setPage(page + 1), page === pages.length)}
       </View>
-      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {width > 0 && (
-          <ScrollView horizontal key={page + '-' + zoom} nestedScrollEnabled>
-            <Image
-              testID="trang-tai-lieu"
-              onError={() => setFailedPage(page)}
-              onLoad={() => setFailedPage(undefined)}
-              source={pages[page - 1]}
-              contentFit="contain"
-              accessibilityLabel={'Hướng dẫn buồng chụp, trang ' + page}
-              style={{ width: width * zoom, height: (width * zoom * 608) / 900 }}
-            />
-          </ScrollView>
-        )}
-      </View>
-      <View style={controls}>
-        {control(zoom === 1 ? 'Phóng to 2×' : zoom === 2 ? 'Phóng to 3×' : 'Thu về 1×', () =>
-          setZoom(zoom === 3 ? 1 : zoom + 1),
-        )}
-        {control(Platform.OS === 'web' ? 'Mở PDF' : 'Mở hoặc lưu PDF', openPdf, busy)}
-      </View>
+      <PageImage key={page} page={page} onError={() => setFailedPage(page)} onLoad={() => setFailedPage(undefined)} />
+      <View style={controls}>{control(Platform.OS === 'web' ? 'Mở PDF' : 'Mở hoặc lưu PDF', openPdf, busy)}</View>
       <Text accessibilityRole="header" style={{ fontSize: T.titleL, color: K.text, fontWeight: '700' }}>
         {heading}
       </Text>

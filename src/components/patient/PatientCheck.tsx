@@ -1,9 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Sheet } from '@/components/base/Sheet';
 import { Text } from '@/components/base/Text';
 import { Button, Muted, Notice, SectionTitle, TextLink, WoundPhoto } from '@/components/base/ui';
@@ -41,7 +40,7 @@ function NoPhoto({ height, text }: { height: number; text?: string }) {
         padding: space.s,
       }}
     >
-      <Ionicons name="image-outline" size={size.icon.l} color={C.textSoft} />
+      <AppIcon name="image-outline" size={size.icon.l} color={C.textSoft} />
       {text ? <Muted style={{ textAlign: 'center' }}>{text}</Muted> : null}
     </View>
   );
@@ -326,7 +325,7 @@ export function OwnWoundQuestion({
               <Button
                 label="Báo cho bác sĩ"
                 variant="secondary"
-                icon="chatbubble-ellipses-outline"
+                icon="warning-outline"
                 onPress={() =>
                   router.push({
                     pathname: '/report',

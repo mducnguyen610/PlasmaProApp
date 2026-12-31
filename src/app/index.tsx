@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { StatusBar } from 'expo-status-bar';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
@@ -120,13 +120,13 @@ export default function Login() {
                       justifyContent: 'center',
                     }}
                   >
-                    <Ionicons name={icon} size={24} color={enabled ? C.primary : C.textSoft} />
+                    <AppIcon name={icon} size={24} color={enabled ? C.primary : C.textSoft} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: C.text, fontSize: T.titleM, fontWeight: '600' }}>{label}</Text>
                     {!enabled && <Muted>Không mở được tài khoản trình diễn.</Muted>}
                   </View>
-                  {enabled && <Ionicons name="chevron-forward" size={20} color={C.textSoft} />}
+                  {enabled && <AppIcon name="chevron-forward" size={20} color={C.textSoft} />}
                 </Card>
               );
             })}

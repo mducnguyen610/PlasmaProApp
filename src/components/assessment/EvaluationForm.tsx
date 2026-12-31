@@ -7,7 +7,7 @@ import { WoundContextLine, usePairHeading } from './WoundContextLine';
 import { ExpandBadge, WoundPhotoPreview } from '@/components/images/PhotoViewer';
 import { confirm, confirmDanger, notify } from '@/lib/dialog';
 import { LEAVE_VISIT } from '@/lib/roles/inProgress';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { ServerDraftNotice, useDraftState } from '@/components/server/ServerDrafts';
 import { OverlayPhoto } from '@/components/images/OverlayPhoto';
 import { FullWoundPhoto } from '@/components/images/PhotoGallery';
@@ -1136,7 +1136,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         }}
       >
         <View style={{ flexDirection: 'row', gap: space.s }}>
-          <Ionicons name="refresh-outline" size={20} color={C.amber} />
+          <AppIcon name="refresh-outline" size={20} color={C.amber} />
           <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>
             {kind === 'measure'
               ? 'Vùng đo đã thay đổi. Kiểm tra lại diện tích.'
@@ -1235,7 +1235,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                   backgroundColor: on ? C.primarySoft : C.card,
                 }}
               >
-                {on && <Ionicons name="checkmark-circle" size={16} color={C.primary} />}
+                {on && <AppIcon name="checkmark-circle" size={16} color={C.primary} />}
                 <Text
                   style={{
                     color: on ? C.primary : C.text,
@@ -1356,9 +1356,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         {historyLine(c)}
         {lv.value !== null && lv.source ? (
           <View testID="nguon-do" style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-            <Ionicons
+            <AppIcon
               name={isStampMethod(lv.note) ? 'information-circle-outline' : 'checkmark-circle'}
-              size={18}
+              size={20}
               color={isStampMethod(lv.note) ? C.amber : C.green}
             />
             <View style={{ flex: 1, gap: space.xs }}>
@@ -2098,7 +2098,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             </View>
             <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{`Ảnh đại diện · ${list.length} ảnh`}</Text>
             <Text style={{ color: C.primary, fontWeight: '600' }}>Xem</Text>
-            <Ionicons name="chevron-forward" size={18} color={C.primary} />
+            <AppIcon name="chevron-forward" size={20} color={C.primary} />
           </Pressable>
         ) : (
           <>
@@ -2644,7 +2644,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                           : pg.title}
                   </Text>
                   <Text style={{ color: C.textBody, fontSize: T.small }}>{missing.length} mục</Text>
-                  <Ionicons name="chevron-forward" size={18} color={C.primary} />
+                  <AppIcon name="chevron-forward" size={20} color={C.primary} />
                 </Pressable>
               );
             })}
@@ -2652,7 +2652,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           </View>
         ) : (
           <View testID="du-tieu-chi" style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
-            <Ionicons name="checkmark-circle" size={20} color={C.green} />
+            <AppIcon name="checkmark-circle" size={20} color={C.green} />
             <Text style={{ flex: 1, color: C.green, fontWeight: '700' }}>Phiếu đã đủ mục bắt buộc</Text>
           </View>
         )}
@@ -2843,7 +2843,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                 onPress={() => setMenu(true)}
                 style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
               >
-                <Ionicons name="ellipsis-vertical" size={20} color={C.text} />
+                <AppIcon name="ellipsis-vertical" size={20} color={C.text} />
               </Pressable>
             }
           >
@@ -2922,7 +2922,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                     onPress={() => setPhotoOpen(true)}
                     style={{ width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' }}
                   >
-                    <Ionicons name="images-outline" size={23} color={C.primary} />
+                    <AppIcon name="images-outline" size={24} color={C.primary} />
                   </Pressable>
                 )}
               </View>
@@ -3127,7 +3127,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           >
             <Image source={{ uri }} style={{ width: 72, height: 72, borderRadius: radius.s }} />
             <Text style={{ flex: 1, color: C.text }}>{message}</Text>
-            <Ionicons name="chevron-forward" size={20} color={C.primary} />
+            <AppIcon name="chevron-forward" size={20} color={C.primary} />
           </Pressable>
         ))}
       </Sheet>
@@ -3154,7 +3154,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                 style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 }}
               >
                 <Text style={{ ...boxText.body, flex: 1, color: C.textBody }}>{x.message}</Text>
-                <Ionicons name="chevron-forward" size={16} color={C.textSoft} />
+                <AppIcon name="chevron-forward" size={16} color={C.textSoft} />
               </Pressable>
             ))}
           </View>
@@ -3183,7 +3183,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               borderBottomColor: C.divider,
             }}
           >
-            <Ionicons
+            <AppIcon
               name={im.id === imgId ? 'radio-button-on' : 'radio-button-off'}
               size={20}
               color={im.id === imgId ? C.primary : C.textSoft}

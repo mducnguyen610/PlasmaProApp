@@ -2,10 +2,10 @@
  * Mỗi câu hỏi của phiếu thu gọn được. Đứng riêng thì là một thẻ; nằm trong QuestionSheet thì chỉ cách nhau bằng đường kẻ mảnh.
  * - ChoiceGrid: lựa chọn là viên bo tròn rộng theo chữ, xếp nối tiếp và tự xuống dòng. Lựa chọn loại trừ ("Không có") đứng riêng hàng đầu
  *   khi danh sách dài. Thang số giữ lưới sáu cột bằng nhau.
- * - Trả lời xong chỉ thêm dấu tích cạnh tên câu hỏi, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ "Chưa chọn".
+ * - Trả lời xong chỉ thêm dấu tích tròn xanh lá cạnh tên câu hỏi, thẻ không đổi màu. Còn thiếu thì viền đỏ và chữ "Chưa chọn".
  * Ô nhìn thấy cao 40, vùng chạm cao 48. Ô đang chọn đổi nền đặc, chữ trắng và đậm hơn, không chỉ dựa vào sắc màu.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
@@ -245,8 +245,8 @@ export function QuestionCard({
               <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>
             ) : null}
           </Text>
-          {answered ? <Ionicons name="checkmark" size={18} color={C.primary} /> : null}
-          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={C.textSoft} />
+          {answered ? <AppIcon name="checkmark-circle" size={size.icon.m} color={C.green} /> : null}
+          <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.textSoft} />
         </Pressable>
         {open ? action : null}
       </View>
@@ -274,7 +274,7 @@ export function QuestionCard({
  */
 export const UNSURE_SHORT = 'Không rõ';
 
-/** Liên kết ở hàng tiêu đề, bật tắt được ("Không rõ"). */
+/** Lựa chọn ở hàng tiêu đề, bật tắt được ("Không rõ"). Cùng dạng viên với các lựa chọn bên dưới; không dùng dấu tích để khỏi lẫn với dấu đã trả lời. */
 export function HeaderChoice({
   label,
   on,
@@ -304,17 +304,19 @@ export function HeaderChoice({
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Text
+      <View
         style={{
-          fontSize: T.caption,
-          color: on ? C.primary : C.textSoft,
-          fontWeight: on ? '700' : '400',
-          textDecorationLine: on ? 'none' : 'underline',
+          minHeight: 32,
+          justifyContent: 'center',
+          paddingHorizontal: space.s,
+          borderRadius: radiusExtra.pill,
+          backgroundColor: on ? C.primary : C.surfaceMuted,
         }}
       >
-        {on ? '✓ ' : ''}
-        {label}
-      </Text>
+        <Text style={{ fontSize: T.caption, color: on ? C.onPrimary : C.textBody, fontWeight: on ? '700' : '600' }}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }

@@ -1,7 +1,7 @@
 import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { woundShortName } from '@/lib/wound/woundLocation';
 import { lastExams, woundCareStatus, woundUpdatedAt } from '@/lib/wound/woundStatus';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/base/Text';
@@ -56,7 +56,7 @@ export function ImageTile({
       </View>
       {image.retakeRequested && (
         <View style={{ position: 'absolute', top: 6, right: 6 }}>
-          <Chip label="Chụp lại" tone="amber" icon="refresh" />
+          <Chip label="Chụp lại" tone="amber" icon="camera-outline" />
         </View>
       )}
       <Text style={{ fontSize: T.caption, color: C.text, fontWeight: '600', marginTop: space.s }}>
@@ -211,7 +211,7 @@ export function DoctorPatientCard({
             testID="ho-so-chua-co-anh"
             style={[thumb, { backgroundColor: C.surfaceMuted, alignItems: 'center', justifyContent: 'center' }]}
           >
-            <Ionicons name="image-outline" size={size.icon.m} color={C.textSoft} />
+            <AppIcon name="image-outline" size={size.icon.m} color={C.textSoft} />
           </View>
         )}
         <View style={{ flex: 1, gap: space.xxs }}>

@@ -1,4 +1,6 @@
-import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
+import { MarkingFrame } from '@/components/capture/MarkingFrame';
+import { useZoom } from '@/components/capture/useZoom';
+import { zoomText } from '@/lib/capture/zoomView';
 import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
@@ -35,7 +37,7 @@ export function ManualStampEditor({
   const onStage = useSurface() === 'stage';
   const ratio = width && height ? width / height : 4 / 3;
   const [box, setBox] = useState(0);
-  const [zoom, setZoom] = useState<1 | 2 | 3>(focus ? 3 : 1);
+  const zoom = useZoom({}, focus ? { zoom: 4, center: focus } : undefined);
   const [past, setPast] = useState<Point[][]>([]);
   const [future, setFuture] = useState<Point[][]>([]);
   const [active, setActive] = useState<number | null>(null);
@@ -95,12 +97,12 @@ export function ManualStampEditor({
           : { text: 'Kéo từng góc cho khớp với mép tem.', tone: 'done' };
 
   const frame = (
-    <MarkingFrame focus={focus} ratio={ratio} zoom={zoom} testID="vung-xem-tem">
+    <MarkingFrame ratio={ratio} zoom={zoom} zoomID="phong-to-tem" testID="vung-xem-tem">
       <View onLayout={(e) => setBox(e.nativeEvent.layout.width)} style={{ width: '100%' }}>
         {box > 0 ? (
           <View
             testID="khung-hieu-chuan"
-            accessibilityLabel={`Ảnh hiệu chuẩn, phóng ${zoom} lần. ${prompt.text}`}
+            accessibilityLabel={`Ảnh hiệu chuẩn, phóng ${zoomText(zoom.view.zoom)}. ${prompt.text}`}
             onStartShouldSetResponder={() => true}
             onResponderGrant={({ nativeEvent: e }) => {
               pressStart.current = [e.pageX, e.pageY];
@@ -149,7 +151,7 @@ export function ManualStampEditor({
                   points={pts(corners)}
                   fill={(problem ? '#FF5A4F' : CORNER_COLOR) + '40'}
                   stroke={stage.underlay}
-                  strokeWidth={0.012}
+                  strokeWidth={0.012 / zoom.view.zoom}
                   strokeLinejoin="round"
                 />
               ) : null}
@@ -158,7 +160,7 @@ export function ManualStampEditor({
                   points={pts(corners)}
                   fill="none"
                   stroke={problem ? '#FF5A4F' : CORNER_COLOR}
-                  strokeWidth={0.006}
+                  strokeWidth={0.006 / zoom.view.zoom}
                   strokeLinejoin="round"
                 />
               ) : null}
@@ -173,7 +175,7 @@ export function ManualStampEditor({
                         x2={c[0]}
                         y2={c[1]}
                         stroke={CORNER_COLOR}
-                        strokeWidth={0.006}
+                        strokeWidth={0.006 / zoom.view.zoom}
                         strokeDasharray="0.015,0.01"
                       />
                     ))
@@ -252,7 +254,6 @@ export function ManualStampEditor({
             style={[{ color: corners.length === 4 && !problem ? K.green : K.text, fontWeight: '700' }, numeric]}
           >{`${corners.length}/4`}</Text>
         </View>
-        <ZoomButton testID="phong-to-tem" zoom={zoom} onChange={setZoom} />
         <IconAct
           testID="hoan-tac-tem"
           icon="capture-undo"
@@ -325,7 +326,7 @@ function IconAct({
         opacity: disabled ? 0.45 : 1,
       })}
     >
-      <AppIcon name={icon} size={22} color={onStage ? stage.text : K.primary} />
+      <AppIcon name={icon} size={24} color={onStage ? stage.text : K.primary} />
     </Pressable>
   );
 }

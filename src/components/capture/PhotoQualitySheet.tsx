@@ -44,7 +44,7 @@ export function PhotoQualitySheet({
               reason="Chọn một lý do."
               onPress={() => answer({ quality: 'fail', reason })}
             />
-            <Button label="Chụp lại ảnh đo" icon="camera-reverse-outline" variant="secondary" onPress={retake} />
+            <Button label="Chụp lại ảnh đo" icon="camera-outline" variant="secondary" onPress={retake} />
           </View>
         ) : (
           <View style={{ flexDirection: 'row', gap: space.s }}>

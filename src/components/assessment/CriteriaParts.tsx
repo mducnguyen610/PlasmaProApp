@@ -9,7 +9,7 @@ import { ExpandBadge, PhotoCanvas, PhotoLightbox } from '@/components/images/Pho
  * - AssessPhoto: ảnh kèm đường bao, vùng mô (tọa độ 0..1 theo ảnh gốc); khung ảnh đúng tỷ lệ ảnh nên lớp phủ trùng ảnh; thu gọn, phóng to.
  * Lựa chọn đang chọn có viền đậm và chữ đậm, không chỉ dựa vào màu. Vùng chạm tối thiểu 48.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useState, type ReactNode } from 'react';
 import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
@@ -95,7 +95,7 @@ export function StepBar({
                   justifyContent: 'center',
                 }}
               >
-                <Ionicons name="checkmark" size={11} color={C.onPrimary} />
+                <AppIcon name="checkmark" size={12} color={C.onPrimary} />
               </View>
             ) : null}
             {!on && m === 'missing' ? (
@@ -206,7 +206,7 @@ export function AssessPhoto({
       onPress={() => setCollapsed(!collapsed)}
       style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Ionicons name={collapsed ? 'chevron-down' : 'chevron-up'} size={20} color={C.primary} />
+      <AppIcon name={collapsed ? 'chevron-down' : 'chevron-up'} size={20} color={C.primary} />
     </Pressable>
   );
   const photo = (
@@ -321,7 +321,7 @@ function Pill({
       })}
     >
       {center ? null : (
-        <Ionicons
+        <AppIcon
           name={
             on
               ? role === 'checkbox'
@@ -447,7 +447,7 @@ export function SelectField({
         <Text style={{ flex: 1, color: shown ? C.text : C.textSoft, fontWeight: shown ? '600' : '400' }}>
           {shown ?? placeholder}
         </Text>
-        <Ionicons name="chevron-down" size={18} color={C.textSoft} />
+        <AppIcon name="chevron-down" size={20} color={C.textSoft} />
       </Pressable>
       <Sheet visible={open} title={label} testID={`bang-chon-${testID}`} onClose={() => setOpen(false)}>
         <Options
@@ -644,7 +644,7 @@ export function InfoButton({ title, text, testID }: { title: string; text: strin
         hitSlop={6}
         style={{ minWidth: 44, minHeight: 36, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Ionicons name="information-circle-outline" size={20} color={C.textSoft} />
+        <AppIcon name="information-circle-outline" size={20} color={C.textSoft} />
       </Pressable>
       <Sheet centered visible={open} title={title} onClose={() => setOpen(false)}>
         <Text style={{ ...boxText.body, color: C.textBody }}>{text}</Text>
@@ -771,7 +771,7 @@ export function CriterionField({
             backgroundColor: C.surfaceMuted,
           }}
         >
-          <Ionicons name="lock-closed-outline" size={16} color={C.textSoft} />
+          <AppIcon name="lock-closed-outline" size={16} color={C.textSoft} />
           <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>{valueLabel(c, ef.value) ?? ''}</Text>
         </View>
       );
@@ -796,7 +796,7 @@ export function CriterionField({
               onPress={() => onChange(status === 'unable' ? null : { status: 'unable', value: null })}
               style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s }}
             >
-              <Ionicons
+              <AppIcon
                 name={status === 'unable' ? 'checkbox' : 'square-outline'}
                 size={20}
                 color={status === 'unable' ? C.primary : C.textSoft}
@@ -873,7 +873,7 @@ export function CriterionField({
               <Text style={{ flex: 1, color: shown ? C.text : C.textSoft, fontWeight: shown ? '600' : '400' }}>
                 {shown ?? (multi ? 'Chọn một hoặc nhiều' : 'Chọn một')}
               </Text>
-              <Ionicons name="chevron-down" size={18} color={C.textSoft} />
+              <AppIcon name="chevron-down" size={20} color={C.textSoft} />
             </Pressable>
             <Sheet
               visible={open}
@@ -935,7 +935,7 @@ export function CriterionField({
         paddingHorizontal: space.xs,
       }}
     >
-      <Ionicons name="square-outline" color={C.textSoft} size={18} />
+      <AppIcon name="square-outline" color={C.textSoft} size={20} />
       <Text style={{ color: C.textSoft, fontWeight: '500', fontSize: T.small }}>{x.label}</Text>
     </Pressable>
   ));
@@ -982,7 +982,7 @@ export function CriterionField({
             backgroundColor: C.surfaceMuted,
           }}
         >
-          <Ionicons name="remove-circle-outline" size={18} color={C.textSoft} />
+          <AppIcon name="remove-circle-outline" size={20} color={C.textSoft} />
           <Text testID={`tc-${c.id}-trang-thai`} style={{ flex: 1, color: C.text, fontWeight: '600' }}>
             {STATUS_LABEL[extraOn]}
           </Text>

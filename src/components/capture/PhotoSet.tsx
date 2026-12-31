@@ -1,20 +1,15 @@
 /** Dải ảnh và chế độ xem từng ảnh dùng chung trong buồng chụp và bước chọn ảnh đại diện. */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
-import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Platform,
-  useWindowDimensions,
-  type GestureResponderEvent,
-  Pressable,
-  View,
-} from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, useWindowDimensions, Pressable, View } from 'react-native';
 
 import { arrows } from './LiveGuide';
+import { touchArea, useZoom, useZoomGestures, ZoomButton } from './useZoom';
 import { useInk } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
 import { shotName, type Mode } from '@/lib/capture/protocol';
+import { clampView, pointUnder } from '@/lib/capture/zoomView';
 import { SET_MAX as MAX } from '@/lib/capture/captureSet';
 import { numeric, primaryActionWeight, radius, space, T } from '@/theme';
 
@@ -32,7 +27,7 @@ function WarningMark({ index }: { index: number }) {
       testID={'danh-dau-anh-' + (index + 1)}
       style={{ position: 'absolute', right: 0, top: 0, borderBottomLeftRadius: 6, backgroundColor: K.bg }}
     >
-      <Ionicons name="alert-circle" size={16} color={K.amber} />
+      <AppIcon name="alert-circle" size={16} color={K.amber} />
     </View>
   );
 }
@@ -118,7 +113,7 @@ export function ShotStrip({
                     {i + 1}
                   </Text>
                   {active && !!arrow && (
-                    <Ionicons testID={'mui-ten-o-' + arrow} name={arrows[arrow]} size={18} color={K.bg} />
+                    <AppIcon testID={'mui-ten-o-' + arrow} name={arrows[arrow]} size={20} color={K.bg} />
                   )}
                 </View>
               )}
@@ -224,7 +219,7 @@ function IconAction({
   testID,
   tone,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: AppIconName;
   label: string;
   onPress: () => void;
   testID?: string;
@@ -248,7 +243,7 @@ function IconAction({
         backgroundColor: pressed ? K.surfaceMuted : 'transparent',
       })}
     >
-      <Ionicons name={icon} size={20} color={tone ?? K.textBody} />
+      <AppIcon name={icon} size={20} color={tone ?? K.textBody} />
       <Text style={{ color: tone ?? K.textSoft, fontSize: T.caption, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
@@ -302,7 +297,7 @@ export function RepresentativeStrip({
             <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
               <Text style={{ color: K.text }}>{i + 1}</Text>
               {!!warnings[i] && (
-                <Ionicons testID={'canh-bao-anh-' + (i + 1)} name="alert-circle" size={18} color={K.amber} />
+                <AppIcon testID={'canh-bao-anh-' + (i + 1)} name="alert-circle" size={20} color={K.amber} />
               )}
             </View>
           )}
@@ -338,7 +333,7 @@ export function ShotPreview({
     >
       {fittedWidth > 0 && (
         <View style={{ width: fittedWidth, height: fittedWidth / ratio }}>
-          <ZoomSurface fitted key={uri} onSwipe={onSwipe} testID="xem-anh-chup">
+          <ZoomSurface fitted controls key={uri} onSwipe={onSwipe} testID="xem-anh-chup">
             <Image
               draggable={false}
               source={{ uri }}
@@ -353,6 +348,7 @@ export function ShotPreview({
   );
 }
 
+/** Khung xem ảnh: chạm, vuốt ngang ở 1×, còn lại theo bộ thao tác chung của useZoomGestures. */
 export function ZoomSurface({
   children,
   testID,
@@ -362,6 +358,7 @@ export function ZoomSurface({
   fitted,
   selectionRef,
 }: {
+  /** Chọn vùng tem: chạm đưa điểm đó vào giữa khung, phóng tới 12× vì tem nhỏ. */
   selectionRef?: { current: { scale: number; x: number; y: number } };
   children: React.ReactNode;
   testID: string;
@@ -370,45 +367,29 @@ export function ZoomSurface({
   fitted?: boolean;
   onTap?: () => void;
 }) {
-  const [view, setView] = useState({ scale: 1, x: 0, y: 0 });
+  const zoom = useZoom(selectionRef ? { max: 12, edge: true } : undefined);
+  const { view, setView } = zoom;
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const x = (0.5 - view.center[0]) * size.width * view.zoom,
+    y = (0.5 - view.center[1]) * size.height * view.zoom;
   useEffect(() => {
-    if (selectionRef) selectionRef.current = view;
-  }, [selectionRef, view]);
-  const bounds = useRef({ width: 0, height: 0 });
-  const start = useRef({ ...view, px: 0, py: 0, distance: 0, pinch: false });
-  const moved = useRef(false);
-  const move = (event: GestureResponderEvent, begin = false) => {
-    const [a, b] = event.nativeEvent.touches;
-    if (!a) return;
-    if (begin) moved.current = false;
-    if (b || (!begin && Math.hypot(a.pageX - start.current.px, a.pageY - start.current.py) > 10)) moved.current = true;
-    const distance = b ? Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY) : 0;
-    const base = start.current;
-    if (begin || !!distance !== !!base.distance) {
-      start.current = { ...view, px: a.pageX, py: a.pageY, distance, pinch: !!distance || (!begin && base.pinch) };
-      return;
-    }
-    const scale = distance
-      ? Math.max(1, Math.min(selectionRef ? 12 : 4, (base.scale * distance) / base.distance))
-      : base.scale;
-    const clamp = (offset: number, size: number) => {
-      const max = (size * (scale - (selectionRef ? 0 : 1))) / 2;
-      return Math.max(-max, Math.min(max, offset));
-    };
-    if (selectionRef || distance || scale > 1)
-      setView({
-        scale,
-        x: clamp(base.x + (distance ? 0 : a.pageX - base.px), bounds.current.width),
-        y: clamp(base.y + (distance ? 0 : a.pageY - base.py), bounds.current.height),
-      });
-  };
-  const K = useInk();
+    if (selectionRef) selectionRef.current = { scale: view.zoom, x, y };
+  }, [selectionRef, view.zoom, x, y]);
+  const { ref, ...gestures } = useZoomGestures(zoom, {
+    solo: true,
+    onSwipe,
+    onTap: (at) =>
+      selectionRef
+        ? setView(clampView({ zoom: view.zoom, center: pointUnder(view, at) }, { max: 12, edge: true }))
+        : onTap?.(),
+  });
   return (
     <View style={{ flex: 1 }}>
       <View
+        ref={ref}
         testID={testID}
         style={{
-          ...(Platform.OS === 'web' ? { touchAction: 'none' } : {}),
+          ...touchArea(false),
           flex: 1,
           overflow: 'hidden',
           borderRadius: radius.m,
@@ -417,35 +398,8 @@ export function ZoomSurface({
         accessibilityRole={onTap ? 'button' : undefined}
         accessibilityLabel={onTap ? 'Ẩn hoặc hiện điều khiển' : undefined}
         onAccessibilityTap={onTap}
-        onLayout={(e) => {
-          bounds.current = e.nativeEvent.layout;
-        }}
-        onResponderTerminationRequest={selectionRef ? () => false : undefined}
-        onStartShouldSetResponder={() => true}
-        onResponderGrant={(e) => move(e, true)}
-        onResponderMove={(e) => move(e)}
-        onResponderRelease={(e) => {
-          const base = start.current;
-          const end = e.nativeEvent.changedTouches?.[0] ?? e.nativeEvent;
-          const dx = end.pageX - base.px;
-          const dy = end.pageY - base.py;
-          if (!moved.current && !base.pinch && Math.hypot(dx, dy) <= 10) {
-            if (selectionRef) {
-              const { width, height } = bounds.current;
-              const center = (offset: number, at: number, size: number) => {
-                const limit = (size * base.scale) / 2;
-                return Math.max(-limit, Math.min(limit, offset + size / 2 - at));
-              };
-              setView({
-                scale: base.scale,
-                x: center(base.x, end.locationX, width),
-                y: center(base.y, end.locationY, height),
-              });
-            } else onTap?.();
-          }
-          if (!base.pinch && base.scale === 1 && Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5))
-            onSwipe?.(dx < 0 ? 1 : -1);
-        }}
+        onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+        {...gestures}
       >
         <View
           pointerEvents={selectionRef ? 'none' : undefined}
@@ -454,40 +408,13 @@ export function ZoomSurface({
             width: '100%',
             alignItems: 'center',
             justifyContent: 'center',
-            transform: [{ translateX: view.x }, { translateY: view.y }, { scale: view.scale }],
+            transform: [{ translateX: x }, { translateY: y }, { scale: view.zoom }],
           }}
         >
           {children}
         </View>
       </View>
-      {controls && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.m }}>
-          {([1, 2, 4] as const).map((scale) => (
-            <Pressable
-              key={scale}
-              accessibilityRole="button"
-              accessibilityLabel={`Phóng ${scale} lần`}
-              accessibilityState={{ selected: view.scale === scale }}
-              onPress={() => setView({ scale, x: 0, y: 0 })}
-              style={{ minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text
-                style={{
-                  paddingHorizontal: space.m,
-                  paddingVertical: space.xs,
-                  borderRadius: radius.card,
-                  overflow: 'hidden',
-                  backgroundColor: view.scale === scale ? K.primary : 'transparent',
-                  fontWeight: '700',
-                  color: view.scale === scale ? K.bg : K.text,
-                }}
-              >
-                {scale}×
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      {controls && <ZoomButton zoom={zoom} testID={'phong-' + testID} />}
     </View>
   );
 }
@@ -507,7 +434,7 @@ export function ReviewActions({
       {onDelete && (
         <IconAction testID="xoa-anh-dang-xem" label="Xóa" icon="trash-outline" tone={K.red} onPress={onDelete} />
       )}
-      <IconAction testID="chup-lai-anh-dang-xem" label="Chụp lại" icon="camera-reverse-outline" onPress={onRetake} />
+      <IconAction testID="chup-lai-anh-dang-xem" label="Chụp lại" icon="camera-outline" onPress={onRetake} />
       <Pressable
         accessibilityRole="button"
         onPress={onClose}

@@ -4,7 +4,7 @@ import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { FlatRows } from '@/components/base/Lead';
 import { Text } from '@/components/base/Text';
 
@@ -197,7 +197,7 @@ function PlanRow({
               </Text>
             ))}
           </View>
-          <Ionicons name={open ? 'chevron-up' : 'chevron-forward'} size={18} color={C.textSoft} />
+          <AppIcon name={open ? 'chevron-up' : 'chevron-forward'} size={20} color={C.textSoft} />
         </View>
         {long.map((n) => (
           <Text
@@ -615,7 +615,7 @@ function PlanBody({
         header={<Header back help="plan" title="Phác đồ" subtitle={single ? woundShortName(single) : undefined} />}
       >
         {shown.length === 0 ? (
-          <Empty icon="document-text-outline" text="Chưa có phác đồ được bác sĩ xác nhận." />
+          <Empty icon="treatment-plan" text="Chưa có phác đồ được bác sĩ xác nhận." />
         ) : (
           shown.map(({ w, plan }) => (
             <View key={w.id} style={{ gap: space.xl }}>

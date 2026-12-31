@@ -3,7 +3,7 @@
  * Chạm ảnh để mở lớn ngay tại chỗ, chạm ảnh lớn để xem toàn màn hình. Đổi góc, ẩn viền hay xem ảnh lần trước chỉ đổi cách xem,
  * không đổi ảnh đánh giá, số đo hay câu trả lời.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Keyboard, Modal, Pressable, useWindowDimensions, View } from 'react-native';
@@ -191,7 +191,7 @@ export function PhotoStrip({
           backgroundColor: stage.messageBg,
         }}
       >
-        <Ionicons name="expand-outline" size={16} color={stage.text} />
+        <AppIcon name="expand-outline" size={16} color={stage.text} />
       </View>
     </Pressable>
   );
@@ -225,7 +225,7 @@ export function PhotoStrip({
             backgroundColor: C.card,
           }}
         >
-          <Ionicons name="chevron-up" size={20} color={C.primary} />
+          <AppIcon name="chevron-up" size={20} color={C.primary} />
         </Pressable>
       ) : null}
     </View>

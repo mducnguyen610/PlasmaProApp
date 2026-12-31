@@ -1,5 +1,5 @@
 import { canScanPatient } from '@/lib/patient/barcodeVault';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -42,7 +42,7 @@ export function SearchRow({ scanLabel, scanTestID, onScan, filterLabel, filtered
           style={({ pressed }) => [button, pressed && { backgroundColor: C.primarySoft }]}
           onPress={onScan}
         >
-          <Ionicons name="barcode-outline" size={26} color={C.primary} />
+          <AppIcon name="barcode-outline" size={24} color={C.primary} />
         </Pressable>
       )}
       <Pressable
@@ -52,7 +52,7 @@ export function SearchRow({ scanLabel, scanTestID, onScan, filterLabel, filtered
         style={({ pressed }) => [button, (filtered || pressed) && { backgroundColor: C.primarySoft }]}
         onPress={onFilter}
       >
-        <Ionicons name="options-outline" size={24} color={C.primary} />
+        <AppIcon name="options-outline" size={24} color={C.primary} />
       </Pressable>
     </View>
   );
@@ -100,7 +100,7 @@ export function PatientScanRow({
           onPress={onFilter}
           style={({ pressed }) => [button, (filtered || pressed) && { backgroundColor: C.primarySoft }]}
         >
-          <Ionicons name="options-outline" size={24} color={C.primary} />
+          <AppIcon name="options-outline" size={24} color={C.primary} />
         </Pressable>
       </View>
       {selected && (
@@ -112,11 +112,11 @@ export function PatientScanRow({
           style={{ gap: space.xs, padding: space.m, borderRadius: radius.m, backgroundColor: C.primarySoft }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-            <Ionicons name="person-outline" size={20} color={C.primary} />
+            <AppIcon name="person-outline" size={20} color={C.primary} />
             <Text style={{ color: C.navy, flex: 1, fontWeight: '700' }}>{selected}</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-            <Ionicons name="close-circle-outline" size={20} color={C.primary} />
+            <AppIcon name="close-circle-outline" size={20} color={C.primary} />
             <Text style={{ color: C.primary, flex: 1 }}>Bỏ chọn bệnh nhân</Text>
           </View>
         </Pressable>

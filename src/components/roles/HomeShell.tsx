@@ -1,8 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { StorageNote } from '@/components/base/StorageNote';
 import { Text } from '@/components/base/Text';
 import { Header } from '@/components/base/ui';
@@ -61,9 +60,9 @@ export function HomeAlert({
         borderRadius: radius.card,
       }}
     >
-      <AppIcon name={icon} size={22} color={color} />
+      <AppIcon name={icon} size={24} color={color} />
       <Text style={{ color, flex: 1, fontSize: T.body, fontWeight: '700' }}>{text}</Text>
-      {onPress && <Ionicons name="chevron-forward" size={18} color={color} />}
+      {onPress && <AppIcon name="chevron-forward" size={20} color={color} />}
     </Pressable>
   );
 }

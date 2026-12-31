@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -68,7 +68,7 @@ export function PhotoWithOutline({
             backgroundColor: C.scrim,
           }}
         >
-          <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={18} color={C.onPrimary} />
+          <AppIcon name={show ? 'eye-off-outline' : 'eye-outline'} size={20} color={C.onPrimary} />
           <Text style={{ color: C.onPrimary, fontWeight: '600', fontSize: T.small }}>
             {show ? 'Ẩn viền' : 'Hiện viền'}
           </Text>

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { inform, notify, success } from '@/lib/dialog';
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -263,7 +263,7 @@ export default function PatientHome() {
                 >{`Tái khám dự kiến: ${dayShort(nextVisit.date, today)}`}</Text>
               )}
             </View>
-            <Ionicons name="chevron-forward" size={18} color={C.textSoft} />
+            <AppIcon name="chevron-forward" size={20} color={C.textSoft} />
           </View>
         </Card>
       )}
@@ -276,7 +276,7 @@ export default function PatientHome() {
                 <LinkRow
                   key={plan.id}
                   testID="doc-phac-do"
-                  icon="document-text-outline"
+                  icon="treatment-plan"
                   tone="amber"
                   title="Đọc phác đồ mới"
                   sub={woundShortName(wounds.find((w) => w.id === plan.woundId) ?? wounds[0])}
@@ -318,7 +318,7 @@ export default function PatientHome() {
         {note && noteWound && (
           <FlatRow
             testID="ghi-chu-bac-si"
-            icon="chatbox-ellipses-outline"
+            icon="note"
             title="Lời dặn của bác sĩ"
             sub={note.instructions}
             subLines={3}

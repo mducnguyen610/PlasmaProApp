@@ -160,7 +160,7 @@ export const lessons = {
     title: 'Biểu tượng và thao tác trên ảnh',
     quick: [
       'Di một ngón liên tục dọc bờ vết thương để vẽ đường viền.',
-      'Chạm nút mức phóng để chuyển từ 1× sang 2×, 3× rồi về 1×.',
+      'Chạm nút mức phóng để chuyển từ 1× sang 2×, 4× rồi về 1×. Dùng hai ngón để phóng và kéo ảnh cùng lúc.',
       'Dùng “Hoàn tác” để lùi một thay đổi và “Làm lại” để khôi phục nếu nút có sẵn.',
     ],
     purpose: 'Nhận biết biểu tượng trên nút và dấu nhắc bên dưới ảnh.',
@@ -191,7 +191,7 @@ export const lessons = {
   experience: {
     title: 'Góp ý ứng dụng',
     quick: [
-      'Trên “Trang chủ”, mở menu ba chấm rồi chọn “Góp ý ứng dụng”.',
+      'Trên “Trang chủ”, ở mục “Khảo sát”, chọn “Góp ý ứng dụng”.',
       'Bắt đầu khảo sát mới hoặc tiếp tục bản nháp của chính mình.',
       'Trả lời từng phần rồi chọn “Gửi khảo sát”.',
     ],
@@ -207,7 +207,7 @@ export const lessons = {
   criteria: {
     title: 'Khảo sát tiêu chí',
     quick: [
-      'Trên “Trang chủ”, mở menu ba chấm rồi chọn “Khảo sát tiêu chí”.',
+      'Trên “Trang chủ”, ở mục “Khảo sát”, chọn “Khảo sát tiêu chí”.',
       'Kiểm tra đợt khảo sát và điều kiện tham gia.',
       'Chọn đúng lượt của bạn, xem lại câu trả lời rồi chọn “Gửi khảo sát”.',
     ],
@@ -603,7 +603,7 @@ export const lessons = {
       'Xem ký hiệu ở góc ảnh để biết việc còn lại: vòng tròn rỗng là chưa đánh giá, bút là chưa hoàn tất, dấu chấm than là cần xác nhận lại. Chạm “Chú giải” để hiện hoặc ẩn tên ký hiệu.',
       'Đối chiếu vị trí, mô tả và ngày chụp trên kết quả trước khi mở bộ ảnh.',
       'Chọn ảnh có dấu sao để đối chiếu số đo. Chọn “Xem chi tiết” ở cuối màn hình để mở thông tin ảnh.',
-      'Mở ảnh toàn màn hình. Tách hai ngón để phóng to, kéo để xem phần khác và chụm hai ngón để thu nhỏ. Khi xem ảnh, chạm một lần để ẩn hoặc hiện các nút. Chọn 1× để vuốt sang ảnh khác.',
+      'Mở ảnh toàn màn hình. Tách hai ngón để phóng to, kéo để xem phần khác và chụm hai ngón để thu nhỏ. Khi xem ảnh, chạm một lần để ẩn hoặc hiện các nút. Thu về 1× để vuốt sang ảnh khác.',
     ],
     result: 'Các ảnh bổ sung cung cấp góc nhìn khác của cùng vết thương. Số đo của bộ ảnh gắn với ảnh đại diện.',
     note: 'Khi đổi ảnh đại diện, kiểm tra yêu cầu đo lại và xác nhận lại phiếu đánh giá.',
@@ -781,7 +781,7 @@ export const groups = [
   ['Album ảnh', 'images-outline', ['album', 'photo']],
   ['Trang chủ và việc cần làm', 'home-outline', ['notifications']],
   ['Máy plasma', 'plasma-device', ['devices', 'deviceLog']],
-  ['Phác đồ', 'document-text-outline', ['plan']],
+  ['Phác đồ', 'treatment-plan', ['plan']],
   ['Khảo sát và góp ý', 'chatbox-ellipses-outline', ['experience', 'criteria']],
   ['Lưu trữ và bảo vệ dữ liệu', 'lock-closed-outline', ['storage']],
   ['Lỗi thường gặp', 'help-buoy-outline', ['errors']],
