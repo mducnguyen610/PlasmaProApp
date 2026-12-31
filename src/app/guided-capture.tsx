@@ -4690,7 +4690,7 @@ export default function CaptureFlow() {
         <Button
           disabled={drawingNow && (!!drawing?.mode || !outline || outline.points.length < 3)}
           label={subFooter.label}
-          icon="checkmark"
+          icon="save-outline"
           onPress={subFooter.onPress}
         />
       </BottomActionBar>
