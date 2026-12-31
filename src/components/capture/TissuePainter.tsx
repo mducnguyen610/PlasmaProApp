@@ -6,7 +6,6 @@ import Svg, { Circle, Defs, G, Mask, Path, Polygon, Polyline, Rect } from 'react
 import { AppIcon } from '@/components/base/AppIcon';
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { useZoom } from '@/components/capture/useZoom';
-import { useScrollLock } from '@/components/base/scrollLock';
 import { drawingTouch, isDrawn, TAP_SLOP } from '@/lib/capture/strokeTouch';
 import { useInk } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
@@ -45,6 +44,7 @@ export function TissuePainter({
   notice,
   shares,
   zoomTo,
+  screen,
   onTap,
   onStroke,
   onErase,
@@ -61,6 +61,8 @@ export function TissuePainter({
   shares: Partial<Record<RegionTissue, number | null>> | null;
   /** Tâm phóng khi bấm nút phóng. */
   zoomTo?: Point;
+  /** Chiều cao vùng chứa. Có thì ảnh thu lại để hàng chọn mô hiện trọn. */
+  screen?: number;
   onTap: (p: Point, zoom: number) => void;
   onStroke: (line: Point[], size: { w: number; h: number }) => void;
   onErase: (line: Point[], rx: number, ry: number) => void;
@@ -73,12 +75,14 @@ export function TissuePainter({
   const [draft, setDraft] = useState<Point[]>([]);
   const stroke = useRef<Point[]>([]);
   const erasing = tool === 'erase';
-  useScrollLock(true);
   const { w, h } = size;
   const short = useWindowDimensions().height < 700;
   const [row, setRow] = useState(0);
+  const [palette, setPalette] = useState(0);
   /** Lề hai bên khi ảnh bị thu theo chiều cao, để thông báo, nút phóng và kính lúp nằm trên ảnh. */
   const side = row && w ? Math.max(0, (row - w / zoom) / 2) : 0;
+  /** Ảnh hẹp thì nút phóng đã nằm cạnh ảnh, câu nhắc lấn sang lề trái để không bị bẻ từng chữ. */
+  const narrow = side >= 64 && w / zoom < 220;
   const at = (e: { locationX: number; locationY: number }): Point => [
     clamp01(e.locationX / w),
     clamp01(e.locationY / h),
@@ -167,7 +171,15 @@ export function TissuePainter({
         onLayout={(e) => setRow(e.nativeEvent.layout.width)}
         style={{ marginHorizontal: -space.l, alignItems: 'center' }}
       >
-        <MarkingFrame ratio={ratio} zoom={view} zoomTo={zoomTo} zoomID="phong-to" compact={short} locked>
+        <MarkingFrame
+          ratio={ratio}
+          zoom={view}
+          zoomTo={zoomTo}
+          zoomID="phong-to"
+          compact={short}
+          room={screen && palette ? screen - palette - space.m : undefined}
+          locked
+        >
           <View
             testID="khung-vung-mo"
             onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
@@ -287,9 +299,9 @@ export function TissuePainter({
           pointerEvents="box-none"
           style={{
             position: 'absolute',
-            left: side + 8,
+            left: narrow ? 8 : side + 8,
             // Chừa chỗ cho nút phóng ở góc dưới bên phải ảnh.
-            right: side + 8 + 56 + space.s,
+            right: narrow ? side + 8 : side + 8 + 56 + space.s,
             bottom: 8,
             flexDirection: 'row',
             alignItems: 'flex-end',
@@ -330,6 +342,7 @@ export function TissuePainter({
       </View>
       <View
         testID="phan-bo-mo"
+        onLayout={(e) => setPalette(e.nativeEvent.layout.height)}
         accessibilityRole="radiogroup"
         accessibilityLabel="Cọ"
         style={{ flexDirection: 'row', alignItems: 'flex-start' }}
@@ -427,9 +440,8 @@ function Brush({
       >
         {text}
       </Text>
-      {share ? (
-        <Text style={{ color: C.text, fontSize: T.caption, fontWeight: '600', textAlign: 'center' }}>{share}</Text>
-      ) : null}
+      {/* Luôn chừa dòng phần trăm, để ảnh không đổi cỡ khi vừa tô xong. */}
+      <Text style={{ color: C.text, fontSize: T.caption, fontWeight: '600', textAlign: 'center' }}>{share || ' '}</Text>
     </Pressable>
   );
 }

@@ -2,8 +2,9 @@ import { tissueComposition } from '@/lib/assessment/criteriaAssessment';
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { TissuePainter, type PaintNotice, type PaintTool } from '@/components/capture/TissuePainter';
 import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
+import { LockableScrollView } from '@/components/base/scrollLock';
 import { Image } from 'expo-image';
-import { useMemo, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useMemo, useEffect, useImperativeHandle, useRef, useState, type ReactElement, type Ref } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
@@ -58,6 +59,7 @@ export function TissueRegionEditor({
   value: saved,
   onChange,
   readOnly,
+  fill,
   onPhase,
   control,
   initial,
@@ -69,6 +71,8 @@ export function TissueRegionEditor({
   value: TissueRegion[];
   onChange?: (next: TissueRegion[]) => void;
   readOnly?: boolean;
+  /** Chiếm hết phần giữa màn và tự lo vùng cuộn: màn chứa không cuộn. */
+  fill?: boolean;
   /** Báo trạng thái để màn đặt tiêu đề và nút ở chân màn. */
   onPhase?: (
     phase: TissuePhase,
@@ -91,6 +95,7 @@ export function TissueRegionEditor({
   const C = useInk();
   const onStage = useSurface() === 'stage';
   const [box, setBox] = useState(0);
+  const [screen, setScreen] = useState(0);
   const [mode, setMode] = useState<'points' | 'free' | undefined>(
     initial && !initial.polygon.length ? 'free' : undefined,
   );
@@ -432,6 +437,22 @@ export function TissueRegionEditor({
       );
     });
 
+  const scroll = (content: ReactElement) =>
+    fill ? (
+      <LockableScrollView
+        onLayout={(e) => setScreen(e.nativeEvent.layout.height)}
+        alwaysBounceVertical={false}
+        keyboardShouldPersistTaps="handled"
+        // Ảnh tràn sát hai mép màn nên vùng cuộn cũng phải rộng tới đó, nếu không sẽ cắt ảnh.
+        style={{ flex: 1, marginHorizontal: -space.l }}
+        contentContainerStyle={{ paddingHorizontal: space.l }}
+      >
+        {content}
+      </LockableScrollView>
+    ) : (
+      content
+    );
+
   // Khoanh mô dùng cùng công cụ với đường viền toàn vết. Các vùng khác chỉ để đối chiếu.
   if (!readOnly && sel && !changing) {
     const replace = (polygon: Point[]) => {
@@ -439,62 +460,8 @@ export function TissueRegionEditor({
       setWorking({ ...sel, polygon, holes: undefined, source: 'draw', edited: undefined });
       setMode(undefined);
     };
-    return (
-      <View style={{ gap: space.s }}>
-        <OutlineEditor
-          key={sel.id}
-          image={{ photoSource: source, capture: { width, height } }}
-          value={sel.polygon}
-          mode={mode}
-          onMode={(next) => {
-            setMode(next);
-            setNote('');
-          }}
-          onEditStart={push}
-          onChange={(polygon) => {
-            setNote('');
-            setWorking({ ...sel, polygon, edited: true });
-          }}
-          onReplace={replace}
-          below={
-            compact ? null : (
-              <Text style={{ textAlign: 'center', color: C.text, fontWeight: '700', fontSize: T.titleM }}>
-                {TISSUE_LABEL[sel.tissue]}
-              </Text>
-            )
-          }
-          region={{
-            label: name(sel),
-            color: TISSUE_COLOR[sel.tissue],
-            message: note,
-            background: (
-              <>
-                {outline && outline.length >= 3 ? (
-                  <Polygon
-                    points={pts(outline)}
-                    fill="none"
-                    stroke={stage.text}
-                    strokeWidth={0.004}
-                    strokeDasharray="0.014,0.01"
-                  />
-                ) : null}
-                {saved
-                  .filter((r) => r.id !== sel.id)
-                  .map((r) => (
-                    <Path
-                      key={r.id}
-                      d={regionPath(r)}
-                      fillRule="evenodd"
-                      fill={TISSUE_COLOR[r.tissue] + '4D'}
-                      stroke={TISSUE_COLOR[r.tissue]}
-                      strokeWidth={0.004}
-                    />
-                  ))}
-              </>
-            ),
-            badges,
-          }}
-        />
+    const extra = (
+      <>
         {!mode && sel.tissue !== 'tissue_unknown' ? (
           <Pressable
             testID="mo-lan"
@@ -532,7 +499,65 @@ export function TissueRegionEditor({
             />
           </View>
         ) : null}
-      </View>
+      </>
+    );
+    return (
+      <OutlineEditor
+        key={sel.id}
+        fill={fill}
+        extra={extra}
+        image={{ photoSource: source, capture: { width, height } }}
+        value={sel.polygon}
+        mode={mode}
+        onMode={(next) => {
+          setMode(next);
+          setNote('');
+        }}
+        onEditStart={push}
+        onChange={(polygon) => {
+          setNote('');
+          setWorking({ ...sel, polygon, edited: true });
+        }}
+        onReplace={replace}
+        below={
+          compact ? null : (
+            <Text style={{ textAlign: 'center', color: C.text, fontWeight: '700', fontSize: T.titleM }}>
+              {TISSUE_LABEL[sel.tissue]}
+            </Text>
+          )
+        }
+        region={{
+          label: name(sel),
+          color: TISSUE_COLOR[sel.tissue],
+          message: note,
+          background: (
+            <>
+              {outline && outline.length >= 3 ? (
+                <Polygon
+                  points={pts(outline)}
+                  fill="none"
+                  stroke={stage.text}
+                  strokeWidth={0.004}
+                  strokeDasharray="0.014,0.01"
+                />
+              ) : null}
+              {saved
+                .filter((r) => r.id !== sel.id)
+                .map((r) => (
+                  <Path
+                    key={r.id}
+                    d={regionPath(r)}
+                    fillRule="evenodd"
+                    fill={TISSUE_COLOR[r.tissue] + '4D'}
+                    stroke={TISSUE_COLOR[r.tissue]}
+                    strokeWidth={0.004}
+                  />
+                ))}
+            </>
+          ),
+          badges,
+        }}
+      />
     );
   }
 
@@ -621,7 +646,7 @@ export function TissueRegionEditor({
     );
 
   if (changing && sel)
-    return (
+    return scroll(
       <View style={{ gap: space.m }}>
         <Text testID="chon-mot-loai-mo" style={{ color: C.text, fontWeight: '700' }}>
           Đổi loại mô
@@ -677,7 +702,7 @@ export function TissueRegionEditor({
             );
           })}
         </View>
-      </View>
+      </View>,
     );
 
   const remaining = composition ? Math.round(100 - composition.coverage) : 0;
@@ -701,8 +726,9 @@ export function TissueRegionEditor({
                     ? 'Tô lan thì vạch một nét ngang.'
                     : 'Chạm hoặc khoanh để tô',
           };
-  return (
+  return scroll(
     <TissuePainter
+      screen={fill ? screen : undefined}
       source={source}
       ratio={ratio}
       outline={outline}
@@ -716,7 +742,7 @@ export function TissueRegionEditor({
       onTap={tapAt}
       onStroke={stroke}
       onErase={erase}
-    />
+    />,
   );
 }
 

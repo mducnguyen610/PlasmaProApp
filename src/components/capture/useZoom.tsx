@@ -40,11 +40,14 @@ export function useZoomGestures(
   { view, setView, max, edge }: Zoom,
   {
     locked,
+    hold: holdScroll = locked,
     solo,
     onTap,
     onSwipe,
   }: {
     locked?: boolean;
+    /** Tay chạm ảnh là khóa cuộn ngay. Mặc định theo `locked`. */
+    hold?: boolean;
     /** Khung tự nhận cả một ngón ở 1× (xem ảnh): chạm và vuốt ngang. */
     solo?: boolean;
     onTap?: (at: Point) => void;
@@ -102,7 +105,7 @@ export function useZoomGestures(
   return {
     ref: frame,
     onTouchStart: (e: GestureResponderEvent) => {
-      if (fingers(e) >= 2 || (pannable && !locked)) setHeld(true);
+      if (fingers(e) >= 2 || pannable || holdScroll) setHeld(true);
     },
     onTouchEnd: (e: GestureResponderEvent) => {
       if (!fingers(e)) setHeld(false);

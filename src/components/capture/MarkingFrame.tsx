@@ -32,6 +32,7 @@ export function MarkingFrame({
   room,
   checking,
   locked,
+  hold,
   children,
   testID,
 }: {
@@ -47,6 +48,8 @@ export function MarkingFrame({
   checking?: boolean;
   /** Công cụ đang dùng một ngón để vẽ. Hai ngón vẫn phóng và kéo ảnh. */
   locked?: boolean;
+  /** Tay chạm ảnh là khóa cuộn ngay, cả khi công cụ chỉ cần chạm từng điểm. */
+  hold?: boolean;
   children: ReactNode;
   testID?: string;
 }) {
@@ -55,7 +58,7 @@ export function MarkingFrame({
   const frame = usePhotoFrame(ratio, reserved ?? (checking ? CHECK_RESERVED : compact ? 360 : 290), room);
   const still = useZoom();
   const { view } = zoom ?? still;
-  const { ref, ...gestures } = useZoomGestures(zoom ?? still, { locked });
+  const { ref, ...gestures } = useZoomGestures(zoom ?? still, { locked, hold: hold || locked });
   const height = width / ratio;
   useEdgeHold(ref, !!zoom && (!!locked || view.zoom > 1), height);
   const w = width * view.zoom,
