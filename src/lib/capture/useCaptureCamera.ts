@@ -1,7 +1,7 @@
 import { useCameraPermissions, type CameraView } from 'expo-camera';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import type { ARCaptureData } from './ar';
 import { inspectCapabilities } from './capabilities';
@@ -11,6 +11,8 @@ import { assessCapture, WOUND_MAX_AGE_MS } from './readiness';
 import type { DeviceCapabilities } from './types';
 import { frameMirrored } from './grabFrame';
 import { useWoundTracker } from './useWoundTracker';
+import { createViewAngle, type Toward } from './viewAngle';
+import { observeRotation } from './observeRotation';
 import { waitForFrame } from './waitForFrame';
 import { cropPhoto, discardShot } from './cropPhoto';
 import { awaitShot, SHOT_TIMEOUT_MS } from './cameraRevival';
@@ -115,10 +117,40 @@ export function useCaptureCamera({
   });
   const { healthy, revive } = revival;
   const liveVisible = revival.shown;
-  const tracker = useWoundTracker(liveVisible && ready && !busy, camera, view, shutter, guideKey, previous, ratio, {
-    onFrame: healthy,
-    onStall: revive,
-  });
+  const [angle] = useState(createViewAngle);
+  const measuring = compact && isWhole(mode) && guideIndex !== undefined;
+  const tracking = liveVisible && ready && !busy;
+  const tracker = useWoundTracker(
+    tracking,
+    camera,
+    view,
+    shutter,
+    guideKey,
+    previous,
+    ratio,
+    { onFrame: healthy, onStall: revive },
+    measuring ? angle : undefined,
+  );
+  useLayoutEffect(() => {
+    if (guideIndex !== undefined) angle.aim(guideIndex);
+  }, [angle, guideIndex]);
+  useEffect(() => {
+    if (!tracking || !measuring) return;
+    const stop = observeRotation(angle.rotate);
+    return () => {
+      stop();
+      angle.reset();
+    };
+  }, [angle, measuring, tracking]);
+  // Chỉ vẽ lại khi đổi kết luận, không theo từng nhịp cảm biến.
+  const angleKey = useSyncExternalStore(
+    angle.subscribe,
+    () => {
+      const s = measuring && tracking ? angle.status(Date.now()) : null;
+      return s && (s.inside ? 'inside' : s.toward);
+    },
+    () => null,
+  );
   const primaryGrid = usePhotoReference(comparePrimary ? primary?.uri : undefined)?.grid ?? null;
   const band = tracker.guide?.band ?? null;
   const registered = useMemo(
@@ -417,6 +449,7 @@ export function useCaptureCamera({
       nearEdge: !!(compact && primaryPhoto && liveWound?.box && nearEdge(liveWound.box)),
       manualOutline: !compact && allowed && !liveWound?.found,
       instruction,
+      turning: !!angleKey && angleKey !== 'inside',
     },
     registered,
   );
@@ -448,6 +481,12 @@ export function useCaptureCamera({
     blocked,
     guidance,
     reference,
+    /** Góc máy đo từ tem. null: chưa đo được, bác sĩ tự xác nhận góc. */
+    angle: angleKey && {
+      tracker: angle,
+      inside: angleKey === 'inside',
+      toward: angleKey === 'inside' ? null : (angleKey as Toward),
+    },
     bindings: { camera, onCameraReady, onCameraError, setView },
     actions: { start, take, dispatch, aimAt: tracker.aimAt },
   };

@@ -64,6 +64,18 @@ assert.deepEqual([shadedStamp.count, shadedStamp.light?.issue], [1, 'uneven'], '
 assert.equal(issue(scene(SKIN, shade(240, 320, 170))), 'uneven', 'vết trong bóng');
 assert.match(lightAdvice('uneven'), /^Tem hoặc vết bị bóng che/);
 
+// Ga, gạc trắng quanh vết không phải là bóng che. Bóng che thật trên nền trắng vẫn được báo.
+const onCloth = (light: (x: number, y: number) => number) => {
+  const raster = scene(SKIN, light);
+  for (let y = 0; y < 400; y++)
+    for (let x = 0; x < W; x++)
+      if (Math.hypot(x - 240, y - 320) > 90)
+        for (let c = 0; c < 3; c++) raster.data[4 * (y * W + x) + c] = Math.min(255, 235 * light(x, y) ** (1 / 2.2));
+  return raster;
+};
+assert.equal(issue(onCloth(() => 0.8)), null, 'nền trắng không bị báo bóng che');
+assert.equal(issue(onCloth(shade(97, 537, 90))), 'uneven', 'tem trong bóng cạnh nền trắng');
+
 // Hai tem, một tem trong bóng.
 const two: Stamp[] = [
   [60, 500],

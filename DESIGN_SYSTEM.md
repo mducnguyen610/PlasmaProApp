@@ -107,6 +107,7 @@ Bước đo toàn vết ghim ở chân màn, theo thứ tự: một dòng diện
 - Thứ tự trên màn: thanh đầu có tên bước và tên vết, khung camera, dải 5 ảnh, nút chụp. Hướng dẫn cầm máy nằm trong bài học (dấu hỏi), không hiện khi ngắm.
 - Mỗi lúc chỉ một thông báo, nằm trong ảnh. Ưu tiên lý do khóa chụp, rồi cảnh báo của ảnh vừa chụp, rồi hướng dẫn. Thông báo ở mép dưới, chuyển lên mép trên khi che tem, vết hoặc cung chỉ hướng.
 - Một cung ở mép khung chỉ hướng dịch máy: cam kèm mũi tên khi cần dịch, xanh khi đã đúng góc. Không làm mờ vùng ngoài cung vì có thể che tem.
+- Vừa khung và Vết lớn: góc máy đo từ tem trên khung xem, gộp vài khung và cảm biến xoay (`src/lib/capture/viewAngle.ts`). Đĩa nhỏ ở góc trên trái (`AngleDial`), tự đổi góc khi che tem, cung hoặc thông báo, ẩn khi không còn chỗ: chấm là góc hiện tại, vòng là góc cần chụp, cam khi còn lệch, xanh khi đã vào vòng. Chấm đi cùng chiều với máy. Câu nhắc và cung lấy hướng từ cùng số đo này, kể cả khi đã nghiêng quá mức. Ảnh nghiêng 20° ± 7°, ảnh chính diện lệch tối đa 10°; các mức này là tạm, chờ bác sĩ xác nhận. Không đọc được góc thì ẩn đĩa. Số đo góc không khóa nút chụp và không dùng để tính diện tích.
 - Đếm ngược trên nút chụp. Màu cam cần nêu thao tác cụ thể hoặc lý do đang chờ. Chỉ báo lỗi có tín hiệu xác định.
 - Dùng hướng trên màn hình để chỉ bờ đầu, bờ cuối và hướng dịch. Sơ đồ đánh dấu phần đã chụp, phần đang căn và phần còn lại. Khi có thể, đặt mũi tên ở vị trí tránh che tem.
 - Thiếu tem trên ảnh gốc thì ưu tiên chụp lại. Chỉ hiện phóng to khi chọn tìm tem. Đánh số tem theo thứ tự hiệu chuẩn và giữ trạng thái ước tính cạnh diện tích.
@@ -117,7 +118,7 @@ Bước đo toàn vết ghim ở chân màn, theo thứ tự: một dòng diện
 - Vừa khung và Vết lớn chụp theo thứ tự: từ trái, từ phải, chính diện, từ trên, từ dưới (`SHOT_ORDER` trong `src/lib/capture/protocol.ts`). Hai ảnh đầu để làm quen và để máy kiểm lóa, độ sáng, độ nét, khoảng cách, tem. Ảnh chính diện ở vị trí 3 mặc định là ảnh đại diện để đo và gán nhãn; bác sĩ vẫn đổi được. Hai mặt và Từng phần giữ thứ tự riêng. Góc của từng ảnh lưu ở `framing.view`; bộ cũ không có trường này thì góc là vị trí trong bộ, chính diện trước.
 - Trước ảnh chính diện, nêu tối đa một việc cần chỉnh rút từ ảnh vừa chụp, hiện 6 giây, tự chụp chờ trong lúc đó. Ảnh trước đạt thì không hiện gì.
 - Ảnh chính diện: tem trong khung xem cho thấy máy nghiêng quá 20° thì chỉ khóa tự chụp, vẫn chụp tay được. Ảnh đã lưu nghiêng quá 15° thì cảnh báo và cho chụp lại. Ngưỡng khung xem rộng hơn vì tem trên khung xem nhỏ, đọc góc kém chính xác.
-- Tự chụp mặc định khi bắt đầu bộ mới. Chụp tay, mở trợ giúp, mở lại nháp hay ứng dụng chuyển nền đều cần chủ động tiếp tục. Với camera thường, phải xác nhận góc bổ sung trước khi tự chụp.
+- Tự chụp mặc định khi bắt đầu bộ mới. Chụp tay, mở trợ giúp, mở lại nháp hay ứng dụng chuyển nền đều cần chủ động tiếp tục. Với camera thường, ảnh góc bổ sung chỉ tự chụp khi góc đo từ tem đã vào vòng hoặc bác sĩ chạm “Xác nhận góc”. Nút này hiện khi chưa vào vòng, để vẫn chụp được khi không đọc được góc hoặc không đưa máy tới góc đó được.
 
 ### Hướng dẫn động tác của bác sĩ
 

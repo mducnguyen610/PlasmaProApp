@@ -80,6 +80,25 @@ export function arcSpot(width: number, height: number, side: Direction, avoid: B
 }
 
 export type Place = 'bottom' | 'top';
+type Size = { width: number; height: number };
+export const messageBox = (place: Place, frame: Size, message: Size, inset: number): Box => ({
+  x: (frame.width - message.width) / 2,
+  y: place === 'top' ? inset : frame.height - inset - message.height,
+  ...message,
+});
+
+/** Chỗ đặt đĩa góc: góc trên trái, dưới nút đèn, rồi hai góc dưới. null khi chỗ nào cũng che thứ khác. */
+export function dialSpot(frame: Size, side: number, inset: number, torch: number, message: Box, avoid: Box[]) {
+  const right = frame.width - inset - side,
+    low = frame.height - inset - side;
+  const spots = [
+    [inset, inset],
+    [right, 2 * inset + torch],
+    [inset, low],
+    [right, low],
+  ].map(([x, y]): Box => ({ x, y, width: side, height: side }));
+  return spots.find((spot) => ![message, ...avoid].some((b) => overlaps(b, spot))) ?? null;
+}
 /**
  * Mép đặt thông báo trên ảnh. hard: tem và cung chỉ hướng, soft: vết.
  * Chỉ đổi mép khi mép kia ít che hơn, để thông báo không nhảy qua lại.
@@ -93,11 +112,7 @@ export function messagePlace(
   soft: Box[],
 ): Place {
   const cost = (place: Place) => {
-    const box = {
-      x: (frame.width - message.width) / 2,
-      y: place === 'top' ? inset : frame.height - inset - message.height,
-      ...message,
-    };
+    const box = messageBox(place, frame, message, inset);
     return hard.filter((b) => overlaps(b, box)).length * 10 + soft.filter((b) => overlaps(b, box)).length;
   };
   const other = current === 'bottom' ? 'top' : 'bottom';

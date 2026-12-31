@@ -217,7 +217,7 @@ export function CaptureTraining({
                         : ' để xem bờ. Xác nhận khi máy yêu cầu.')
                   : view === 0
                     ? 'Chụp chính diện, lấy trọn bờ và đủ tem. Ảnh này dùng để đo và gán nhãn. Chỉnh theo nhắc nhở của hai ảnh trước rồi mới chụp.'
-                    : hint.detail + '. Xác nhận góc nếu máy yêu cầu.'}
+                    : hint.detail + '. Đưa chấm trên đĩa góc vào vòng, hoặc nhấn “Xác nhận góc”.'}
             </Text>
             {/* Vừa khung và Vết lớn học chung bài này nên nêu cả hai quy tắc tem. */}
             {(whole ? (['standard', 'large'] as const) : ([kind] as const)).map((k) => (

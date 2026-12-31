@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
-import { arcSpot, CELL, messagePlace, overlaps, pointsBox, stageLayout, type Direction } from './stageLayout.ts';
+import {
+  arcSpot,
+  CELL,
+  dialSpot,
+  messageBox,
+  messagePlace,
+  overlaps,
+  pointsBox,
+  stageLayout,
+  type Direction,
+} from './stageLayout.ts';
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) <= 1, `${a} khác ${b}`);
 // Đủ chỗ: khung sát hai mép, đúng 3:4, ô ảnh 66.
@@ -68,3 +78,21 @@ assert.equal(messagePlace('bottom', inside, pill, 12, [low, high], []), 'bottom'
 assert.equal(messagePlace('top', inside, pill, 12, [low, high], []), 'top');
 // Che vết đỡ hơn che tem.
 assert.equal(messagePlace('bottom', inside, pill, 12, [high], [wound]), 'bottom');
+
+// Đĩa góc nhường tem và thông báo, hết chỗ thì ẩn.
+{
+  const frame = { width: 390, height: 520 };
+  const low = messageBox('bottom', frame, { width: 220, height: 40 }, 12);
+  const spot = (avoid: Parameters<typeof dialSpot>[5], message = low) => {
+    const box = dialSpot(frame, 88, 12, 48, message, avoid);
+    return box && [box.x, box.y];
+  };
+  const stamp = { x: 20, y: 20, width: 40, height: 40 };
+  assert.deepEqual(spot([]), [12, 12]);
+  assert.deepEqual(spot([stamp]), [290, 72]);
+  assert.deepEqual(
+    spot([stamp, { ...stamp, x: 300, y: 100 }], messageBox('top', frame, { width: 220, height: 40 }, 12)),
+    [12, 420],
+  );
+  assert.equal(spot([{ x: 0, y: 0, ...frame }]), null);
+}

@@ -1414,6 +1414,34 @@ const CA = {
       ok(kieu.length === 5 && kieu.every((k) => k === 'steady_auto'), 'kiểu chụp: ' + kieu);
     },
   ],
+  'BC09-C': [
+    'Đo góc từ tem: nhắc đúng hướng kể cả khi đi quá, vào vòng thì xanh và tự chụp không cần xác nhận, chụp tay vẫn xanh',
+    { cam: { gocMay: [0, 0] } },
+    async (s, ok) => {
+      const { p } = s;
+      const nhac = (mau) => hoi(p, async () => mau.test(await chuCua(p, 'huong-dan-chup')), 8000);
+      await vao(s, 'kt-d');
+      await s.canh({ nghieng: 0, gocMay: [0, 0] });
+      ok(await nhac(/Dịch máy sang trái/), 'chưa nhắc sang trái: ' + (await chuCua(p, 'huong-dan-chup')));
+      ok(await mot(p, 'dia-goc'), 'thiếu đĩa góc');
+      await s.anh('chua-toi');
+      ok(await khongThem(p, 0, 3700), 'tự chụp khi chưa tới góc');
+      await s.canh({ gocMay: [-36, 0] });
+      ok(await nhac(/Dịch máy sang phải/), 'đi quá mà không nhắc quay lại: ' + (await chuCua(p, 'huong-dan-chup')));
+      await s.anh('qua-goc');
+      await s.canh({ dx: -90, dy: 40, gocMay: [-20, 0] });
+      ok(await nhac(/Tự chụp sau [123]/), 'tới góc mà không đếm: ' + (await chuCua(p, 'huong-dan-chup')));
+      ok(!(await mot(p, 'xac-nhan-goc')), 'tới góc rồi vẫn đòi xác nhận');
+      await s.anh('dung-goc');
+      ok(await hoi(p, async () => (await soAnh(p)) === 1, 12000), 'không tự chụp khi đã tới góc');
+      await wait(p, 900);
+      await dungTuChup(p);
+      await s.canh({ dx: 90, dy: 50, gocMay: [0, 0] });
+      ok(await nhac(/Dịch máy sang phải/), 'chụp tay không nhắc hướng: ' + (await chuCua(p, 'huong-dan-chup')));
+      await s.canh({ gocMay: [20, 0] });
+      ok(await nhac(/Đã sẵn sàng/), 'chụp tay không báo sẵn sàng: ' + (await chuCua(p, 'huong-dan-chup')));
+    },
+  ],
   'BC09-B': [
     'Chụp tay và Từng phần không có bước xác nhận; chạm xác nhận không chụp; mất điều kiện dừng đếm',
     { cam: CAM_PHAN },

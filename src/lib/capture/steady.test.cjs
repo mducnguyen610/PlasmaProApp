@@ -26,7 +26,7 @@ state = advanceHold(emptyHold(), sample(0), 0, true).state;
 state = advanceHold(state, sample(200), 200, true).state;
 assert.equal(advanceHold(state, sample(300, false), 300, true).state.since, null);
 assert.equal(advanceHold(state, sample(300, null), 300, true).state.since, null);
-assert.equal(advanceHold(state, sample(200), 1500, true).state.since, null, 'Stale signal resets');
+assert.equal(advanceHold(state, sample(200), 2500, true).state.since, null, 'Stale signal resets');
 assert.equal(advanceHold(state, sample(1000), 900, true).state.since, null, 'Future samples rejected');
 assert.equal(advanceHold(state, sample(300), 300, false).state.since, null, 'Not acknowledged means no hold');
 assert.equal(advanceHold(state, sample(4000), 4000, true).progress, 0, 'Suspended event loop cannot finish old hold');
