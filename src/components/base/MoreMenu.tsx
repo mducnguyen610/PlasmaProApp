@@ -1,10 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/base/Sheet';
 import { Text } from '@/components/base/Text';
-import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { useInk } from '@/components/base/surface';
 import { C, T, space } from '@/theme';
 
@@ -61,7 +60,7 @@ export function MenuRows({
               opacity: pressed ? 0.7 : 1,
             })}
           >
-            <AppIcon name={it.icon} size={22} color={off ? K.textSoft : it.danger ? K.red : K.primary} />
+            <AppIcon name={it.icon} size={24} color={off ? K.textSoft : it.danger ? K.red : K.primary} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: fg, fontWeight: '600', fontSize: T.body }}>{it.label}</Text>
               {off || (it.detail && !brief) ? (
@@ -116,7 +115,7 @@ export function MoreMenu({
             backgroundColor: pressed ? C.primarySoft : 'transparent',
           })}
         >
-          <Ionicons name="ellipsis-vertical" size={22} color={C.text} />
+          <AppIcon name="ellipsis-vertical" size={24} color={C.text} />
         </Pressable>
       )}
       <Sheet visible={open} title={title} onClose={close} testID={testID ? `${testID}-bang` : undefined}>

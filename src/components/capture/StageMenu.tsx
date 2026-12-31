@@ -3,12 +3,11 @@
  * - TopMenu: menu ba chấm, thả ngay dưới nút ở góc trên. Mỗi nhóm việc cách nhau một khe.
  * - BottomTools: bảng "Cần sửa gì?" sát đáy, mỗi việc một ô có hình.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { useContext, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { MenuRows, type MenuItem } from '@/components/base/MoreMenu';
 import { useInk, useSurface } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
@@ -176,7 +175,7 @@ export function BottomTools({
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="close" size={24} color={K.text} />
+            <AppIcon name="close" size={24} color={K.text} />
           </Pressable>
         </View>
         <View
@@ -201,15 +200,18 @@ export function BottomTools({
                   flexGrow: tile ? 0 : 1,
                   minHeight: 84,
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  // Hình bám mép trên để bốn hình thẳng hàng khi có ô xuống hai dòng chữ.
+                  justifyContent: 'flex-start',
                   gap: space.s,
-                  padding: space.xs,
+                  paddingTop: space.m,
+                  paddingBottom: space.xs,
+                  paddingHorizontal: space.xxs,
                   borderRadius: radius.card,
                   backgroundColor: it.main ? C.primary : K.surfaceMuted,
                   opacity: it.disabled ? 0.45 : pressed ? 0.7 : 1,
                 })}
               >
-                <AppIcon name={it.icon} size={26} color={it.main ? C.onPrimary : K.primary} />
+                <AppIcon name={it.icon} size={24} color={it.main ? C.onPrimary : K.primary} />
                 <Text style={{ color: fg, fontSize: T.caption, fontWeight: '600', textAlign: 'center' }}>
                   {it.short}
                 </Text>

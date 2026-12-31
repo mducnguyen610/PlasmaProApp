@@ -1,7 +1,7 @@
 /**
  * Thẻ và dòng phác đồ của một vết. Trạng thái và quyền theo planCard.ts; các thẻ ở đây chỉ hiển thị và dẫn đường.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -138,7 +138,7 @@ export function PatientPlanCard({
           {done ? <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{done}</Text> : null}
           {warn ? <Text style={{ color: C.amber, fontSize: T.small, fontWeight: '600' }}>{warn}</Text> : null}
         </View>
-        <Ionicons name="chevron-forward" size={size.icon.m} color={C.textSoft} />
+        <AppIcon name="chevron-forward" size={size.icon.m} color={C.textSoft} />
       </View>
       {sum.planned ? <ProgressBar pct={pct} tone={stopped ? 'gray' : pct >= 100 ? 'green' : 'blue'} /> : null}
       {reviewRow}
@@ -247,7 +247,7 @@ export function WoundPlanCard({ patient: p, wound: w }: { patient: Patient; woun
         {make ? (
           <Text style={{ color: C.primary, fontWeight: '700' }}>{state.kind === 'draft' ? 'Tiếp tục' : 'Tạo'}</Text>
         ) : (
-          <Ionicons name="chevron-forward" size={size.icon.m} color={C.textSoft} />
+          <AppIcon name="chevron-forward" size={size.icon.m} color={C.textSoft} />
         )}
       </View>
       {sum?.planned ? <ProgressBar pct={pct} tone={stopped ? 'gray' : pct >= 100 ? 'green' : 'blue'} /> : null}

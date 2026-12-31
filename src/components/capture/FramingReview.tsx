@@ -6,7 +6,7 @@ import { BottomActionBar, Button, Muted, SectionTitle } from '@/components/base/
 import { ZoomSurface } from './PhotoSet';
 import { stampCrop, type StampReading } from '@/lib/capture/colorGrid';
 import { Text } from '@/components/base/Text';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { readColorStamps } from '@/lib/capture/readStamp';
 import { fitSamples } from '@/lib/capture/stampColor';
 
@@ -55,7 +55,7 @@ function ModeCard({
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
         <Text style={{ flex: 1, color: stage.text, fontWeight: '700' }}>{label}</Text>
-        <Ionicons name="chevron-forward" color={stage.accent} size={22} />
+        <AppIcon name="chevron-forward" color={stage.accent} size={24} />
       </View>
       <Muted>{text}</Muted>
       {children}

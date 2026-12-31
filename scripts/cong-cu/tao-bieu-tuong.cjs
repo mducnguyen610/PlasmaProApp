@@ -1,5 +1,6 @@
 // Vẽ biểu tượng cài đặt, màn mở đầu và favicon từ logo dạng nét. Chạy: node scripts/cong-cu/tao-bieu-tuong.cjs
 // Android che ngoài vòng 66/108 dp, nên logo ở lớp trước rộng 48 dp để không bị cắt ở khuôn tròn.
+// Biểu tượng iPhone dùng cùng tỷ lệ với phần nhìn thấy trên Android (48/72) để logo to bằng nhau ở hai hệ máy.
 const path = require('node:path');
 const { chromium } = require('playwright');
 
@@ -20,7 +21,7 @@ const files = [
   ['thu-thap/', '#0F5F59'],
 ]
   .flatMap(([dir, bg]) => [
-    [`${dir}icon.png`, 1024, 0.6, bg],
+    [`${dir}icon.png`, 1024, 48 / 72, bg],
     [`${dir}android-icon-foreground.png`, 1024, 48 / 108, 'transparent'],
     [`${dir}splash-icon.png`, 512, 1, 'transparent'],
   ])

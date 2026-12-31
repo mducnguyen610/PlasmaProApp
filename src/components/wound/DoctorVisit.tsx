@@ -2,7 +2,7 @@
  * Một lần khám của một vết, phía bác sĩ: ảnh lớn, dải góc chụp, số đo, phiếu, nguồn đo.
  * Thay phần "bộ ảnh" của tab Ảnh cũ. Thao tác với bộ ảnh nằm trong menu ba chấm; nút chính theo việc còn thiếu (visitFooter).
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -178,7 +178,7 @@ export function DoctorVisit({
           <Notice>{`Ảnh chưa phủ đủ vết thương. ${set.coverageReview.reason ?? ''}`.trim()}</Notice>
         )}
         {im?.retakeRequested ? (
-          <Notice icon="camera-reverse-outline">{`Cần chụp lại ảnh này. ${im.retakeRequested}`}</Notice>
+          <Notice icon="camera-outline">{`Cần chụp lại ảnh này. ${im.retakeRequested}`}</Notice>
         ) : null}
         {work.blocked ? (
           <Notice tone="gray" icon="lock-closed-outline">
@@ -406,7 +406,7 @@ function Row({
         <Text style={{ flexShrink: 1, color: C.textBody, fontSize: T.small, textAlign: 'right' }}>{value}</Text>
       ) : null}
       {chip}
-      {onPress ? <Ionicons name="chevron-forward" size={size.icon.s} color={C.textSoft} /> : null}
+      {onPress ? <AppIcon name="chevron-forward" size={size.icon.s} color={C.textSoft} /> : null}
     </Pressable>
   );
 }

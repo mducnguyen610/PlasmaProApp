@@ -3,7 +3,7 @@
  * thay đổi diện tích, nhận định của bác sĩ, phác đồ (chỉ bản đầy đủ) và các mục đổi so với phiếu trước.
  * Mốc là bộ ảnh của phiếu này, kể cả khi bổ sung một phiếu cũ: không dùng số đo của lần khám mới hơn.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -178,7 +178,7 @@ export function SavedResult({
                   style={{ flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}
                 >
                   <Text style={{ color: C.textSoft, fontSize: T.small }}>{x.before}</Text>
-                  <Ionicons name="arrow-forward" size={size.icon.s} color={C.textSoft} />
+                  <AppIcon name="arrow-forward" size={size.icon.s} color={C.textSoft} />
                   <Text style={{ color: C.text, fontWeight: '700' }}>{x.after}</Text>
                 </View>
               </View>
@@ -196,7 +196,7 @@ export function SavedResult({
             })}
           >
             <Text style={{ flex: 1, color: C.primary, fontWeight: '600' }}>Xem cả phiếu</Text>
-            <Ionicons name="chevron-forward" size={size.icon.s} color={C.primary} />
+            <AppIcon name="chevron-forward" size={size.icon.s} color={C.primary} />
           </Pressable>
         </Card>
         {survey}

@@ -325,7 +325,7 @@ function IconAct({
         opacity: disabled ? 0.45 : 1,
       })}
     >
-      <AppIcon name={icon} size={22} color={onStage ? stage.text : K.primary} />
+      <AppIcon name={icon} size={24} color={onStage ? stage.text : K.primary} />
     </Pressable>
   );
 }

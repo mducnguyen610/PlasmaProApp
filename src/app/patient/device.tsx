@@ -101,7 +101,7 @@ export default function PatientDevice() {
                       },
                     ]
                   : []),
-                { label: 'Báo sự cố máy', icon: 'warning-outline', testID: 'menu-bao-su-co', onPress: report },
+                { label: 'Báo sự cố máy', icon: 'device-fault', testID: 'menu-bao-su-co', onPress: report },
               ]}
             />
           }
@@ -129,10 +129,10 @@ export default function PatientDevice() {
             <View testID="may-loi" style={{ gap: space.m }}>
               <Notice
                 tone="red"
-                icon="warning-outline"
+                icon="device-fault"
               >{`Máy báo lỗi ${recordMoment(d.fault.at, today)}. ${d.fault.message}`}</Notice>
               <Text style={{ color: C.text }}>Chạm “Báo sự cố máy”, rồi gọi bác sĩ phụ trách để được hướng dẫn.</Text>
-              <Button label="Báo sự cố máy" icon="warning-outline" onPress={report} />
+              <Button label="Báo sự cố máy" icon="device-fault" onPress={report} />
             </View>
           )}
           <View>
@@ -174,7 +174,7 @@ export default function PatientDevice() {
         </Section>
       )}
 
-      {!d?.fault && <Button label="Báo sự cố máy" variant="secondary" icon="warning-outline" onPress={report} />}
+      {!d?.fault && <Button label="Báo sự cố máy" variant="secondary" icon="device-fault" onPress={report} />}
     </Screen>
   );
 }

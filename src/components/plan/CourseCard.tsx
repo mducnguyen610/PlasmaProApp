@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { View } from 'react-native';
 
 import { ProgressLine } from '@/components/plan/PlanWeek';
@@ -115,7 +115,7 @@ export function ReviewNote({ review, forPatient }: { review: AreaReview; forPati
         backgroundColor: low ? C.amberSoft : C.surfaceMuted,
       }}
     >
-      <Ionicons
+      <AppIcon
         name={low ? 'alert-circle-outline' : review.state === 'ok' ? 'flag-outline' : 'time-outline'}
         size={20}
         color={low ? C.amber : C.textSoft}

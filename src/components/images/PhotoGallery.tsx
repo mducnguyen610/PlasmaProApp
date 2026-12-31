@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 
@@ -160,9 +160,9 @@ export function PhotoGallery({
         onPress={() => change(dir)}
         style={{ width: 44, height: 50, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Ionicons
+        <AppIcon
           name={dir < 0 ? 'chevron-back' : 'chevron-forward'}
-          size={23}
+          size={24}
           color={disabled ? C.border : C.primary}
         />
       </Pressable>
@@ -272,7 +272,7 @@ export function PhotoGallery({
                       padding: space.xxs,
                     }}
                   >
-                    <Ionicons name="image-outline" color={C.onPrimary} size={16} />
+                    <AppIcon name="image-outline" color={C.onPrimary} size={16} />
                   </View>
                 )}
               </Pressable>
@@ -298,7 +298,7 @@ export function PhotoGallery({
               onPress={() => setOverlay((v) => !v)}
               style={{ flexDirection: 'row', minHeight: 44, alignItems: 'center', gap: space.s }}
             >
-              <Ionicons name="layers-outline" size={20} color={C.primary} />
+              <AppIcon name="layers-outline" size={20} color={C.primary} />
               <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>
                 {overlay ? 'Xem ảnh gốc' : 'Xem đánh dấu'}
               </Text>

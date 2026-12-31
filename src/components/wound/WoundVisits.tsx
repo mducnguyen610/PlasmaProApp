@@ -5,7 +5,7 @@
  * - Chỉ diện tích bác sĩ đã xác nhận (cm²); lần chưa đo ghi "Chưa có số đo", không vẽ điểm, không thành 0.
  * - Chạm vào điểm (hoặc nhãn bên dưới) mở đúng ảnh gốc hoặc phiếu đã cho số đo đại diện.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, type ScrollViewInstance, useWindowDimensions, View } from 'react-native';
@@ -139,7 +139,7 @@ export function VisitAreaChart({
       <Text style={[numeric, { flexShrink: 1, fontWeight: '700', color: C.text }]}>
         {v.areaCm2 == null ? 'Chưa đo' : withAreaStatus(formatAreaDisplay(v.areaCm2), v.areaMethod)}
       </Text>
-      <Ionicons name="chevron-forward" size={16} color={C.textSoft} />
+      <AppIcon name="chevron-forward" size={16} color={C.textSoft} />
     </Pressable>
   );
   const rowDetail = ({ v, i }: (typeof points)[number]) =>
@@ -481,7 +481,7 @@ export function VisitHistory({
                     justifyContent: 'center',
                   }}
                 >
-                  <Ionicons name="document-text-outline" size={size.icon.m} color={C.textSoft} />
+                  <AppIcon name="document-text-outline" size={size.icon.m} color={C.textSoft} />
                 </View>
               )}
               <View
@@ -502,7 +502,7 @@ export function VisitHistory({
                     </Text>
                     {change ? (
                       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                        <Ionicons
+                        <AppIcon
                           name={change.arrow === 'down' ? 'arrow-down' : 'arrow-up'}
                           size={size.icon.s}
                           color={C.textBody}
@@ -536,7 +536,7 @@ export function VisitHistory({
           })}
         >
           <Text style={{ color: C.primary, fontWeight: '700' }}>{all ? 'Thu gọn' : `Xem tất cả (${rows.length})`}</Text>
-          <Ionicons name={all ? 'chevron-up' : 'chevron-down'} size={16} color={C.primary} />
+          <AppIcon name={all ? 'chevron-up' : 'chevron-down'} size={16} color={C.primary} />
         </Pressable>
       ) : null}
       {looseCount > 0 && (
