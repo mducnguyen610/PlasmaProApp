@@ -36,6 +36,7 @@ export function OutlineEditor({
   aiHull,
   onChange,
   readOnly,
+  bare,
   before,
   onEditStart,
   below,
@@ -72,6 +73,8 @@ export function OutlineEditor({
   aiHull?: Point[];
   onChange?: (pts: Point[]) => void;
   readOnly?: boolean;
+  /** Chỉ hiện ảnh và viền, không có dòng chú giải. */
+  bare?: boolean;
   /** Gọi trước mỗi thao tác (kéo điểm, thêm, xóa điểm) để màn gọi giữ hình trước đó cho nút Hoàn tác. */
   onEditStart?: () => void;
   /** FR17: hình trước khi sửa (xem lại lịch sử): vẽ viền xám nét đứt, hình sau là viền xanh. */
@@ -297,7 +300,7 @@ export function OutlineEditor({
           Vẽ một đường viền khép kín quanh vùng cần đo.
         </Text>
       ) : null}
-      {!onMode ? (
+      {!onMode && !bare ? (
         <Text style={{ color: C.textSoft, fontSize: T.caption }}>
           {before !== undefined
             ? `Viền xám nét đứt: hình trước khi sửa${before && before.length >= 3 ? '' : ', trước đó chưa có viền'}. Viền xanh: hình sau khi sửa`
