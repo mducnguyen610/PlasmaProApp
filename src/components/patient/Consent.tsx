@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { Text } from '../base/Text';
@@ -23,7 +23,7 @@ export function CheckRow({
       onPress={() => onChange(!checked)}
       style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.s, paddingVertical: space.s, minHeight: 44 }}
     >
-      <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={23} color={checked ? C.primary : C.textSoft} />
+      <AppIcon name={checked ? 'checkbox' : 'square-outline'} size={24} color={checked ? C.primary : C.textSoft} />
       <Text style={{ flex: 1, lineHeight: 21 }}>{label}</Text>
     </Pressable>
   );

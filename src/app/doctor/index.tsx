@@ -9,7 +9,7 @@ import { StuckDrafts } from '@/components/server/ServerDrafts';
 import { TabActions } from '@/components/base/TabActions';
 import { Button, Empty, Screen, SectionTitle } from '@/components/base/ui';
 import { canScanPatient } from '@/lib/patient/barcodeVault';
-import { doctorSurveyState, surveyReminder } from '@/lib/research/criteriaSurvey';
+import { doctorSurveyState, SURVEY_STATUS_LABEL } from '@/lib/research/criteriaSurvey';
 import { doctorTodo } from '@/lib/roles/doctorTodo';
 import { useStore } from '@/lib/store';
 import { features } from '@/lib/variant';
@@ -62,22 +62,6 @@ export default function DoctorHome() {
                   onPress: () => router.navigate('/doctor/account'),
                   testID: 'menu-cai-dat',
                 },
-                ...(server
-                  ? []
-                  : [
-                      {
-                        label: 'Góp ý ứng dụng',
-                        icon: 'chatbox-ellipses-outline',
-                        testID: 'survey-ux',
-                        onPress: () => router.push('/experience-survey'),
-                      } as const,
-                      {
-                        label: 'Khảo sát tiêu chí',
-                        icon: 'document-text-outline',
-                        testID: 'nhac-khao-sat',
-                        onPress: () => router.push('/criteria-survey'),
-                      } as const,
-                    ]),
               ]}
             />
           }
@@ -105,24 +89,30 @@ export default function DoctorHome() {
           />
         )
       )}
-      {survey && surveyReminder(survey) ? (
-        <FlatRows>
-          <FlatRow
-            icon="document-text-outline"
-            title="Khảo sát tiêu chí"
-            sub="Góp ý về phiếu vừa dùng"
-            onPress={() => router.push('/criteria-survey')}
-          />
-        </FlatRows>
-      ) : ux && !ux.submittedAt ? (
-        <FlatRows>
-          <FlatRow
-            icon="chatbox-ellipses-outline"
-            title="Tiếp tục góp ý"
-            sub="Góp ý ứng dụng chưa gửi"
-            onPress={() => router.push('/experience-survey')}
-          />
-        </FlatRows>
+      {/* Khảo sát luôn có mặt, kể cả khi đã gửi hoặc chưa đủ phiếu; tình trạng ghi ở dòng phụ. */}
+      {survey ? (
+        <View testID="khao-sat-trang-chu" style={{ gap: space.xs }}>
+          <SectionTitle>Khảo sát</SectionTitle>
+          <FlatRows>
+            <FlatRow
+              testID="nhac-khao-sat"
+              icon="criteria-survey"
+              title="Khảo sát tiêu chí"
+              sub={
+                SURVEY_STATUS_LABEL[survey.status] +
+                (survey.status === 'not_eligible' ? ` (${survey.completed}/${survey.needed} phiếu)` : '')
+              }
+              onPress={() => router.push('/criteria-survey')}
+            />
+            <FlatRow
+              testID="survey-ux"
+              icon="chatbox-ellipses-outline"
+              title="Góp ý ứng dụng"
+              sub={!ux ? 'Chưa thực hiện' : ux.submittedAt ? 'Đã gửi' : 'Bản nháp chưa gửi'}
+              onPress={() => router.push('/experience-survey')}
+            />
+          </FlatRows>
+        </View>
       ) : null}
     </Screen>
   );

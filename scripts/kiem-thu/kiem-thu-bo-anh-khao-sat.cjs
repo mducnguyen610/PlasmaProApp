@@ -264,8 +264,8 @@ async function session(b, video = 'wound.y4m') {
   await s.go('/doctor', 1500);
   check(
     'C-UI-03',
-    'Đủ 1 phiếu V1.0: menu Hôm nay có mục khảo sát bộ tiêu chí',
-    (await s.clickId('menu-trang-chu')) && (await s.has('nhac-khao-sat')),
+    'Đủ 1 phiếu V1.0: Trang chủ có dòng khảo sát bộ tiêu chí, không phải mở menu',
+    await s.has('nhac-khao-sat'),
   );
   await s.go('/criteria-survey', 1500);
   await s.shot('12-khao-sat-trang-chinh');
@@ -463,11 +463,7 @@ async function session(b, video = 'wound.y4m') {
       JSON.stringify((await s.data()).surveyResponses.filter((r) => r.campaignId === camp.id)) === JSON.stringify(resp),
   );
   await s.go('/doctor', 1200);
-  check(
-    'C-UI-16',
-    'Menu Hôm nay luôn có hai khảo sát',
-    (await s.clickId('menu-trang-chu')) && (await s.has('nhac-khao-sat')) && (await s.has('survey-ux')),
-  );
+  check('C-UI-16', 'Trang chủ luôn có hai dòng khảo sát', (await s.has('nhac-khao-sat')) && (await s.has('survey-ux')));
   const surveyData = await s.data();
   const pageErrC = [...s.errors];
   await s.browser.close();

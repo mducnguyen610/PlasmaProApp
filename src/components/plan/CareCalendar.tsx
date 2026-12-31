@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
@@ -31,13 +31,13 @@ function weekText(from: string, to: string) {
 }
 
 function StateMark({ state }: { state: MarkState }) {
-  if (state === 'done') return <Ionicons name="checkmark" size={16} color={C.green} />;
+  if (state === 'done') return <AppIcon name="checkmark" size={16} color={C.green} />;
   if (state === 'planned') return <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.primary }} />;
-  if (state === 'other') return <Ionicons name="help" size={14} color={C.textSoft} />;
-  if (state === 'off') return <Ionicons name="close" size={14} color={C.textSoft} />;
+  if (state === 'other') return <AppIcon name="help" size={16} color={C.textSoft} />;
+  if (state === 'off') return <AppIcon name="close" size={16} color={C.textSoft} />;
   return null;
 }
-const VisitMark = () => <Ionicons name="calendar-outline" size={14} color={C.primary} />;
+const VisitMark = () => <AppIcon name="calendar-outline" size={16} color={C.primary} />;
 
 /**
  * Lịch của bệnh nhân (DESIGN_SYSTEM.md mục 1.12): mở ra là tuần này, "Cả tháng" mở rộng thành lưới tháng tại chỗ.
@@ -259,7 +259,7 @@ function CalendarLink({
       })}
     >
       <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{label}</Text>
-      {icon && <Ionicons name={icon} size={18} color={C.primary} />}
+      {icon && <AppIcon name={icon} size={20} color={C.primary} />}
     </Pressable>
   );
 }
@@ -287,7 +287,7 @@ function NavButton({
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Ionicons name={icon} size={20} color={C.primary} />
+      <AppIcon name={icon} size={20} color={C.primary} />
     </Pressable>
   );
 }

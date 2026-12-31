@@ -178,7 +178,7 @@ async function dien({ p, go, rec }) {
     'PD-15',
     'Màn "Đã lưu đánh giá": không ghi mục có câu trả lời như cũ là thay đổi',
     (await id(p, 'da-luu-phieu').isVisible()) &&
-      !/([^\n]+)\s*\n\s*\S?\s*\n?\1\s*$/m.test(await id(p, 'thay-doi-phieu').innerText()),
+      !/^([^\n]+)\s*\n\s*\S?\s*\n?\1\s*$/m.test(await id(p, 'thay-doi-phieu').innerText()),
     await id(p, 'thay-doi-phieu').innerText(),
   );
   await id(p, 'xem-ca-phieu').click();

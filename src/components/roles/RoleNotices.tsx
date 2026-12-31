@@ -64,7 +64,7 @@ export function PatientNotices() {
               return (
                 <LinkRow
                   key={plan.id}
-                  icon="document-text-outline"
+                  icon="treatment-plan"
                   tone="amber"
                   title={`Đọc phác đồ mới${w ? ` cho ${woundInline(w)}` : ''}`}
                   sub={`Bác sĩ cập nhật ${recordMoment(plan.editedAt, today).replace(/^./, (c) => c.toLocaleLowerCase('vi'))}`}
@@ -82,7 +82,7 @@ export function PatientNotices() {
               return (
                 <LinkRow
                   key={im.id}
-                  icon="camera-reverse-outline"
+                  icon="camera-outline"
                   tone="amber"
                   title={`Tái khám để chụp lại ảnh${w ? ` ${woundInline(w)}` : ''}`}
                   sub={im.retakeRequested}
@@ -164,7 +164,7 @@ export function AdminNotices() {
             {t.reports.map((r) => (
               <LinkRow
                 key={r.id}
-                icon="chatbubble-ellipses-outline"
+                icon="warning-outline"
                 tone="amber"
                 title={r.content}
                 sub={[

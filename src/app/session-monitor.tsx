@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, useWindowDimensions, View } from 'react-native';
@@ -322,7 +322,7 @@ export default function SessionMonitor() {
   // Không có lệnh dừng qua cáp trong giao thức hiện tại (chỉ giả lập có): nói rõ, không tự tạo cơ chế thay thế.
   const noStopNotice =
     running && !canStop ? (
-      <Notice tone={semantic.danger.tone} icon="hand-left-outline">
+      <Notice tone={semantic.danger.tone} icon="stop-circle-outline">
         {linkLost
           ? 'Đang mất kết nối nên không dừng được từ ứng dụng. Muốn dừng ngay, hãy bấm nút dừng trên máy.'
           : 'Muốn dừng, hãy bấm nút dừng trên máy.'}
@@ -485,7 +485,7 @@ export default function SessionMonitor() {
                 : { alignItems: 'center', paddingVertical: space.xl }
             }
           >
-            <Ionicons name="checkmark-circle" size={win.height < 700 ? 40 : 88} color={C.green} />
+            <AppIcon name="checkmark-circle" size={win.height < 700 ? 40 : 88} color={C.green} />
             <View style={win.height < 700 ? { flex: 1, gap: space.xxs } : { alignItems: 'center', gap: space.s }}>
               <Text
                 accessibilityRole="header"
@@ -518,7 +518,7 @@ export default function SessionMonitor() {
           </View>
         )}
         {ackMissing && (
-          <Notice tone={semantic.warning.tone} icon="document-text-outline">
+          <Notice tone={semantic.warning.tone} icon="treatment-plan">
             Bác sĩ đã đổi phác đồ. Hãy đọc, xác nhận và nạp lại phác đồ trước khi điều trị.
           </Notice>
         )}
@@ -532,7 +532,7 @@ export default function SessionMonitor() {
             <Button
               label="Bắt đầu điều trị"
               variant="secondary"
-              icon="play-outline"
+              icon="play-circle-outline"
               disabled={!canStart}
               reason={canStart ? undefined : (startWhy ?? 'Bạn chưa xác nhận đã đọc phác đồ đang áp dụng.')}
               onPress={canStart ? requestStart : () => {}}
@@ -593,7 +593,7 @@ export default function SessionMonitor() {
         <Button
           label="Báo bất thường"
           variant="secondary"
-          icon="chatbubble-ellipses-outline"
+          icon="warning-outline"
           onPress={() =>
             router.push({
               pathname: '/report',
@@ -606,7 +606,7 @@ export default function SessionMonitor() {
         <Button
           label="Báo sự cố máy"
           variant="secondary"
-          icon="construct-outline"
+          icon="device-fault"
           onPress={() => router.push({ pathname: '/report', params: { kind: 'device' } })}
         />
       )}
@@ -694,7 +694,7 @@ export default function SessionMonitor() {
               accessibilityLabel={`Không rõ máy đang chạy hay đã dừng. Lần cuối máy báo: ${SESSION_LABEL[st.state]}${st.remainingSec != null ? `, còn ${fmtRemaining(st.remainingSec)}` : ''}`}
               style={{ alignItems: 'center', gap: space.s, paddingVertical: space.m }}
             >
-              <Ionicons name="help-circle-outline" size={36} color={C.onNavyWarn} />
+              <AppIcon name="help-circle-outline" size={36} color={C.onNavyWarn} />
               <Text
                 style={{
                   fontSize: typeScale.sectionTitle.size,
@@ -735,7 +735,7 @@ export default function SessionMonitor() {
               accessibilityLabel={st ? SESSION_LABEL[st.state] : 'Chưa nhận trạng thái'}
               style={{ alignItems: 'center', gap: space.s, paddingVertical: space.m }}
             >
-              <Ionicons
+              <AppIcon
                 name={
                   !st
                     ? 'radio-outline'
@@ -807,7 +807,7 @@ export default function SessionMonitor() {
           )}
           {/* Chỉ thiết bị giả lập có nút bắt đầu trên ứng dụng. Nút này ở thân màn, không ở chỗ nút Dừng (chân màn). */}
           {ackMissing && (
-            <Notice tone={semantic.warning.tone} icon="document-text-outline">
+            <Notice tone={semantic.warning.tone} icon="treatment-plan">
               Bác sĩ đã đổi phác đồ. Hãy đọc, xác nhận và nạp lại phác đồ trước khi điều trị.
             </Notice>
           )}
@@ -821,7 +821,7 @@ export default function SessionMonitor() {
               <Button
                 label="Bắt đầu điều trị"
                 variant="secondary"
-                icon="play-outline"
+                icon="play-circle-outline"
                 disabled
                 reason={startWhy ?? 'Bạn chưa xác nhận đã đọc phác đồ đang áp dụng.'}
                 onPress={() => {}}
@@ -830,7 +830,7 @@ export default function SessionMonitor() {
           )}
           {canStart && (
             <View style={{ gap: space.s }}>
-              <Button label="Bắt đầu điều trị" variant="secondary" icon="play-outline" onPress={requestStart} />
+              <Button label="Bắt đầu điều trị" variant="secondary" icon="play-circle-outline" onPress={requestStart} />
               <Muted>Nút này chỉ có khi dùng máy giả lập. Với máy thật, hãy bấm nút bắt đầu trên máy.</Muted>
             </View>
           )}

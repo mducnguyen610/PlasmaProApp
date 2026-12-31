@@ -1,6 +1,6 @@
 import { recordLabel } from '@/lib/patient/patientMatch';
 import { notify, success } from '@/lib/dialog';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { FlatRow, FlatRows } from '@/components/base/Lead';
@@ -285,7 +285,7 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
                     />
                   )}
                   {n === 0 && (
-                    <Ionicons
+                    <AppIcon
                       name={rest ? 'moon-outline' : 'alert-circle'}
                       size={16}
                       color={rest ? C.textFaint : C.amber}
@@ -309,11 +309,11 @@ export function DeviceView({ device, level, tab }: { device: Device; level: 'doc
               <Text style={{ fontSize: T.caption, color: C.textSoft }}>Đã điều trị</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-              <Ionicons name="moon-outline" size={14} color={C.textFaint} />
+              <AppIcon name="moon-outline" size={16} color={C.textFaint} />
               <Text style={{ fontSize: T.caption, color: C.textSoft }}>Nghỉ</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-              <Ionicons name="alert-circle" size={14} color={C.amber} />
+              <AppIcon name="alert-circle" size={16} color={C.amber} />
               <Text style={{ fontSize: T.caption, color: C.textSoft }}>Bỏ lỡ</Text>
             </View>
           </View>

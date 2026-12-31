@@ -2,7 +2,7 @@
  * Hai ảnh cạnh nhau (lần đầu và gần nhất, hoặc lần trước và lần này), dòng thay đổi diện tích và nét diễn biến.
  * Dùng chung cho màn vết thương của bác sĩ và bệnh nhân, màn sau khi lưu phiếu và màn Phác đồ.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Image, type ImageProps } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
@@ -144,7 +144,7 @@ export function ChangeSummary({
         {line.number || line.arrow ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
             {line.arrow ? (
-              <Ionicons name={line.arrow === 'down' ? 'arrow-down' : 'arrow-up'} size={size.icon.m} color={C.text} />
+              <AppIcon name={line.arrow === 'down' ? 'arrow-down' : 'arrow-up'} size={size.icon.m} color={C.text} />
             ) : null}
             {line.number ? (
               <Text style={[{ color: C.text, fontSize: T.stat, fontWeight: '700' }, numeric]}>{line.main}</Text>
@@ -166,7 +166,7 @@ export function ChangeSummary({
         {chart ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
             {roomy ? <Sparkline visits={visits!} /> : null}
-            <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={size.icon.s} color={C.textSoft} />
+            <AppIcon name={expanded ? 'chevron-up' : 'chevron-down'} size={size.icon.s} color={C.textSoft} />
           </View>
         ) : null}
       </View>

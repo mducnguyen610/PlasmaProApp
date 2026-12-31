@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -58,7 +58,7 @@ export function useDoctorListFilters(tabs: ReactNode, label: string, active: boo
       })}
     >
       <View style={{ padding: space.xs, borderRadius: radius.m, backgroundColor: active ? C.primary : C.primarySoft }}>
-        <Ionicons name="options-outline" size={size.icon.l} color={active ? C.onPrimary : C.primary} />
+        <AppIcon name="options-outline" size={size.icon.l} color={active ? C.onPrimary : C.primary} />
       </View>
     </Pressable>
   );

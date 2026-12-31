@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { Pressable, View } from 'react-native';
 import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
 
@@ -78,7 +78,7 @@ export function FrameFitCards({
             >
               <Illustration fit={f} />
               {on ? (
-                <Ionicons
+                <AppIcon
                   name="checkmark-circle"
                   style={{ position: 'absolute', top: 4, right: 4 }}
                   size={20}

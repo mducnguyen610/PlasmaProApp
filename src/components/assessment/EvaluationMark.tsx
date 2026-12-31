@@ -1,5 +1,5 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/base/Text';
@@ -7,7 +7,7 @@ import { C, numeric, radius, size, space, T } from '@/theme';
 import { EVALUATION_TODO, type EvaluationTodo } from '@/theme.status';
 
 const KEYS = Object.keys(EVALUATION_TODO) as EvaluationTodo[];
-type IconName = ComponentProps<typeof Ionicons>['name'];
+type IconName = AppIconName;
 
 /** Ký hiệu tròn của một việc đánh giá. Hình khác nhau nên không chỉ dựa vào màu. */
 export function EvaluationSymbol({ state }: { state: EvaluationTodo }) {
@@ -17,7 +17,7 @@ export function EvaluationSymbol({ state }: { state: EvaluationTodo }) {
     return <View style={{ ...ring, borderWidth: 4, borderColor: color, backgroundColor: C.card }} />;
   return (
     <View style={{ ...ring, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={icon as IconName} size={12} color={C.onPrimary} />
+      <AppIcon name={icon as IconName} size={12} color={C.onPrimary} />
     </View>
   );
 }
@@ -101,7 +101,7 @@ export function EvaluationLegend({ counts }: { counts: Record<EvaluationTodo, nu
           <Text numberOfLines={1} style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>
             Chú giải
           </Text>
-          <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={C.primary} />
+          <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={16} color={C.primary} />
         </View>
       </Pressable>
       {open && (

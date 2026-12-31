@@ -1,8 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { View } from 'react-native';
 
 import { Text } from '@/components/base/Text';
-import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { type IconName } from '@/components/base/ui';
 import { DEVICE_STATUS_LABEL, type DeviceStatusKey } from '@/lib/equipment/deviceStatusView';
 import { LINK_LABEL } from '@/lib/device/labels';
@@ -78,7 +77,7 @@ export function DeviceStatusBar({
         borderLeftColor: semantic[st.role].bar,
       }}
     >
-      <Ionicons name={st.icon} size={22} color={semantic[st.role].fg} />
+      <AppIcon name={st.icon} size={24} color={semantic[st.role].fg} />
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: typeScale.body.size, lineHeight: 22, fontWeight: '700', color: semantic[st.role].fg }}>
           {label}
@@ -141,9 +140,9 @@ export function LinkDiagram({ linkState, deviceCode }: { linkState: LinkState; d
           }}
         />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-          <Ionicons
+          <AppIcon
             name={on ? 'checkmark-circle' : busy ? 'sync-outline' : 'unlink-outline'}
-            size={14}
+            size={16}
             color={semantic[role].fg}
           />
           <Text style={{ fontSize: T.caption, fontWeight: '700', color: semantic[role].fg }}>

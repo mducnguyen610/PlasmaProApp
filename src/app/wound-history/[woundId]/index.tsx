@@ -328,7 +328,7 @@ function MeasurementList({
                 m.kind === 'tham-khao'
                   ? 'sparkles-outline'
                   : m.kind === 'danh-gia'
-                    ? 'clipboard-outline'
+                    ? 'assessment-list'
                     : 'resize-outline'
               }
               tone={m.kind === 'tham-khao' ? 'gray' : 'teal'}
@@ -346,7 +346,7 @@ function MeasurementList({
                     {m.kind === 'bac-si' && !stamped && (
                       <StatusChip status={SOURCE.doctor} label={SOURCE.doctor.label} />
                     )}
-                    {m.kind === 'danh-gia' && <Chip label="Ghi trong đánh giá" tone="teal" icon="clipboard-outline" />}
+                    {m.kind === 'danh-gia' && <Chip label="Ghi trong đánh giá" tone="teal" icon="assessment-list" />}
                     {m.kind === 'tham-khao' && (
                       <StatusChip
                         status={SOURCE.ai}

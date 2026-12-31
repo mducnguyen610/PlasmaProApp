@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { createContext, useContext, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -55,7 +55,7 @@ export function TabActions({ topic, title, label, testID, items, remind, filter 
           accessibilityLabel={total ? `Thông báo, có ${total} việc cần xử lý` : 'Thông báo, không có việc cần xử lý'}
           style={actionStyle}
         >
-          <Ionicons name="notifications-outline" size={24} color={C.text} />
+          <AppIcon line name="notifications-outline" size={24} color={C.text} />
           {total > 0 && (
             <View
               testID="cham-do"
@@ -87,7 +87,7 @@ export function TabActions({ topic, title, label, testID, items, remind, filter 
             accessibilityLabel={label}
             style={actionStyle}
           >
-            <Ionicons name="ellipsis-vertical" size={24} color={C.text} />
+            <AppIcon name="ellipsis-vertical" size={24} color={C.text} />
             {remind && (
               <View
                 testID="nhac-khao-sat"
@@ -99,7 +99,7 @@ export function TabActions({ topic, title, label, testID, items, remind, filter 
                   borderRadius: radius.m,
                 }}
               >
-                <Ionicons name="alert-circle" color={C.amber} size={16} />
+                <AppIcon name="alert-circle" color={C.amber} size={16} />
               </View>
             )}
           </Pressable>

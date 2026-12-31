@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -79,7 +79,7 @@ export function FaceMeasure({
             onPress={join}
             style={{ flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 48 }}
           >
-            <Ionicons name={joined ? 'checkbox' : 'square-outline'} size={24} color={stage.accent} />
+            <AppIcon name={joined ? 'checkbox' : 'square-outline'} size={24} color={stage.accent} />
             <Text style={{ flex: 1, color: stage.text }}>
               Viền hai mặt dừng ở cùng một đường ranh, không phủ lên nhau
             </Text>
@@ -246,13 +246,14 @@ function OneFace({
           </View>
         )}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-          <Button label="Chụp lại" icon="camera-reverse-outline" variant="ghost" disabled={busy} onPress={retake} />
+          <Button label="Chụp lại" icon="camera-outline" variant="ghost" disabled={busy} onPress={retake} />
           <Button label="Không đo mặt này" variant="ghost" disabled={busy} onPress={() => keep(null)} />
         </View>
       </LockableScrollView>
       <BottomActionBar>
         <Button
           label={points ? 'Sửa' : 'Khoanh tay'}
+          icon={points ? 'capture-edit-outline' : 'capture-draw-outline'}
           variant={points ? 'secondary' : 'primary'}
           disabled={busy}
           onPress={edit}

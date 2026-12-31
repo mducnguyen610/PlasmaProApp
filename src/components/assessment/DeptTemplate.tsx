@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -53,7 +53,7 @@ function ScaleCard({
         <Text style={{ color: C.text, fontWeight: '700', fontSize: T.titleM }}>{title}</Text>
         <Text style={{ color: C.textSoft, fontSize: T.small }}>{sub}</Text>
       </View>
-      <Ionicons name="chevron-forward" size={20} color={C.textSoft} />
+      <AppIcon name="chevron-forward" size={20} color={C.textSoft} />
     </Pressable>
   );
 }
@@ -116,7 +116,7 @@ function UnavailableScaleCard({
             opacity: pressed ? 0.6 : 1,
           })}
         >
-          <Ionicons name={open ? 'information-circle' : 'information-circle-outline'} size={22} color={C.primary} />
+          <AppIcon name={open ? 'information-circle' : 'information-circle-outline'} size={24} color={C.primary} />
         </Pressable>
       </View>
       <Text aria-hidden importantForAccessibility="no" style={{ color: C.textSoft, fontSize: T.small }}>
@@ -194,7 +194,7 @@ export function CheckRow({
           justifyContent: 'center',
         }}
       >
-        {checked ? <Ionicons name="checkmark" size={20} color={C.onPrimary} /> : null}
+        {checked ? <AppIcon name="checkmark" size={20} color={C.onPrimary} /> : null}
       </View>
     </Pressable>
   );
@@ -223,7 +223,7 @@ export function UnusedGroup({
         style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.s }}
       >
         <Text style={{ flex: 1, color: C.text, fontWeight: '700' }}>{`${title} (${names.length})`}</Text>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.textSoft} />
+        <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.textSoft} />
       </Pressable>
       {open ? (
         <View style={{ paddingBottom: space.s }}>

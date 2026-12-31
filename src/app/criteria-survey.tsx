@@ -1,5 +1,5 @@
 import { notify, success } from '@/lib/dialog';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import Constants from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -98,7 +98,7 @@ function CriterionNote({
           opacity: pressed ? 0.7 : 1,
         })}
       >
-        <Ionicons
+        <AppIcon
           name={open ? 'chevron-up' : hasNote ? 'document-text-outline' : 'add'}
           size={size.icon.m}
           color={C.primary}
@@ -502,7 +502,7 @@ export default function CriteriaSurvey() {
                   alignItems: 'center',
                 }}
               >
-                <Ionicons
+                <AppIcon
                   name={value === 'no_basis' ? 'radio-button-on' : 'radio-button-off'}
                   size={size.icon.m}
                   color={C.primary}
@@ -616,14 +616,14 @@ export default function CriteriaSurvey() {
                 <Text
                   style={{ flex: 1, color: C.textBody }}
                 >{`Phần ${s}. ${SECTIONS.find((x) => x.code === s)!.title}: còn ${n}`}</Text>
-                <Ionicons name="chevron-forward" size={16} color={C.textSoft} />
+                <AppIcon name="chevron-forward" size={16} color={C.textSoft} />
               </Pressable>
             ) : null;
           })}
         </View>
       ) : (
         <View testID="ks-du" style={{ flexDirection: 'row', gap: space.s, alignItems: 'center' }}>
-          <Ionicons name="checkmark-circle" size={20} color={C.green} />
+          <AppIcon name="checkmark-circle" size={20} color={C.green} />
           <Text style={{ color: C.text, fontWeight: '600' }}>Đã trả lời đủ. Kiểm tra lại rồi gửi.</Text>
         </View>
       )}

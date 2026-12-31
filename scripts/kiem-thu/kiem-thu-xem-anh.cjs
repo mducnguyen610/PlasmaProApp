@@ -139,10 +139,12 @@ async function run() {
       await page.goto(base + '/images/' + id);
       await page.getByTestId('anh-xem-truoc').click();
       const full = page.getByTestId('anh-toan-man-hinh');
-      const layer = full.locator('svg').first();
+      const layer = full.locator('svg[viewBox="0 0 1 1"]').first();
       await layer.waitFor();
       await page.waitForFunction((portrait) => {
-        const box = document.querySelector('[data-testid="anh-toan-man-hinh"] svg')?.getBoundingClientRect();
+        const box = document
+          .querySelector('[data-testid="anh-toan-man-hinh"] svg[viewBox="0 0 1 1"]')
+          ?.getBoundingClientRect();
         return box && Math.abs(box.width / box.height - (portrait ? 0.5 : 2)) < 0.02;
       }, id === 'IMG9105');
       const size = await layer.boundingBox();
@@ -151,7 +153,9 @@ async function run() {
       await page.waitForFunction(
         (w) =>
           Math.abs(
-            document.querySelector('[data-testid="anh-toan-man-hinh"] svg').getBoundingClientRect().width - 2 * w,
+            document.querySelector('[data-testid="anh-toan-man-hinh"] svg[viewBox="0 0 1 1"]').getBoundingClientRect()
+              .width -
+              2 * w,
           ) < 1,
         size.width,
       );

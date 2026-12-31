@@ -109,8 +109,8 @@ function DoctorNotifications() {
               t.retakes.map((im) => (
                 <LinkRow
                   key={im.id}
-                  icon="camera-reverse-outline"
-                  media={<WoundThumb woundId={im.woundId} icon="camera-reverse-outline" />}
+                  icon="camera-outline"
+                  media={<WoundThumb woundId={im.woundId} icon="camera-outline" />}
                   tone="amber"
                   title={who(im.patientId, im.woundId)}
                   sub={[photoName(im), im.retakeRequested || 'Đã yêu cầu chụp lại'].join(' · ')}

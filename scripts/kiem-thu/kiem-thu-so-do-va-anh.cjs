@@ -93,9 +93,9 @@ async function run() {
     await go('/images/IMG9105');
     await page.getByText('Đánh dấu trên ảnh', { exact: true }).first().click();
     await page.getByLabel('Phóng to ảnh có đánh dấu').first().click();
-    await full.locator('svg').first().waitFor({ state: 'visible' });
+    await full.locator('svg[viewBox="0 0 1 1"]').first().waitFor({ state: 'visible' });
     await full.locator('img').first().waitFor({ state: 'visible' });
-    const svg = await full.locator('svg').first().boundingBox();
+    const svg = await full.locator('svg[viewBox="0 0 1 1"]').first().boundingBox();
     const img = await full.locator('img').first().boundingBox();
     assert.ok(Math.abs(img.width / img.height - 0.5) < 0.01);
     for (const k of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(img[k] - svg[k]) < 1);

@@ -3,6 +3,7 @@
 | | Bản đầy đủ (`day-du`) | Bản thu thập ảnh (`thu-thap`) |
 |---|---|---|
 | Tên trên máy | Plasma Pro | Plasma Pro Thu thập |
+| Tên ở đầu Trang chủ | Plasma Pro | Plasma Pro |
 | Mã ứng dụng | `vn.edu.hust.plasmapro` | `vn.edu.hust.plasmapro.thuthap` |
 | Vai trò | Bác sĩ, bệnh nhân, quản trị viên | Bác sĩ |
 | Phác đồ, thiết bị | Có | Không |

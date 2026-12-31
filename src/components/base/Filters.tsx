@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -97,7 +97,7 @@ export function FilterButton({
         borderColor: on ? C.primary : C.border,
       })}
     >
-      <Ionicons name="funnel-outline" size={18} color={on ? C.onPrimary : C.primary} />
+      <AppIcon name="funnel-outline" size={20} color={on ? C.onPrimary : C.primary} />
       <Text style={[{ color: on ? C.onPrimary : C.primary, fontWeight: '700' }, numeric]}>
         {on ? `Lọc (${count})` : 'Lọc'}
       </Text>
@@ -152,7 +152,7 @@ export function ActiveFilters({
             })}
           >
             <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small, maxWidth: 200 }}>{v}</Text>
-            <Ionicons name="close" size={16} color={C.primary} />
+            <AppIcon name="close" size={16} color={C.primary} />
           </Pressable>
         );
       })}
@@ -177,9 +177,9 @@ export function ActiveFilters({
             borderColor: C.primary,
           })}
         >
-          <Ionicons name="swap-vertical" size={14} color={C.primary} />
+          <AppIcon name="swap-vertical" size={16} color={C.primary} />
           <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small, maxWidth: 200 }}>{c.label}</Text>
-          <Ionicons name="close" size={16} color={C.primary} />
+          <AppIcon name="close" size={16} color={C.primary} />
         </Pressable>
       ))}
     </ScrollView>
@@ -266,7 +266,7 @@ export function FilterField({
       >
         {text}
       </Text>
-      {!empty && <Ionicons name="chevron-forward" size={18} color={C.textFaint} />}
+      {!empty && <AppIcon name="chevron-forward" size={20} color={C.textFaint} />}
     </Pressable>
   );
 }
@@ -306,7 +306,7 @@ export function FilterOptionList({
               opacity: pressed ? 0.7 : 1,
             })}
           >
-            <Ionicons name={icon} size={22} color={on ? C.primary : C.textFaint} />
+            <AppIcon name={icon} size={24} color={on ? C.primary : C.textFaint} />
             <Text style={{ flex: 1, color: C.text, fontWeight: on ? '700' : '400' }}>{o.label}</Text>
           </Pressable>
         );
@@ -447,7 +447,7 @@ export function DataOverview({
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 28 }}>
           <Text style={{ flex: 1, color: C.navy, fontWeight: '700' }}>{title}</Text>
-          <Ionicons name="chevron-forward" size={18} color={C.textFaint} />
+          <AppIcon name="chevron-forward" size={20} color={C.textFaint} />
         </View>
         <View style={{ flexDirection: 'row' }}>
           {items.map((i) => (

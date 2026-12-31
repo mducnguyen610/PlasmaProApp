@@ -352,7 +352,7 @@ export function TissuePainter({
         })}
         <View style={{ width: 1, height: 44, marginTop: space.xs, backgroundColor: C.border }} />
         <Brush testID="tay" label="Tẩy" text="Tẩy" on={erasing} onPress={() => onTool('erase')} share="">
-          <AppIcon name="capture-erase" size={22} color={C.text} />
+          <AppIcon name="capture-erase" size={24} color={C.text} />
         </Brush>
       </View>
     </View>

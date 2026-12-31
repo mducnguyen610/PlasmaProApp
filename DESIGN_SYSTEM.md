@@ -293,6 +293,8 @@ Ngày ở màn của bệnh nhân lấy từ `src/lib/patient/patientDate.ts`:
 Màu và logo:
 
 - `C.action` (navy) dành cho nút chính. Khối mức 1 dùng màu ở mục 1.11. `C.primary` (xanh) dành cho liên kết, mục đang chọn và nút trong buồng chụp nền tối.
+- Biểu tượng là hình đặc, vẽ bằng `AppIcon` (`src/components/base/AppIcon.tsx`), hình nằm trong `src/theme.icons.ts` do `scripts/cong-cu/tao-hinh-bieu-tuong.cjs` sinh từ bộ Phosphor. Nét thường (`line`) chỉ dùng cho tab chưa chọn, nút trợ giúp và chuông trên thanh tiêu đề. Hình rỗng chỉ dùng cho ô chưa chọn và trạng thái chưa có gì. Máy Plasma giữ hình tự vẽ có dây.
+- Mỗi việc một hình ở mọi màn: Khảo sát tiêu chí `criteria-survey`, Góp ý ứng dụng `chatbox-ellipses-outline`, Đánh giá và phiếu `assessment-list`, Phác đồ `treatment-plan`, Bệnh nền và thuốc `comorbidity`, Báo bất thường `warning-outline`, Báo sự cố máy `device-fault`, Lời dặn và ghi chú `note`, Hồ sơ `patient-record`, chụp và chụp lại `camera`, Dữ liệu `server-outline`, Chỉnh đường viền `capture-edit-outline`, Khoanh thủ công `capture-draw-outline`, Tem `scan-outline`, Chiều dài `resize-outline`, Nhập số đo tay `keypad-outline`, Chạm hoặc thao tác trên ảnh `capture-tap`. Trong bảng ô, hình bám mép trên để thẳng hàng.
 - Logo chỉ xuất hiện ở biểu tượng cài đặt, màn mở đầu, màn chọn vai trò và đầu thanh bên của màn rộng. Không đặt logo trong nội dung. Hình vẽ ở `AppMark.tsx` phải khớp `scripts/cong-cu/tao-bieu-tuong.cjs`.
 
 ### 1.11 Nghĩa của màu (26/12/2026)
@@ -341,7 +343,7 @@ Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong m
 **Theo việc**
 
 - Bác sĩ có ba tab: Trang chủ, Bệnh nhân, Máy plasma (bản thu thập: Dữ liệu). Bệnh nhân: Trang chủ, Lịch, Máy plasma, Hồ sơ. Quản trị: Trang chủ, Tài khoản, Máy, Dữ liệu, Lỗi. Hình ảnh và Đánh giá mở từ menu ba chấm của Bệnh nhân.
-- "Trang chủ" có tối đa một khối "Làm trước", một danh sách việc (`doctorTodo.ts`) và một nút chính ở đầu màn: "Quét mã bệnh nhân". Tiêu đề là tên ứng dụng, dòng dưới là tên người dùng, không ghi ngày. Bác sĩ không có biểu tượng chuông; `/notifications` là màn "Việc cần làm".
+- "Trang chủ" có tối đa một khối "Làm trước", một danh sách việc (`doctorTodo.ts`) và một nút chính ở đầu màn: "Quét mã bệnh nhân". Tiêu đề là tên ứng dụng, dòng dưới là tên người dùng, không ghi ngày. Bác sĩ không có biểu tượng chuông; `/notifications` là màn "Việc cần làm". Dưới danh sách việc luôn có nhóm "Khảo sát" với hai dòng "Khảo sát tiêu chí" và "Góp ý ứng dụng" kèm tình trạng, ở cả hai bản; hồ sơ máy chủ chưa có khảo sát nên không hiện.
 - Dòng trong "Việc cần làm": tên là vị trí vết hoặc mã máy, thời điểm ở bên phải (giờ nếu là hôm nay), dòng phụ thứ nhất là việc, dòng thứ hai là giới và tuổi; dòng theo mã máy thêm vị trí vết. Đầu dòng là ảnh vết, biểu tượng loại việc nằm ở góc ảnh (`WoundThumb`). "Làm trước" xếp máy báo lỗi, đau từ 7/10, rồi báo cáo còn lại. Mỗi nhóm hiện 3 việc rồi "Xem thêm N việc"; máy báo lỗi và đau nhiều luôn hiện đủ.
 - Hồ sơ bệnh nhân không chia tab: cảnh báo, vết thương, ba dòng tra cứu, lần khám trước, một nút "Chụp lần khám mới". Từ hai vết thì chọn vết ở bảng mở từ đáy.
 - Chụp, viền, vùng mô và phiếu là một chuỗi. Không mời "lưu nháp" trong chuỗi này. Ảnh và dấu tự lưu; thoát giữa chừng thì ghi "Chưa hoàn tất" và mở lại đúng bước dở.
@@ -349,7 +351,7 @@ Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong m
 - Tạo phác đồ và đổi thông số đi cùng một luồng: Thông số, Trước khi kê, Xem lại; không có thanh tiến trình. Màn Thông số là một thẻ, mỗi thông số một dòng, không gom vào dòng "Khác", cùng thứ tự ở hai luồng; chạm dòng nào mở ô của dòng đó. Tạo mới: mục còn thiếu mở sẵn, nút cuối màn ghi "Còn thiếu N mục". Đổi thông số: mọi dòng thu gọn, chưa đổi gì thì không đi tiếp được.
 - Màn xem lại cố định: luôn đủ mọi dòng, đúng thứ tự của màn Thông số, không tách khối "Giữ nguyên". Dòng đã đổi ghi "cũ → mới" màu cam tại chỗ. Số thay đổi là dòng phụ dưới tên phiên bản. Không nhập liệu ở màn này; chạm một dòng thì về màn Thông số với đúng dòng đó mở sẵn.
 - "Trước khi kê" chỉ hỏi lại khi đổi liều hoặc tần suất; không cần hỏi thì dòng vẫn hiện, ghi "Không cần hỏi lại". Lý do đổi và ô xác nhận luôn bắt buộc.
-- "Không thể đánh giá" ở hàng tiêu đề câu hỏi hiện chữ ngắn "Không rõ"; giá trị lưu và phiếu đã lưu ghi đủ.
+- "Không thể đánh giá" ở hàng tiêu đề câu hỏi hiện chữ ngắn "Không rõ"; giá trị lưu và phiếu đã lưu ghi đủ. Lựa chọn này là viên bo tròn như các lựa chọn khác, chọn thì đổi nền đặc, không có dấu tích. Dấu đã trả lời là dấu tích trong hình tròn đặc xanh lá. Mũi tên chỉ dùng cho thu gọn.
 - Vị trí nút chính (27/12/2026):
   - Đầu màn (`Screen topAction`), ngay dưới tiêu đề và cố định: nút bắt đầu việc ở màn vào và màn tra cứu, gồm Trang chủ, hồ sơ bệnh nhân, Vết thương. Nội dung các màn này ngắn dài khác nhau, đặt ở đáy thì nút tách khỏi nội dung.
   - Cuối màn (`Screen footer`): nút kết thúc bước, gồm tiếp tục, lưu, xác nhận, đánh dấu đã xử lý, nút chụp. Phải đọc hoặc điền xong mới bấm, và ngón cái với tới dễ hơn.
@@ -516,7 +518,7 @@ Không dùng bóng để phân biệt trạng thái. Nút bị khóa không có 
 | `size.input` | 48 | Chiều cao ô nhập |
 | `size.button` | 52 | Nút chính |
 | `size.buttonDanger` | 56 | Nút dừng khi máy đang chạy |
-| `size.icon` | 16 / 20 / 24 | Trong Badge / trong nút và dòng / thanh tiêu đề, thanh tab |
+| `size.icon` | 16 / 20 / 22 / 24 | Trong Badge / trong nút / đầu dòng `FlatRow` / thanh tiêu đề, thanh tab. Ngoài bốn cỡ này chỉ có 12 trong Badge và từ 28 trở lên cho hình minh họa |
 | `size.avatar` | 40 | `IconBadge` |
 | `size.tabBar` | 56 | Bằng `TAB_BAR_HEIGHT` |
 | `size.maxContent` | 600 | Bề rộng nội dung tối đa trên máy tính bảng và web |
@@ -725,7 +727,7 @@ Quy tắc của buồng chụp bác sĩ:
 - Khi sửa component dùng chung hoặc màn của bệnh nhân, quản trị viên: chạy `scripts/kiem-thu/kiem-thu-ba-vai-tro-bo-cuc.cjs` (mọi màn, khung 320 × 568, 360 × 800, 390 × 844, 414 × 896, 430 × 932, chữ 100, 115 và 130%) và `scripts/kiem-thu/kiem-thu-ba-vai-tro.cjs` (luồng thao tác, quyền truy cập, danh sách dài và trống). So ảnh màn bác sĩ trước và sau bằng `scripts/chup-anh/chup-ba-vai-tro.cjs`.
 - Khi sửa màn vết thương, một lần khám, so sánh hoặc kết quả đánh giá: chạy `node scripts/kiem-thu/kiem-thu-vet-thuong-mot-trang.cjs <web bản đầy đủ> <web bản thu thập>`.
 - Khi sửa phác đồ, phiên điều trị, lưu trữ hoặc phiếu nháp: chạy `kiem-thu-phac-do.cjs`, `kiem-thu-phien-dieu-tri.cjs`, `kiem-thu-loi-luu.cjs`, `kiem-thu-phieu-nhap.cjs` trong `scripts/`. Khi sửa thanh tab: chạy `scripts/kiem-thu/kiem-thu-thanh-tab.cjs`.
-- `npm test`: `theme.contrast.test.ts` (mọi cặp chữ/nền ≥ 4,5:1, chữ trắng trên mọi điểm dừng gradient) và `theme.status.test.ts` (vai trò ngữ nghĩa ≥ 4,5:1, nút khóa đọc được, biểu tượng có trong Ionicons, các quy tắc 6.2 và 6.3).
+- `npm test`: `theme.contrast.test.ts` (mọi cặp chữ/nền ≥ 4,5:1, chữ trắng trên mọi điểm dừng gradient) và `theme.status.test.ts` (vai trò ngữ nghĩa ≥ 4,5:1, nút khóa đọc được, biểu tượng có trong `src/theme.icons.ts`, các quy tắc 6.2 và 6.3).
 - Chưa kiểm được trên bản web: cỡ chữ lớn nhất của hệ điều hành, TalkBack, VoiceOver, chế độ tối (`app.json` khóa giao diện sáng).
 
 ## Nguồn

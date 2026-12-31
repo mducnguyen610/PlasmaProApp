@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -90,7 +90,7 @@ export function SessionNoteForm({ sessionId, onDone }: { sessionId: string; onDo
         <View style={{ flex: 1 }}>
           <Button
             label="Lưu"
-            icon="checkmark"
+            icon="save-outline"
             disabled={before === undefined && after === undefined && !Object.values(flags).some(Boolean)}
             onPress={save}
           />
@@ -130,7 +130,7 @@ function Toggle({ label, on, onPress }: { label: string; on: boolean; onPress: (
         backgroundColor: on ? C.primary : C.surfaceMuted,
       }}
     >
-      <Ionicons name={on ? 'checkbox' : 'square-outline'} size={18} color={on ? C.onPrimary : C.textSoft} />
+      <AppIcon name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? C.onPrimary : C.textSoft} />
       <Text style={{ color: on ? C.onPrimary : C.text, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );

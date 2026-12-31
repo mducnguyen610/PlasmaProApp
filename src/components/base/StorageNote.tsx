@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { AppIcon } from '@/components/base/AppIcon';
 import { View } from 'react-native';
 
 import { Text } from '@/components/base/Text';
@@ -15,7 +15,7 @@ export function StorageNote() {
       accessibilityLabel={server ? 'Hồ sơ lưu trên máy chủ' : 'Hồ sơ chỉ lưu trên điện thoại này'}
       style={{ maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs }}
     >
-      <Ionicons name={server ? 'cloud-outline' : 'phone-portrait-outline'} size={16} color={C.textSoft} />
+      <AppIcon name={server ? 'cloud-outline' : 'phone-portrait-outline'} size={16} color={C.textSoft} />
       <Text style={{ flexShrink: 1, color: C.textSoft, fontSize: T.small }}>
         {server ? 'Hồ sơ lưu trên máy chủ' : 'Chỉ lưu trên điện thoại này'}
       </Text>
