@@ -2,13 +2,19 @@ import type { CameraView } from 'expo-camera';
 import { smallJpeg } from './smallJpeg';
 import { discardTempPhoto } from './tempPhoto';
 import { decode } from 'jpeg-js';
+import { focalFromExif } from './viewAngle';
 
 export interface SmallFrame {
   data: Uint8Array;
   width: number;
   height: number;
   channels: number;
+  /** Tiêu cự chia chiều rộng khung 3:4. Thiếu thì dùng giá trị mặc định. */
+  focal?: number;
 }
+
+// Đọc một lần cho mỗi lần mở ứng dụng: luôn dùng cùng một camera sau.
+let focal: number | null | undefined;
 
 export function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64);
@@ -17,11 +23,19 @@ export function base64ToBytes(base64: string): Uint8Array {
   return out;
 }
 
+/** Chính camera từ chối chụp, khác với ảnh đã có mà không đọc được. */
+export class CameraRefused extends Error {}
+
 // Expo Go không cho đọc khung camera trực tiếp: chụp im lặng một ảnh nhỏ rồi thu về 120 px.
 export async function grabFrame(camera: CameraView | null, forChart = false): Promise<SmallFrame | null> {
   if (!camera) return null;
-  const picture = await camera.takePictureAsync({ quality: forChart ? 0.78 : 0.1, shutterSound: false, exif: false });
+  const picture = await camera
+    .takePictureAsync({ quality: forChart ? 0.78 : 0.1, shutterSound: false, exif: focal === undefined })
+    .catch((error: unknown) => {
+      throw new CameraRefused(error instanceof Error ? error.message : 'Camera không trả khung xem.');
+    });
   if (!picture?.uri) return null;
+  if (focal === undefined) focal = focalFromExif(picture.exif, picture.width, picture.height);
   try {
     const base64 = await smallJpeg(picture.uri, forChart ? 512 : 120, forChart ? 0.93 : 0.8);
     if (!base64) return null;
@@ -30,7 +44,7 @@ export async function grabFrame(camera: CameraView | null, forChart = false): Pr
       maxResolutionInMP: 1,
       maxMemoryUsageInMB: forChart ? 48 : 16,
     });
-    return { data: decoded.data, width: decoded.width, height: decoded.height, channels: 4 };
+    return { data: decoded.data, width: decoded.width, height: decoded.height, channels: 4, focal: focal ?? undefined };
   } finally {
     await discardTempPhoto([picture.uri]);
   }

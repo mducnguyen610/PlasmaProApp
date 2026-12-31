@@ -546,6 +546,22 @@ assert.deepEqual(
   'ảnh chính nghiêng quá 15° thì nhắc',
 );
 assert.deepEqual(kinds([taken(1, 25), taken(2, 28), taken(0, 13)]).at(-1), '');
+// Máy sang trái 20°, tem nằm lệch 3 cm về cùng phía: tem gần như không dẹt nhưng góc đã đổi, không được báo chính diện.
+const leftView: Quad = [
+  [0.289211, 0.466352],
+  [0.377292, 0.467354],
+  [0.377292, 0.532646],
+  [0.289211, 0.533648],
+];
+assert.ok(stampTilt(leftView, 900, 1200) < 11);
+const sideShot = (stamp: Quad, view: number) => {
+  const shot = taken(view, 0);
+  return {
+    ...shot,
+    capture: { ...shot.capture, width: 900, height: 1200, framing: { ...shot.capture.framing!, stamps: [stamp] } },
+  };
+};
+assert.deepEqual(kinds([sideShot(leftView, 1)]), ['']);
 const advise = (quality: object, box = { x: 0.3, y: 0.3, width: 0.3, height: 0.3 }) =>
   frontAdvice({ quality: { ...good.quality, ...quality }, wound: { box } } as unknown as CaptureMetadata);
 assert.equal(advise({}), null);

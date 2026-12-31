@@ -40,14 +40,41 @@ export type StampPreview = {
   corners: Quad[];
   markers: ReturnType<typeof markerEvidence>[];
   hint?: string;
+  /** Tem vừa còn trong khung: lý do có thể đã làm mất tem. */
+  lost?: LostReason;
 };
-export const STAMP_TTL = 1400;
-// A slow camera needs 300–650 ms per frame, so the next chart can arrive two frames later.
-// At 900 ms the previous chart expired first and the auto-capture countdown restarted forever.
+export type LostReason = 'far' | 'edge' | 'unclear';
+export interface SeenStamp {
+  at: number;
+  /** Cạnh ngắn nhất của tem chia chiều rộng khung. */
+  side: number;
+  margin: number;
+}
+/** Tem mất lâu hơn mức này thì coi như chưa có tem trong khung. */
+const LOST_MS = 4000;
+/** Ở 15-20 cm cạnh tem chiếm trên 7% chiều rộng khung. Dưới mức này là máy đang ở xa. */
+const FAR_SIDE = 0.06;
+
+/** Đoán lý do mất tem từ lần cuối còn thấy, để câu nhắc nêu đúng việc cần làm. */
+export function lostReason(seen: SeenStamp | null, now: number): LostReason | undefined {
+  if (!seen || now - seen.at > LOST_MS) return undefined;
+  return seen.margin < 0.05 ? 'edge' : seen.side < FAR_SIDE ? 'far' : 'unclear';
+}
+export const seenStamp = (preview: StampPreview, width: number): SeenStamp | null =>
+  preview.markers.length
+    ? {
+        at: preview.at,
+        side: Math.max(...preview.markers.map((m) => m.minSide)) / width,
+        margin: Math.min(...preview.markers.map((m) => m.margin)),
+      }
+    : null;
+export const STAMP_TTL = 2600;
+// A slow camera plus decoding can need over a second per frame, so the next chart can arrive two frames later.
+// If the previous chart or frame expires first, the frame never counts as steady and auto capture restarts forever.
 export const SCAN_INTERVAL = 500;
 export const BAND = 0.24;
 export const HOLD_WINDOW = 900;
-export const MAX_GAP = 800;
+export const MAX_GAP = 1600;
 
 export function movement(split: boolean, index: number, edge: number) {
   if (index < 1 || index > 4) return null;

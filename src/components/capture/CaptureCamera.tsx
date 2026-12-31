@@ -1,8 +1,10 @@
-import { cameraPrompt, CHECKING, SHOOTING } from './cameraPrompt';
+import { angleText, cameraPrompt, CHECKING, SHOOTING } from './cameraPrompt';
 import { AimLayer, aimText } from './AimLayer';
+import { AngleDial } from './AngleDial';
 import { LiveGuide, ReferenceBand } from './LiveGuide';
 import { aligned, autoStep } from '@/lib/capture/autoShot';
 import { emptyHold, HOLD_MS } from '@/lib/capture/steady';
+import { cameraGate } from '@/lib/capture/cameraGate';
 import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
 import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
@@ -18,7 +20,7 @@ import { Text } from '@/components/base/Text';
 import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/base/ui';
 import { WoundOverlay } from '@/components/wound/WoundOverlay';
 import { movement } from '@/lib/capture/liveGuidance';
-import { arcSpot, messagePlace, pointsBox, type Place } from '@/lib/capture/stageLayout';
+import { arcSpot, dialSpot, messageBox, messagePlace, pointsBox, type Place } from '@/lib/capture/stageLayout';
 import { coverMap } from '@/lib/capture/woundDetect';
 import { CAPTURE_DISTANCE } from '@/lib/capture/readiness';
 import { CAPTURE_PROFILE_LABEL, type GateCheck } from '@/lib/capture/gate';
@@ -195,6 +197,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const {
     live,
     liveVisible,
+    cameraMounted,
     ready,
     busy,
     allowed,
@@ -232,7 +235,10 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const [confirmed, confirmAngle] = useState<number | undefined>(undefined);
   const manualAngle = !needTwo && !!guideIndex;
   const angleConfirmed = manualAngle && auto && confirmed === guideIndex;
-  const verifyAngle = auto && manualAngle && !angleConfirmed;
+  // Đo được góc từ tem thì theo số đo. Chưa đo được, hoặc không đưa máy tới góc đó được, thì bác sĩ tự xác nhận.
+  const { angle } = controller;
+  const angleReady = angleConfirmed || (angle ? angle.inside : !manualAngle);
+  const verifyAngle = auto && !angleReady;
   // A pause or a different slot invalidates the prior operator confirmation.
   if (confirmed !== undefined && !angleConfirmed) confirmAngle(undefined);
   const hold = useRef(emptyHold());
@@ -245,7 +251,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     !issueCode &&
     (!guideIndex || !needTwo || ghost);
   const good = canTake && lit && steady && aligned(guidance) && !holding && !error && !issueCode;
-  const green = good && (!manualAngle || angleConfirmed);
+  const green = good && angleReady;
   // Chỉ báo đỏ khi tình trạng kéo dài, để khung không nhấp nháy theo từng khung xem.
   const stopping = useSustained(!!prompt.stop && canTake, STOP_AFTER_MS);
   // Lỗi cần xử lý là đỏ. Đang mở camera hoặc kiểm tra ảnh chỉ là chờ, dùng màu trung tính.
@@ -316,8 +322,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const matched = needTwo && !!guideIndex && guidance.overlap?.status === 'matched';
   const waiting = auto && (suspendAuto || busy);
   const needsCorrection = prompt.tone === 'attention' || holding;
-  const confirmNow = verifyAngle && !needsCorrection && autoAvailable && !waiting && allowed;
-  const manualCheck = manualAngle && !angleConfirmed && !needsCorrection;
+  const confirmNow = verifyAngle && manualAngle && !needsCorrection && autoAvailable && !waiting && allowed;
+  const manualCheck = !angleReady && !needsCorrection;
   const instruction = !compact
     ? tip
     : waiting
@@ -334,22 +340,31 @@ export function CaptureCamera(props: CaptureCameraProps) {
             : needsCorrection
               ? prompt.action
               : manualCheck
-                ? tip
+                ? angle?.toward
+                  ? angleText(angle.toward, !guideIndex)
+                  : tip
                 : counting
                   ? 'Hãy giữ yên. Tự chụp sau ' + seconds + ' giây'
                   : green
                     ? 'Đã sẵn sàng. Bấm để chụp'
                     : matched
                       ? 'Giữ yên, kiểm tra vùng chung'
-                      : angleConfirmed
-                        ? 'Giữ yên'
+                      : manualAngle && angleReady
+                        ? 'Đã đúng góc. Hãy giữ yên máy'
                         : aligned(guidance)
                           ? tip
                           : prompt.action;
   // Một hướng duy nhất cho câu nhắc, cung chỉ hướng và nhãn trợ năng.
   const move =
-    still || waiting || !allowed ? null : manualCheck ? guidance.move : good || angleConfirmed ? null : prompt.move;
-  const angleDone = !still && allowed && !waiting && !move && (angleConfirmed || matched);
+    still || waiting || !allowed
+      ? null
+      : manualCheck
+        ? (angle?.toward ?? guidance.move)
+        : good || (manualAngle && angleReady)
+          ? null
+          : prompt.move;
+  const angleDone =
+    !still && allowed && !waiting && !move && level !== 'stop' && ((manualAngle && angleReady) || matched);
   const target = move ?? (angleDone && !planes ? movement(needTwo, guideIndex ?? 0, reference.edge) : null);
   const stampBoxes = (guidance.stamps.overlay?.corners ?? []).map((q) =>
     pointsBox(q, view.width, view.height, space.s),
@@ -407,6 +422,14 @@ export function CaptureCamera(props: CaptureCameraProps) {
         )
       : place;
   if (wanted !== place) setPlace(wanted);
+  // Đĩa góc nhường chỗ cho tem, cung chỉ hướng và thông báo.
+  const dial =
+    controller.dial && !still && !holding && !waiting && guideIndex !== undefined && view.width > 0
+      ? dialSpot(view, captureUI.dial, space.m, captureUI.touch, messageBox(wanted, view, messageSize, space.m), [
+          ...stampBoxes,
+          ...(arc ? [arc.box] : []),
+        ])
+      : null;
   useLayoutEffect(() => {
     if (!onControls) return;
     onControls({
@@ -551,7 +574,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
           overflow: 'hidden',
         }}
       >
-        {liveVisible ? (
+        {cameraMounted ? (
           <CameraView
             ref={camera}
             style={{ flex: 1 }}
@@ -559,7 +582,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
             flash="off"
             enableTorch={torch && !still}
             animateShutter={false}
-            onCameraReady={onCameraReady}
+            onCameraReady={liveVisible ? onCameraReady : undefined}
             onMountError={onCameraError}
           />
         ) : compact ? null : (
@@ -613,6 +636,9 @@ export function CaptureCamera(props: CaptureCameraProps) {
             stability={guidance.stability}
             preview={guidance.stamps.overlay}
           />
+        )}
+        {dial && controller.dial && guideIndex !== undefined && (
+          <AngleDial at={dial} angle={controller.dial} index={guideIndex} done={angleReady && level !== 'stop'} />
         )}
         {controller.canAim && !still && !holding && view.width > 0 && (
           <AimLayer width={view.width} height={view.height} aim={controller.aim} onAim={aimAt} />
@@ -746,6 +772,11 @@ export function CaptureCamera(props: CaptureCameraProps) {
         </Text>
       ) : null}
       {issueCode ? <IssueNotice code={issueCode} tone="red" onAction={{ retry_camera: () => void start() }} /> : null}
+      {issueCode === 'camera_silent' ? (
+        <Text testID="thong-tin-camera" selectable style={{ color: K.textSoft, fontSize: T.small }}>
+          {`Thông tin kiểm tra: ${cameraGate.report()}`}
+        </Text>
+      ) : null}
       {blocked.length && !compact ? (
         <View accessibilityRole="alert" style={{ gap: space.xs }} testID="ly-do-chan">
           {blocked.map((r) => (
