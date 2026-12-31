@@ -22,6 +22,7 @@ export const STAMP_SRGB = [
 ] as const;
 type RGB = [number, number, number];
 const reference = STAMP_SRGB.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as RGB);
+export const STAMP_RGB: readonly RGB[] = reference;
 const version = 'plasma15-srgb-1';
 export type StampColor =
   | {

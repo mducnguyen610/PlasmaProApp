@@ -1,8 +1,8 @@
 import type { Point } from '../images/photoMarks';
 import { applyHomography, homographyFrom, orderCorners, type Quad } from '../measure/stampCalibration.ts';
-import { markerGeometry, MIN_STAMP_SIDE, seamDepth, seamQuality } from './markerQuality.ts';
+import { markerGeometry, MIN_STAMP_SIDE, seamDepth, seamQuality, stampVeil } from './markerQuality.ts';
 import { refineCorners } from './stampRefine.ts';
-import { fitSamples, matchesChart, sample, type Raster } from './stampColor.ts';
+import { fitSamples, matchesChart, sample, STAMP_RGB, type Raster } from './stampColor.ts';
 
 type Edge = { slope: number; offset: number };
 
@@ -25,7 +25,22 @@ function edge(points: Point[], tolerance: number): Edge | null {
   return { slope, offset: y - slope * x };
 }
 
-function locate(image: Raster, cx: number, cy: number, radians: number, scale: number, minimum: number): Quad | null {
+/** Nửa khoảng so sáng khi dò mép (pixel). Mép nhòe trải qua vài pixel nên mức rộng chỉ thử sau khi mức hẹp trượt. */
+const SHARP = 0.5,
+  SOFT = 1.25;
+/** Khe phải tối hơn hai ô bên cạnh ít nhất mức này. */
+const SEAM_DROP = 15,
+  SOFT_SEAM_DROP = 7;
+
+function locate(
+  image: Raster,
+  cx: number,
+  cy: number,
+  radians: number,
+  scale: number,
+  minimum: number,
+  reach: number,
+): Quad | null {
   const { data, width: w, height: h } = image;
   const cos = Math.cos(radians) * scale,
     sin = Math.sin(radians) * scale;
@@ -46,7 +61,7 @@ function locate(image: Raster, cx: number, cy: number, radians: number, scale: n
         at = 0;
       // Tìm bước chuyển sang viền trắng phía ngoài.
       const step = 0.5 / scale,
-        half = Math.max(step, 0.13);
+        half = Math.max(reach / scale, 0.13);
       for (let d = 4.8; d <= 8.9; d += step) {
         const outer = read(d + half),
           diff = outer - read(d - half);
@@ -98,7 +113,11 @@ function locate(image: Raster, cx: number, cy: number, radians: number, scale: n
       for (const c of [3, 7.5, 12])
         for (const d of [-0.8, 0, 0.8]) {
           const at = (v: number) => light(vertical ? xy(a + v, c + d) : xy(c + d, a + v));
-          if (Math.min(at(-0.12), at(0), at(0.12)) + 15 < (at(-1.3) + at(1.3)) / 2) hits++;
+          if (
+            Math.min(at(-0.12), at(0), at(0.12)) + (reach > SHARP ? SOFT_SEAM_DROP : SEAM_DROP) <
+            (at(-1.3) + at(1.3)) / 2
+          )
+            hits++;
         }
       if (hits < 5) return null;
     }
@@ -114,6 +133,14 @@ export const luma = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g
 
 /** B2 chỉ định vị sơ bộ. Tính hình học theo bốn cạnh đo được. */
 export function colorGrids(image: Raster, minimum = MIN_STAMP_SIDE): Quad[] {
+  return searchGrids(image, minimum, null).corners;
+}
+
+type Tables = [Uint8Array, Uint8Array, Uint8Array];
+const identity = Uint8Array.from({ length: 256 }, (_, i) => i);
+
+/** tables: bảng đổi màu từng kênh. Bản sao cả ảnh chỉ tạo khi đã có vùng vàng đủ lớn, vì đa số lượt tìm lại không có. */
+function searchGrids(image: Raster, minimum: number, tables: Tables | null): { corners: Quad[]; raster: Raster } {
   const { data, width: w, height: h } = image;
   if (
     !Number.isInteger(w) ||
@@ -122,7 +149,9 @@ export function colorGrids(image: Raster, minimum = MIN_STAMP_SIDE): Quad[] {
     w * h > 1024 * 1024 ||
     data.length !== 4 * w * h
   )
-    return [];
+    return { corners: [], raster: image };
+  let raster: Raster | null = tables ? null : image;
+  const [red, green, blue] = tables ?? [identity, identity, identity];
   // Ô vàng rộng 4/15 cạnh tem. Chừa phần mép bị nhòe.
   const smallest = 0.6 * ((minimum * 4) / 15) ** 2;
   const mask = new Uint8Array(w * h),
@@ -130,9 +159,9 @@ export function colorGrids(image: Raster, minimum = MIN_STAMP_SIDE): Quad[] {
     result: Quad[] = [];
   for (let i = 0; i < mask.length; i++) {
     const j = i * 4,
-      r = data[j],
-      g = data[j + 1],
-      b = data[j + 2];
+      r = red[data[j]],
+      g = green[data[j + 1]],
+      b = blue[data[j + 2]];
     if (r >= 100 && g >= 72 && r > g * 0.89 && r < g * 1.95 && g - b > 32 && b < g * 0.67 && r - b > 54) mask[i] = 1;
   }
   for (let i = 0; i < mask.length; i++) {
@@ -169,50 +198,86 @@ export function colorGrids(image: Raster, minimum = MIN_STAMP_SIDE): Quad[] {
       im += 4 * u * v * (u * u - v * v);
     }
     if (inertia > n * n * 0.24) continue;
-    const q = locate(image, x + 0.5, y + 0.5, Math.atan2(-im, -re) / 4, Math.sqrt(n) / 4, minimum);
+    const at = [x + 0.5, y + 0.5, Math.atan2(-im, -re) / 4, Math.sqrt(n) / 4, minimum] as const;
+    raster ??= recolor(image, [red, green, blue]);
+    const q = locate(raster, ...at, SHARP) ?? locate(raster, ...at, SOFT);
     if (q) result.push(q);
   }
-  return result;
+  return { corners: result, raster: raster ?? image };
 }
 
-/** Bản ảnh dùng để tìm tem. gain là số lần đã nhân sáng so với ảnh gốc. */
+function recolor(image: Raster, [red, green, blue]: Tables): Raster {
+  const { data } = image,
+    copy = new Uint8Array(data.length);
+  for (let i = 0; i < data.length; i += 4) {
+    copy[i] = red[data[i]];
+    copy[i + 1] = green[data[i + 1]];
+    copy[i + 2] = blue[data[i + 2]];
+    copy[i + 3] = data[i + 3];
+  }
+  return { ...image, data: copy };
+}
+
+type RGB = [number, number, number];
+/** Bản ảnh dùng để tìm tem. original đưa một màu đọc trên bản này về đúng màu của ảnh gốc. */
 export interface StampSearch {
   corners: Quad[];
   raster: Raster;
-  gain: number;
+  original: (rgb: RGB) => RGB;
 }
 
-/** Tìm tem trên khung xem hoặc ảnh đã chụp. Ảnh tối thì tìm lại trên bản sao làm sáng, vì bộ tìm tem dựa vào ngưỡng sáng cố định. */
+/** Mức trừ nền khi ảnh bạc màu: ô đen của tem trên máy thật lên tới 115-162 thay vì 56. */
+const VEILS = [60, 110];
+
+/**
+ * Tìm tem trên khung xem hoặc ảnh đã chụp. Bộ tìm tem dựa vào ngưỡng sáng cố định, nên khi không thấy thì tìm lại trên bản sao
+ * đã kéo giãn: ảnh tối thì làm sáng, ảnh bạc màu thì trừ lớp sáng phủ đều, đèn ám màu thì cân lại từng kênh.
+ */
 export function findStamps(raster: Raster, minimum: number): StampSearch {
-  const plain = { corners: colorGrids(raster, minimum), raster, gain: 1 };
+  const plain: StampSearch = { corners: colorGrids(raster, minimum), raster, original: (rgb) => rgb };
   if (plain.corners.length) return plain;
   const { data } = raster;
-  const counts = new Uint32Array(256);
+  const counts = [0, 1, 2, 3].map(() => new Uint32Array(256));
   let total = 0;
   for (let i = 0; i + 2 < data.length; i += 28) {
-    counts[Math.max(data[i], data[i + 1], data[i + 2])]++;
+    for (let c = 0; c < 3; c++) counts[c][data[i + c]]++;
+    counts[3][Math.max(data[i], data[i + 1], data[i + 2])]++;
     total++;
   }
-  let top = 255;
-  for (let seen = counts[255]; top > 8 && seen < total * 0.005; seen += counts[top]) top--;
-  const base = 240 / top;
+  const tops = counts.map((count) => {
+    let top = 255;
+    for (let seen = count[255]; top > 8 && seen < total * 0.005; seen += count[top]) top--;
+    return top;
+  });
+  const top = tops[3],
+    base = 240 / top;
+  const passes: { floor: number; gains: RGB }[] = [];
   // Lượt sáng hơn dành cho tem nằm trong bóng của một ảnh vốn đủ sáng.
-  for (const gain of [base, base * 1.8]) {
-    if (gain < 1.08) continue;
-    const table = Uint8Array.from({ length: 256 }, (_, i) => Math.min(255, Math.round(i * gain)));
-    const lifted = new Uint8Array(data.length);
-    for (let i = 0; i < data.length; i += 4) {
-      lifted[i] = table[data[i]];
-      lifted[i + 1] = table[data[i + 1]];
-      lifted[i + 2] = table[data[i + 2]];
-      lifted[i + 3] = data[i + 3];
-    }
-    const copy = { ...raster, data: lifted };
-    const corners = colorGrids(copy, minimum);
-    if (corners.length) return { corners, raster: copy, gain };
+  for (const gain of [base, base * 1.8]) if (gain >= 1.08) passes.push({ floor: 0, gains: [gain, gain, gain] });
+  for (const floor of VEILS) {
+    const gain = 240 / (top - floor);
+    if (top >= 200) passes.push({ floor, gains: [gain, gain, gain] });
+  }
+  if (Math.min(...tops) < top * 0.88) passes.push({ floor: 0, gains: [240 / tops[0], 240 / tops[1], 240 / tops[2]] });
+  for (const { floor, gains } of passes) {
+    // Điểm cháy sáng giữ nguyên 255 để bước đọc màu vẫn biết ô đó đã mất màu.
+    const tables = gains.map((gain) =>
+      Uint8Array.from({ length: 256 }, (_, i) =>
+        i >= 253 ? 255 : Math.max(0, Math.min(255, Math.round((i - floor) * gain))),
+      ),
+    );
+    const { corners, raster: copy } = searchGrids(raster, minimum, tables as Tables);
+    if (corners.length)
+      return {
+        corners,
+        raster: copy,
+        original: (rgb) => rgb.map((v, c) => (v === 255 ? 255 : v / gains[c] + floor)) as RGB,
+      };
   }
   return plain;
 }
+
+const PRINTED = { white: STAMP_RGB[0], black: STAMP_RGB[2] };
 
 export type Crop = { originX: number; originY: number; width: number; height: number };
 export type StampReading = NonNullable<ReturnType<typeof sample>> & {
@@ -222,6 +287,9 @@ export type StampReading = NonNullable<ReturnType<typeof sample>> & {
   rasterSize: [number, number];
   detector: 'plasma-grid-v1';
 };
+
+/** Phần đọc thêm quanh khung chọn, tính theo cạnh khung. Người dùng canh tem sát khung nên góc tem hay lệch ra ngoài vài điểm ảnh. */
+const CROP_MARGIN = 0.15;
 
 // Phóng và kéo ảnh nằm trong khung vuông. Khung chọn chiếm nửa chiều rộng.
 export function stampCrop(
@@ -234,11 +302,18 @@ export function stampCrop(
   const half = (side * unit) / 4;
   const x = w / 2 - view.x * unit,
     y = h / 2 - view.y * unit;
-  const originX = Math.max(0, Math.floor(x - half)),
-    originY = Math.max(0, Math.floor(y - half));
-  const width = Math.min(w, Math.ceil(x + half)) - originX,
-    height = Math.min(h, Math.ceil(y + half)) - originY;
-  return width >= 36 && height >= 36 ? { originX, originY, width, height } : null;
+  const box = (reach: number): Crop => {
+    const originX = Math.max(0, Math.floor(x - reach)),
+      originY = Math.max(0, Math.floor(y - reach));
+    return {
+      originX,
+      originY,
+      width: Math.min(w, Math.ceil(x + reach)) - originX,
+      height: Math.min(h, Math.ceil(y + reach)) - originY,
+    };
+  };
+  const chosen = box(half);
+  return chosen.width >= 36 && chosen.height >= 36 ? box(half * (1 + 2 * CROP_MARGIN)) : null;
 }
 
 export function readCharts(image: Raster, w: number, h: number, region?: Crop): StampReading[] {
@@ -264,12 +339,11 @@ export function inspectCharts(image: Raster, w: number, h: number, region?: Crop
     const quad = refined && matchesChart(lifted, refined) ? refined : found;
     const data = sample(lifted, quad);
     if (!data) continue;
-    if (search.gain > 1)
-      data.samples = data.samples.map((rgb) => rgb.map((v) => Math.round(v / search.gain)) as typeof rgb);
+    data.samples = data.samples.map((rgb) => search.original(rgb).map(Math.round) as typeof rgb);
     evidence.push({
       geometry: markerGeometry(quad, image.width, image.height),
       seams: seamQuality(lifted, quad),
-      depth: seamDepth(image, quad),
+      depth: seamDepth(image, quad, stampVeil(data.samples[0], data.samples[2], PRINTED)),
       white: luma(...data.samples[0]),
       uneven: data.bad,
     });

@@ -43,11 +43,12 @@ export function stampLight(raster: Raster, found: StampSearch, minimum: number):
   const patches = found.corners
     .map((q) => sample(found.raster, q, minimum))
     .filter((s) => s !== null)
-    .map(({ samples: [white, grey, black] }) => ({
+    .map(({ samples }) => samples.map(found.original))
+    .map(([white, grey, black]) => ({
       color: white,
-      white: luma(...white) / found.gain,
-      grey: luma(...grey) / found.gain,
-      black: luma(...black) / found.gain,
+      white: luma(...white),
+      grey: luma(...grey),
+      black: luma(...black),
     }));
   const boxes = found.corners.map((q) => {
     const x = q.reduce((s, p) => s + p[0], 0) / 4,
