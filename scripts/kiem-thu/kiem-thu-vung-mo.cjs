@@ -194,6 +194,8 @@ async function nhomKetHop(s) {
   await id(p, 'loai-mo-granulation').click();
   await wait(p);
   await cham(p, 0.5, 0.5);
+  // Máy bận thì tính vùng và tự lưu nháp lâu hơn thời gian chờ cố định trong cham().
+  for (let k = 0; k < 20 && !(await vung(p)).length; k++) await wait(p, 250);
   const [a] = await vung(p),
     xa = a.polygon.reduce((m, q) => (q[0] > m[0] ? q : m));
   await ve(p, Math.min(xa[0], 0.85), xa[1], 0.06);
