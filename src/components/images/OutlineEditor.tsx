@@ -33,6 +33,7 @@ export function OutlineEditor({
   before,
   onEditStart,
   below,
+  extra,
   mode,
   onMode,
   onReplace,
@@ -74,6 +75,8 @@ export function OutlineEditor({
   before?: Point[] | null;
   /** Phần đặt ngay dưới ảnh (câu nhắc của buồng chụp nền tối), trước các nút thao tác. */
   below?: ReactNode;
+  /** Phần đặt sau các nút thao tác. */
+  extra?: ReactNode;
   /** Chiếm hết phần giữa màn: ảnh thu cho vừa các nút bên dưới, thiếu chỗ thì cả ảnh và nút cùng cuộn. */
   fill?: boolean;
   /** Hoàn tác, đặt cùng hàng với các nút của khung vẽ. */
@@ -307,6 +310,7 @@ export function OutlineEditor({
           {aiHull && aiHull.length >= 3 ? '. Viền cam nét đứt là viền AI gốc, chỉ để đối chiếu.' : '.'}
         </Text>
       ) : null}
+      {extra}
     </>
   );
 

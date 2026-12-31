@@ -460,62 +460,8 @@ export function TissueRegionEditor({
       setWorking({ ...sel, polygon, holes: undefined, source: 'draw', edited: undefined });
       setMode(undefined);
     };
-    return scroll(
-      <View style={{ gap: space.s }}>
-        <OutlineEditor
-          key={sel.id}
-          image={{ photoSource: source, capture: { width, height } }}
-          value={sel.polygon}
-          mode={mode}
-          onMode={(next) => {
-            setMode(next);
-            setNote('');
-          }}
-          onEditStart={push}
-          onChange={(polygon) => {
-            setNote('');
-            setWorking({ ...sel, polygon, edited: true });
-          }}
-          onReplace={replace}
-          below={
-            compact ? null : (
-              <Text style={{ textAlign: 'center', color: C.text, fontWeight: '700', fontSize: T.titleM }}>
-                {TISSUE_LABEL[sel.tissue]}
-              </Text>
-            )
-          }
-          region={{
-            label: name(sel),
-            color: TISSUE_COLOR[sel.tissue],
-            message: note,
-            background: (
-              <>
-                {outline && outline.length >= 3 ? (
-                  <Polygon
-                    points={pts(outline)}
-                    fill="none"
-                    stroke={stage.text}
-                    strokeWidth={0.004}
-                    strokeDasharray="0.014,0.01"
-                  />
-                ) : null}
-                {saved
-                  .filter((r) => r.id !== sel.id)
-                  .map((r) => (
-                    <Path
-                      key={r.id}
-                      d={regionPath(r)}
-                      fillRule="evenodd"
-                      fill={TISSUE_COLOR[r.tissue] + '4D'}
-                      stroke={TISSUE_COLOR[r.tissue]}
-                      strokeWidth={0.004}
-                    />
-                  ))}
-              </>
-            ),
-            badges,
-          }}
-        />
+    const extra = (
+      <>
         {!mode && sel.tissue !== 'tissue_unknown' ? (
           <Pressable
             testID="mo-lan"
@@ -553,7 +499,65 @@ export function TissueRegionEditor({
             />
           </View>
         ) : null}
-      </View>,
+      </>
+    );
+    return (
+      <OutlineEditor
+        key={sel.id}
+        fill={fill}
+        extra={extra}
+        image={{ photoSource: source, capture: { width, height } }}
+        value={sel.polygon}
+        mode={mode}
+        onMode={(next) => {
+          setMode(next);
+          setNote('');
+        }}
+        onEditStart={push}
+        onChange={(polygon) => {
+          setNote('');
+          setWorking({ ...sel, polygon, edited: true });
+        }}
+        onReplace={replace}
+        below={
+          compact ? null : (
+            <Text style={{ textAlign: 'center', color: C.text, fontWeight: '700', fontSize: T.titleM }}>
+              {TISSUE_LABEL[sel.tissue]}
+            </Text>
+          )
+        }
+        region={{
+          label: name(sel),
+          color: TISSUE_COLOR[sel.tissue],
+          message: note,
+          background: (
+            <>
+              {outline && outline.length >= 3 ? (
+                <Polygon
+                  points={pts(outline)}
+                  fill="none"
+                  stroke={stage.text}
+                  strokeWidth={0.004}
+                  strokeDasharray="0.014,0.01"
+                />
+              ) : null}
+              {saved
+                .filter((r) => r.id !== sel.id)
+                .map((r) => (
+                  <Path
+                    key={r.id}
+                    d={regionPath(r)}
+                    fillRule="evenodd"
+                    fill={TISSUE_COLOR[r.tissue] + '4D'}
+                    stroke={TISSUE_COLOR[r.tissue]}
+                    strokeWidth={0.004}
+                  />
+                ))}
+            </>
+          ),
+          badges,
+        }}
+      />
     );
   }
 

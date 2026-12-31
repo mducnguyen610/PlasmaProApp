@@ -138,9 +138,11 @@ const nhom = (width, height) => async (s) => {
       await cham('touchMove', [[x, y - k * 8]]);
       await wait(p, 16);
     }
+    // Đo khi tay còn trên màn: thả tay thì màn có thể tự cuộn tới cảnh báo.
+    const keo = Math.round(truoc - (await viTri()));
     await cham('touchEnd', []);
     await wait(p, 500);
-    return Math.round(truoc - (await viTri()));
+    return keo;
   };
   /** Màn rất thấp, như khi chữ lớn hoặc chia đôi màn: kéo từ lề cạnh ảnh phải tới được mọi nút. */
   const manThap = async ([maTo, maNut], ten, nut, anh) => {
@@ -278,6 +280,10 @@ const nhom = (width, height) => async (s) => {
   rec('VV-06', 'Màn gán vùng mô khóa cuộn khi tô mà không giấu nút nào', mo.con <= 1, JSON.stringify(mo));
   rec('VV-12', 'Hàng chọn mô hiện trọn dưới ảnh', !(await khuat(MO)).length, (await khuat(MO)).join(', '));
   await manThap(['VV-13', 'VV-14'], 'hàng chọn mô', MO, 'mo');
+  // Nét vừa di là một vạch chặn. Chuyển sang Tẩy để bỏ vạch.
+  await id(p, 'tay').click();
+  await id(p, 'loai-mo-granulation').click();
+  await wait(p);
 
   const khung = await id(p, 've-vien-moi').boundingBox();
   await cham('touchStart', [[khung.x + khung.width / 2, khung.y + khung.height / 2]]);
