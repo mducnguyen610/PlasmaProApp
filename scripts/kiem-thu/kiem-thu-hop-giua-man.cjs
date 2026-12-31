@@ -58,9 +58,6 @@ async function run() {
         async () => {
           await freshLabels(page);
           await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 2500);
-          await tap('Bỏ qua hiệu chuẩn');
-          await page.waitForTimeout(450);
-          await tap('Không có tem');
         },
       ],
       [
@@ -69,6 +66,7 @@ async function run() {
         async () => {
           await freshLabels(page);
           await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 2500);
+          await id('dong-huong-dan-thao-tac').click();
           await tap('Thao tác');
           await tap(/^Hướng dẫn$/);
           await id('huong-dan-tu-dau').click();
