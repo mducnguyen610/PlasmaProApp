@@ -19,6 +19,10 @@ const BRIGHT_GREY = 180;
 const LOST_FRACTION = 0.1;
 /** Phần ngoài tem phản xạ hơn mức này so với ô trắng thì tem đang nằm trong bóng. */
 const SHADED_STAMP = { p75: 0.8, p90: 1.1 };
+/** Ga, gạc trắng: ba kênh lệch nhau ít hơn mức này so với ô trắng, và không sáng hơn tem quá mức phản xạ của giấy. */
+const CLOTH = { spread: 0.1, reflect: 1.2 };
+/** Phần còn lại sau khi bỏ ga trắng phải đủ lớn mới dùng để kết luận bóng che. */
+const MIN_REST = 0.1;
 /** Giữa khung vừa tối so với tem vừa tối so với phần còn lại thì vết đang nằm trong bóng. */
 const SHADED_WOUND = { toStamp: 0.1, toFrame: 0.25 };
 
@@ -38,6 +42,7 @@ export function stampLight(raster: Raster, found: StampSearch, minimum: number):
     .map((q) => sample(found.raster, q, minimum))
     .filter((s) => s !== null)
     .map(({ samples: [white, grey] }) => ({
+      color: white,
       white: luma(...white) / found.gain,
       grey: luma(...grey) / found.gain,
     }));
@@ -47,6 +52,9 @@ export function stampLight(raster: Raster, found: StampSearch, minimum: number):
     const reach = Math.max(...q.map((p) => Math.hypot((p[0] - x) * w, (p[1] - y) * h))) * 1.13;
     return [x * w, y * h, reach] as const;
   });
+  // So màu theo ô trắng sáng nhất để không lệch theo màu đèn.
+  const paper = patches.length ? patches.reduce((a, b) => (b.white > a.white ? b : a)) : null;
+  const cloth: number[] = [];
   const frame: number[] = [],
     middle: number[] = [];
   let lost = 0;
@@ -58,26 +66,36 @@ export function stampLight(raster: Raster, found: StampSearch, minimum: number):
         g = data[j + 1],
         b = data[j + 2];
       const light = luma(linear[r], linear[g], linear[b]);
-      frame.push(light);
+      const tone = paper && [r / paper.color[0], g / paper.color[1], b / paper.color[2]];
+      const plain = tone && Math.max(...tone) - Math.min(...tone) < CLOTH.spread * Math.max(...tone);
+      (plain ? cloth : frame).push(light);
       if (Math.max(r, g, b) >= 250) lost++;
       if (Math.abs(x / w - 0.5) < 0.15 && Math.abs(y / h - 0.5) < 0.1) middle.push(light);
     }
   if (!patches.length) return lost > frame.length * LOST_FRACTION ? { issue: 'too_bright', read: false } : null;
 
   // Nhiều tem thì tin tem sáng nhất. Tem khác tối hẳn là ánh sáng chưa đều.
-  const { white, grey } = patches.reduce((a, b) => (b.white > a.white ? b : a));
+  const { white, grey } = paper!;
   const verdict = (issue: LightIssue | null): StampLight => ({ issue, read: true });
   if (white >= CLIPPED_WHITE && grey >= BRIGHT_GREY) return verdict('too_bright');
-  frame.sort((a, b) => a - b);
   middle.sort((a, b) => a - b);
   const stamp = Math.min(1.2, (white / WHITE) ** 2.2);
+  // Ga trắng sáng ngang tem là bình thường. Sáng hơn hẳn ô trắng thì tem đang nằm trong bóng.
+  const total = frame.length + cloth.length;
+  frame.push(...cloth.filter((v) => v / stamp > CLOTH.reflect));
+  const compare = frame.length > total * MIN_REST;
+  frame.sort((a, b) => a - b);
   const upper = percentile(frame, 0.75);
-  if (white < CLIPPED_WHITE && (upper / stamp > SHADED_STAMP.p75 || percentile(frame, 0.9) / stamp > SHADED_STAMP.p90))
+  if (
+    compare &&
+    white < CLIPPED_WHITE &&
+    (upper / stamp > SHADED_STAMP.p75 || percentile(frame, 0.9) / stamp > SHADED_STAMP.p90)
+  )
     return verdict('uneven');
   if (white < RED_WHITE) return verdict('too_dark');
   if (white < AMBER_WHITE) return verdict('dark');
   const wound = percentile(middle, 0.75);
-  if (wound / stamp < SHADED_WOUND.toStamp && wound / upper < SHADED_WOUND.toFrame) return verdict('uneven');
+  if (compare && wound / stamp < SHADED_WOUND.toStamp && wound / upper < SHADED_WOUND.toFrame) return verdict('uneven');
   if (patches.some((p) => p.white < RED_WHITE)) return verdict('uneven');
   return verdict(null);
 }

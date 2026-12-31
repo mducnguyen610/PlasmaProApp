@@ -18,6 +18,7 @@ const MAC_DINH = {
   dx: 0,
   dy: 0, // dịch cảnh, pixel
   nghieng: 0, // nghiêng máy quanh trục dọc, độ (hình chiếu song song)
+  gocMay: null, // [x, y] độ: máy ở bên trái là x âm, ở phía trên là y âm. Vẽ tem thứ nhất theo phối cảnh thật
   khoa: false, // khung xem chưa đọc được, bộ dò tem chưa có kết quả
   cham: 0, // mỗi lần đọc khung xem mất thêm bao nhiêu mili giây
 };
@@ -65,6 +66,33 @@ async function lapCamera(page, dau = {}) {
           c.fill();
         }
       }
+      // Tem 15 mm cách ống kính 18 cm, tiêu cự bằng chiều rộng khung.
+      const veTemNghieng = (c, [gx, gy]) => {
+        const [a, b] = [Math.tan((gx * Math.PI) / 180), Math.tan((gy * Math.PI) / 180)];
+        const dai = (v) => v.map((t) => t / Math.hypot(...v));
+        const n = dai([a, b, 1]),
+          u = dai([n[2], 0, -n[0]]),
+          v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+        const diem = (x, y) => {
+          const p = [0, 1, 2].map((i) => [58, -56, 180][i] + (x - 7.5) * u[i] + (y - 7.5) * v[i]);
+          return [N / 2 + (N * p[0]) / p[2], N / 2 + (N * p[1]) / p[2]];
+        };
+        const o = (x, y, s, mauO) => {
+          c.fillStyle = mauO;
+          c.beginPath();
+          for (const [i, j] of [
+            [0, 0],
+            [s, 0],
+            [s, s],
+            [0, s],
+          ])
+            c.lineTo(...diem(x + i, y + j));
+          c.fill();
+        };
+        o(0, 0, 15, '#F6F6F6');
+        o(1, 1, 13, '#101010');
+        mau.forEach((m, i) => o(1 + 4.5 * (i % 3), 1 + 4.5 * Math.floor(i / 3), 4, m));
+      };
       const ve = (c) => {
         const k = window.__canh;
         const goc = () => {
@@ -81,7 +109,10 @@ async function lapCamera(page, dau = {}) {
         if (k.hoaTiet) c.drawImage(dom, -N, -N);
         if (k.vet && img.complete) c.drawImage(img, 48, 44.67, 240, 286.33, -90, -240, N + 180, 1288.5);
         c.drawImage(van, 0, -LE);
-        for (const [x, y, co = 100, do_ = 0] of [k.tem && [690, 120, 100, k.temNghieng], k.tem2].filter(Boolean)) {
+        if (k.tem && k.gocMay) veTemNghieng(c, k.gocMay);
+        for (const [x, y, co = 100, do_ = 0] of [k.tem && !k.gocMay && [690, 120, 100, k.temNghieng], k.tem2].filter(
+          Boolean,
+        )) {
           const mm = co / 15;
           c.save();
           c.translate(x - (k.temYen ? k.dx : 0), y - (k.temYen ? k.dy : 0));

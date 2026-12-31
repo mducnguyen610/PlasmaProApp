@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import type { Quad } from '../measure/stampCalibration.ts';
+import {
+  cameraRate,
+  createViewAngle,
+  focalFromExif,
+  stampNormal,
+  viewOf,
+  viewStatus,
+  viewTarget,
+  type Vec,
+} from './viewAngle.ts';
+
+const RAD = Math.PI / 180;
+const near = (a: number, b: number, slack: number, note?: string) =>
+  assert.ok(Math.abs(a - b) <= slack, `${note ?? ''} ${a} khác ${b}`);
+
+/** Chụp tem 15 mm từ vị trí máy cho trước, luôn hướng ống kính vào điểm cạnh tem. Trục: x phải, y xuống, z vào da. */
+function shoot(x: number, y: number, focal = 1, w = 384, h = 512): Quad {
+  const back: Vec = [Math.tan(x * RAD), Math.tan(y * RAD), -1];
+  const size = Math.hypot(...back);
+  const eye = back.map((v) => (v / size) * 180) as Vec;
+  const z = eye.map((v) => -v / 180) as Vec;
+  const xl = Math.hypot(z[2], z[0]);
+  const r: Vec = [z[2] / xl, 0, -z[0] / xl];
+  const d: Vec = [z[1] * r[2] - z[2] * r[1], z[2] * r[0] - z[0] * r[2], z[0] * r[1] - z[1] * r[0]];
+  const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return [
+    [20, -30],
+    [35, -30],
+    [35, -15],
+    [20, -15],
+  ].map(([px, py]) => {
+    const p: Vec = [px - eye[0], py - eye[1], -eye[2]];
+    const depth = dot(p, z);
+    return [0.5 + (focal * dot(p, r)) / depth, 0.5 + (focal * w * dot(p, d)) / depth / h];
+  }) as Quad;
+}
+const normal = (x: number, y: number) => stampNormal(shoot(x, y), 384, 512, 1)!;
+
+// Đọc đúng góc và đúng phía ở cả bốn hướng.
+for (const [x, y] of [
+  [0, 0],
+  [-20, 0],
+  [20, 0],
+  [0, -20],
+  [0, 20],
+  [-35, 0],
+]) {
+  const v = viewOf(normal(x, y));
+  near(v.x, x, 0.1, 'x');
+  near(v.y, y, 0.1, 'y');
+}
+assert.equal(
+  stampNormal(
+    [
+      [0.5, 0.5],
+      [0.5, 0.5],
+      [0.5, 0.5],
+      [0.5, 0.5],
+    ],
+    384,
+    512,
+    1,
+  ),
+  null,
+);
+
+// Hướng dịch máy, kể cả khi đi quá.
+assert.deepEqual(viewStatus({ x: 0, y: 0 }, 1), { inside: false, toward: 'trái' });
+assert.deepEqual(viewStatus({ x: -40, y: 0 }, 1), { inside: false, toward: 'phải' });
+assert.equal(viewStatus({ x: 0, y: 0 }, 2).toward, 'phải');
+assert.equal(viewStatus({ x: 0, y: 0 }, 3).toward, 'lên');
+assert.equal(viewStatus({ x: 0, y: 0 }, 4).toward, 'xuống');
+assert.equal(viewStatus({ x: 15, y: 0 }, 0).toward, 'trái');
+for (let i = 0; i < 5; i++) assert.ok(viewStatus(viewTarget(i), i).inside);
+// Hai trục gần bằng nhau thì giữ hướng đang nhắc. Vòng rộng hơn một chút khi đã vào trong.
+assert.equal(viewStatus({ x: 14, y: 16 }, 0, false, 'trái').toward, 'trái');
+assert.equal(viewStatus({ x: 14, y: 16 }, 0).toward, 'lên');
+assert.equal(viewStatus({ x: -12, y: 0 }, 1).inside, false);
+assert.equal(viewStatus({ x: -12, y: 0 }, 1, true).inside, true);
+
+// Tiêu cự: ống kính 26 mm trên cảm biến 4:3, và cùng ống kính đó khi ảnh bị cắt thành 16:9.
+near(focalFromExif({ FocalLenIn35mmFilm: 26 }, 3024, 4032)!, 1, 0.01);
+near(focalFromExif({ FocalLengthIn35mmFilm: '26' }, 4032, 3024)!, 1, 0.01);
+near(focalFromExif({ FocalLengthIn35mmFilm: 26 }, 1080, 1920)!, 1.335, 0.01);
+for (const exif of [null, undefined, {}, { FocalLenIn35mmFilm: 0 }, { FocalLenIn35mmFilm: 120 }])
+  assert.equal(focalFromExif(exif, 3024, 4032), null);
+
+// Cùng một chuyển động nhưng hai hệ máy đặt tên trục khác nhau.
+const ios = cameraRate({ gamma: 10, beta: 20, alpha: 30 }, 'ios')!;
+const android = cameraRate({ alpha: 10, beta: 20, gamma: 30 }, 'android')!;
+assert.deepEqual(ios, android);
+near(ios[0], 10 * RAD, 1e-9);
+near(ios[1], -20 * RAD, 1e-9);
+near(ios[2], -30 * RAD, 1e-9);
+assert.equal(cameraRate({ alpha: NaN, beta: 0, gamma: 0 }, 'android'), null);
+
+// Không có cảm biến: một lần đọc sai không kéo góc, và góc hết hạn khi mất tem.
+const plain = createViewAngle();
+plain.aim(1);
+assert.equal(plain.status(0), null);
+plain.observe([normal(-20, 0)], 0, 0);
+plain.observe([normal(-35, 0)], 500, 500);
+plain.observe([normal(-21, 0)], 1000, 1000);
+near(plain.read(1000)!.x, -21, 0.2);
+assert.equal(plain.status(1000)!.inside, true);
+assert.equal(plain.read(4000), null);
+// Đổi sang ảnh kế thì tính lại ngay theo góc vừa đọc.
+plain.aim(2);
+assert.deepEqual(plain.status(1000), { inside: false, toward: 'phải' });
+plain.observe([], 1100, 1100);
+near(plain.read(1100)!.x, -21, 0.2);
+plain.reset();
+assert.equal(plain.read(1100), null);
+
+// Có cảm biến: máy đi từ chính diện sang trái 20 độ trong 1 giây. Máy quay sang phải quanh trục dọc của điện thoại.
+for (const [index, rate, x, y] of [
+  [1, [0, 20 * RAD, 0], -20, 0],
+  [2, [0, -20 * RAD, 0], 20, 0],
+  [3, [-20 * RAD, 0, 0], 0, -20],
+  [4, [20 * RAD, 0, 0], 0, 20],
+] as [number, Vec, number, number][]) {
+  const view = createViewAngle();
+  view.aim(index);
+  view.rotate([0, 0, 0], 0);
+  view.observe([normal(0, 0)], 0, 0);
+  for (let at = 50; at <= 1000; at += 50) view.rotate(rate, at);
+  const got = view.read(1000)!;
+  near(got.x, x, 0.6, `ảnh ${index} x`);
+  near(got.y, y, 0.6, `ảnh ${index} y`);
+  assert.equal(view.status(1000)!.inside, true);
+  // Khung chụp lúc 500 ms nhưng đọc xong lúc 1000 ms vẫn khớp với tư thế hiện tại.
+  view.observe([normal(x / 2, y / 2)], 500, 1000);
+  near(view.read(1000)!.x, x, 0.6);
+  near(view.read(1000)!.y, y, 0.6);
+  // Cảm biến mất tín hiệu lâu vẫn giữ lần đọc mới nhất, không tắt đĩa.
+  view.rotate([0, 0, 0], 2900);
+  assert.ok(view.read(2900));
+}
+// Trên điện thoại, luồng JS bận 450 ms sau mỗi khung nên tín hiệu cảm biến ngắt quãng. Đĩa vẫn phải có chấm suốt.
+{
+  const view = createViewAngle();
+  view.aim(1);
+  let time = 0;
+  for (let frame = 0; frame < 20; frame++) {
+    for (let i = 0; i < 8; i++) {
+      time += 50;
+      view.rotate([0, 0, 0], time);
+      if (frame) near(view.read(time)!.x, -20, 0.2, 'chấm mất giữa hai khung');
+    }
+    time += 450;
+    view.observe([normal(-20, 0)], time - 650, time);
+    // Cảm biến không gửi bù các nhịp đã lỡ.
+  }
+}
+console.log('viewAngle: đạt');

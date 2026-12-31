@@ -1,3 +1,4 @@
+import { angleBetween, DEFAULT_FOCAL, stampNormal, type Vec } from './viewAngle.ts';
 import type { CaptureShot } from '../types';
 import { PREVIEW_PROFILE, similarPreview } from './quality.ts';
 import {
@@ -42,6 +43,20 @@ export interface ShotWarning {
   against?: number;
 }
 
+/**
+ * Góc giữa hai hướng nhìn theo phối cảnh, độ. Không có ảnh gốc thì so với hướng vuông góc với da.
+ * Độ dẹt của tem không đủ để kết luận: tem nằm lệch về phía máy thì gần như không dẹt dù máy đã nghiêng 20°.
+ */
+function turned(base: CaptureShot['capture'] | null, other: CaptureShot['capture']) {
+  const normals = (c: CaptureShot['capture']) =>
+    (c.framing?.stamps ?? []).flatMap((q) => {
+      const n = stampNormal(q, c.width, c.height, DEFAULT_FOCAL);
+      return n ? [n] : [];
+    });
+  const from: Vec[] = base ? normals(base) : [[0, 0, 1]];
+  const angles = normals(other).map((n) => Math.min(...from.map((m) => angleBetween(m, n))));
+  return Math.max(0, ...angles.filter(Number.isFinite));
+}
 const flagged = (state: string) => state === 'warn' || state === 'fail';
 
 /** Ảnh dùng để đo: ảnh chính diện của toàn vết, hoặc ảnh chụp thẳng của từng mặt. */
@@ -67,7 +82,11 @@ export function shotWarnings(shots: Pick<CaptureShot, 'previewGrid' | 'capture'>
     else {
       // Ảnh nghiêng của mỗi mặt đối chiếu với ảnh chụp thẳng của chính mặt đó.
       const base = isWhole(mode) ? (i === front ? -1 : front) : mode === 'planes' && i > 2 ? i - 2 : -1;
-      if (base >= 0 && sameView(shots[base].capture.framing, framing, width / height))
+      if (
+        base >= 0 &&
+        sameView(shots[base].capture.framing, framing, width / height) &&
+        turned(shots[base].capture, shot.capture) < MIN_VIEW_TILT
+      )
         out.push({
           kind: 'same_view',
           against: base,
@@ -79,7 +98,7 @@ export function shotWarnings(shots: Pick<CaptureShot, 'previewGrid' | 'capture'>
         isWhole(mode) &&
         front < 0 &&
         framing?.stamps.length &&
-        Math.max(...framing.stamps.map((s) => stampTilt(s, width, height))) < MIN_VIEW_TILT
+        Math.max(...framing.stamps.map((s) => stampTilt(s, width, height)), turned(null, shot.capture)) < MIN_VIEW_TILT
       )
         out.push({ kind: 'same_view', text: 'Góc gần như chính diện', notice: 'có góc gần như chính diện' });
     }

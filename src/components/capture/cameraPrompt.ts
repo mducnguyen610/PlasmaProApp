@@ -1,7 +1,7 @@
 import type { CameraGuidance } from '@/lib/capture/cameraGuidance';
 import type { CaptureController } from '@/lib/capture/useCaptureCamera';
-import { markerHints, type MarkerCode } from '../../lib/capture/liveGuidance.ts';
-import { lightAdvice, type LightIssue } from '../../lib/capture/readiness.ts';
+import { markerHints, type LostReason, type MarkerCode } from '../../lib/capture/liveGuidance.ts';
+import { CAPTURE_DISTANCE, lightAdvice, type LightIssue } from '../../lib/capture/readiness.ts';
 
 type Prompt = {
   action: string;
@@ -29,12 +29,21 @@ function lightIssue(c: CaptureController): LightIssue | null {
   return wound ?? (frame === 'glare' ? 'glare' : null);
 }
 
+/** Tem vừa mất: nêu việc cần làm theo lần cuối còn thấy tem. */
+const lostText: Record<LostReason, string> = {
+  far: `Tem quá nhỏ. Hãy đưa máy lại gần, cách ${CAPTURE_DISTANCE}`,
+  edge: 'Tem ra khỏi khung. Hãy đưa tem vào trong',
+  unclear: 'Không đọc được tem. Hãy giữ yên máy',
+};
 const moveText = {
   trái: 'Dịch máy sang trái',
   phải: 'Dịch máy sang phải',
   lên: 'Dịch máy lên trên',
   xuống: 'Dịch máy xuống dưới',
 };
+/** Hướng đo từ tem. front: ảnh chính diện, cần máy vuông góc với da. */
+export const angleText = (toward: NonNullable<Move>, front: boolean) =>
+  front ? `${moveText[toward]} để hướng thẳng vào vết` : moveText[toward];
 export const CHECKING = 'Đang kiểm tra ảnh. Chờ một chút nhé';
 export const SHOOTING = 'Đang chụp. Hãy giữ yên máy';
 const opposite = { trái: 'phải', phải: 'trái', lên: 'xuống', xuống: 'lên' } as const;
@@ -60,7 +69,7 @@ export function cameraPrompt(c: CaptureController, flash = false): Prompt {
   const light = lightIssue(c);
   if (light === 'too_dark' || light === 'too_bright') return stop(lightAdvice(light, flash));
   if (stamps.missing) {
-    if (stamps.count === 0) return stop('Chưa thấy tem. Hãy đưa tem vào khung');
+    if (stamps.count === 0) return stop(stamps.lost ? lostText[stamps.lost] : 'Chưa thấy tem. Hãy đưa tem vào khung');
     return stop(
       g.mode === 'planes'
         ? 'Mới thấy 1 tem. Hãy lấy tem của cả hai mặt'

@@ -43,7 +43,8 @@ export interface WoundSignal {
   meanLuma: number | null;
   clippedFraction: number;
 }
-export const WOUND_MAX_AGE_MS = 1200;
+/** Dài hơn hai khung của máy chậm, nếu không độ sáng luôn bị coi là chưa đo. */
+export const WOUND_MAX_AGE_MS = 2600;
 
 /**
  * Đọc được tem thì tin tem về mức sáng, vì độ sáng của vết còn phụ thuộc màu da và màu mô.
