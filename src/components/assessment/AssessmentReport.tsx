@@ -51,7 +51,14 @@ function ResultGroup({
     <FoldCard
       testID={'nhom-ket-qua-' + index}
       title={index + '. ' + group.title}
-      note={shown.length + ' mục'}
+      note={action ? undefined : shown.length + ' mục'}
+      action={
+        action ? (
+          <View testID={'sua-nhom-' + index}>
+            <TextLink end label="Sửa" accessibilityLabel={'Sửa ' + group.title} onPress={action.onPress} />
+          </View>
+        ) : undefined
+      }
       open={open}
       onToggle={onToggle}
       alwaysVisible={
@@ -65,11 +72,6 @@ function ResultGroup({
           {sources && r.source && <Muted>{SOURCE_LABEL[r.source]}</Muted>}
         </View>
       ))}
-      {action ? (
-        <View testID={'sua-nhom-' + index}>
-          <TextLink label="Sửa" accessibilityLabel={'Sửa ' + group.title} onPress={action.onPress} />
-        </View>
-      ) : null}
       {hasSource && (
         <TextLink label={sources ? 'Ẩn nguồn dữ liệu' : 'Xem nguồn dữ liệu'} onPress={() => setSources(!sources)} />
       )}
@@ -83,10 +85,20 @@ export function ReportResults({
   edit,
   preview,
   chart,
+  photos,
+  between,
+  mainOnly,
+  onMainLayout,
 }: {
   data: AppData;
   a: ReportData;
   edit?: EditGroup;
+  /** Khung xem 5 ảnh của phiếu đang điền, thay cho ảnh đại diện để màn chỉ có một ảnh lớn. null: ảnh nằm ngoài thẻ. */
+  photos?: ReactNode;
+  /** Phần đặt giữa kết quả chính và chi tiết. */
+  between?: ReactNode;
+  mainOnly?: boolean;
+  onMainLayout?: (y: number) => void;
   preview?: WoundImage;
   chart?: ReactNode;
 }) {
@@ -162,62 +174,80 @@ export function ReportResults({
   const allShut = sections.length > 0 && sections.every((g) => shut[g.group.code]);
   return (
     <>
-      <MainCard testID="ket-qua-chinh" photo={preview ? <ReportPhoto image={preview} /> : null}>
-        <View style={{ gap: space.xxs }}>
-          <Muted>Diện tích</Muted>
-          <Text
-            style={[
-              numeric,
-              /\d/.test(value('size-area'))
-                ? { fontSize: typeScale.stat.size, lineHeight: typeScale.stat.line }
-                : { fontSize: T.titleM },
-              { fontWeight: '700', color: C.text },
-            ]}
-          >
-            {value('size-area')}
-          </Text>
-          {areaMethod && find('size-area') ? <Muted>{areaMethodText(areaMethod)}</Muted> : null}
-        </View>
-        {metrics.map(([label, text]) => (
-          <View key={label} style={{ borderTopWidth: 1, borderColor: C.divider, paddingTop: space.s, gap: space.xxs }}>
-            <Muted>{label}</Muted>
-            <Text style={[numeric, { fontSize: T.titleM, fontWeight: '700', color: C.text }]}>{text}</Text>
-          </View>
-        ))}
-      </MainCard>
-      <View testID="ket-qua-danh-muc" style={{ gap: space.m }}>
-        <SectionTitle
-          right={
-            <TextLink
-              label={allShut ? 'Mở tất cả' : 'Thu gọn tất cả'}
-              onPress={() => setShut(Object.fromEntries(sections.map((g) => [g.group.code, !allShut])))}
-            />
-          }
+      <View onLayout={(e) => onMainLayout?.(e.nativeEvent.layout.y)}>
+        <MainCard
+          testID="ket-qua-chinh"
+          photo={preview && photos === undefined ? <ReportPhoto image={preview} /> : null}
         >
-          Chi tiết
-        </SectionTitle>
-        {chart}
-        {slices ? (
-          <FoldCard title="Tỷ lệ mô" testID="the-ty-le-mo">
-            <TissueDonut slices={slices} />
-            {unseen.map((x) => (
-              <Text key={x} style={{ color: C.textBody, fontSize: T.small }}>
-                {x}
-              </Text>
-            ))}
-          </FoldCard>
-        ) : null}
-        {sections.map((g, i) => (
-          <ResultGroup
-            key={g.group.code}
-            {...g}
-            index={i + 1}
-            edit={edit}
-            open={!shut[g.group.code]}
-            onToggle={(next) => setShut((old) => ({ ...old, [g.group.code]: !next }))}
-          />
-        ))}
+          <View style={{ gap: space.xxs }}>
+            <Muted>Diện tích</Muted>
+            <Text
+              style={[
+                numeric,
+                /\d/.test(value('size-area'))
+                  ? { fontSize: typeScale.stat.size, lineHeight: typeScale.stat.line }
+                  : { fontSize: T.titleM },
+                { fontWeight: '700', color: C.text },
+              ]}
+            >
+              {value('size-area')}
+            </Text>
+            {areaMethod && find('size-area') ? <Muted>{areaMethodText(areaMethod)}</Muted> : null}
+          </View>
+          {photos}
+          {metrics.map(([label, text]) =>
+            edit ? (
+              <View key={label} style={{ borderTopWidth: 1, borderColor: C.divider, paddingTop: space.s }}>
+                <InfoRow stack label={label} value={text} />
+              </View>
+            ) : (
+              <View
+                key={label}
+                style={{ borderTopWidth: 1, borderColor: C.divider, paddingTop: space.s, gap: space.xxs }}
+              >
+                <Muted>{label}</Muted>
+                <Text style={[numeric, { fontSize: T.titleM, fontWeight: '700', color: C.text }]}>{text}</Text>
+              </View>
+            ),
+          )}
+        </MainCard>
       </View>
+      {between}
+      {!mainOnly && (
+        <View testID="ket-qua-danh-muc" style={{ gap: space.m }}>
+          <SectionTitle
+            right={
+              <TextLink
+                label={allShut ? 'Mở tất cả' : 'Thu gọn tất cả'}
+                onPress={() => setShut(Object.fromEntries(sections.map((g) => [g.group.code, !allShut])))}
+              />
+            }
+          >
+            Chi tiết
+          </SectionTitle>
+          {chart}
+          {slices ? (
+            <FoldCard title="Tỷ lệ mô" testID="the-ty-le-mo">
+              <TissueDonut slices={slices} />
+              {unseen.map((x) => (
+                <Text key={x} style={{ color: C.textBody, fontSize: T.small }}>
+                  {x}
+                </Text>
+              ))}
+            </FoldCard>
+          ) : null}
+          {sections.map((g, i) => (
+            <ResultGroup
+              key={g.group.code}
+              {...g}
+              index={i + 1}
+              edit={edit}
+              open={!shut[g.group.code]}
+              onToggle={(next) => setShut((old) => ({ ...old, [g.group.code]: !next }))}
+            />
+          ))}
+        </View>
+      )}
     </>
   );
 }

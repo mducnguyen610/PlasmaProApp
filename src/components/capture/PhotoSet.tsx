@@ -303,11 +303,13 @@ export function RepresentativeStrip({
           )}
         </Pressable>
       ))}
-      <Text
-        testID="so-anh-xem"
-        accessibilityLiveRegion="polite"
-        style={{ marginLeft: 'auto', color: K.text, fontSize: T.small }}
-      >{`${index + 1} / ${shots.length}`}</Text>
+      {!warnings && (
+        <Text
+          testID="so-anh-xem"
+          accessibilityLiveRegion="polite"
+          style={{ marginLeft: 'auto', color: K.text, fontSize: T.small }}
+        >{`${index + 1} / ${shots.length}`}</Text>
+      )}
     </View>
   );
 }

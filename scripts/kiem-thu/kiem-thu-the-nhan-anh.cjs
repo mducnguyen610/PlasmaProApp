@@ -84,7 +84,7 @@ async function run() {
     }, require('../chung/du-lieu-ho-so-vet.cjs')('2026-12-10'));
     const btn = (name, parent = page) => parent.getByRole('button', { name, exact: true }).last();
     const tap = async (name) => {
-      await (name === 'Sửa nhãn' ? btn(name) : btn(name, card)).click();
+      await (['Sửa nhãn', 'Tiếp', 'Xác nhận nhãn'].includes(name) ? btn(name) : btn(name, card)).click();
       await page.waitForTimeout(400);
     };
     const polygons = (parent) => parent.locator('svg polygon, svg path[fill-rule="evenodd"]');
@@ -170,9 +170,9 @@ async function run() {
     console.log('PASS hủy sửa, lưu nháp, mở lại và xác nhận nhãn, giữ nguyên ảnh và vùng mô');
     await go('/images/IMG9104?nhan=1');
     await card.getByRole('radio', { name: 'Ảnh ban đầu' }).waitFor();
-    assert.ok(await btn('Tiếp', card).isDisabled());
+    assert.ok(await btn('Tiếp').isDisabled());
     await card.getByRole('radio', { name: 'Ảnh ban đầu' }).click();
-    assert.ok(await btn('Tiếp', card).isEnabled());
+    assert.ok(await btn('Tiếp').isEnabled());
     console.log('PASS chỉ chuyển bước khi đã chọn loại ảnh');
     assert.deepEqual(errors, []);
   } finally {

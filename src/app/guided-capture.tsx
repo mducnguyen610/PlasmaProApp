@@ -2717,11 +2717,15 @@ export default function CaptureFlow() {
           missingReview: coverage?.status === 'partial' ? 'Nhập lý do chưa phủ đủ vết thương.' : 'Chọn độ phủ để lưu',
           reviewSet: (retake, showWarnings, measureCoverage) => (
             <View testID="kiem-chung-bo-anh" style={{ gap: space.s }}>
-              <SectionTitle>{sections ? '1. Chất lượng ảnh' : 'Chất lượng ảnh'}</SectionTitle>
+              {sections && <SectionTitle>1. Chất lượng ảnh</SectionTitle>}
               <View style={{ gap: space.xs }}>
                 <Text
                   testID="chat-luong-bo"
-                  style={{ fontWeight: '600', color: flagged.length ? inkFor('light').amber : inkFor('light').text }}
+                  style={{
+                    fontSize: flagged.length ? T.body : T.small,
+                    fontWeight: flagged.length ? '600' : '400',
+                    color: flagged.length ? inkFor('light').amber : inkFor('light').text,
+                  }}
                 >
                   {flagged.length
                     ? 'Cần xem lại ' + flagged.length + '/' + shots.length + ' ảnh'
@@ -2779,38 +2783,27 @@ export default function CaptureFlow() {
                       }}
                     />
                   </View>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: space.s,
-                    }}
-                  >
-                    <Muted>
-                      {selectedShot.capture.referenceOnly
-                        ? 'Chỉ tham khảo'
-                        : selectedShot.key === measuredKey
-                          ? 'Ảnh dùng để đo'
-                          : 'Góc bổ sung'}
-                    </Muted>
+                  <Text testID="ten-anh-dang-xem" style={{ color: inkFor('light').text, fontWeight: '600' }}>
+                    {[
+                      shotName(mode ?? 'standard', views[selectedIndex]),
+                      selectedShot.key === measuredKey && 'Ảnh đo',
+                      selectedShot.key === (coverKey ?? measuredKey) && 'Ảnh bìa',
+                      selectedShot.capture.referenceOnly && 'Chỉ tham khảo',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>
                     <TextLink label="Chụp lại ảnh này" onPress={() => retake(selectedShot.key)} />
+                    {selectedShot.key !== (coverKey ?? measuredKey) && (
+                      <TextLink label="Đặt làm ảnh bìa" onPress={() => setCoverKey(selectedShot.key)} />
+                    )}
                   </View>
                   {selectedShot.key === measuredKey && photoAnswer && (
-                    <View
-                      testID="danh-gia-anh-do"
-                      style={{
-                        flexDirection: 'row',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: space.s,
-                      }}
-                    >
+                    <View testID="danh-gia-anh-do" style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
                       <Text
                         style={{
-                          flexShrink: 1,
+                          flex: 1,
                           color: inkFor('light')[photoAnswer.quality === 'pass' ? 'text' : 'amber'],
                         }}
                       >
@@ -2820,6 +2813,7 @@ export default function CaptureFlow() {
                       </Text>
                       <TextLink
                         label="Đổi"
+                        end
                         accessibilityLabel="Đổi đánh giá ảnh đo"
                         onPress={() => setAskPhoto(true)}
                       />
@@ -2839,21 +2833,6 @@ export default function CaptureFlow() {
                       }}
                     />
                   )}
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      columnGap: space.m,
-                    }}
-                  >
-                    {selectedShot.key === (coverKey ?? measuredKey) ? (
-                      <Muted>Ảnh bìa hiện tại</Muted>
-                    ) : (
-                      <TextLink label="Đặt làm ảnh bìa" onPress={() => setCoverKey(selectedShot.key)} />
-                    )}
-                  </View>
                 </>
               )}
             </View>
