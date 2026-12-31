@@ -46,6 +46,7 @@ async function run() {
       './tempPhoto': { discardTempPhoto: async (uris) => deleted.push(...uris) },
       './seedContour': {},
       './stampDetect': {},
+      './viewAngle': { focalFromExif: () => null },
       './colorGrid': {
         inspectCharts: () => ({ readings: [], stamps: [], evidence: [], color: { status: 'unavailable' } }),
       },

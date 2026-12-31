@@ -1,0 +1,31 @@
+import { DeviceMotion } from 'expo-sensors';
+import { Platform } from 'react-native';
+import { cameraRate, type Vec } from './viewAngle';
+
+/** Theo dõi tốc độ xoay của máy. Không cần hỏi quyền ở cả hai hệ máy. Máy thiếu cảm biến thì không báo gì. */
+export function observeRotation(onRate: (rate: Vec, at: number) => void): () => void {
+  if (Platform.OS === 'web') return () => {};
+  let cancelled = false;
+  let subscription: { remove(): void } | undefined;
+  // Tín hiệu đến dồn sau khi luồng JS bận, nên lấy giờ đo của cảm biến rồi quy về giờ của máy.
+  let offset = Infinity;
+  void DeviceMotion.isAvailableAsync()
+    .then((available) => {
+      if (cancelled || !available) return;
+      DeviceMotion.setUpdateInterval(50);
+      subscription = DeviceMotion.addListener(({ rotationRate }) => {
+        const rate = rotationRate && cameraRate(rotationRate, Platform.OS);
+        if (!rate || cancelled) return;
+        const now = Date.now();
+        const measured = rotationRate.timestamp * 1000;
+        if (!Number.isFinite(measured)) return onRate(rate, now);
+        offset = Math.min(offset, now - measured);
+        onRate(rate, measured + offset);
+      });
+    })
+    .catch(() => undefined);
+  return () => {
+    cancelled = true;
+    subscription?.remove();
+  };
+}

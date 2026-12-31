@@ -6,7 +6,7 @@ export interface SteadySample {
   source: SteadySource;
 }
 export const HOLD_MS = 3000;
-export const MAX_SAMPLE_AGE = 800;
+export const MAX_SAMPLE_AGE = 1600;
 export interface HoldState {
   since: number | null;
   lastSampleAt: number | null;

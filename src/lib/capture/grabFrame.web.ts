@@ -3,6 +3,7 @@ export interface SmallFrame {
   width: number;
   height: number;
   channels: number;
+  focal?: number;
 }
 
 export function base64ToBytes(base64: string): Uint8Array {

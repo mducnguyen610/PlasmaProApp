@@ -8,6 +8,9 @@ import { analyzeImage } from '@/lib/capture/analyzeImage';
 import { DEFAULT_ROI } from '@/lib/capture/quality';
 import { CAPTURE_DISTANCE } from '@/lib/capture/readiness';
 import { discardTempPhoto } from '@/lib/capture/tempPhoto';
+import { awaitShot, SHOT_TIMEOUT_MS } from '@/lib/capture/cameraRevival';
+import { cameraGate } from '@/lib/capture/cameraGate';
+import { useCameraRevival } from '@/lib/capture/useCameraRevival';
 import { localDay } from '@/lib/plan/course';
 import { View, useWindowDimensions } from 'react-native';
 
@@ -65,6 +68,17 @@ export default function PatientPhoto() {
   const [ready, setReady] = useState(false);
   const camera = useRef<CameraView>(null);
   const { width, height } = useWindowDimensions();
+  const revival = useCameraRevival(live && focused, !ready && !busy, {
+    onReopen: () => setReady(false),
+    onDead: () => {
+      setLive(false);
+      setReady(false);
+      notify(
+        issue('camera_silent').problem,
+        'Hãy thử lại hoặc chọn ảnh từ thư viện. Nếu vẫn lỗi, hãy khởi động lại điện thoại.',
+      );
+    },
+  });
   useFocusEffect(
     useCallback(
       () => () => {
@@ -157,6 +171,7 @@ export default function PatientPhoto() {
     try {
       if (source === 'camera') {
         if (permission?.granted || (await ask()).granted) {
+          revival.healthy();
           setReady(false);
           setLive(true);
         } else notify('Chưa được cấp quyền', 'Hãy cho phép dùng camera trong Cài đặt hoặc chọn ảnh từ thư viện.');
@@ -176,7 +191,21 @@ export default function PatientPhoto() {
       setBusy(true);
       try {
         const captureDate = localDay(new Date().toISOString());
-        const shot = await current.takePictureAsync({ quality: 1, imageType: 'jpg', skipProcessing: false });
+        const taken = await awaitShot(
+          cameraGate.track(current.takePictureAsync({ quality: 1, imageType: 'jpg', skipProcessing: false })),
+          SHOT_TIMEOUT_MS,
+          () => {},
+          (late) => {
+            if (late?.uri) void discardTempPhoto([late.uri]);
+          },
+        );
+        if (taken.kind !== 'done') {
+          if (camera.current !== current) return;
+          notify('Chưa chụp được ảnh', 'Camera đang mở lại. Hãy chụp lại khi thấy hình.');
+          revival.revive();
+          return;
+        }
+        const shot = taken.value;
         if (!shot?.uri) throw new Error();
         const result = await cropPhoto(
           { uri: shot.uri, width: shot.width, height: shot.height, ext: 'jpg', captureDate, sourceDateKnown: true },
@@ -219,16 +248,21 @@ export default function PatientPhoto() {
             backgroundColor: stage.bg,
           }}
         >
-          <CameraView
-            ref={camera}
-            style={{ flex: 1 }}
-            facing="back"
-            onCameraReady={() => setReady(true)}
-            onMountError={() => {
-              setLive(false);
-              notify('Không mở được camera', 'Hãy thử lại hoặc chọn ảnh từ thư viện.');
-            }}
-          />
+          {revival.mounted ? (
+            <CameraView
+              ref={camera}
+              style={{ flex: 1 }}
+              facing="back"
+              onCameraReady={() => {
+                revival.healthy();
+                setReady(true);
+              }}
+              onMountError={() => {
+                setLive(false);
+                notify('Không mở được camera', 'Hãy thử lại hoặc chọn ảnh từ thư viện.');
+              }}
+            />
+          ) : null}
           <View
             pointerEvents="none"
             style={{

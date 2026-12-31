@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {
   trackingFrame,
   holdProgress,
+  lostReason,
   inspectPreview,
   markerHint,
   movement,
@@ -66,8 +67,8 @@ assert.equal(holdProgress(null, 1100), 0);
 assert.equal(holdProgress(first, 100), 0);
 assert.ok(holdProgress(next, 600) > 0 && holdProgress(next, 600) < 1);
 assert.equal(holdProgress(quiet, 1100), 1);
-assert.equal(holdProgress(quiet, 2000), 0);
-assert.equal(holdProgress(inspectPreview(texture, quiet, 2000), 2000), 0);
+assert.equal(holdProgress(quiet, 2800), 0);
+assert.equal(holdProgress(inspectPreview(texture, quiet, 2800), 2800), 0);
 assert.equal(
   inspectPreview(
     frame((x, y) => (x > 48 ? 60 : 140)),
@@ -148,8 +149,8 @@ assert.equal(derive({ busy: true }).progress, 0);
 assert.equal(derive({ allowed: false }).direction, null);
 assert.equal(derive({ holding: true }).progress, 0);
 assert.equal(derive({ guide: null }).stamps.overlay, null);
-assert.equal(derive({ now: 2000 }).stability, 'unknown');
-assert.equal(derive({ now: 2500 }).stamps.status, 'unknown');
+assert.equal(derive({ now: 2800 }).stability, 'unknown');
+assert.equal(derive({ now: 3800 }).stamps.status, 'unknown');
 assert.equal(derive({ now: 1000 }).stamps.count, null);
 assert.equal(derive({ mode: 'sections' }).stamps.status, 'missing');
 assert.equal(derive({ mode: 'sections', referenceVisible: true }).direction, 'right');
@@ -316,7 +317,7 @@ for (const change of [
   { holding: true },
   { referenceVisible: false },
   { busy: true },
-  { now: 2000 },
+  { now: 2800 },
   { mode: 'standard' },
 ] as const) {
   assert.equal(derive({ ...section, ...change }).overlap, null);
@@ -349,7 +350,7 @@ for (const degrees of [-5, 5])
 const standard = { primaryGrid: source, guide: { ...quiet, band: shiftedGrid } };
 assert.equal(derive(standard).pose?.source, 'image');
 assert.equal(derive({ ...standard, index: 0 }).pose, null);
-assert.equal(derive({ ...standard, now: 2000 }).pose, null);
+assert.equal(derive({ ...standard, now: 2800 }).pose, null);
 console.log('PASS bám ảnh 2D, xoay, thu phóng, mất ảnh và reset');
 
 // Auto capture is armed for one frame only. A repeated preview cannot advance the timer.
@@ -427,11 +428,11 @@ for (const change of [
   assert.deepEqual(autoStep(started, derive(change), true, 1100).state, emptyHold());
 }
 assert.deepEqual(autoStep(started, front, false, 1100).state, emptyHold());
-assert.deepEqual(autoStep(started, front, true, 2000).state, emptyHold());
+assert.deepEqual(autoStep(started, front, true, 2800).state, emptyHold());
 console.log('PASS tự chụp một ảnh, ngắt đếm, tem và vùng chung');
 
-// The countdown must finish on a camera that needs up to 500 ms per frame, not restart at each marker scan.
-for (const cost of [50, 200, 350, 500]) {
+// The countdown must finish on a camera that needs up to a second per frame, not restart at each marker scan.
+for (const cost of [50, 200, 350, 500, 800, 1000]) {
   let at = 0,
     scanned = -Infinity,
     state = emptyHold(),
@@ -486,3 +487,22 @@ for (const channels of [3, 4]) {
   assert.deepEqual([fitted.width, fitted.height], [120, 160]);
   assert.deepEqual(inspectPreview(tall(120), null, 100)!.grid, inspectPreview(fitted, null, 100)!.grid);
 }
+
+// Mất tem: nêu lý do theo lần cuối còn thấy, quá 4 giây thì coi như chưa có tem.
+const seenAt = { at: 1000, side: 0.08, margin: 0.2 };
+assert.equal(lostReason(null, 1000), undefined);
+assert.equal(lostReason(seenAt, 2000), 'unclear');
+assert.equal(lostReason({ ...seenAt, side: 0.05 }, 2000), 'far');
+assert.equal(lostReason({ ...seenAt, side: 0.05, margin: 0.02 }, 2000), 'edge');
+assert.equal(lostReason(seenAt, 5001), undefined);
+
+// Đã biết hướng cần dịch thì không nhắc chung “Máy đang nghiêng”.
+const slanted: Quad = [
+  [0.3, 0.3],
+  [0.7, 0.3],
+  [0.7, 0.5],
+  [0.3, 0.5],
+];
+const slant = { preview: stampPreview([slanted], [false], 1100) };
+assert.equal(derive({ ...slant, index: 1 }).stamps.status, 'review');
+assert.equal(derive({ ...slant, index: 1, posed: true }).stamps.status, 'detected');
