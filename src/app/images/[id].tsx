@@ -503,7 +503,7 @@ function ImageDetailInner({
             <Button label="Hủy" variant="secondary" onPress={() => setEditing(false)} />
             <Button
               label={replacing ? 'Lưu số mới' : 'Lưu diện tích'}
-              icon="checkmark"
+              icon="save-outline"
               disabled={!preview}
               onPress={save}
             />

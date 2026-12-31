@@ -14,8 +14,19 @@ const named = (label: string) =>
     ? { role: 'img' as const, 'aria-label': label }
     : { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: label };
 
+const PENCIL =
+  'M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z';
+/** Hình tự vẽ một nét tô, khung 24. */
+const OWN = {
+  'resize-outline':
+    'M11.6 3.1L10.7 3.3L9.8 3.6L8.9 3.9L8.1 4.3L7.3 4.8L6.5 5.3L5.9 5.9L5.3 6.5L4.7 7.1L4.2 7.8L3.8 8.6L3.5 9.4L3.2 10.2L3.1 10.9L3 11.7L2.9 12.4L2.9 13.1L3 13.8L3.1 14.6L3.3 15.2L3.5 15.9L3.8 16.6L4.2 17.2L4.6 17.8L5.1 18.4L5.7 18.9L6.4 19.4L7.1 19.8L7.9 20.2L8.7 20.5L9.6 20.8L10.5 21L11.4 21.1L12.3 21.2L13.3 21.2L14.2 21.1L15.1 20.9L16 20.7L16.8 20.3L17.6 19.9L18.3 19.4L18.9 18.8L19.5 18.3L19.9 17.7L20.2 17.1L20.5 16.5L20.7 15.9L20.8 15.3L20.9 14.7L21 13.4L21 10.6L21 9.6L20.8 8.7L20.6 7.8L20.2 7L19.8 6.2L19.2 5.6L18.6 4.9L18 4.4L17.2 3.9L16.4 3.5L15.5 3.2L14.6 3.1L13.6 3L12.6 3ZM15.7 9.9L9.8 15.8L12.5 15.8L12.8 15.8L13.1 15.9L13.3 16.1L13.4 16.4L13.4 16.7L13.4 17L13.3 17.3L13.1 17.5L12.8 17.6L12.5 17.6L7.5 17.6L7.2 17.6L6.9 17.5L6.7 17.3L6.6 17L6.5 16.7L6.5 11.7L6.6 11.4L6.7 11.1L6.9 10.9L7.2 10.8L7.5 10.8L7.8 10.8L8.1 10.9L8.3 11.1L8.4 11.4L8.4 11.7L8.4 14.4L14.3 8.5L11.6 8.5L11.3 8.5L11 8.4L10.8 8.2L10.7 7.9L10.7 7.6L10.7 7.3L10.8 7L11 6.8L11.3 6.7L11.6 6.6L16.6 6.6L16.9 6.7L17.2 6.8L17.4 7L17.5 7.3L17.6 7.6L17.6 12.6L17.5 12.9L17.4 13.2L17.2 13.4L16.9 13.5L16.6 13.5L16.3 13.5L16 13.4L15.8 13.2L15.7 12.9L15.7 12.6Z',
+  'keypad-outline':
+    'M4.4 4.6L3.5 4.7L2.6 5.2L2 5.8L1.5 6.7L1.4 7.6L1.4 16.4L1.5 17.3L2 18.2L2.6 18.8L3.5 19.3L4.4 19.4L19.6 19.4L20.5 19.3L21.4 18.8L22 18.2L22.5 17.3L22.6 16.4L22.6 7.6L22.5 6.7L22 5.8L21.4 5.2L20.5 4.7L19.6 4.6ZM10.4 10.2L10.3 10.5L10.3 10.8L10.1 11L9.9 11.1L9.7 11.2L9.4 11.2L9.1 11.2L8.9 11L8.8 10.8L8.7 10.6L8.7 10.3L8.7 9.9L8.8 9.7L9 9.1L9.4 8.7L9.7 8.5L10.3 8.2L10.8 8L11.3 8L11.7 8L12.2 8.1L12.7 8.3L12.9 8.4L13.3 8.8L13.6 9.1L13.8 9.6L13.9 10.3L13.9 10.8L13.7 11.5L13.5 11.9L13 12.6L12.6 12.9L11.3 14.2L13.3 14.2L13.6 14.3L13.8 14.4L14 14.6L14.1 14.8L14.2 15.1L14.1 15.4L14 15.6L13.8 15.8L13.6 15.9L13.3 15.9L9.5 15.9L9.2 15.9L9 15.8L8.8 15.6L8.7 15.4L8.7 15.1L8.7 14.9L8.8 14.6L9 14.2L9.7 13.4L11.7 11.5L12.1 10.9L12.2 10.6L12.2 10.4L12.2 10.2L12.2 10L11.9 9.8L11.6 9.7L11.3 9.7L11.1 9.7L10.9 9.8L10.5 10ZM16.8 16L16.8 15.7L16.8 8.3L16.8 8L16.9 7.8L17.1 7.6L17.3 7.5L17.6 7.5L17.9 7.5L18.1 7.6L18.3 7.8L18.4 8L18.5 8.3L18.5 15.7L18.4 16L18.3 16.2L18.1 16.4L17.9 16.5L17.6 16.6L17.3 16.5L17.1 16.4L16.9 16.2ZM5.7 15.1L5.7 10.6L5.4 10.8L5.2 10.9L4.9 10.9L4.6 10.9L4.4 10.8L4.2 10.6L4.1 10.4L4.1 10.1L4.1 9.8L4.2 9.6L4.4 9.4L6 8.2L6.2 8.1L6.5 8.1L6.8 8.1L7 8.2L7.2 8.4L7.3 8.6L7.3 8.9L7.3 15.1L7.3 15.4L7.2 15.6L7 15.8L6.8 15.9L6.5 15.9L6.2 15.9L6 15.8L5.8 15.6L5.7 15.4Z',
+};
+
 /** Hình đặc trong src/theme.icons.ts, máy Plasma và đường viền vết do ứng dụng tự vẽ. */
-export type AppIconName = keyof typeof ICON_PATHS | 'plasma-device' | 'capture-edit-outline' | 'capture-draw-outline';
+export type AppIconName =
+  keyof typeof ICON_PATHS | 'plasma-device' | 'capture-edit-outline' | 'capture-draw-outline' | keyof typeof OWN;
 
 /** `line`: nét thường, chỉ dùng cho tab chưa chọn, nút trợ giúp và chuông trên thanh tiêu đề. */
 export function AppIcon({
@@ -44,21 +55,29 @@ export function AppIcon({
     ...(accessibilityLabel ? named(accessibilityLabel) : decorative),
     ...rest,
   };
-  // Vùng vết tô nhạt, năm điểm kéo được trên đường viền: đúng thao tác của bước chỉnh viền.
+  // Vết đặc khoét mũi tên hai đầu (chiều dài), ô số có con trỏ (nhập tay).
+  if (name === 'resize-outline' || name === 'keypad-outline')
+    return (
+      <Svg {...box} viewBox="0 0 24 24" fill={color}>
+        <Path fillRule="evenodd" d={OWN[name]} />
+      </Svg>
+    );
+  // Bút trên viền nét đứt đã có sẵn: chỉnh đường viền.
   if (name === 'capture-edit-outline')
     return (
       <Svg {...box} viewBox="0 0 24 24" fill={color}>
         <Path
-          d="M12 4.2 19.6 9.6 17 19.2H7L4.4 9.6Z"
-          fillOpacity={0.35}
+          d="M20.3 9.2C19.6 5.6 16.5 3.3 12.6 3.6 8.2 4 4.6 6.6 3.7 10.3 2.9 13.5 3.6 16.9 6.7 18.9 7.6 19.5 8.3 19.8 9.2 20.1"
+          fill="none"
           stroke={color}
-          strokeWidth={1.8}
-          strokeLinejoin="round"
+          strokeWidth={2.2}
+          strokeLinecap="round"
+          strokeDasharray="3.6 3.7"
         />
-        <Path d="M14.7 4.2a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0ZM22.3 9.6a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0ZM19.7 19.2a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0ZM9.7 19.2a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0ZM7.1 9.6a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 1 1 5.4 0Z" />
+        <Path transform="translate(9.8 8.8) scale(0.057)" d={PENCIL} />
       </Svg>
     );
-  // Bút vẽ quanh vùng vết, nét chưa khép: khoanh thủ công. Cùng cách tô với hình chỉnh đường viền.
+  // Bút vẽ quanh vùng vết tô nhạt, nét liền: khoanh thủ công.
   if (name === 'capture-draw-outline')
     return (
       <Svg {...box} viewBox="0 0 24 24" fill={color}>
@@ -73,10 +92,7 @@ export function AppIcon({
           strokeWidth={2}
           strokeLinecap="round"
         />
-        <Path
-          transform="translate(9.2 7.9) scale(0.0605)"
-          d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM192,108.68,147.31,64l24-24L216,84.68Z"
-        />
+        <Path transform="translate(9.2 7.9) scale(0.0605)" d={PENCIL} />
       </Svg>
     );
   // Máy Plasma có dây. Giữ hai nút điều khiển khi thu nhỏ trên thanh tab.

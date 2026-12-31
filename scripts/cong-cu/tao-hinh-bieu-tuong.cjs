@@ -48,10 +48,8 @@ const FILL = {
   'camera-outline': 'camera',
   'camera-reverse-outline': 'camera-rotate',
   'image-outline': 'image',
-  // Bảng sửa số đo: viền dùng capture-edit-outline của AppIcon, tem, chiều dài và nhập số.
+  // Bảng sửa số đo: viền dùng capture-edit-outline của AppIcon, chiều dài và nhập tay cũng vẽ ở đó.
   'scan-outline': 'scan',
-  'resize-outline': 'ruler',
-  'keypad-outline': 'numpad',
   'images-outline': 'images',
   'pricetag-outline': 'tag',
   'pricetags-outline': 'tag',

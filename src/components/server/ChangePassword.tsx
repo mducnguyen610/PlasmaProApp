@@ -28,7 +28,7 @@ export function ChangePassword({ busy, run }: { busy: boolean; run: (work: () =>
         <Field label="Mật khẩu hiện tại" value={current} onChangeText={(v) => { setCurrent(v); setError(''); }} secureTextEntry error={error || null} />
         <Field label="Mật khẩu mới" hint="Ít nhất 8 ký tự" value={next} onChangeText={setNext} secureTextEntry />
         <Field label="Nhập lại mật khẩu mới" value={repeat} onChangeText={setRepeat} secureTextEntry error={repeat && repeat !== next ? 'Chưa giống mật khẩu mới.' : null} />
-        <Button label="Lưu mật khẩu mới" icon="checkmark" disabled={busy || !current || next.length < 8 || next !== repeat} onPress={save} />
+        <Button label="Lưu mật khẩu mới" icon="save-outline" disabled={busy || !current || next.length < 8 || next !== repeat} onPress={save} />
       </Disclosure>
     </Card>
   );

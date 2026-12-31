@@ -299,11 +299,14 @@ export function HeaderChoice({
       style={({ pressed }) => ({
         minHeight: size.touch,
         marginVertical: -space.xs,
-        justifyContent: 'center',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.xs,
         marginLeft: 'auto',
         opacity: pressed ? 0.6 : 1,
       })}
     >
+      {on ? <AppIcon name="checkmark" size={size.icon.s} color={C.primary} /> : null}
       <Text
         style={{
           fontSize: T.caption,
@@ -312,7 +315,6 @@ export function HeaderChoice({
           textDecorationLine: on ? 'none' : 'underline',
         }}
       >
-        {on ? '✓ ' : ''}
         {label}
       </Text>
     </Pressable>

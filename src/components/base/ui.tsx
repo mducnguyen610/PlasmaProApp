@@ -1781,7 +1781,7 @@ export function StepRow({
         const done = marks ? mark === 'ok' : n < step;
         const missing = mark === 'missing';
         const current = n === step;
-        const text = done ? `✓ ${label}` : missing ? `! ${label}` : `${n}. ${label}`;
+        const text = done || missing ? label : `${n}. ${label}`;
         const inner = (
           <>
             <View
@@ -1795,16 +1795,35 @@ export function StepRow({
                     : C.cardBorder,
               }}
             />
-            <Text
+            <View
               style={{
-                fontSize: compact ? T.label : T.caption,
-                textAlign: compact ? 'center' : 'auto',
-                color: missing ? C.amber : current ? C.text : C.textSoft,
-                fontWeight: current || missing ? '700' : '400',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: compact ? 'center' : 'flex-start',
+                gap: space.xs,
+                minHeight: size.icon.l + space.xs,
               }}
             >
-              {compact ? (done ? '✓' : missing ? '!' : n) : text}
-            </Text>
+              {done || missing ? (
+                <AppIcon
+                  name={done ? 'checkmark' : 'alert'}
+                  size={size.icon.s}
+                  color={missing ? C.amber : current ? C.text : C.textSoft}
+                />
+              ) : null}
+              {compact && (done || missing) ? null : (
+                <Text
+                  style={{
+                    flexShrink: 1,
+                    fontSize: compact ? T.label : T.caption,
+                    color: missing ? C.amber : current ? C.text : C.textSoft,
+                    fontWeight: current || missing ? '700' : '400',
+                  }}
+                >
+                  {compact ? n : text}
+                </Text>
+              )}
+            </View>
           </>
         );
         return onStep ? (
