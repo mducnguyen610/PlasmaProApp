@@ -116,10 +116,63 @@ const nhom = (width, height) => async (s) => {
     );
   };
 
+  const MO = ['Mô hạt', 'Biểu mô mới', 'Giả mạc', 'Mô hoại tử', 'Khác / không rõ', 'Tẩy'];
+  /** Các nút bị khuất: mép trên hoặc mép dưới không chạm tới được, hoặc không có trên màn. */
+  const khuat = (ten) =>
+    p.evaluate((ten) => {
+      const nut = [...document.querySelectorAll('[role="button"], [role="radio"]')].filter((e) => e.checkVisibility());
+      return ten.filter((t) => {
+        const e = nut.filter((x) => (x.getAttribute('aria-label') ?? x.textContent).trim().split(', ')[0] === t).at(-1);
+        const b = e?.getBoundingClientRect();
+        return (
+          !b || ![b.top + 3, b.bottom - 3].every((y) => e.contains(document.elementFromPoint(b.x + b.width / 2, y)))
+        );
+      });
+    }, ten);
+  /** Kéo lên 96 px từ một điểm, trả về khoảng màn đi theo. */
+  const keoLen = async (x, y) => {
+    const viTri = async () => (await id(p, 'vung-anh-chung').boundingBox()).y;
+    const truoc = await viTri();
+    await cham('touchStart', [[x, y]]);
+    for (let k = 1; k <= 12; k++) {
+      await cham('touchMove', [[x, y - k * 8]]);
+      await wait(p, 16);
+    }
+    await cham('touchEnd', []);
+    await wait(p, 500);
+    return Math.round(truoc - (await viTri()));
+  };
+  /** Màn rất thấp, như khi chữ lớn hoặc chia đôi màn: kéo từ lề cạnh ảnh phải tới được mọi nút. */
+  const manThap = async ([maTo, maNut], ten, nut, anh) => {
+    await p.setViewportSize({ width: 320, height: 400 });
+    await wait(p, 600);
+    const khung = await id(p, 'vung-anh-chung').boundingBox();
+    if (maTo) {
+      const keo = await keoLen(khung.x + khung.width / 2, khung.y + 110);
+      rec(maTo, `Màn rất thấp, ${ten}: di tay trên ảnh không kéo màn`, keo === 0, `kéo ${keo} px`);
+    }
+    const truoc = await khuat(nut);
+    for (let i = 0; i < 3; i++) await keoLen(24, khung.y + 110);
+    const sau = await khuat(nut);
+    rec(
+      maNut,
+      `Màn rất thấp, ${ten}: kéo thì thấy trọn mọi nút`,
+      truoc.length > 0 && !sau.length,
+      `khuất trước ${truoc}, sau ${sau}`,
+    );
+    if (out) await p.screenshot({ path: `${out}/ve-vien-${width}-thap-${anh}.png` });
+    await p.setViewportSize({ width, height });
+    await wait(p, 600);
+  };
+
   await p.addStyleTag({ content: BO_CHAN });
   await moVe(p);
   await chum('VV-09', 'Vẽ viền: hai ngón phóng quanh điểm dưới tay', 'phong-to-vien');
   if (out) await p.screenshot({ path: `${out}/ve-vien-${width}.png` });
+  await manThap(['VV-16', 'VV-17'], 'đang vẽ viền', ['Hủy vẽ'], 've');
+  if (await btn(p, 'Hủy vẽ').count()) await btn(p, 'Hủy vẽ').click();
+  await wait(p);
+  await moVe(p);
   let keo = await cung(0, 40);
   rec('VV-01', 'Vẽ một vòng: màn đứng yên, viền khép', keo === 0 && !(await dangVe()), `kéo ${keo} px`);
 
@@ -165,6 +218,8 @@ const nhom = (width, height) => async (s) => {
     !cho.length,
     'bị che: ' + cho.join(', '),
   );
+
+  await manThap([null, 'VV-15'], 'chỉnh viền', ['Sửa một đoạn', 'Vẽ lại', 'Hoàn tác'], 'vien');
 
   await btn(p, 'Sửa một đoạn').click();
   await wait(p);
@@ -221,6 +276,8 @@ const nhom = (width, height) => async (s) => {
   await chum('VV-10', 'Tô mô: hai ngón phóng quanh điểm dưới tay', 'phong-to');
   const mo = await cuon(p, 've-vien-moi');
   rec('VV-06', 'Màn gán vùng mô khóa cuộn khi tô mà không giấu nút nào', mo.con <= 1, JSON.stringify(mo));
+  rec('VV-12', 'Hàng chọn mô hiện trọn dưới ảnh', !(await khuat(MO)).length, (await khuat(MO)).join(', '));
+  await manThap(['VV-13', 'VV-14'], 'hàng chọn mô', MO, 'mo');
 
   const khung = await id(p, 've-vien-moi').boundingBox();
   await cham('touchStart', [[khung.x + khung.width / 2, khung.y + khung.height / 2]]);

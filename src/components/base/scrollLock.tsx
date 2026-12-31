@@ -41,6 +41,12 @@ export function useScrollLock(active: boolean) {
   }, [active, change]);
 }
 
+/** Khóa vùng cuộn gần nhất từ bên trong, cho thành phần tự dựng vùng cuộn của mình. */
+export function HoldScroll({ active }: { active: boolean }) {
+  useScrollLock(active);
+  return null;
+}
+
 /** Vùng cuộn đứng yên khi ảnh bên trong đang được vẽ, kéo hoặc phóng. */
 export function LockableScrollView({ children, scrollEnabled = true, ...props }: ComponentProps<typeof ScrollView>) {
   const { locked, change } = useScrollLockHost();

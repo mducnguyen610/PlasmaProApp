@@ -3816,8 +3816,9 @@ export default function CaptureFlow() {
             {needsTissueReview ? (
               <Notice>Đường viền đã đổi. Kiểm tra lại các vùng mô trước khi xác nhận.</Notice>
             ) : null}
-            <View testID="buoc-vung-mo">
+            <View testID="buoc-vung-mo" style={{ flex: 1 }}>
               <TissueRegionEditor
+                fill
                 source={{ uri: photo!.uri }}
                 width={photo!.width}
                 height={photo!.height}
@@ -5190,7 +5191,9 @@ export default function CaptureFlow() {
       (name === 'fit' && !!currentFrame && !blurry && !analyzing) ||
       measuringFaces ||
       // Khi vẽ viền, ảnh nằm ngoài vùng cuộn để thao tác vẽ không kéo màn.
-      (drawingNow && !manualNow && !!editorImage));
+      (drawingNow && !manualNow && !!editorImage) ||
+      // Gán vùng mô tự lo vùng cuộn: ảnh thu theo chỗ còn lại, chỉ khóa cuộn khi tay đang trên ảnh.
+      name === 'tissue');
   const title =
     !editing && !sections && (name === 'outline' || name === 'verify') && !manualNow && !drawingNow
       ? 'Viền và diện tích'

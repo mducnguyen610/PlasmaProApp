@@ -2,20 +2,13 @@ import { adjustContour } from '@/lib/capture/seedContour';
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { useZoom } from '@/components/capture/useZoom';
 import { Image } from 'expo-image';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import {
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-  type GestureResponderEvent,
-  type ScrollViewInstance,
-} from 'react-native';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Platform, Pressable, View, type GestureResponderEvent, type ScrollViewInstance } from 'react-native';
 import Svg, { Polygon, Polyline, Circle } from 'react-native-svg';
 
 import { StepPrompt } from '@/components/capture/StepPrompt';
 import { useMarkInk } from '@/components/capture/StepMarkers';
-import { useScrollLock } from '@/components/base/scrollLock';
+import { HoldScroll, LockableScrollView } from '@/components/base/scrollLock';
 import { useInk } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
 import { clamp01, traceOutline, type Point } from '@/lib/images/imageLabel';
@@ -81,7 +74,7 @@ export function OutlineEditor({
   before?: Point[] | null;
   /** Phần đặt ngay dưới ảnh (câu nhắc của buồng chụp nền tối), trước các nút thao tác. */
   below?: ReactNode;
-  /** Màn không cuộn: ảnh cố định ở trên, chỉ phần nút bên dưới cuộn khi thiếu chỗ. */
+  /** Chiếm hết phần giữa màn: ảnh thu cho vừa các nút bên dưới, thiếu chỗ thì cả ảnh và nút cùng cuộn. */
   fill?: boolean;
   /** Hoàn tác, đặt cùng hàng với các nút của khung vẽ. */
   undo?: { disabled: boolean; onPress: () => void };
@@ -110,7 +103,6 @@ export function OutlineEditor({
   const [grabbing, setGrabbing] = useState(false);
   const [correction, setCorrection] = useState<'add' | 'remove' | null>(null);
   const [warning, setWarning] = useState('');
-  useScrollLock(!!mode || !!correction || grabbing);
   // Đổi thao tác hoặc có cảnh báo thì đưa câu nhắc về lại chỗ nhìn thấy trên máy nhỏ.
   const panel = useRef<ScrollViewInstance>(null);
   // Màn không cuộn: đo phần nút dưới ảnh rồi thu ảnh cho vừa, để không nút nào bị che. Trong một thao tác giữ số đo lớn nhất, để ảnh không đổi cỡ khi câu nhắc dài ra.
@@ -119,7 +111,12 @@ export function OutlineEditor({
   const [controlsSize, setControlsSize] = useState({ phase: '', height: 0 });
   useLayoutEffect(() => {
     panel.current?.scrollTo({ y: 0, animated: false });
-  }, [mode, correction, warning]);
+  }, [mode, correction]);
+  // Câu nhắc nằm ngay dưới ảnh. Màn quá thấp thì cuộn vừa đủ để thấy cảnh báo.
+  const promptEnd = size.h / zoom + space.s + 64;
+  useEffect(() => {
+    if (warning) panel.current?.scrollTo({ y: Math.max(0, promptEnd - screen), animated: false });
+  }, [warning]); // eslint-disable-line react-hooks/exhaustive-deps
   const at = (e: { locationX: number; locationY: number }): Point => [
     clamp01(e.locationX / size.w),
     clamp01(e.locationY / size.h),
@@ -313,11 +310,9 @@ export function OutlineEditor({
     </>
   );
 
-  return (
-    <View
-      onLayout={fill ? (e) => setScreen(e.nativeEvent.layout.height) : undefined}
-      style={{ gap: space.s, ...(fill ? { flex: 1 } : {}) }}
-    >
+  const content = (
+    <View style={{ gap: space.s }}>
+      <HoldScroll active={grabbing} />
       <View style={{ alignItems: 'center' }}>
         <MarkingFrame
           ratio={ratio}
@@ -327,6 +322,7 @@ export function OutlineEditor({
           compact={!!onMode}
           room={fill && screen && controlsSize.height ? screen - controlsSize.height - space.s : undefined}
           locked={mode === 'free' || grabbing}
+          hold={!!mode || !!correction}
         >
           <View
             testID={region ? 'khung-vung-mo' : 'khung-vien'}
@@ -599,21 +595,33 @@ export function OutlineEditor({
         )}
       </View>
       {fill ? (
-        <ScrollView
-          ref={panel}
-          onContentSizeChange={(_, h) =>
-            setControlsSize((old) => ({ phase, height: old.phase === phase ? Math.max(old.height, h) : h }))
+        <View
+          onLayout={({ nativeEvent: { layout } }) =>
+            setControlsSize((old) => ({
+              phase,
+              height: old.phase === phase ? Math.max(old.height, layout.height) : layout.height,
+            }))
           }
-          style={{ flex: 1 }}
-          contentContainerStyle={{ gap: space.s }}
-          keyboardShouldPersistTaps="handled"
+          style={{ gap: space.s }}
         >
           {controls}
-        </ScrollView>
+        </View>
       ) : (
         controls
       )}
     </View>
+  );
+  if (!fill) return content;
+  return (
+    <LockableScrollView
+      ref={panel}
+      onLayout={(e) => setScreen(e.nativeEvent.layout.height)}
+      alwaysBounceVertical={false}
+      style={{ flex: 1 }}
+      keyboardShouldPersistTaps="handled"
+    >
+      {content}
+    </LockableScrollView>
   );
 }
 
