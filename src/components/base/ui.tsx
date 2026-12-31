@@ -1727,11 +1727,14 @@ export function TextLink({
   label,
   onPress,
   tone: toneProp,
+  end,
   accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   tone?: string;
+  /** Nằm ở mép phải của hàng: chữ sát mép phải của vùng chạm. */
+  end?: boolean;
   accessibilityLabel?: string;
 }) {
   const K = useInk();
@@ -1741,7 +1744,13 @@ export function TextLink({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      style={({ pressed }) => ({ minHeight: 44, minWidth: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        minWidth: 44,
+        justifyContent: 'center',
+        alignItems: end ? 'flex-end' : undefined,
+        opacity: pressed ? 0.6 : 1,
+      })}
     >
       <Text style={{ color: tone, fontWeight: '600' }}>{label}</Text>
     </Pressable>
@@ -1978,11 +1987,14 @@ export function FoldCard({
   open: openProp,
   onToggle,
   testID,
+  action,
   children,
 }: {
   title: string;
   summary?: string;
   note?: string;
+  /** Thao tác của thẻ (Sửa), nằm ngoài vùng chạm thu, mở nên thấy được cả khi thẻ đã thu. */
+  action?: ReactNode;
   alwaysVisible?: ReactNode;
   initiallyOpen?: boolean;
   open?: boolean;
@@ -1998,22 +2010,38 @@ export function FoldCard({
   };
   return (
     <Card testID={testID} style={{ gap: space.s, paddingVertical: space.xs }}>
-      <Pressable
-        testID={testID ? `thu-${testID}` : undefined}
-        onPress={toggle}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        aria-expanded={open}
-        accessibilityLabel={[title, note, !open && summary].filter(Boolean).join(', ')}
-        style={{ minHeight: size.touch, flexDirection: 'row', alignItems: 'center', gap: space.s }}
-      >
-        <View style={{ flex: 1, gap: space.xxs }}>
-          <Text style={{ color: C.text, fontWeight: '700' }}>{title}</Text>
-          {!open && summary ? <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{summary}</Text> : null}
-        </View>
-        {note ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{note}</Text> : null}
-        <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={size.icon.m} color={C.textSoft} />
-      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}>
+        <Pressable
+          testID={testID ? `thu-${testID}` : undefined}
+          onPress={toggle}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          aria-expanded={open}
+          accessibilityLabel={[title, note, !open && summary].filter(Boolean).join(', ')}
+          style={{ flex: 1, minHeight: size.touch, flexDirection: 'row', alignItems: 'center', gap: space.s }}
+        >
+          <View style={{ flex: 1, gap: space.xxs }}>
+            <Text style={{ color: C.text, fontWeight: '700' }}>{title}</Text>
+            {!open && summary ? (
+              <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>{summary}</Text>
+            ) : null}
+          </View>
+          {note ? <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{note}</Text> : null}
+          {!action && <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={size.icon.m} color={C.textSoft} />}
+        </Pressable>
+        {action}
+        {!!action && (
+          <Pressable
+            onPress={toggle}
+            accessible={false}
+            aria-hidden
+            tabIndex={-1}
+            style={{ minHeight: size.touch, minWidth: size.touch, justifyContent: 'center', alignItems: 'flex-end' }}
+          >
+            <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={size.icon.m} color={C.textSoft} />
+          </Pressable>
+        )}
+      </View>
       {alwaysVisible}
       {open ? <View style={{ gap: space.s, paddingBottom: space.s }}>{children}</View> : null}
     </Card>

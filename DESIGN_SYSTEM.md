@@ -80,7 +80,8 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | Kiểm tra ảnh | Phạm vi và tem | Tự nhận diện tem trên cả 5 ảnh. Chỉ mở công cụ chọn vùng khi chưa nhận diện đủ. |
 | Chỉnh tem, khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
 | Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Ảnh và số đo ở đầu, mỗi câu một thẻ thu gọn được, chỉ rõ mục bắt buộc còn thiếu |
-| Xem lại | Kết quả chính, thông tin còn thiếu và nút xác nhận | Cho phép quay lại sửa từng nhóm, thu gọn chi tiết đã kiểm tra. |
+| Xem lại phiếu | Mục còn thiếu, diện tích, 5 ảnh, tiến triển và dấu hiệu nghi nhiễm trùng | Một thẻ chính với một ảnh lớn: ảnh đang chọn trong dải 5 ảnh. Dòng dưới ảnh ghi góc chụp, “Ảnh đo”, “Ảnh bìa”. Không thêm ảnh đại diện lần nữa. Ảnh lần trước là ảnh nhỏ, chạm để phóng. “Sửa” ở hàng tên của từng nhóm, thấy được cả khi thu. |
+| Xem lại nhãn | Bốn nhóm khớp bốn bước gán, ảnh viền nhỏ cạnh diện tích | Mỗi nhóm có “Sửa” về đúng bước. “Quay lại” và nút chính ở chân màn, còn thiếu gì thì ghi ngay trên nút. “Lưu nháp” ở hàng tên bước, nút × đóng phần gán. |
 
 Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yêu cầu chọn khả năng lấy trọn vết trong một ảnh, không chọn sẵn. Hướng dẫn dán tem theo lựa chọn. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Khi thiếu tem, cho phép kéo, phóng ảnh và chọn vùng để ứng dụng dò lại trên ảnh đã chụp. Giữ tem đã nhận diện được. Không yêu cầu bác sĩ chỉnh góc hoặc hiệu chuẩn màu.
 
@@ -577,7 +578,7 @@ Nhãn trên ô (`label`), ô cao ≥ 48, nền trắng, bo `radius.m`. Viền th
 | `LeadBlock` | Nền theo nghĩa màu ở mục 1.11, bo 16 | Khối mức 1, tối đa một mỗi màn |
 | `MainCard` | Trắng, bóng bậc 1, bo 20, ảnh hết chiều ngang | Khối mức 1, tối đa một mỗi màn |
 | `Card` | Trắng, bóng bậc 1, bo 16. Thẻ lồng tự phẳng, viền mảnh | Mức 2 |
-| `FoldCard` | `Card` có hàng tiêu đề bấm để thu, mở | Chi tiết chuyên môn mở sẵn, cho thu |
+| `FoldCard` | `Card` có hàng tiêu đề bấm để thu, mở; `action` đặt thao tác “Sửa” trên hàng tiêu đề | Chi tiết chuyên môn mở sẵn, cho thu |
 | `Card flat` | Không khung, cùng lề với tiêu đề nhóm | Chữ để đọc, ô nhập chữ, trạng thái trống |
 | `FlatRows` + `FlatRow` | Một thẻ bóng, các hàng cách nhau bằng đường mảnh, giá trị ngắn bên phải | Nhóm lối vào, thông tin tra cứu |
 | `ListCard` | Một thẻ bóng, các dòng cách nhau bằng đường mảnh | Nhóm bản ghi ngắn chạm được |
