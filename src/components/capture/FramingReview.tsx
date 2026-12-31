@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import Svg, { G, Circle, Polygon, Text as NumberLabel } from 'react-native-svg';
 import { BottomActionBar, Button, Muted, SectionTitle } from '@/components/base/ui';
+import { LockableScrollView } from '@/components/base/scrollLock';
 import { ZoomSurface } from './PhotoSet';
 import { stampCrop, type StampReading } from '@/lib/capture/colorGrid';
 import { Text } from '@/components/base/Text';
@@ -196,7 +197,7 @@ export function StampRetry({
     }
   };
   return (
-    <ScrollView contentContainerStyle={{ gap: space.s, paddingBottom: space.m }}>
+    <LockableScrollView contentContainerStyle={{ gap: space.s, paddingBottom: space.m }}>
       <SectionTitle>{`Đã chụp · Còn thiếu ${required - known.length} tem`}</SectionTitle>
       <Muted>{`Ảnh ${position + 1}/5 · Đã nhận ${known.length}/${required} tem`}</Muted>
       {!searching ? (
@@ -214,10 +215,7 @@ export function StampRetry({
             {known.length ? 'Đưa tem còn lại vào khung.' : 'Đưa trọn một tem vào khung.'} Phóng ảnh rồi chạm vào tâm tem
             hoặc kéo ảnh.
           </Muted>
-          <View
-            style={{ width: side, height: side + 48, alignSelf: 'center' }}
-            pointerEvents={reading ? 'none' : 'auto'}
-          >
+          <View style={{ width: side, height: side, alignSelf: 'center' }} pointerEvents={reading ? 'none' : 'auto'}>
             <ZoomSurface key={side} selectionRef={selection} testID="chon-vung-tem" controls>
               <Image
                 draggable={false}
@@ -262,7 +260,7 @@ export function StampRetry({
           <Button variant="secondary" label="Chụp lại" disabled={reading} onPress={retake} />
         </>
       )}
-    </ScrollView>
+    </LockableScrollView>
   );
 }
 

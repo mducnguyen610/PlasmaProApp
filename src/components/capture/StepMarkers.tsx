@@ -1,4 +1,5 @@
-import { MarkingFrame, ZoomButton } from '@/components/capture/MarkingFrame';
+import { MarkingFrame } from '@/components/capture/MarkingFrame';
+import { useZoom } from '@/components/capture/useZoom';
 import { Image } from 'expo-image';
 import { useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -112,7 +113,8 @@ export function MarkedPhoto({
 }) {
   const ratio = width && height ? width / height : 4 / 3;
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const [zoom, setZoom] = useState<1 | 2 | 3>(1);
+  const view = useZoom();
+  const { zoom } = view.view;
   const down = useRef<Point | null>(null);
   const m = marks;
   const k = useMarkInk();
@@ -144,7 +146,13 @@ export function MarkedPhoto({
     ) : null;
   return (
     <>
-      <MarkingFrame ratio={ratio} zoom={zoom} compact={compact || !!prompt} reserved={reserved}>
+      <MarkingFrame
+        ratio={ratio}
+        zoom={view}
+        zoomID={`phong-to-${testID ?? 'anh-danh-dau'}`}
+        compact={compact || !!prompt}
+        reserved={reserved}
+      >
         <View
           testID={testID ?? 'anh-danh-dau'}
           accessibilityLabel={label}
@@ -335,12 +343,7 @@ export function MarkedPhoto({
           {children && size.w ? children(size) : null}
         </View>
       </MarkingFrame>
-      {prompt ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
-          <View style={{ flex: 1 }}>{prompt}</View>
-          <ZoomButton zoom={zoom} onChange={setZoom} testID={`phong-to-${testID}`} />
-        </View>
-      ) : null}
+      {prompt}
     </>
   );
 }
@@ -389,7 +392,7 @@ export function EndHandle({
   active?: boolean;
   onGrab?: () => void;
 }) {
-  const start = useRef<{ pt: Point; x: number; y: number } | null>(null);
+  const start = useRef<{ pt: Point; x: number; y: number; moved?: boolean } | null>(null);
   const handle = 44;
   const dot = active ? 26 : 18;
   return (
@@ -400,20 +403,29 @@ export function EndHandle({
       testID={testID}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
-      onResponderTerminationRequest={() => false}
+      // Chưa kéo thì nhường cho hai ngón phóng ảnh. Đang kéo thì ngón chạm thêm không làm rời điểm.
+      onResponderTerminationRequest={() => !start.current?.moved}
       onResponderGrant={(e) => {
         start.current = { pt: point, x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
-        onGrab?.();
       }}
       onResponderMove={(e) => {
         const st = start.current;
         if (!st) return;
+        if (!st.moved) {
+          if (Math.hypot(e.nativeEvent.pageX - st.x, e.nativeEvent.pageY - st.y) < 3) return;
+          st.moved = true;
+          onGrab?.();
+        }
         onMove([
           clamp01(st.pt[0] + (e.nativeEvent.pageX - st.x) / size.w),
           clamp01(st.pt[1] + (e.nativeEvent.pageY - st.y) / size.h),
         ]);
       }}
       onResponderRelease={() => {
+        if (start.current && !start.current.moved) onGrab?.();
+        start.current = null;
+      }}
+      onResponderTerminate={() => {
         start.current = null;
       }}
       style={{

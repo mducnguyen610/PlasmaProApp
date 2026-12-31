@@ -1,6 +1,8 @@
 import { AppIcon } from '@/components/base/AppIcon';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+
+import { LockableScrollView } from '@/components/base/scrollLock';
 
 import { OutlineEditor } from '@/components/images/OutlineEditor';
 import { Text } from '@/components/base/Text';
@@ -56,7 +58,7 @@ export function FaceMeasure({
   const join = () => FACE_SHOTS.forEach((i, k) => save(shots[i].key, { ...areas[k]!, joined: !joined }));
   return (
     <View style={{ flex: 1, gap: space.s }}>
-      <ScrollView contentContainerStyle={{ gap: space.m, paddingBottom: space.m }}>
+      <LockableScrollView contentContainerStyle={{ gap: space.m, paddingBottom: space.m }}>
         {areas.map((area, k) => (
           <Card key={k} style={{ gap: space.s }}>
             <InfoRow label={`Mặt ${k + 1}`} value={area ? formatAreaDisplay(area.areaCm2) : 'Không đo'} />
@@ -91,7 +93,7 @@ export function FaceMeasure({
         ) : (
           both && <Muted>Chỉ cộng hai mặt khi viền không phủ lên nhau.</Muted>
         )}
-      </ScrollView>
+      </LockableScrollView>
       <BottomActionBar>
         <Button label="Điền phiếu" disabled={busy || facesPending(shots)} onPress={done} />
       </BottomActionBar>
@@ -190,7 +192,7 @@ function OneFace({
   const quads = framing.stamps;
   return (
     <View testID={`do-mat-${face}`} style={{ flex: 1, gap: space.s }}>
-      <ScrollView contentContainerStyle={{ gap: space.m, paddingBottom: space.m }}>
+      <LockableScrollView contentContainerStyle={{ gap: space.m, paddingBottom: space.m }}>
         <MarkedPhoto
           compact
           uri={uri}
@@ -247,7 +249,7 @@ function OneFace({
           <Button label="Chụp lại" icon="camera-outline" variant="ghost" disabled={busy} onPress={retake} />
           <Button label="Không đo mặt này" variant="ghost" disabled={busy} onPress={() => keep(null)} />
         </View>
-      </ScrollView>
+      </LockableScrollView>
       <BottomActionBar>
         <Button
           label={points ? 'Sửa' : 'Khoanh tay'}

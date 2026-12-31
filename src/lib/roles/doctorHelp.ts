@@ -160,7 +160,7 @@ export const lessons = {
     title: 'Biểu tượng và thao tác trên ảnh',
     quick: [
       'Di một ngón liên tục dọc bờ vết thương để vẽ đường viền.',
-      'Chạm nút mức phóng để chuyển từ 1× sang 2×, 3× rồi về 1×.',
+      'Chạm nút mức phóng để chuyển từ 1× sang 2×, 4× rồi về 1×. Dùng hai ngón để phóng và kéo ảnh cùng lúc.',
       'Dùng “Hoàn tác” để lùi một thay đổi và “Làm lại” để khôi phục nếu nút có sẵn.',
     ],
     purpose: 'Nhận biết biểu tượng trên nút và dấu nhắc bên dưới ảnh.',
@@ -603,7 +603,7 @@ export const lessons = {
       'Xem ký hiệu ở góc ảnh để biết việc còn lại: vòng tròn rỗng là chưa đánh giá, bút là chưa hoàn tất, dấu chấm than là cần xác nhận lại. Chạm “Chú giải” để hiện hoặc ẩn tên ký hiệu.',
       'Đối chiếu vị trí, mô tả và ngày chụp trên kết quả trước khi mở bộ ảnh.',
       'Chọn ảnh có dấu sao để đối chiếu số đo. Chọn “Xem chi tiết” ở cuối màn hình để mở thông tin ảnh.',
-      'Mở ảnh toàn màn hình. Tách hai ngón để phóng to, kéo để xem phần khác và chụm hai ngón để thu nhỏ. Khi xem ảnh, chạm một lần để ẩn hoặc hiện các nút. Chọn 1× để vuốt sang ảnh khác.',
+      'Mở ảnh toàn màn hình. Tách hai ngón để phóng to, kéo để xem phần khác và chụm hai ngón để thu nhỏ. Khi xem ảnh, chạm một lần để ẩn hoặc hiện các nút. Thu về 1× để vuốt sang ảnh khác.',
     ],
     result: 'Các ảnh bổ sung cung cấp góc nhìn khác của cùng vết thương. Số đo của bộ ảnh gắn với ảnh đại diện.',
     note: 'Khi đổi ảnh đại diện, kiểm tra yêu cầu đo lại và xác nhận lại phiếu đánh giá.',

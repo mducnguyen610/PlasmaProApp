@@ -1519,7 +1519,9 @@ const CA = {
       await wait(p, 500);
       ok(/Đã nhận 1\/2 tem/.test(await body(p)), 'không giữ tem thứ nhất');
       const dua = async (fx, fy, z = 2) => {
-        await btn(p, `Phóng ${z} lần`).click();
+        // Về 1× rồi phóng lại để phép kéo dưới đây bắt đầu từ giữa ảnh.
+        while (!(await btn(p, 'Phóng 2×').count())) await id(p, 'phong-chon-vung-tem').click();
+        for (let m = 1; m < z; m *= 2) await id(p, 'phong-chon-vung-tem').click();
         await wait(p, 300);
         const r = await khung(p, 'chon-vung-tem');
         const w = Math.min(r.width, r.height),

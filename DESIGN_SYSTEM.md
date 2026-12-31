@@ -97,9 +97,9 @@ Bước đo toàn vết ghim ở chân màn, theo thứ tự: một dòng diện
 
 ### Khung ảnh hiệu chuẩn và gán nhãn
 
-- Dùng khung theo tỷ lệ ảnh gốc khi kiểm tra ảnh, chỉnh tem, xác định hướng, khoanh viền và gán vùng mô. Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng tỷ lệ. Không thêm dải đen, kéo méo hoặc cắt ảnh để lấp khung. Khi phóng ảnh, giữ nguyên khung nhìn.
+- Dùng khung theo tỷ lệ ảnh gốc khi kiểm tra ảnh, chỉnh tem, xác định hướng, khoanh viền và gán vùng mô. Giới hạn chiều cao bằng cách thu cả hai chiều theo cùng tỷ lệ. Không thêm dải đen, kéo méo hoặc cắt ảnh để lấp khung. Khi phóng ảnh, giữ nguyên khung nhìn. Mọi khung ảnh dùng một bộ thao tác của `useZoom.tsx`: hai ngón phóng 1× đến 4× và kéo cùng lúc, điểm giữa hai ngón đứng yên; một ngón thuộc công cụ đang chọn, không có công cụ thì kéo ảnh đang phóng; một nút ở góc dưới bên phải ảnh đổi 1×, 2×, 4×. Nét hoặc điểm đang kéo thì bỏ qua ngón thứ hai. Riêng tìm tem chụm được tới 12×. Kéo ngang giữa màn là vẽ, kéo ảnh hoặc đổi ảnh, không phải quay lại; iPhone chỉ quay lại khi vuốt từ mép trái. Không chặn vuốt quay lại, nhưng thao tác đó rời buồng chụp thì luôn hỏi trước. Bước chỉnh đường viền thu ảnh để các nút dưới ảnh hiện trọn, vì màn khóa cuộn khi vẽ.
 - Ở 1×, căn giữa và hiển thị trọn ảnh theo tỷ lệ gốc. Vùng sáng của hướng dẫn và vùng nhận điểm khớp với ảnh. Tính tọa độ theo phần ảnh thật, kể cả khi đã phóng và cuộn.
-- Đặt công cụ dưới ảnh. Tại Gán vùng mô, ảnh sát hai mép; thông báo, “Tô nốt” và nút phóng 1×, 2×, 3× nằm trong ảnh. Một hàng chọn cọ gồm 5 chấm mô, vạch ngăn và Tẩy, chỉ một vòng chọn. Chân màn cố định Hoàn tác, Làm lại, Xong. Sửa từng vùng mở từ nút ba chấm.
+- Đặt công cụ dưới ảnh. Tại Gán vùng mô, ảnh sát hai mép; thông báo, “Tô nốt” và nút phóng nằm trong ảnh. Một hàng chọn cọ gồm 5 chấm mô, vạch ngăn và Tẩy, chỉ một vòng chọn. Chân màn cố định Hoàn tác, Làm lại, Xong. Sửa từng vùng mở từ nút ba chấm.
 
 ### Buồng chụp V5.1
 
@@ -222,7 +222,7 @@ Ba vai trò dùng chung `Segmented` cho các tab bên trong màn. Màn vết th�
 
 Dùng `PhotoGallery` cho album, hồ sơ vết thương và bộ ảnh. Dùng `PhotoPreview` cho ảnh đơn. Chạm ảnh hoặc biểu tượng ở góc trên bên phải để mở toàn màn hình. Nút “Xem chi tiết” đặt ở cuối màn xem ảnh của bác sĩ. Ảnh bổ sung trong bộ có nút “Về ảnh đại diện”.
 
-Ảnh nằm trọn trong khung nền tối. Khi xem toàn màn hình, chạm để ẩn hoặc hiện các nút. Vuốt ngang ở 1× để đổi ảnh trong danh sách hiện tại. Khi đã phóng to, kéo để di chuyển ảnh. Chỉ cắt ảnh ở ô thu nhỏ. Khi có lớp đánh dấu, ảnh và nhãn dùng chung khung đúng tỷ lệ và cùng phép biến đổi. Nút 1× đưa ảnh về giữa. Nút đóng nằm bên phải cửa sổ, nút quay lại nằm bên trái màn hình điều hướng.
+Ảnh nằm trọn trong khung nền tối. Khi xem toàn màn hình, chạm để ẩn hoặc hiện các nút. Vuốt ngang ở 1× để đổi ảnh trong danh sách hiện tại. Khi đã phóng to, kéo để di chuyển ảnh. Chỉ cắt ảnh ở ô thu nhỏ. Khi có lớp đánh dấu, ảnh và nhãn dùng chung khung đúng tỷ lệ và cùng phép biến đổi. Nút phóng giữ chỗ đang xem, về 1× thì ảnh nằm giữa. Nút đóng nằm bên phải cửa sổ, nút quay lại nằm bên trái màn hình điều hướng.
 
 ### 1.8 Màn điều trị của bệnh nhân (26/12/2026)
 
