@@ -13,7 +13,7 @@ import {
   REQUIRED_CHECKS,
   type GateResult,
 } from './gate.ts';
-import { bounded, nextMetering } from './metering.ts';
+import { bounded, nextBias, nextMetering, NO_BIAS } from './metering.ts';
 import { assessCapture, type LiveCheck } from './readiness.ts';
 
 let n = 0;
@@ -189,3 +189,19 @@ for (const [name, fn] of tests) {
   console.log('ok', name);
 }
 console.log(`capture/gate: ${n}/${tests.length} đạt`);
+
+// Bù sáng: tem cháy thì giảm từng nấc có đáy, đủ sáng thì giữ, tối lại thì tăng về mức tự động.
+{
+  let bias = NO_BIAS;
+  const step = (issue: Parameters<typeof nextBias>[0], at: number) => (bias = nextBias(issue, bias, at, at) ?? bias).ev;
+  assert.equal(step(null, 0), 0);
+  assert.equal(step('too_bright', 1000), -0.7);
+  assert.equal(step('too_bright', 1300), -0.7, 'khung chụp trước khi camera kịp đổi thì bỏ qua');
+  assert.equal(step('too_bright', 2000), -1.4);
+  assert.equal(step(null, 3000), -1.4, 'đủ sáng thì giữ, không dao động');
+  assert.equal(step('uneven', 4000), -1.4);
+  for (let at = 5000; at < 12000; at += 1000) step('too_bright', at);
+  assert.equal(bias.ev, -2.8);
+  for (let at = 12000; at < 20000; at += 1000) step('dark', at);
+  assert.equal(bias.ev, 0, 'không tăng quá mức tự động');
+}

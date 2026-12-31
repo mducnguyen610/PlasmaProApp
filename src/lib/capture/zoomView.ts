@@ -26,6 +26,13 @@ export function clampView({ zoom, center }: ZoomView, { max = ZOOM_MAX, edge }: 
   return { zoom: z, center: center.map((v) => between(v, gap, 1 - gap)) as Point };
 }
 
+/** Phần ảnh đang thấy trong khung, tính theo 0..1 của ảnh. */
+export const visiblePart = ({ zoom, center }: ZoomView) => ({
+  left: center[0] - 0.5 / zoom,
+  top: center[1] - 0.5 / zoom,
+  side: 1 / zoom,
+});
+
 /** Điểm ảnh nằm dưới một vị trí của khung (0..1 theo khung). */
 export const pointUnder = ({ zoom, center }: ZoomView, at: Point): Point =>
   at.map((v, i) => center[i] + (v - 0.5) / zoom) as Point;

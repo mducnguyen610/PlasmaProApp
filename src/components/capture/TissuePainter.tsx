@@ -6,6 +6,7 @@ import Svg, { Circle, Defs, G, Mask, Path, Polygon, Polyline, Rect } from 'react
 import { AppIcon } from '@/components/base/AppIcon';
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { useZoom } from '@/components/capture/useZoom';
+import { ZoomSvg } from '@/components/capture/ZoomSvg';
 import { drawingTouch, isDrawn, TAP_SLOP } from '@/lib/capture/strokeTouch';
 import { useInk } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
@@ -200,9 +201,9 @@ export function TissuePainter({
               style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
             />
             {w > 0 ? (
-              <Svg pointerEvents="none" width={w} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>
+              <ZoomSvg view={view.view} units={[w, h]}>
                 {layer(mask)}
-              </Svg>
+              </ZoomSvg>
             ) : null}
             {w > 0 && h > 0 ? (
               <View
@@ -279,15 +280,16 @@ export function TissuePainter({
               }}
             >
               <Image source={source} contentFit="fill" style={{ width: w * 2, height: h * 2 }} />
-              <Svg
-                width={w * 2}
-                height={h * 2}
-                viewBox={`0 0 ${w} ${h}`}
-                style={{ position: 'absolute', left: 0, top: 0 }}
-              >
-                {layer(mask + 'lup')}
-              </Svg>
             </View>
+            {/* Chỉ dựng phần nằm trong kính lúp, không dựng cả ảnh ở cỡ gấp đôi. */}
+            <Svg
+              width={lens - 4}
+              height={lens - 4}
+              viewBox={`${cursor[0] * w - (lens - 4) / 4} ${cursor[1] * h - (lens - 4) / 4} ${(lens - 4) / 2} ${(lens - 4) / 2}`}
+              style={{ position: 'absolute', left: 0, top: 0 }}
+            >
+              {layer(mask + 'lup')}
+            </Svg>
             {!erasing ? (
               <Svg width={lens - 4} height={lens - 4} style={{ position: 'absolute', left: 0, top: 0 }}>
                 <Circle cx={lens / 2 - 2} cy={lens / 2 - 2} r={6} stroke={stage.text} strokeWidth={2} fill="none" />

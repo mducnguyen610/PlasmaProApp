@@ -16,6 +16,8 @@ const RED_WHITE = 100;
 const AMBER_WHITE = 150;
 const CLIPPED_WHITE = 250;
 const BRIGHT_GREY = 180;
+/** Ô đen của tem ở ảnh đúng sáng khoảng 56. Cao hơn hẳn là ảnh bị quá sáng, dù ô trắng chưa cháy hết. */
+const WASHED_BLACK = 115;
 const LOST_FRACTION = 0.1;
 /** Phần ngoài tem phản xạ hơn mức này so với ô trắng thì tem đang nằm trong bóng. */
 const SHADED_STAMP = { p75: 0.8, p90: 1.1 };
@@ -41,10 +43,11 @@ export function stampLight(raster: Raster, found: StampSearch, minimum: number):
   const patches = found.corners
     .map((q) => sample(found.raster, q, minimum))
     .filter((s) => s !== null)
-    .map(({ samples: [white, grey] }) => ({
+    .map(({ samples: [white, grey, black] }) => ({
       color: white,
       white: luma(...white) / found.gain,
       grey: luma(...grey) / found.gain,
+      black: luma(...black) / found.gain,
     }));
   const boxes = found.corners.map((q) => {
     const x = q.reduce((s, p) => s + p[0], 0) / 4,
@@ -75,9 +78,9 @@ export function stampLight(raster: Raster, found: StampSearch, minimum: number):
   if (!patches.length) return lost > frame.length * LOST_FRACTION ? { issue: 'too_bright', read: false } : null;
 
   // Nhiều tem thì tin tem sáng nhất. Tem khác tối hẳn là ánh sáng chưa đều.
-  const { white, grey } = paper!;
+  const { white, grey, black } = paper!;
   const verdict = (issue: LightIssue | null): StampLight => ({ issue, read: true });
-  if (white >= CLIPPED_WHITE && grey >= BRIGHT_GREY) return verdict('too_bright');
+  if ((white >= CLIPPED_WHITE && grey >= BRIGHT_GREY) || black >= WASHED_BLACK) return verdict('too_bright');
   middle.sort((a, b) => a - b);
   const stamp = Math.min(1.2, (white / WHITE) ** 2.2);
   // Ga trắng sáng ngang tem là bình thường. Sáng hơn hẳn ô trắng thì tem đang nằm trong bóng.

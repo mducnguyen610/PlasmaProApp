@@ -51,6 +51,36 @@ const square: Quad = [
 ];
 const distance = (a: RGB, b: RGB) => Math.max(...a.map((v, k) => Math.abs(v - b[k])));
 
+/** Lệch màu cho phép khi so thẳng, và khi đã bù độ sáng. Bù rồi thì so chặt hơn, vì phép bù cũng kéo vật khác lại gần tem. */
+const RAW_LIMIT = 76,
+  EVEN_LIMIT = 40;
+
+/**
+ * Độ lệch sau khi bù sáng từng kênh (nhân và cộng). Ảnh quá sáng nâng cả ô đen lẫn ô màu nên so thẳng thì tem rõ vẫn bị loại.
+ * Phép bù chỉ dùng để nhận dạng tem, không đổi màu được lưu.
+ */
+function evenedLoss(patches: RGB[]) {
+  const fits = [0, 1, 2].map((c) => {
+    const x = patches.map((p) => p[c]),
+      y = reference.map((p) => p[c]);
+    const mx = x.reduce((a, b) => a + b, 0) / 9,
+      my = y.reduce((a, b) => a + b, 0) / 9;
+    const gain =
+      x.reduce((s, v, i) => s + (v - mx) * (y[i] - my), 0) /
+      Math.max(
+        1,
+        x.reduce((s, v) => s + (v - mx) ** 2, 0),
+      );
+    return { gain, offset: my - gain * mx };
+  });
+  // Tương phản quá thấp hoặc ngược chiều thì không phải bảng màu bị sáng.
+  if (fits.some(({ gain }) => gain < 0.6 || gain > 3)) return Infinity;
+  return patches.reduce(
+    (s, p, i) => s + distance(p.map((v, c) => v * fits[c].gain + fits[c].offset) as RGB, reference[i]) ** 2,
+    0,
+  );
+}
+
 // Tâm ô 4 mm cách nhau 4,5 mm, viền ngoài 1 mm. Chiếu theo đúng bốn góc tem.
 export function sample(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
   const { data, width: w, height: h } = image;
@@ -89,7 +119,9 @@ export function sample(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
   }
   // Thử cả 4 hướng và ảnh đối xứng, xếp lại A1..C3 trước khi khớp màu.
   let best = Infinity,
-    samples: RGB[] = [];
+    evened = Infinity,
+    samples: RGB[] = [],
+    evenedSamples: RGB[] = [];
   for (const direction of [1, -1])
     for (let turn = 0; turn < 4; turn++) {
       const ordered = patches.map((_, i) => {
@@ -103,11 +135,19 @@ export function sample(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
         best = loss;
         samples = ordered;
       }
+      const even = evenedLoss(ordered);
+      if (even < evened) {
+        evened = even;
+        evenedSamples = ordered;
+      }
     }
+  if (best > 9 * RAW_LIMIT ** 2) {
+    if (evened > 9 * EVEN_LIMIT ** 2) return null;
+    samples = evenedSamples;
+  }
   const [light, mid, dark, red, yellow, green, , , blue] = samples;
   // Nhận dạng bảng màu độc lập với phép khớp, kể cả khi ô trắng cháy sáng.
   if (
-    best > 9 * 76 ** 2 ||
     !light.every((v, k) => v > mid[k] + 25 && mid[k] > dark[k] + 20) ||
     red[0] < red[1] + 30 ||
     yellow[1] < yellow[2] + 24 ||

@@ -1,3 +1,5 @@
+import type { LightIssue } from './readiness';
+
 type Point = { x: number; y: number };
 export type Metering = Point & { at: number; focus: boolean };
 
@@ -26,4 +28,20 @@ export async function bounded<T>(task: Promise<T>, ms: number, fallback: T): Pro
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Bù sáng của camera, tính bằng EV. Chỉ giảm khi tem cho thấy ảnh quá sáng, không bao giờ tăng quá mức tự động. */
+export type Bias = { ev: number; at: number };
+export const NO_BIAS: Bias = { ev: 0, at: -Infinity };
+const BIAS_STEP = 0.7;
+const BIAS_MIN = -2.8;
+/** Camera cần vài khung để đổi độ sáng. Khung chụp sớm hơn mức này còn theo độ sáng cũ. */
+const BIAS_SETTLE_MS = 600;
+
+/** takenAt: lúc chụp khung vừa đọc. issue: kết luận ánh sáng của khung đó. null: giữ nguyên mức đang dùng. */
+export function nextBias(issue: LightIssue | null, last: Bias, takenAt: number, now: number): Bias | null {
+  if (takenAt - last.at < BIAS_SETTLE_MS) return null;
+  const step = issue === 'too_bright' ? -BIAS_STEP : issue === 'dark' || issue === 'too_dark' ? BIAS_STEP : 0;
+  const ev = Math.min(0, Math.max(BIAS_MIN, Math.round((last.ev + step) * 10) / 10));
+  return ev === last.ev ? null : { ev, at: now };
 }

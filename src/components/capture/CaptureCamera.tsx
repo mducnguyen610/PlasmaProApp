@@ -1,4 +1,4 @@
-import { angleText, cameraPrompt, CHECKING, SHOOTING } from './cameraPrompt';
+import { angleText, cameraPrompt, CHECKING, SHOOTING, READING_ANGLE } from './cameraPrompt';
 import { AimLayer, aimText } from './AimLayer';
 import { AngleDial } from './AngleDial';
 import { LiveGuide, ReferenceBand } from './LiveGuide';
@@ -324,6 +324,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const needsCorrection = prompt.tone === 'attention' || holding;
   const confirmNow = verifyAngle && manualAngle && !needsCorrection && autoAvailable && !waiting && allowed;
   const manualCheck = !angleReady && !needsCorrection;
+  // Chưa có kết quả tem thì chưa có số đo góc: nói rõ đang đọc, không chỉ hướng như đã đo.
+  const readingAngle = manualCheck && manualAngle && !angle && guidance.stamps.status === 'unknown';
   const instruction = !compact
     ? tip
     : waiting
@@ -342,7 +344,9 @@ export function CaptureCamera(props: CaptureCameraProps) {
               : manualCheck
                 ? angle?.toward
                   ? angleText(angle.toward, !guideIndex)
-                  : tip
+                  : readingAngle
+                    ? READING_ANGLE
+                    : tip
                 : counting
                   ? 'Hãy giữ yên. Tự chụp sau ' + seconds + ' giây'
                   : green
@@ -356,7 +360,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
                           : prompt.action;
   // Một hướng duy nhất cho câu nhắc, cung chỉ hướng và nhãn trợ năng.
   const move =
-    still || waiting || !allowed
+    still || waiting || !allowed || readingAngle
       ? null
       : manualCheck
         ? (angle?.toward ?? guidance.move)
@@ -364,7 +368,13 @@ export function CaptureCamera(props: CaptureCameraProps) {
           ? null
           : prompt.move;
   const angleDone =
-    !still && allowed && !waiting && !move && level !== 'stop' && ((manualAngle && angleReady) || matched);
+    !still &&
+    !readingAngle &&
+    allowed &&
+    !waiting &&
+    !move &&
+    level !== 'stop' &&
+    ((manualAngle && angleReady) || matched);
   const target = move ?? (angleDone && !planes ? movement(needTwo, guideIndex ?? 0, reference.edge) : null);
   const stampBoxes = (guidance.stamps.overlay?.corners ?? []).map((q) =>
     pointsBox(q, view.width, view.height, space.s),

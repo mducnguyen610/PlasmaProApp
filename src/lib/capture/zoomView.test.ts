@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { clampView, FIT, nextZoom, placeUnder, pointUnder, zoomText } from './zoomView.ts';
+import { clampView, FIT, nextZoom, placeUnder, pointUnder, visiblePart, zoomText } from './zoomView.ts';
 
 const near = (a: readonly number[], b: readonly number[]) =>
   a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} khác ${b}`));
@@ -27,3 +27,12 @@ assert.deepEqual([1, 2, 4].map(nextZoom), [2, 4, 1]);
 assert.deepEqual([1.4, 2.6, 3.95, 9].map(nextZoom), [2, 4, 1, 1]);
 assert.deepEqual([1, 2.04, 2.46, 4].map(zoomText), ['1×', '2×', '2,5×', '4×']);
 console.log('zoomView: đạt');
+
+// Lớp nét vẽ chỉ dựng phần đang thấy: đúng bằng khung ở mọi mức phóng, không lớn theo ảnh.
+for (const zoom of [1, 2, 4]) {
+  const view = placeUnder([0.8, 0.3], [0.5, 0.5], zoom);
+  const { left, top, side } = visiblePart(view);
+  near([side * zoom], [1]);
+  near([left, top], pointUnder(view, [0, 0]));
+  near([left + side, top + side], pointUnder(view, [1, 1]));
+}

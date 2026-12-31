@@ -9,6 +9,7 @@ import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 // Reuse the bound CameraX session. Never open a second camera alongside Expo.
 class PlasmaMeteringModule : Module() {
@@ -41,6 +42,22 @@ class PlasmaMeteringModule : Module() {
       val result = camera.cameraControl.startFocusAndMetering(action)
       result.addListener({
         // Completion is not proof of sharpness. Image checks remain independent.
+        promise.resolve(runCatching { result.get() }.isSuccess)
+      }, ContextCompat.getMainExecutor(view.context))
+    }.runOnQueue(Queues.MAIN)
+
+    // Exposure compensation applies to both the preview and still photos.
+    AsyncFunction("setBias") { view: ExpoCameraView, ev: Double, promise: Promise ->
+      val camera = view.camera
+      val state = camera?.cameraInfo?.exposureState
+      if (camera == null || state == null || !state.isExposureCompensationSupported) {
+        promise.resolve(false)
+        return@AsyncFunction
+      }
+      val range = state.exposureCompensationRange
+      val index = (ev / state.exposureCompensationStep.toDouble()).roundToInt().coerceIn(range.lower, range.upper)
+      val result = camera.cameraControl.setExposureCompensationIndex(index)
+      result.addListener({
         promise.resolve(runCatching { result.get() }.isSuccess)
       }, ContextCompat.getMainExecutor(view.context))
     }.runOnQueue(Queues.MAIN)
