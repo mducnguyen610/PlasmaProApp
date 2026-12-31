@@ -35,19 +35,22 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # basic: bộ nhớ đệm mã nguồn mở (MIT). Mặc định của v6 là enhanced, dùng thành phần độc quyền.
+          cache-provider: basic
 
       - name: Cài thư viện
         run: npm ci
@@ -101,7 +104,7 @@ jobs:
           echo "file=$FILE" >> "$GITHUB_OUTPUT"
           ls -l "$FILE"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.name.outputs.file }}
           path: ${{ steps.name.outputs.file }}
