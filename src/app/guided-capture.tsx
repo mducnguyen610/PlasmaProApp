@@ -52,7 +52,6 @@ import {
 import { CaptureCamera, type CapturedPhoto, type SetControls } from '@/components/capture/CaptureCamera';
 import { CheckRow } from '@/components/capture/CheckRow';
 import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
-import { FrameFitCards } from '@/components/capture/FrameFitCards';
 import { RepresentativeStrip, ReviewActions, ShotPreview, ShotStrip } from '@/components/capture/PhotoSet';
 import { PhotoWithOutline } from '@/components/capture/PhotoWithOutline';
 import { StampPreview } from '@/components/capture/StampPreview';
@@ -296,13 +295,18 @@ interface EditSeed {
   stampReason: NoStampReason | null;
 }
 const numText = (v: number | null | undefined) => (v === null || v === undefined ? '' : String(v).replace('.', ','));
+/**
+ * Ảnh chụp trong buồng chụp đã có loại vết. Ảnh cũ hoặc ảnh bệnh nhân gửi thì không: coi là thấy trọn vết,
+ * bác sĩ đổi trong nút ba chấm nếu ảnh chỉ thấy một phần.
+ */
+const defaultFit = (im?: WoundImage): FrameFit | null => (!im || im.capture?.framing ? null : 'within');
 function seedFromImage(im: WoundImage): EditSeed {
   const fit = im.frameFit ?? null;
   const marked = !!im.frameFit; // ảnh đã qua luồng đánh dấu: bước không có dấu là đã bỏ qua
   const o = im.label?.outline && im.label.outline.length >= 3 ? im.label.outline : null;
   const v = im.verification?.status ?? '';
   return {
-    frameFit: fit,
+    frameFit: fit ?? defaultFit(im),
     partialKept: fit === 'beyond',
     partialMarking: fit === 'beyond' && (!!im.target || !!im.head),
     targetSkipped: fit === 'beyond' && !im.target,
@@ -2161,7 +2165,7 @@ export default function CaptureFlow() {
       setEditorKey((k) => k + 1);
       setFitDrafts(st.fitDrafts ?? {});
       setReturnTo(editing ? (st.returnTo ?? null) : null);
-      setFrameFit(st.frameFit);
+      setFrameFit(st.frameFit ?? (editing ? defaultFit(editIm) : null));
       setPartialKept(st.partialKept);
       setPartialMarking(st.partialMarking);
       setTargetSkipped(st.targetSkipped);
@@ -3563,7 +3567,6 @@ export default function CaptureFlow() {
                 {quality.lighting === 'warn' ? (
                   <Text style={{ color: K.amber }}>Kiểm tra lại ánh sáng trên ảnh.</Text>
                 ) : null}
-                <FrameFitCards value={frameFit} error={errors.verify} onChange={chooseFit} />
                 {checkingStamp && !missingStamp && !noStampOpen ? (
                   <>
                     {!stampDecision && !suggestion ? <Muted>Đang tìm tem trên ảnh…</Muted> : null}
@@ -5050,11 +5053,28 @@ export default function CaptureFlow() {
   // Ba nhóm: việc trên ảnh hoặc dấu đang xem, rời lần khám, xóa. Mỗi việc chỉ có một tên ở mọi bước.
   const photoTasks: MenuItem[] = [
     ...(fitChoice
-      ? (['closed', 'skipped'] as const).map((v) => ({
-          label: FRAME_FIT_LABEL[v],
-          icon: 'crop-outline' as const,
-          onPress: () => chooseFit(v),
-        }))
+      ? [
+          ...(currentFrame
+            ? []
+            : [
+                frameFit === 'within'
+                  ? {
+                      label: 'Ảnh chỉ thấy một phần vết',
+                      icon: 'image-outline' as const,
+                      onPress: () => chooseFit('beyond'),
+                    }
+                  : {
+                      label: 'Ảnh thấy trọn vết',
+                      icon: 'image-outline' as const,
+                      onPress: () => chooseFit('within'),
+                    },
+              ]),
+          ...(['closed', 'skipped'] as const).map((v) => ({
+            label: FRAME_FIT_LABEL[v],
+            icon: 'crop-outline' as const,
+            onPress: () => chooseFit(v),
+          })),
+        ]
       : []),
     ...(annotating && tissuePhase === 'paint'
       ? regions.map((r, i) => ({
@@ -5410,7 +5430,7 @@ export default function CaptureFlow() {
               !!error ||
               (name === 'fit' && (blurry || analyzing))
             }
-            automatic={name !== 'review' && !(name === 'fit' && !!frameFit)}
+            automatic={name !== 'review'}
             fallback={
               name === 'fit'
                 ? 'fit'

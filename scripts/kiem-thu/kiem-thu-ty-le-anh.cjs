@@ -74,8 +74,6 @@ async function run() {
           assert(Math.abs(image[k] - r[k]) < 1.5, JSON.stringify({ content, image, r }));
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       };
-      await check('anh-vua-chup', 'xem-anh-chup');
-      await id('khung-within').click();
       await id('tem-tu-dong').waitFor();
       for (const [width, height] of [
         [320, 568],

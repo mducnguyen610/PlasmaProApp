@@ -43,9 +43,14 @@ async function run() {
       assert.equal(await id('lop-huong-dan').count(), 0);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     }
-    await id('khung-beyond').click();
+    assert.equal(await id('phan-loai-khung').count(), 0, 'Không hỏi lại phạm vi ảnh');
+    await id('menu-gan-nhan').click();
+    await page.getByText('Ảnh chỉ thấy một phần vết', { exact: true }).last().click();
+    await id('nhanh-vuot-khung').waitFor();
+    await id('bang-tuy-chon').waitFor({ state: 'hidden' });
     assert.equal(await id('vung-tem').count(), 0);
-    await id('khung-within').click();
+    await id('menu-gan-nhan').click();
+    await page.getByText('Ảnh thấy trọn vết', { exact: true }).last().click();
     await id('tem-tu-dong').waitFor();
     await btn('Dùng ảnh này').click();
     await id('anh-huong-dau').waitFor();

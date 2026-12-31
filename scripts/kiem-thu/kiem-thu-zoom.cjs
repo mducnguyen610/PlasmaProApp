@@ -110,7 +110,6 @@ const [base] = process.argv.slice(2);
     }, require('../chung/du-lieu-danh-gia-6-buoc.cjs')());
     const id = (name) => page.getByTestId(name).last();
     await page.goto(base + '/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so');
-    await id('khung-within').click();
     await id('tem-tu-dong').waitFor();
     await id('khung-hieu-chuan').waitFor();
     await page.waitForTimeout(500);

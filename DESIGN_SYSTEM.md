@@ -123,6 +123,7 @@ Bước đo toàn vết ghim ở chân màn, theo thứ tự: một dòng diện
 
 - Lớp hướng dẫn làm tối cả màn hình. Hình mẫu chuyển động nằm trong hộp ở giữa màn hình. Chạm “Đã hiểu” trước khi thao tác trên ảnh. Không chuyển tiếp sự kiện chạm xuống ảnh.
 - Mặc định bật. Mỗi thao tác chỉ tự hiện một lần trên máy, tính từ lúc chạm “Đã hiểu”. Tắt rồi bật lại công tắc thì hiện lại từ đầu. Công tắc “Hướng dẫn thao tác” trong mục “Hướng dẫn” của menu ba chấm và trên lớp hướng dẫn dùng chung tùy chọn lưu trên thiết bị. “Xem lại hướng dẫn” mở lại thao tác hiện tại kể cả khi đã tắt tự động. “Xem từ đầu” cho phép xem lần lượt các hình mẫu mà không chuyển bước trên hồ sơ.
+- Loại vết chỉ chọn một lần trước khi chụp, không hỏi lại phạm vi ảnh. Ảnh cũ và ảnh bệnh nhân gửi mặc định thấy trọn vết, đổi trong nút ba chấm.
 - Vị trí tem do ứng dụng nhận, không có bước kéo góc. Khung lệch thì chụp lại, ảnh cũ thì chọn “Bỏ qua hiệu chuẩn”. Không vẽ thao tác minh họa lên ảnh bệnh nhân. Khi bật giảm chuyển động, dùng hình tĩnh và chỉ dẫn chữ.
 - Kiểm thử luồng 5 ảnh bằng `scripts/kiem-thu/kiem-thu-nam-anh.cjs` với camera giả lập. Tạo ảnh hình học cho bài thử tem bằng `scripts/cong-cu/tao-anh-kiem-thu-tem.py` trong thư mục `kt-anh` của bản web.
 

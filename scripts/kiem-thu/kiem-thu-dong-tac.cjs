@@ -68,7 +68,6 @@ async function run() {
     await ready();
     await shot('fit');
     await close();
-    await id('khung-within').click();
     await page.waitForTimeout(500);
     await shot('missing');
     await btn('Bỏ qua hiệu chuẩn').click();

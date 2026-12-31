@@ -58,7 +58,6 @@ async function run() {
         async () => {
           await freshLabels(page);
           await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 2500);
-          await id('khung-within').click();
           await tap('Bỏ qua hiệu chuẩn');
           await page.waitForTimeout(450);
           await tap('Không có tem');
