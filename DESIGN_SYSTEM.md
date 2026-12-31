@@ -351,7 +351,7 @@ Màn chính của mỗi tab phải trả lời xong câu hỏi của nó trong m
 - Tạo phác đồ và đổi thông số đi cùng một luồng: Thông số, Trước khi kê, Xem lại; không có thanh tiến trình. Màn Thông số là một thẻ, mỗi thông số một dòng, không gom vào dòng "Khác", cùng thứ tự ở hai luồng; chạm dòng nào mở ô của dòng đó. Tạo mới: mục còn thiếu mở sẵn, nút cuối màn ghi "Còn thiếu N mục". Đổi thông số: mọi dòng thu gọn, chưa đổi gì thì không đi tiếp được.
 - Màn xem lại cố định: luôn đủ mọi dòng, đúng thứ tự của màn Thông số, không tách khối "Giữ nguyên". Dòng đã đổi ghi "cũ → mới" màu cam tại chỗ. Số thay đổi là dòng phụ dưới tên phiên bản. Không nhập liệu ở màn này; chạm một dòng thì về màn Thông số với đúng dòng đó mở sẵn.
 - "Trước khi kê" chỉ hỏi lại khi đổi liều hoặc tần suất; không cần hỏi thì dòng vẫn hiện, ghi "Không cần hỏi lại". Lý do đổi và ô xác nhận luôn bắt buộc.
-- "Không thể đánh giá" ở hàng tiêu đề câu hỏi hiện chữ ngắn "Không rõ"; giá trị lưu và phiếu đã lưu ghi đủ.
+- "Không thể đánh giá" ở hàng tiêu đề câu hỏi hiện chữ ngắn "Không rõ"; giá trị lưu và phiếu đã lưu ghi đủ. Lựa chọn này là viên bo tròn như các lựa chọn khác, chọn thì đổi nền đặc, không có dấu tích. Dấu đã trả lời là dấu tích trong hình tròn đặc xanh lá. Mũi tên chỉ dùng cho thu gọn.
 - Vị trí nút chính (27/12/2026):
   - Đầu màn (`Screen topAction`), ngay dưới tiêu đề và cố định: nút bắt đầu việc ở màn vào và màn tra cứu, gồm Trang chủ, hồ sơ bệnh nhân, Vết thương. Nội dung các màn này ngắn dài khác nhau, đặt ở đáy thì nút tách khỏi nội dung.
   - Cuối màn (`Screen footer`): nút kết thúc bước, gồm tiếp tục, lưu, xác nhận, đánh dấu đã xử lý, nút chụp. Phải đọc hoặc điền xong mới bấm, và ngón cái với tới dễ hơn.
