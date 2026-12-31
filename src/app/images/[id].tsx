@@ -18,7 +18,13 @@ import { woundShortName } from '@/lib/wound/woundLocation';
 import { doctorWoundName } from '@/lib/wound/woundIdentity';
 import { NoAccess, useCanView } from '@/components/roles/Guard';
 import { patientCanSeeImage } from '@/lib/patient/patientView';
-import { ImageLabelCard, LabelHistory, labelActionText, startLabeling } from '@/components/images/ImageLabelCard';
+import {
+  ImageLabelCard,
+  LabelHistory,
+  labelActionText,
+  startLabeling,
+  type LabelFooter,
+} from '@/components/images/ImageLabelCard';
 import { SavedAssessment } from '@/components/assessment/AssessmentForm';
 import { useDiscardGuard } from '@/components/base/useDiscardGuard';
 import {
@@ -158,6 +164,7 @@ function ImageDetailInner({
   };
   // Giai đoạn B (CN2): thẻ gán nhãn báo có thay đổi chưa lưu để chặn rời màn.
   const [labelDirty, setLabelDirty] = useState(false);
+  const [labelFooter, setLabelFooter] = useState<LabelFooter | null>(null);
   const onLabelDirty = useCallback((v: boolean) => setLabelDirty(v), []);
   const [editing, setEditing] = useState(!!auto || !!retry);
   const [focusField, setFocusField] = useState(false);
@@ -508,7 +515,23 @@ function ImageDetailInner({
               onPress={save}
             />
           </BottomActionBar>
-        ) : !isDoctor || openEditor ? undefined : canEditImg && im.status !== 'excluded' ? (
+        ) : !isDoctor ? undefined : openEditor ? (
+          labelFooter && (
+            <View style={{ gap: space.s }}>
+              {!!labelFooter.reason && <Muted>{labelFooter.reason}</Muted>}
+              <BottomActionBar>
+                {!labelFooter.first && <Button label="Quay lại" variant="secondary" onPress={labelFooter.onBack} />}
+                <Button
+                  label={labelFooter.label}
+                  icon={labelFooter.last ? 'checkmark-done-outline' : undefined}
+                  disabled={labelFooter.disabled}
+                  loading={labelFooter.loading}
+                  onPress={labelFooter.onNext}
+                />
+              </BottomActionBar>
+            </View>
+          )
+        ) : canEditImg && im.status !== 'excluded' ? (
           <BottomActionBar>
             {compare}
             <Button
@@ -782,6 +805,7 @@ function ImageDetailInner({
               patient={p}
               canEdit={canEditImg}
               onDirty={onLabelDirty}
+              onFooter={setLabelFooter}
               editing={openEditor}
               onEditing={setOpenEditor}
               onStepChange={() => requestAnimationFrame(() => goToLabel())}

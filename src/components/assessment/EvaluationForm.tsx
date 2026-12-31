@@ -213,8 +213,10 @@ function PhotoSetSection({
 }
 
 export default function EvaluationForm({ pending }: { pending?: PendingAssessment }) {
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const narrow = width / fontScale < 365;
+  // Máy thấp: câu nhắc khi lưu nằm cuối phần cuộn để chân màn không lấn nội dung.
+  const low = height < 640;
   const stacked = width < 360 || fontScale > 1.15;
   const headings = usePairHeading(stacked);
   const route = useLocalSearchParams<{
@@ -1379,6 +1381,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             {lv.note}
           </Text>
         ) : null}
+        {low && saveNote}
       </>
     );
   };
@@ -2591,6 +2594,8 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       animated: true,
     });
   };
+  const saveNote =
+    pending && !count ? <Muted>Khi lưu, bạn xác nhận đã kiểm tra cả 5 ảnh và phiếu đánh giá.</Muted> : null;
   const review = () => {
     const results = reviewValues(cat, cd, ctx);
     const changed = results.flatMap((r) => {
@@ -2599,6 +2604,27 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       return [{ c, before: prevText(c), after: resultText(r, c) }];
     });
     const filtered = changesOnly && changed.length > 0;
+    const photoSet = pending ? (
+      <View
+        onLayout={
+          sectioned
+            ? (e) => {
+                cardY.current.photosTop = e.nativeEvent.layout.y;
+                cardY.current.reviewSet = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+              }
+            : undefined
+        }
+      >
+        <PhotoSetSection
+          pending={pending}
+          retake={retakePhoto}
+          showWarnings={() => setWarningSheet(true)}
+          measureCoverage={(height) => {
+            cardY.current.coverageHeight = height;
+          }}
+        />
+      </View>
+    ) : null;
     return (
       <>
         {count ? (
@@ -2708,55 +2734,45 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             )}
           </View>
         )}
-        {pending && (
-          <LastPhotoCompare
-            last={lastPhoto}
-            now={image}
-            lastDate={lastPhoto?.captureDate ?? null}
-            warning={
-              prev.area !== null && prev.at && nowArea !== null
-                ? areaWarning(nowArea, { areaCm2: prev.area, captureDate: fmtDate(vn(prev.at).slice(0, 10)) })
-                : null
-            }
-          />
-        )}
-        {pending && (
-          <View
-            onLayout={(e) => {
-              cardY.current.photosTop = e.nativeEvent.layout.y;
-              cardY.current.reviewSet = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
-            }}
-          >
-            <PhotoSetSection
-              pending={pending}
-              retake={retakePhoto}
-              showWarnings={() => setWarningSheet(true)}
-              measureCoverage={(height) => {
-                cardY.current.coverageHeight = height;
-              }}
-            />
-          </View>
-        )}
-        {intakeSummary}
-        {imgId && !image?.uri && image?.demoAsset == null ? <Muted>Không còn ảnh đại diện.</Muted> : null}
-        {!filtered && (
-          <ReportResults
-            data={data}
-            preview={image && (image.uri || image.demoAsset != null) ? image : undefined}
-            a={{ catalogVersion: cat.version, tissueCoverage: comp?.coverage, results }}
-            edit={(group) => {
-              // Mục của phiếu lưu gộp theo assessmentPages, có thể trải trên hai màn điền.
-              const part = cards ? assessmentPages(cat).find((pg) => pg.groups.includes(group)) : undefined;
-              const miss = problems.filter((x) => (part ? part.groups.includes(x.group) : onPage(pageOf(group), x)));
-              return {
-                warning: miss.length ? `Còn ${miss.length} mục cần bổ sung` : undefined,
-                onPress: () =>
-                  miss.length ? jumpTo(miss[0]) : void goTo(pageOf(group), tiered ? '@group:' + group : undefined),
-              };
-            }}
-          />
-        )}
-        {pending && !count && <Muted>Khi lưu, bạn xác nhận đã kiểm tra cả 5 ảnh và phiếu đánh giá.</Muted>}
+        {sectioned && photoSet}
+        <ReportResults
+          data={data}
+          preview={image && (image.uri || image.demoAsset != null) ? image : undefined}
+          photos={pending ? (sectioned ? null : photoSet) : undefined}
+          onMainLayout={(y) => {
+            if (!sectioned) cardY.current.photosTop = y;
+          }}
+          mainOnly={filtered}
+          between={
+            <>
+              {pending && (
+                <LastPhotoCompare
+                  last={lastPhoto}
+                  now={image}
+                  lastDate={lastPhoto?.captureDate ?? null}
+                  warning={
+                    prev.area !== null && prev.at && nowArea !== null
+                      ? areaWarning(nowArea, { areaCm2: prev.area, captureDate: fmtDate(vn(prev.at).slice(0, 10)) })
+                      : null
+                  }
+                />
+              )}
+              {imgId && !image?.uri && image?.demoAsset == null ? <Muted>Không còn ảnh đại diện.</Muted> : null}
+              {intakeSummary && <Card>{intakeSummary}</Card>}
+            </>
+          }
+          a={{ catalogVersion: cat.version, tissueCoverage: comp?.coverage, results }}
+          edit={(group) => {
+            // Mục của phiếu lưu gộp theo assessmentPages, có thể trải trên hai màn điền.
+            const part = cards ? assessmentPages(cat).find((pg) => pg.groups.includes(group)) : undefined;
+            const miss = problems.filter((x) => (part ? part.groups.includes(x.group) : onPage(pageOf(group), x)));
+            return {
+              warning: miss.length ? `Còn ${miss.length} mục cần bổ sung` : undefined,
+              onPress: () =>
+                miss.length ? jumpTo(miss[0]) : void goTo(pageOf(group), tiered ? '@group:' + group : undefined),
+            };
+          }}
+        />
       </>
     );
   };
@@ -2940,6 +2956,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               {saveFailed ? <TextLink label="Thử lại" onPress={() => void saveDraftOnly()} /> : null}
             </View>
           ) : null}
+          {step === REVIEW && !low && !error ? saveNote : null}
           <BottomActionBar>
             {!pending && !cards && (
               <Button label="Lưu nháp" variant="secondary" disabled={busy} onPress={() => void saveDraftOnly()} />

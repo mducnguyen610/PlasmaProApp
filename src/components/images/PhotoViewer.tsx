@@ -171,34 +171,31 @@ function Preview({ label, testID, compact, ...photo }: PreviewProps) {
   const [open, setOpen] = useState(false);
   const [aspect, setAspect] = useState(photo.ratio ?? 4 / 3);
   const { height } = useWindowDimensions();
+  const [room, setRoom] = useState(0);
+  // Tính sẵn hai cạnh: trên điện thoại, aspectRatio đi cùng maxHeight làm ảnh hẹp lại và lệch trái, hở nền tối bên phải.
+  const ratio = Math.min(2, Math.max(0.75, aspect));
+  const fitted = Math.min(room, Math.max(192, height * 0.48) * ratio);
+  const button = (
+    <Pressable
+      testID={testID}
+      accessibilityRole="imagebutton"
+      accessibilityLabel={label}
+      onPress={() => setOpen(true)}
+      style={({ pressed }) => [
+        styles.frame,
+        compact === 'grid' ? styles.grid : compact ? styles.compact : { width: fitted, alignSelf: 'center' },
+        pressed && { opacity: 0.8 },
+      ]}
+    >
+      <View style={compact ? { flex: 1 } : { width: fitted, height: fitted / ratio }}>
+        <PhotoCanvas {...photo} onRatio={setAspect} />
+      </View>
+      <ExpandBadge compact={!!compact} />
+    </Pressable>
+  );
   return (
     <>
-      <Pressable
-        testID={testID}
-        accessibilityRole="imagebutton"
-        accessibilityLabel={label}
-        onPress={() => setOpen(true)}
-        style={({ pressed }) => [
-          styles.frame,
-          compact === 'grid' ? styles.grid : compact && styles.compact,
-          pressed && { opacity: 0.8 },
-        ]}
-      >
-        <View
-          style={
-            compact
-              ? { flex: 1 }
-              : {
-                  width: '100%',
-                  aspectRatio: Math.min(2, Math.max(0.75, aspect)),
-                  maxHeight: Math.max(192, height * 0.48),
-                }
-          }
-        >
-          <PhotoCanvas {...photo} onRatio={setAspect} />
-        </View>
-        <ExpandBadge compact={!!compact} />
-      </Pressable>
+      {compact ? button : <View onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>{!!room && button}</View>}
       {open && <PhotoLightbox {...photo} onClose={() => setOpen(false)} />}
     </>
   );

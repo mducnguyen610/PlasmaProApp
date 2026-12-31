@@ -1,3 +1,4 @@
+import { WoundPhotoPreview } from '@/components/images/PhotoViewer';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -6,7 +7,7 @@ import { View } from 'react-native';
 import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Sheet } from '@/components/base/Sheet';
 import { Text } from '@/components/base/Text';
-import { Button, Muted, Notice, SectionTitle, TextLink, WoundPhoto } from '@/components/base/ui';
+import { Card, Button, Muted, Notice, TextLink, WoundPhoto } from '@/components/base/ui';
 import { withAreaStatus } from '@/lib/wound/areaLabel';
 import { localDay } from '@/lib/plan/course';
 import { fmtDate } from '@/lib/format';
@@ -157,26 +158,23 @@ export function LastPhotoCompare({
   warning: string | null;
 }) {
   if (!last || !now) return null;
-  const col = { flex: 1, gap: space.xs } as const;
+  // Ảnh vừa chụp đang ở ngay trên nên chỉ thêm ảnh lần trước, chạm để phóng to.
   return (
-    <View testID="so-lan-truoc" style={{ gap: space.s }}>
-      <SectionTitle>Cùng một vết thương?</SectionTitle>
+    <Card testID="so-lan-truoc">
       <View style={{ flexDirection: 'row', gap: space.m }}>
-        {(
-          [
-            [last, lastDate ? `Lần trước, ${fmtDate(lastDate)}` : 'Lần trước'],
-            [now, 'Vừa chụp'],
-          ] as const
-        ).map(([image, label]) => (
-          <View key={label} style={col}>
-            <WoundPhoto image={image} full style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.m }} />
-            <Text style={[{ color: C.textSoft, fontSize: T.small }, numeric]}>{label}</Text>
-          </View>
-        ))}
+        <WoundPhotoPreview compact image={last} label="Phóng to ảnh lần trước" title="Ảnh lần trước" />
+        <View style={{ flex: 1, gap: space.xs }}>
+          <Text accessibilityRole="header" style={{ color: C.text, fontWeight: '700' }}>
+            Cùng một vết thương?
+          </Text>
+          <Text style={[{ color: C.textBody, fontSize: T.small }, numeric]}>
+            {lastDate ? `Ảnh lần trước, ${fmtDate(lastDate)}` : 'Ảnh lần trước'}
+          </Text>
+        </View>
       </View>
       {warning ? <Notice>{warning}</Notice> : null}
       <Muted>Nếu không phải cùng một vết, hãy thoát và chụp lại ở đúng hồ sơ. Hồ sơ này chưa thay đổi.</Muted>
-    </View>
+    </Card>
   );
 }
 
