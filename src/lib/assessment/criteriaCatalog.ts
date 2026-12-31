@@ -795,6 +795,7 @@ const V11: Record<string, Calibration> = {
       { code: 'obscured', label: 'Bị che, không thấy đáy', hint: 'Hoại tử hoặc giả mạc che đáy vết.' },
     ],
   },
+  'size-closure': { description: 'Chỉ dùng cho vết mổ. Vết khác thì bỏ qua câu này.' },
   'bed-necrotic-type': {
     name: 'Loại hoại tử, giả mạc',
     description: 'Có nhiều loại thì chọn loại chiếm nhiều nhất.',
