@@ -13,7 +13,12 @@ export const CHECK_RESERVED = 498;
 export function usePhotoFrame(ratio: number, reservedHeight: number, room = Infinity) {
   const { height, fontScale } = useWindowDimensions();
   const limit = Math.max(160, Math.min(room, Math.max(180, height - reservedHeight - Math.max(0, fontScale - 1) * 72)));
-  return { width: '100%', maxWidth: limit * ratio, aspectRatio: ratio, alignSelf: 'center' } as const;
+  // Hai lớp: trên điện thoại, đặt aspectRatio cùng chỗ với maxWidth thì chiều cao tính theo bề rộng chưa giới hạn,
+  // để lại khoảng trống dưới ảnh và đẩy các nút khỏi màn.
+  return {
+    outer: { width: '100%', maxWidth: limit * ratio, alignSelf: 'center' },
+    inner: { width: '100%', aspectRatio: ratio },
+  } as const;
 }
 
 /** Cùng một cửa sổ cho hiệu chuẩn và đánh dấu. Chỉ ảnh thật bên trong nhận điểm chạm. Không truyền `zoom` thì ảnh đứng yên. */
@@ -64,7 +69,7 @@ export function MarkingFrame({
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       {...(zoom ? gestures : null)}
       style={{
-        ...frame,
+        ...frame.inner,
         overflow: 'hidden',
         borderRadius: radius.m,
         ...(zoom ? touchArea(view.zoom === 1 && !locked) : null),
@@ -90,7 +95,7 @@ export function MarkingFrame({
   );
   return (
     <View style={{ width: '100%' }} onLayout={(e) => setRow(e.nativeEvent.layout.width)}>
-      {image}
+      <View style={frame.outer}>{image}</View>
       {zoom && beside ? (
         <ZoomButton zoom={zoom} testID={zoomID} to={zoomTo} right={(row - width) / 2 - 64} bottom={0} />
       ) : null}

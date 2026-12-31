@@ -63,13 +63,8 @@ async function run() {
     await page.waitForTimeout(450);
     await btn('Bước trước').click();
     await id('vung-tem').waitFor();
-    await btn('Chỉnh tem').click();
     await page.waitForTimeout(450);
-    await btn('Hủy').click();
-    await id('man-hieu-chuan').waitFor();
-    await id('dem-goc-tem').waitFor({ state: 'hidden' });
-    await page.waitForTimeout(450);
-    await id('vung-tem').waitFor();
+    assert.equal(await btn('Chỉnh tem').count(), 0, 'Không còn chỉnh tem thủ công');
     await btn('Bỏ qua hiệu chuẩn').click();
     await page.waitForTimeout(450);
     await btn('Không có tem').click();
@@ -83,7 +78,7 @@ async function run() {
       ),
     );
     assert.deepEqual(errors, []);
-    console.log('PASS nhận diện, đổi phạm vi, xác nhận một lần, sửa, hủy và bỏ qua tem');
+    console.log('PASS nhận diện, đổi phạm vi, xác nhận một lần, không còn chỉnh tay, bỏ qua tem');
   } catch (e) {
     console.error(await browser.contexts()[0].pages()[0].locator('body').innerText());
     throw e;

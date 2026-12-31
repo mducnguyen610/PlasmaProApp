@@ -107,7 +107,10 @@ async function run() {
         });
         await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 1500);
         await page.getByTestId('khung-within').last().click();
-        await page.getByRole('button', { name: 'Chỉnh tem', exact: true }).last().click();
+        for (const name of ['Bỏ qua hiệu chuẩn', 'Không có tem']) {
+          await page.getByRole('button', { name, exact: true }).last().click();
+          await page.waitForTimeout(450);
+        }
         await page.waitForTimeout(700);
       };
       await visit();

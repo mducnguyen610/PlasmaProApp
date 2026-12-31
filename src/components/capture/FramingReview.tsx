@@ -324,71 +324,73 @@ function StampView({
     : 1;
   const left = w * (0.5 - z * cx),
     top = h * (0.5 - z * cy);
+  const maxWidth = focus
+    ? 180
+    : compact
+      ? Math.min(206, Math.max(116, screenHeight - 545))
+      : Math.min(360, Math.max(180, screenHeight - 355));
+  // Giới hạn bề rộng ở lớp ngoài, giữ tỷ lệ ở lớp trong (xem usePhotoFrame).
   return (
-    <View
-      onLayout={(e) => resize(e.nativeEvent.layout.width)}
-      style={{
-        width: '100%',
-        aspectRatio: ratio,
-        alignSelf: 'center',
-        maxWidth: focus
-          ? 180
-          : compact
-            ? Math.min(206, Math.max(116, screenHeight - 545))
-            : Math.min(360, Math.max(180, screenHeight - 355)),
-        borderRadius: radius.m,
-        overflow: 'hidden',
-        backgroundColor: stage.surfaceHi,
-      }}
-    >
-      {w > 0 && (
-        <>
-          <Image
-            source={{ uri }}
-            contentFit="fill"
-            style={{ position: 'absolute', width: w * z, height: h * z, left, top }}
-          />
-          <Svg
-            testID="khung-tem"
-            pointerEvents="none"
-            width={w}
-            height={h}
-            style={{ position: 'absolute', left: 0, top: 0 }}
-          >
-            {quads.map((q, i) => {
-              const pts = q.map(([x, y]) => [left + x * w * z, top + y * h * z]);
-              const line = pts.map((p) => p.join(',')).join(' ');
-              const x = Math.min(w - 13, Math.max(13, Math.max(...pts.map((p) => p[0])))),
-                y = Math.max(13, Math.min(...pts.map((p) => p[1])));
-              return (
-                <G key={i}>
-                  <Polygon points={line} stroke={stage.bg} strokeWidth={5} fill="none" />
-                  <Polygon points={line} stroke={stage.guide} strokeWidth={3} fill="none" />
-                  {focus ? (
-                    pts.map(([px, py], j) => (
-                      <Circle key={j} cx={px} cy={py} r={5} fill={stage.text} stroke={stage.bg} />
-                    ))
-                  ) : (
-                    <>
-                      <Circle cx={x} cy={y} r={12} fill={stage.guide} stroke={stage.bg} />
-                      <NumberLabel
-                        x={x}
-                        y={y + 5}
-                        fontSize={T.small}
-                        fontWeight="bold"
-                        textAnchor="middle"
-                        fill={stage.bg}
-                      >
-                        {i + 1}
-                      </NumberLabel>
-                    </>
-                  )}
-                </G>
-              );
-            })}
-          </Svg>
-        </>
-      )}
+    <View style={{ width: '100%', maxWidth, alignSelf: 'center' }}>
+      <View
+        onLayout={(e) => resize(e.nativeEvent.layout.width)}
+        style={{
+          width: '100%',
+          aspectRatio: ratio,
+          borderRadius: radius.m,
+          overflow: 'hidden',
+          backgroundColor: stage.surfaceHi,
+        }}
+      >
+        {w > 0 && (
+          <>
+            <Image
+              source={{ uri }}
+              contentFit="fill"
+              style={{ position: 'absolute', width: w * z, height: h * z, left, top }}
+            />
+            <Svg
+              testID="khung-tem"
+              pointerEvents="none"
+              width={w}
+              height={h}
+              style={{ position: 'absolute', left: 0, top: 0 }}
+            >
+              {quads.map((q, i) => {
+                const pts = q.map(([x, y]) => [left + x * w * z, top + y * h * z]);
+                const line = pts.map((p) => p.join(',')).join(' ');
+                const x = Math.min(w - 13, Math.max(13, Math.max(...pts.map((p) => p[0])))),
+                  y = Math.max(13, Math.min(...pts.map((p) => p[1])));
+                return (
+                  <G key={i}>
+                    <Polygon points={line} stroke={stage.bg} strokeWidth={5} fill="none" />
+                    <Polygon points={line} stroke={stage.guide} strokeWidth={3} fill="none" />
+                    {focus ? (
+                      pts.map(([px, py], j) => (
+                        <Circle key={j} cx={px} cy={py} r={5} fill={stage.text} stroke={stage.bg} />
+                      ))
+                    ) : (
+                      <>
+                        <Circle cx={x} cy={y} r={12} fill={stage.guide} stroke={stage.bg} />
+                        <NumberLabel
+                          x={x}
+                          y={y + 5}
+                          fontSize={T.small}
+                          fontWeight="bold"
+                          textAnchor="middle"
+                          fill={stage.bg}
+                        >
+                          {i + 1}
+                        </NumberLabel>
+                      </>
+                    )}
+                  </G>
+                );
+              })}
+            </Svg>
+          </>
+        )}
+      </View>
     </View>
   );
 }

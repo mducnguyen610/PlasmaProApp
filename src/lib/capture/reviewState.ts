@@ -18,7 +18,7 @@ export const unseenWarnings = (
 
 /**
  * Hộp minh họa thao tác: các bước của cùng một việc chỉ tự hiện một lần. Khoanh viền là một việc, gán vùng mô là một việc.
- * Thao tác khác (hiệu chỉnh tem, thêm hoặc loại vùng) vẫn hiện riêng khi bác sĩ dùng lần đầu.
+ * Thao tác khác (thêm hoặc loại vùng) vẫn hiện riêng khi bác sĩ dùng lần đầu.
  */
 const GUIDE_GROUP: Record<string, readonly string[]> = {
   outline: ['outline', 'free', 'points', 'drag'],

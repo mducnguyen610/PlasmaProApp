@@ -35,6 +35,14 @@ const readText = (el) =>
       };
     });
 
+// Xóa nháp của lượt trước, để mỗi bề rộng bắt đầu lại từ bước Kiểm tra ảnh.
+const freshLabels = (page) =>
+  page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('plasmapro.demo.v2'));
+    localStorage.setItem('plasmapro.demo.v2', JSON.stringify({ ...data, labelDrafts: [] }));
+    localStorage.removeItem('plasmapro.capture.guidance.seen.v1');
+  });
+
 async function run() {
   const srv = await serve(path.resolve(WEB));
   const browser = await pw.chromium.launch({
@@ -48,17 +56,19 @@ async function run() {
         'minh-hoa-thao-tac',
         'hop-minh-hoa',
         async () => {
-          await page.evaluate(() => localStorage.removeItem('plasmapro.capture.guidance.seen.v1'));
+          await freshLabels(page);
           await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 2500);
           await id('khung-within').click();
-          await tap('Chỉnh tem');
+          await tap('Bỏ qua hiệu chuẩn');
+          await page.waitForTimeout(450);
+          await tap('Không có tem');
         },
       ],
       [
         'minh-hoa-chinh-anh',
         'hop-minh-hoa',
         async () => {
-          await page.evaluate(() => localStorage.removeItem('plasmapro.capture.guidance.seen.v1'));
+          await freshLabels(page);
           await go('/guided-capture?woundId=w-4&anh=IMG9303&tu=ho-so', 2500);
           await tap('Thao tác');
           await tap(/^Hướng dẫn$/);
