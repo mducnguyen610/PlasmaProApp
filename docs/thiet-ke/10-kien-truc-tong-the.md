@@ -29,7 +29,7 @@ Ba vai trò dùng chung một ứng dụng, phân màn theo vai trò: bác sĩ l
 
 | Mục | Lựa chọn | Nguồn hoặc lý do |
 |---|---|---|
-| Khung ứng dụng | Expo SDK 58 (`expo ~58.0.22`), React Native 0.88.1, React 19.3, TypeScript | `package.json` của repo |
+| Khung ứng dụng | Expo SDK 58 (`expo ~58.0.22`), React Native 0.88.2, React 19.3, TypeScript | `package.json` của repo |
 | Điều hướng | Expo Router, mỗi tệp trong `src/app/` là một màn | `AGENTS.md` của repo |
 | Lưu cục bộ | AsyncStorage, khóa `plasmapro.demo.v2`; ảnh lưu bằng `expo-file-system` | `src/lib/store.tsx` |
 | Camera, ảnh | `expo-camera`, `expo-image-picker`, `expo-image-manipulator` | `package.json` |

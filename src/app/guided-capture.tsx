@@ -866,6 +866,7 @@ export default function CaptureFlow() {
       : shotSet?.shots.length
         ? { ...LEAVE_VISIT, ok: 'Thoát' }
         : { title: 'Thoát buồng chụp?', message: 'Chưa có ảnh nào được chụp.', ok: 'Thoát' },
+    afterShot,
   );
   // Luồng gán nhãn ảnh đã có: mỗi lần đổi bước, giữ phần đang gán làm nháp (mở lại tiếp tục được sau gián đoạn).
   const draftState = (step: StepName = name) =>
@@ -1228,18 +1229,22 @@ export default function CaptureFlow() {
           others={identified.twins.map((id) => ({ key: id, photo: last(id) }))}
           onBack={() => {
             allowLeave();
-            if (router.canGoBack()) router.back();
-            else router.replace(w ? { pathname: '/wounds/[id]', params: { id: w.id } } : '/');
+            afterShot(() => {
+              if (router.canGoBack()) router.back();
+              else router.replace(w ? { pathname: '/wounds/[id]', params: { id: w.id } } : '/');
+            });
           }}
           onEdit={() => {
             if (w) return router.push({ pathname: '/wound-edit/[id]', params: { id: w.id } });
             allowLeave();
-            if (router.canGoBack()) router.back();
-            else
-              router.replace({
-                pathname: '/wound-new/[patientId]',
-                params: { patientId: subject.patientId, chup: '1' },
-              });
+            afterShot(() => {
+              if (router.canGoBack()) router.back();
+              else
+                router.replace({
+                  pathname: '/wound-new/[patientId]',
+                  params: { patientId: subject.patientId, chup: '1' },
+                });
+            });
           }}
           onConfirm={() => confirmWound(subject.id)}
         />
@@ -2468,8 +2473,10 @@ export default function CaptureFlow() {
       setSaveFailed(false);
       setSaved(true);
       // Lưu xong về đúng ảnh vừa gán nhãn (màn một lần khám).
-      if (router.canGoBack()) router.back();
-      else router.replace({ pathname: '/wounds/[id]', params: { id: editIm.woundId, anh: editIm.id } });
+      afterShot(() => {
+        if (router.canGoBack()) router.back();
+        else router.replace({ pathname: '/wounds/[id]', params: { id: editIm.woundId, anh: editIm.id } });
+      });
     } catch (e) {
       setSaveFailed(true);
       notify(

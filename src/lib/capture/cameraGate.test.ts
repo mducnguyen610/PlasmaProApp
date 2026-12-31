@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { afterShot, cameraGate, createCameraGate } from './cameraGate.ts';
+import { afterShot, cameraGate, createCameraGate, SETTLE_MS } from './cameraGate.ts';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -58,13 +58,18 @@ test('dòng kiểm tra nêu số lần đóng khi đang chụp', () => {
   );
 });
 
-test('rời màn: đi ngay khi rảnh, chờ khi đang chụp dở', async () => {
+test('rời màn: chờ giao diện vẽ xong, chờ ảnh dở, bấm nhiều lần chỉ đi một lần', async () => {
   let left = 0;
   afterShot(() => left++);
-  assert.equal(left, 1);
-  void cameraGate.track(wait(15));
   afterShot(() => left++);
+  assert.equal(left, 0);
+  assert.equal(cameraGate.holding, true);
+  await wait(SETTLE_MS + 40);
   assert.equal(left, 1);
-  await wait(40);
+  void cameraGate.track(wait(150));
+  afterShot(() => left++);
+  await wait(SETTLE_MS + 20);
+  assert.equal(left, 1);
+  await wait(200);
   assert.equal(left, 2);
 });
