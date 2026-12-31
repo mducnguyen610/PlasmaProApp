@@ -89,10 +89,24 @@ export function seamQuality(image: Raster, corners: Quad, minimum = MIN_STAMP_SI
 const LINEAR = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
 
 /**
+ * Lớp sáng phủ đều lên ảnh, suy từ ô trắng và ô đen của tem vì hai màu in đã biết. Hai ô rộng 4 mm nên số này gần như không
+ * đổi khi ảnh nhòe, khác với khe rộng 0,5 mm.
+ */
+export function stampVeil(white: number[], black: number[], printed: { white: number[]; black: number[] }) {
+  const light = ([r, g, b]: number[]) =>
+    0.2126 * LINEAR[Math.round(r)] + 0.7152 * LINEAR[Math.round(g)] + 0.0722 * LINEAR[Math.round(b)];
+  const high = light(printed.white),
+    low = light(printed.black);
+  const gain = (light(white) - light(black)) / (high - low);
+  return Math.max(0, light(black) - gain * low);
+}
+
+/**
  * Độ sâu của khe đen trên tem, 1 là đen hẳn so với hai ô bên cạnh. Khe luôn rộng 0,5 mm nên ảnh nhòe hoặc rung làm khe nhạt đi,
  * không phụ thuộc màu da hay loại vết. Lấy hướng nhạt hơn vì ảnh rung chỉ nhòe theo một hướng.
+ * veil: lớp sáng phủ đều lên ảnh (stampVeil). Không trừ lớp này thì ảnh bạc màu mà nét bị coi là ảnh nhòe.
  */
-export function seamDepth(image: Raster, corners: Quad): number | null {
+export function seamDepth(image: Raster, corners: Quad, veil = 0): number | null {
   const { width: w, height: h, data } = image;
   const map = homographyFrom(
     [
@@ -127,8 +141,8 @@ export function seamDepth(image: Raster, corners: Quad): number | null {
         for (let k = -4; k <= 4; k++) {
           const along = cell + k * 0.35;
           const read = (d: number) => (vertical ? light(seam + d, along) : light(along, seam + d));
-          const beside = (read(-1.6) + read(1.6)) / 2;
-          const line = Math.min(...[-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].map(read));
+          const beside = (read(-1.6) + read(1.6)) / 2 - veil;
+          const line = Math.max(0, Math.min(...[-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3].map(read)) - veil);
           if (beside > 0) depths.push(1 - line / beside);
         }
     depths.sort((a, b) => a - b);

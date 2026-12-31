@@ -189,16 +189,16 @@ for (const angle of [0, 45, 90, 180, 270]) {
   assert.deepEqual(fitSamples([copy]), calibrateColor(im, [auto.corners]));
 }
 assert.deepEqual(stampCrop(1600, 1600, 200, { x: 0, y: 0, scale: 2 }), {
-  originX: 600,
-  originY: 600,
-  width: 400,
-  height: 400,
+  originX: 540,
+  originY: 540,
+  width: 520,
+  height: 520,
 });
 assert.deepEqual(stampCrop(1600, 1600, 200, { x: 200, y: 200, scale: 2 }), {
   originX: 0,
   originY: 0,
-  width: 200,
-  height: 200,
+  width: 260,
+  height: 260,
 });
 assert.equal(stampCrop(1600, 400, 200, { x: 0, y: 200, scale: 2 }), null);
 const different = chart();
@@ -232,3 +232,112 @@ console.log('PASS giữ 9 ô theo chiều bảng màu, quy đổi vùng chọn, 
   );
 }
 console.log('PASS kiểm tra khe màu, xoay, lật, sai lệch kênh và mất chi tiết');
+
+// Màu tem đo trên video Galaxy A54 ngày 31/12/2026, những lần app báo không thấy tem.
+{
+  const patch = (text: string) => text.split('|').map((p) => p.split(' ').map(Number));
+  const washed = patch(
+    '241 246 254|195 206 220|133 145 160|223 154 165|252 236 160|157 207 195|184 149 164|246 217 208|126 173 235',
+  );
+  const design = STAMP_SRGB.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+  const scene = (cells: number[][], { side = 52, blur = 0, border = 250, seam = 105, skin = [238, 208, 196] } = {}) => {
+    const w = 260,
+      h = 200,
+      s = 3;
+    // Vẽ gấp 3 rồi thu lại để mép có pixel lẫn màu như ảnh chụp.
+    const rgb = new Float64Array(w * h * 3),
+      a = (17 * Math.PI) / 180;
+    for (let y = 0; y < h * s; y++)
+      for (let x = 0; x < w * s; x++) {
+        const dx = (x + 0.5) / s - 130,
+          dy = (y + 0.5) / s - 100;
+        const u = ((dx * Math.cos(a) + dy * Math.sin(a)) * 15) / side + 7.5,
+          v = ((dy * Math.cos(a) - dx * Math.sin(a)) * 15) / side + 7.5;
+        let c = skin;
+        if (Math.min(u, v) >= 0 && Math.max(u, v) < 15) {
+          c = [border, border, border];
+          if (Math.min(u, v) >= 1 && Math.max(u, v) < 14) {
+            const i = Math.floor((u - 1) / 4.5),
+              j = Math.floor((v - 1) / 4.5);
+            c = u - 1 - i * 4.5 < 4 && v - 1 - j * 4.5 < 4 ? cells[j * 3 + i] : [seam, seam, seam];
+          }
+        }
+        const at = 3 * (Math.floor(y / s) * w + Math.floor(x / s));
+        for (let k = 0; k < 3; k++) rgb[at + k] += c[k] / (s * s);
+      }
+    const reach = Math.ceil(blur * 3),
+      kernel = Array.from({ length: 2 * reach + 1 }, (_, i) =>
+        blur ? Math.exp(-((i - reach) ** 2) / (2 * blur ** 2)) : 1,
+      );
+    const sum = kernel.reduce((p, q) => p + q);
+    const smooth = (from: Float64Array, stepX: number, stepY: number) =>
+      from.map((_, i) => {
+        const k = i % 3,
+          x = Math.floor(i / 3) % w,
+          y = Math.floor(i / 3 / w);
+        return kernel.reduce((t, g, n) => {
+          const px = Math.max(0, Math.min(w - 1, x + (n - reach) * stepX)),
+            py = Math.max(0, Math.min(h - 1, y + (n - reach) * stepY));
+          return t + (g / sum) * from[3 * (py * w + px) + k];
+        }, 0);
+      });
+    const soft = blur ? smooth(smooth(rgb, 1, 0), 0, 1) : rgb;
+    const data = new Uint8Array(w * h * 4).fill(255);
+    for (let i = 0; i < w * h; i++)
+      for (let k = 0; k < 3; k++) data[4 * i + k] = Math.round(Math.min(255, soft[3 * i + k]));
+    return { data, width: w, height: h };
+  };
+  const area = (q: number[][]) =>
+    Math.abs(q.reduce((t, [x, y], i) => t + x * q[(i + 1) % 4][1] - y * q[(i + 1) % 4][0], 0)) / 2;
+  const measured = (raster: ReturnType<typeof scene>) => {
+    const { readings, evidence } = inspectCharts(raster, raster.width, raster.height);
+    assert.equal(readings.length, 1);
+    return {
+      reading: readings[0],
+      evidence: evidence[0],
+      pixels: area(readings[0].corners) * raster.width * raster.height,
+    };
+  };
+
+  const faded = measured(scene(washed));
+  assert.ok(Math.abs(faded.pixels / 52 ** 2 - 1) < 0.03);
+  // Màu lưu lại phải là màu của ảnh gốc, không phải của bản đã kéo giãn.
+  faded.reading.samples.forEach((p, i) => p.forEach((v, k) => assert.ok(Math.abs(v - washed[i][k]) <= 3)));
+  measured(scene(washed, { blur: 1.4 }));
+
+  const blurred = measured(scene(design, { blur: 1.7, seam: 16 }));
+  assert.ok(blurred.evidence.seams?.unclear, 'Ảnh nhòe vẫn phải bị báo chưa rõ nét');
+  measured(
+    scene(
+      design.map(([r, g, b]) => [Math.min(255, r * 1.1), g, b * 0.72]),
+      { seam: 16, skin: [226, 165, 100] },
+    ),
+  );
+
+  // Lớp sáng phủ đều: cộng một lượng ánh sáng như nhau. Độ nét đo được không được giảm theo.
+  const hazed = (v: number) => 255 * Math.min(1, 0.75 * (v / 255) ** 2.2 + 0.2) ** (1 / 2.2);
+  const [clear, haze, hazeBlur] = [
+    scene(design, { seam: 16 }),
+    scene(
+      design.map((p) => p.map(hazed)),
+      { seam: hazed(16), border: hazed(250), skin: [238, 208, 196].map(hazed) },
+    ),
+    scene(
+      design.map((p) => p.map(hazed)),
+      { seam: hazed(16), border: hazed(250), skin: [238, 208, 196].map(hazed), blur: 1.7 },
+    ),
+  ].map((im) => measured(im).evidence.depth!);
+  assert.ok(Math.abs(haze - clear) < 0.06, `độ nét ${clear} và ${haze}`);
+  assert.ok(hazeBlur < haze - 0.2, 'Ảnh vừa bạc màu vừa nhòe vẫn phải thấp hơn hẳn');
+
+  // Cùng các màu đó nhưng sai chỗ thì không phải tem, kể cả sau các lượt kéo giãn.
+  for (const cells of [washed, design]) {
+    const order = [3, 0, 7, 8, 4, 1, 2, 5, 6];
+    const wrong = scene(
+      order.map((i) => cells[i]),
+      { seam: 60 },
+    );
+    assert.equal(inspectCharts(wrong, wrong.width, wrong.height).readings.length, 0);
+  }
+  console.log('PASS nhận tem bạc màu, nhòe nhẹ, đèn vàng; giữ màu gốc và không nhận lưới sai thứ tự');
+}
