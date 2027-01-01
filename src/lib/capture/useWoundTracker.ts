@@ -8,6 +8,7 @@ import {
   type GuideSample,
   type StampPreview,
   lostReason,
+  withClear,
   seenStamp,
   type SeenStamp,
 } from './liveGuidance';
@@ -17,6 +18,7 @@ import { stampLight, type StampLight } from './stampLight';
 import { TRACE, traceStamp } from './stampTrace';
 import { LIVE_STAMP_SIDE, MIN_STAMP_SIDE } from './markerQuality';
 import { stampRegion } from './readFine';
+import type { Motion } from './steadyHand';
 import { refineCorners } from './stampRefine';
 import { DEFAULT_FOCAL, stampNormal, viewOf, type ViewAngle } from './viewAngle';
 import { centerCrop, cropFrame, SQUARE_RATIO } from './square';
@@ -47,7 +49,11 @@ const meter =
 const exposure =
   Platform.OS === 'web'
     ? null
-    : requireOptionalNativeModule<{ setBias?: (tag: number, ev: number) => Promise<boolean> }>('PlasmaMetering');
+    : requireOptionalNativeModule<{
+        setBias?: (tag: number, ev: number) => Promise<boolean>;
+        /** iPhone: lấy nét liên tục tại một điểm của khung xem. */
+        focusAt?: (tag: number, x: number, y: number) => Promise<boolean>;
+      }>('PlasmaMetering');
 
 const TRACK_INTERVAL = 500;
 /** Nghỉ ít nhất nửa thời gian vừa xử lý, để máy chậm còn chỗ cho giao diện và không nóng lên. */
@@ -57,11 +63,19 @@ const EXPOSURE_DELAY_MS = 100;
 
 /** Vị trí tem cũ hơn mức này thì máy có thể đã dịch, không dùng để lấy nét. */
 const SHARP_SPOT_MS = 5000;
+const CLEAR_MS = 2500;
+/** Mỗi chừng này lại tìm cả khung một lần để thấy tem mới đưa vào. */
+const FULL_SCAN_MS = 2500;
+/** Máy dịch nhanh thì khung nhòe, bỏ qua. Nhưng khung cách nhau quá xa thì không tự chụp được. */
+const SKIP_LIMIT_MS = 800;
+/** Tem mờ ngần này khung liền dù máy yên thì lấy nét lại vào tem. */
+const BLUR_RUN = 3;
+const REFOCUS_MS = 5000;
 
 const pause = (ms: number) => (ms > 0 ? new Promise<void>((resolve) => setTimeout(resolve, ms)) : undefined);
 
-/** Hướng mặt tem đọc trên vùng cắt nét gấp đôi khung nhỏ. null: không có vùng cắt hoặc không thấy rõ khe tem. */
-async function closeNormal(frame: SmallFrame, quad: Quad, ratio: number) {
+/** Đọc một tem trên vùng cắt nét gấp đôi khung nhỏ. null: máy không có vùng cắt. */
+async function closeStamp(frame: SmallFrame, quad: Quad, ratio: number) {
   const { width: w, height: h } = frame;
   const cut = centerCrop(w, h, ratio);
   const whole = quad.map(([x, y]) => [(cut.originX + x * cut.width) / w, (cut.originY + y * cut.height) / h]) as Quad;
@@ -71,9 +85,16 @@ async function closeNormal(frame: SmallFrame, quad: Quad, ratio: number) {
   const raster = await frame.patch?.(box[0], box[1], box[2], box[3]);
   if (!raster) return null;
   const found = findStamps(raster, MIN_STAMP_SIDE);
-  const fine = found.corners.length === 1 ? refineCorners(found.raster, found.corners[0]) : null;
-  const corners = fine?.map(([x, y]) => [box[0] + x * box[2], box[1] + y * box[3]]) as Quad | undefined;
-  return corners ? stampNormal(corners, w, h, frame.focal ?? DEFAULT_FOCAL) : null;
+  const clear = found.corners.length === 1;
+  return {
+    /** Thấy rõ khe tem. */
+    clear,
+    normal() {
+      const fine = clear ? refineCorners(found.raster, found.corners[0]) : null;
+      const corners = fine?.map(([x, y]) => [box[0] + x * box[2], box[1] + y * box[3]]) as Quad | undefined;
+      return corners ? stampNormal(corners, w, h, frame.focal ?? DEFAULT_FOCAL) : null;
+    },
+  };
 }
 
 /** Điểm chạm đang hiện trên khung xem. missed: chưa thấy bờ rõ ở điểm đó. */
@@ -101,6 +122,7 @@ export function useWoundTracker(
   health?: { onFrame: () => void; onStall: () => void },
   /** Có khi cần đo góc máy: chụp toàn vết. */
   angle?: ViewAngle,
+  motion?: Motion,
 ) {
   const onFrame = health?.onFrame;
   const onStall = health?.onStall;
@@ -127,6 +149,13 @@ export function useWoundTracker(
   const focusedAt = useRef(-Infinity);
   /** Chỗ cần nét khi chụp: giữa tem vừa thấy. Giữ lại khi khung xem dừng. */
   const sharpSpot = useRef<{ x: number; y: number; at: number } | null>(null);
+  /** Điểm cần lấy nét ở nhịp tới: người dùng vừa chạm, hoặc tem mờ kéo dài. */
+  const wantFocus = useRef<{ x: number; y: number } | null>(null);
+  const blurs = useRef(0);
+  /** Lần gần nhất thấy rõ khe tem, tức là camera đang nét đúng chỗ. */
+  const clearAt = useRef(-Infinity);
+  const near = useRef<{ corners: Quad[]; fullAt: number } | null>(null);
+  const grabbedAt = useRef(-Infinity);
   const bias = useRef<Bias>(NO_BIAS);
   const applyBias = useCallback(
     async (ev: number) => {
@@ -145,14 +174,26 @@ export function useWoundTracker(
     [applyBias],
   );
   const [aimView, setAimView] = useState<AimView | null>(null);
-  const aimAt = useCallback((x: number, y: number) => {
-    aim.current = startAim([x, y], Date.now());
-    lastTrack.current = 0;
-    lastMeter.current = null;
-    previous.current = null;
-    setTracked(null);
-    setAimView({ x, y, status: 'searching' });
-  }, []);
+  const focusIphone = useCallback(
+    (x: number, y: number) => {
+      const tag = Platform.OS === 'ios' && exposure?.focusAt && camera.current && findNodeHandle(camera.current);
+      if (tag) void exposure!.focusAt!(tag, x, y).catch(() => false);
+    },
+    [camera],
+  );
+  const aimAt = useCallback(
+    (x: number, y: number) => {
+      wantFocus.current = { x, y };
+      focusIphone(x, y);
+      aim.current = startAim([x, y], Date.now());
+      lastTrack.current = 0;
+      lastMeter.current = null;
+      previous.current = null;
+      setTracked(null);
+      setAimView({ x, y, status: 'searching' });
+    },
+    [focusIphone],
+  );
   const pending = useRef<Promise<void> | null>(null);
   // Câu báo chưa thấy bờ tự tắt.
   useEffect(() => {
@@ -172,11 +213,15 @@ export function useWoundTracker(
       throw new Error('Camera đang bận. Giữ máy ổn định và thử lại.');
     }
   };
-  /** Android: lấy nét vào tem rồi chờ xong mới chụp. Chụp ngay sau lệnh lấy nét thì ảnh có thể không bao giờ về. */
+  /**
+   * Android: khung vừa rồi thấy rõ khe tem thì chụp luôn, không ra lệnh lấy nét nữa. Chưa rõ thì lấy nét vào tem và chờ xong.
+   * Chụp ngay sau lệnh lấy nét thì ảnh có thể không bao giờ về.
+   */
   const focusShot = async () => {
     const spot = sharpSpot.current;
     const tag = meter && camera.current && findNodeHandle(camera.current);
-    if (meter && tag != null && spot && Date.now() - spot.at < SHARP_SPOT_MS) {
+    const clear = Date.now() - clearAt.current < CLEAR_MS;
+    if (meter && tag != null && !clear && spot && Date.now() - spot.at < SHARP_SPOT_MS) {
       focusedAt.current = Date.now();
       await bounded(meter.meter(tag, spot.x, spot.y, true), 1500, false).catch(() => false);
     }
@@ -200,8 +245,11 @@ export function useWoundTracker(
       if (visible.width >= 320 && visible.channels === 4 && Date.now() - lastPreview.current >= SCAN_INTERVAL) {
         lastPreview.current = Date.now();
         const raster = visible;
-        const found = findStamps(raster, LIVE_STAMP_SIDE, true);
+        const known = near.current;
+        const close = known && lastPreview.current - known.fullAt < FULL_SCAN_MS ? known.corners : undefined;
+        const found = findStamps(raster, LIVE_STAMP_SIDE, true, close);
         const { corners } = found;
+        near.current = corners.length ? { corners, fullAt: close ? known!.fullAt : lastPreview.current } : null;
         const uneven = corners.map((q) => readPatch(raster, q, LIVE_STAMP_SIDE)?.bad === true);
         lastChart.current = stampPreview(corners, uneven, Date.now(), found.raster);
         const seen = seenStamp(lastChart.current, raster.width);
@@ -219,23 +267,45 @@ export function useWoundTracker(
           void applyBias(change.ev);
         }
         // Bốn góc thô lệch góc nhìn tới gần 20 độ, nên chỉ đo trên góc đã khớp lại với bản vẽ tem. Tem nhòe mất khe thì không đo.
-        const readAngle = async (q: Quad, i: number) => {
-          const close = angle && (await closeNormal(frame, q, ratio).catch(() => null));
-          if (close || found.blurred[i]) return close;
-          const fine = refineCorners(found.raster, q);
-          return fine && stampNormal(fine, raster.width, raster.height, frame.focal ?? DEFAULT_FOCAL);
+        const shown = lastChart.current;
+        const due = !!angle?.due(Date.now());
+        // Vùng cắt tốn thêm một lần giải nén, nên chỉ lấy khi cần góc hoặc khi khung nhỏ chưa rõ khe tem.
+        const readStampAt = async (q: Quad, i: number) => {
+          const vague = found.blurred[i] || !!shown.markers[i]?.issues.includes('unclear');
+          const close = due || vague ? await closeStamp(frame, q, ratio).catch(() => null) : null;
+          let normal = due ? (close?.normal() ?? null) : null;
+          if (due && !normal && !found.blurred[i]) {
+            const fine = refineCorners(found.raster, q);
+            normal = fine && stampNormal(fine, raster.width, raster.height, frame.focal ?? DEFAULT_FOCAL);
+          }
+          return { normal, clear: close ? close.clear : !vague, checked: !!close };
         };
         const findMs = Date.now() - lastPreview.current;
-        const light = lastLight.current,
-          shown = lastChart.current;
+        const light = lastLight.current;
         measure = async (alive) => {
           const began = Date.now();
-          const normals = [];
-          for (const [i, q] of corners.entries()) {
-            const normal = await readAngle(q, i);
-            if (normal) normals.push(normal);
-          }
+          const reads = [];
+          for (const [i, q] of corners.entries()) reads.push(await readStampAt(q, i));
           if (!alive()) return;
+          const normals = reads.map((r) => r.normal).filter((n) => n !== null);
+          const now = Date.now();
+          if (reads.some((r) => r.clear)) {
+            clearAt.current = now;
+            blurs.current = 0;
+          } else if (reads.some((r) => r.checked) && motion?.calm(now, 300)) {
+            blurs.current++;
+            if (blurs.current >= BLUR_RUN && now - focusedAt.current > REFOCUS_MS && sharpSpot.current) {
+              wantFocus.current = { x: sharpSpot.current.x, y: sharpSpot.current.y };
+              blurs.current = 0;
+            }
+          } else blurs.current = 0;
+          if (reads.some((r) => r.checked && r.clear) && lastChart.current === shown) {
+            lastChart.current = withClear(
+              shown,
+              reads.map((r) => r.clear),
+            );
+            setPreview({ scope, value: lastChart.current, light });
+          }
           angle?.observe(normals, takenAt, Date.now());
           if (!TRACE) return;
           traceStamp(corners.length ? 'found' : 'missed', frame.trace?.jpeg, {
@@ -248,6 +318,9 @@ export function useWoundTracker(
             photo: frame.trace?.photo,
             size: [raster.width, raster.height],
             blurred: found.blurred,
+            clear: reads.map((r) => r.clear),
+            due,
+            near: !!close,
             pose: normals.map(viewOf),
             angle: angle?.read(Date.now()),
             shotMs: frame.trace?.shotMs,
@@ -292,13 +365,16 @@ export function useWoundTracker(
       setTracked({ detection: next, at: Date.now() });
       return measure;
     },
-    [angle, applyBias, guideKey, ratio, scope],
+    [angle, applyBias, guideKey, motion, ratio, scope],
   );
 
   useEffect(() => {
     previous.current = null;
     aim.current = null;
     lastMeter.current = null;
+    wantFocus.current = null;
+    near.current = null;
+    blurs.current = 0;
     lastPreview.current = 0;
     lastTrack.current = 0;
     lastChart.current = null;
@@ -315,6 +391,11 @@ export function useWoundTracker(
         alive = Date.now();
         return;
       }
+      // Máy đang dịch nhanh: khung sẽ nhòe nên chưa dò, và bỏ nét đã khóa để camera tự lấy nét lại theo chỗ mới.
+      if (motion?.fast(Date.now())) {
+        if (lastMeter.current?.focus) lastMeter.current = null;
+        if (Date.now() - grabbedAt.current < SKIP_LIMIT_MS) return;
+      }
       if (meter && view.width && view.height) {
         const d = previous.current;
         const point = aim.current
@@ -322,14 +403,15 @@ export function useWoundTracker(
           : d?.found && d.center
             ? coverMap(d.width, d.height, view.width, view.height).toViewNormalized(d.center.x, d.center.y)
             : null;
-        const request = nextMetering(point, lastMeter.current, Date.now());
+        const spot = wantFocus.current;
+        const request = nextMetering(spot ?? point, lastMeter.current, Date.now(), !!spot);
         if (request) {
           lastMeter.current = request;
+          if (request.focus) wantFocus.current = null;
           try {
             const tag = findNodeHandle(current);
             if (tag != null) {
               if (request.focus) {
-                setTracked(null);
                 focusedAt.current = Date.now();
               }
               await bounded(meter.meter(tag, request.x, request.y, request.focus), 1100, false);
@@ -347,6 +429,7 @@ export function useWoundTracker(
       };
       const scan = Date.now() - lastPreview.current >= SCAN_INTERVAL;
       const asked = Date.now();
+      grabbedAt.current = asked;
       const frame = await bounded<SmallFrame | null | 'stalled'>(
         // Từ chối lẻ tẻ thì thử lại. Từ chối liên tục quá lâu thì coi như camera đã dừng.
         cameraGate.track(Promise.resolve(grabFrame(current, scan, mayShoot))).catch((error: unknown) => {
@@ -379,6 +462,7 @@ export function useWoundTracker(
       }
       // Camera vừa gắn lại thì độ sáng về mặc định trên Android, còn iPhone giữ mức của lần mở trước.
       if (!cancelled && (bias.current.ev || Platform.OS === 'ios')) await applyBias(bias.current.ev);
+      if (!cancelled) focusIphone(0.5, 0.5);
       while (!cancelled) {
         const started = Date.now();
         if (!pending.current && !shutter.current.locked) {
@@ -398,7 +482,20 @@ export function useWoundTracker(
     return () => {
       cancelled = true;
     };
-  }, [accept, active, applyBias, camera, onFrame, onStall, shutter, view.height, view.width, referenceUri]);
+  }, [
+    accept,
+    active,
+    applyBias,
+    camera,
+    focusIphone,
+    motion,
+    onFrame,
+    onStall,
+    shutter,
+    view.height,
+    view.width,
+    referenceUri,
+  ]);
 
   return {
     waitForIdle,

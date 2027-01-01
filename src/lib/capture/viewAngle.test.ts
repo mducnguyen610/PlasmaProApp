@@ -166,6 +166,24 @@ for (const [index, rate, x, y] of [
     // Cảm biến không gửi bù các nhịp đã lỡ.
   }
 }
+{
+  const angle = createViewAngle();
+  assert.equal(angle.due(0), true);
+  for (const t of [100, 600, 1100]) angle.observe([[0, 0, 1]], t, t);
+  assert.equal(angle.due(1200), true, 'không có cảm biến xoay thì đọc mọi khung');
+  const sensed = createViewAngle();
+  sensed.rotate([0, 0, 0], 0);
+  for (let t = 50; t <= 1200; t += 50) {
+    sensed.rotate([0, 0, 0], t);
+    if (t % 400 === 0) {
+      assert.equal(sensed.due(t), true);
+      sensed.observe([[0, 0, 1]], t, t);
+    }
+  }
+  assert.equal(sensed.due(1300), false, 'đủ ba lần đọc thì dùng cảm biến');
+  for (let t = 1250; t <= 3050; t += 50) sensed.rotate([0, 0, 0], t);
+  assert.equal(sensed.due(3050), true, 'đọc lại để sửa độ trôi');
+}
 console.log('viewAngle: đạt');
 
 // Máy đọc một khung mỗi 1,9 giây và một khung hỏng: có cảm biến thì góc còn dùng được, vẫn theo máy, rồi mới hết hạn.

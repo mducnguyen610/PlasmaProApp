@@ -22,3 +22,28 @@ export function createSteadyHand(startedAt: number) {
       now - startedAt >= (heard ? LIMIT_MS : SILENT_MS) || (since !== null && now - since >= STEADY_MS),
   };
 }
+
+/** rad/s. Ở 1/50 giây, xoay nhanh hơn mức này thì khe tem 0,5 mm nhòe mất. */
+const FAST_RATE = 0.3;
+const RATE_TTL_MS = 250;
+
+/** Máy đang xoay nhanh hay đứng yên, theo cảm biến. Không có tín hiệu thì cả hai đều false. */
+export function createMotion() {
+  let speed = 0;
+  let at = -Infinity;
+  let calmSince: number | null = null;
+  return {
+    rotate(rate: Vec, now: number) {
+      const next = Math.hypot(...rate);
+      // Lấy trung bình ngắn để một cú giật đơn lẻ không làm bỏ khung.
+      speed = now - at < RATE_TTL_MS ? 0.6 * speed + 0.4 * next : next;
+      at = now;
+      if (speed >= FAST_RATE / 3) calmSince = null;
+      else calmSince ??= now;
+    },
+    fast: (now: number) => now - at < RATE_TTL_MS && speed > FAST_RATE,
+    /** Đã yên liên tục ít nhất ms. */
+    calm: (now: number, ms: number) => now - at < RATE_TTL_MS && calmSince !== null && now - calmSince >= ms,
+  };
+}
+export type Motion = ReturnType<typeof createMotion>;

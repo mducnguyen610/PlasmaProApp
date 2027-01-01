@@ -4,16 +4,20 @@ type Point = { x: number; y: number };
 export type Metering = Point & { at: number; focus: boolean };
 
 // Tọa độ trong khung xem. Không kẹp tâm nằm ngoài ảnh vào mép khung.
-export function nextMetering(point: Point | null, last: Metering | null, at: number): Metering | null {
+/**
+ * Camera tự lấy nét liên tục. focus: chỉ khi người dùng chạm vào khung hoặc tem mờ kéo dài, vì mỗi lệnh lấy nét tắt
+ * lấy nét liên tục trong vài giây. Các lần khác chỉ đo sáng, và lệnh đo sáng cũng trả camera về lấy nét liên tục.
+ */
+export function nextMetering(point: Point | null, last: Metering | null, at: number, focus = false): Metering | null {
   const target = point && point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1 ? point : { x: 0.5, y: 0.5 };
   if (last) {
     const elapsed = at - last.at;
-    const moved = Math.hypot(target.x - last.x, target.y - last.y) >= 0.1;
-    // Tránh săn nét do đường viền dao động. Làm mới AE trước khi CameraX tự hủy.
-    if (elapsed < 700 || (!moved && elapsed < 3000)) return null;
-    return { ...target, at, focus: moved || elapsed >= 4000 };
+    if (elapsed < 700) return null;
+    const moved = !last.focus && Math.hypot(target.x - last.x, target.y - last.y) >= 0.1;
+    // Làm mới AE trước khi CameraX tự hủy.
+    if (!focus && !moved && elapsed < 3000) return null;
   }
-  return { ...target, at, focus: true };
+  return { ...target, at, focus };
 }
 
 /** Dịch vụ camera Sony không trả ảnh khi lệnh chụp tới trong 0,1 giây sau lệnh lấy nét, rồi sập ở lần gắn lại camera. */

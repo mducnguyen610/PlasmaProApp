@@ -158,15 +158,29 @@ t('GATE-10 mã nguồn không còn chức năng "Vẫn chụp (bỏ qua kiểm t
 
 t('Đo sáng theo vùng, tránh săn nét khi khung dao động', () => {
   const initial = nextMetering(null, null, 0);
-  assert.deepEqual(initial, { x: 0.5, y: 0.5, at: 0, focus: true });
+  assert.deepEqual(initial, { x: 0.5, y: 0.5, at: 0, focus: false });
   const target = { x: 0.75, y: 0.45 };
   assert.equal(nextMetering(target, initial, 500), null);
   const moved = nextMetering(target, initial, 800);
-  assert.deepEqual(moved, { ...target, at: 800, focus: true });
+  assert.deepEqual(moved, { ...target, at: 800, focus: false });
   assert.equal(nextMetering({ ...target, x: 0.73 }, moved, 2500), null);
   assert.equal(nextMetering(target, moved, 3900)?.focus, false);
-  assert.equal(nextMetering(target, moved, 5000)?.focus, true);
-  assert.deepEqual(nextMetering({ x: -0.2, y: 0.8 }, moved, 2000), { x: 0.5, y: 0.5, at: 2000, focus: true });
+  assert.equal(nextMetering(target, moved, 5000)?.focus, false);
+  assert.deepEqual(nextMetering({ x: -0.2, y: 0.8 }, moved, 2000), { x: 0.5, y: 0.5, at: 2000, focus: false });
+});
+t('Chỉ lấy nét theo điểm khi được yêu cầu, vết lúc thấy lúc mất không gây lấy nét lại', () => {
+  let last = nextMetering(null, null, 0);
+  let focused = 0;
+  for (let at = 500; at <= 12000; at += 500) {
+    const next = nextMetering(Math.floor(at / 1000) % 2 ? { x: 0.8, y: 0.3 } : null, last, at);
+    if (next) last = next;
+    if (next?.focus) focused++;
+  }
+  assert.equal(focused, 0);
+  const tap = nextMetering({ x: 0.3, y: 0.3 }, last, 13000, true);
+  assert.equal(tap?.focus, true);
+  assert.equal(nextMetering(null, tap, 14500), null, 'giữ nét vừa lấy, không hủy vì vết nhảy chỗ');
+  assert.equal(nextMetering(null, tap, 16000)?.focus, false, 'sau đó trở lại lấy nét liên tục');
 });
 t('Camera trả kết quả, lỗi hoặc quá hạn đều kết thúc chờ', async () => {
   assert.equal(await bounded(Promise.resolve(true), 100, false), true);

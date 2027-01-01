@@ -61,7 +61,7 @@ class PlasmaMeteringModule : Module() {
       val result = camera.cameraControl.startFocusAndMetering(action)
       result.addListener({
         // Completion is not proof of sharpness. Image checks remain independent.
-        promise.resolve(runCatching { result.get() }.isSuccess)
+        promise.resolve(runCatching { result.get().isFocusSuccessful || !focus }.getOrDefault(false))
       }, ContextCompat.getMainExecutor(view.context))
     }.runOnQueue(Queues.MAIN)
 

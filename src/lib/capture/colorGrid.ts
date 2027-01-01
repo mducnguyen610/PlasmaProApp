@@ -145,12 +145,26 @@ export function colorGrids(image: Raster, minimum = MIN_STAMP_SIDE): Quad[] {
 type Tables = [Uint8Array, Uint8Array, Uint8Array];
 const identity = Uint8Array.from({ length: 256 }, (_, i) => i);
 
-/** tables: bảng đổi màu từng kênh. Bản sao cả ảnh chỉ tạo khi đã có vùng vàng đủ lớn, vì đa số lượt tìm lại không có. */
+/** Vùng tìm quanh chỗ vừa thấy tem: mỗi phía rộng thêm một cạnh tem, đủ cho tay cầm máy bình thường. */
+function nearBox(q: Quad, w: number, h: number) {
+  const xs = q.map((p) => p[0] * w),
+    ys = q.map((p) => p[1] * h);
+  const reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  return [
+    Math.max(0, Math.floor(Math.min(...xs) - reach)),
+    Math.max(0, Math.floor(Math.min(...ys) - reach)),
+    Math.min(w, Math.ceil(Math.max(...xs) + reach)),
+    Math.min(h, Math.ceil(Math.max(...ys) + reach)),
+  ];
+}
+
+/** near: chỉ tìm quanh các tem này. tables: bảng đổi màu từng kênh. Bản sao cả ảnh chỉ tạo khi đã có vùng vàng đủ lớn, vì đa số lượt tìm lại không có. */
 function searchGrids(
   image: Raster,
   minimum: number,
   tables: Tables | null,
   blurry: boolean,
+  near?: readonly Quad[],
 ): { corners: Quad[]; blurred: boolean[]; raster: Raster } {
   const { data, width: w, height: h } = image;
   if (
@@ -169,13 +183,17 @@ function searchGrids(
     queue = new Int32Array(w * h),
     result: Quad[] = [],
     blurred: boolean[] = [];
-  for (let i = 0; i < mask.length; i++) {
-    const j = i * 4,
-      r = red[data[j]],
-      g = green[data[j + 1]],
-      b = blue[data[j + 2]];
-    if (r >= 100 && g >= 72 && r > g * 0.89 && r < g * 1.95 && g - b > 32 && b < g * 0.67 && r - b > 54) mask[i] = 1;
-  }
+  const boxes = near?.map((q) => nearBox(q, w, h)) ?? [[0, 0, w, h]];
+  for (const [left, top, right, bottom] of boxes)
+    for (let y = top; y < bottom; y++)
+      for (let i = y * w + left; i < y * w + right; i++) {
+        const j = i * 4,
+          r = red[data[j]],
+          g = green[data[j + 1]],
+          b = blue[data[j + 2]];
+        if (r >= 100 && g >= 72 && r > g * 0.89 && r < g * 1.95 && g - b > 32 && b < g * 0.67 && r - b > 54)
+          mask[i] = 1;
+      }
   for (let i = 0; i < mask.length; i++) {
     if (!mask[i]) continue;
     mask[i] = 0;
@@ -251,7 +269,17 @@ const VEILS = [60, 110];
  * đã kéo giãn: ảnh tối thì làm sáng, ảnh bạc màu thì trừ lớp sáng phủ đều, đèn ám màu thì cân lại từng kênh.
  * blurry: nhận cả tem bị nhòe mất khe. Chỉ dùng để báo đã thấy tem trên khung xem, không dùng cho ảnh đã chụp.
  */
-export function findStamps(raster: Raster, minimum: number, blurry = false): StampSearch {
+export function findStamps(
+  raster: Raster,
+  minimum: number,
+  blurry = false,
+  /** Khung xem: tem vừa thấy ở khung trước. Chỉ tìm quanh đó, mất một tem thì tìm lại cả khung. */
+  near?: readonly Quad[],
+): StampSearch {
+  if (near?.length) {
+    const close = searchGrids(raster, minimum, null, blurry, near);
+    if (close.corners.length >= near.length) return { ...close, original: (rgb) => rgb };
+  }
   const plain: StampSearch = { ...searchGrids(raster, minimum, null, blurry), original: (rgb) => rgb };
   if (plain.corners.length) return plain;
   const { data } = raster;

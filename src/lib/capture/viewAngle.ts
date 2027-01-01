@@ -212,6 +212,9 @@ const JUMP = 12;
 const TRACKED_MS = 5000;
 /** Luồng JS bận xử lý khung nên cảm biến có thể thiếu tín hiệu tới hơn một giây. Quá mức này thì không đoán máy đã xoay bao nhiêu. */
 const SENSOR_GAP_MS = 1500;
+/** Đủ số lần đọc này thì trung vị đã ổn, chỉ cần đọc lại theo REREAD_MS để sửa độ trôi của cảm biến. */
+const SETTLED_READS = 3;
+const REREAD_MS = 1800;
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
 
 /**
@@ -297,6 +300,14 @@ export function createViewAngle() {
       )
         reads = reads.slice(-2);
       changed(now);
+    },
+    /**
+     * Có cần đọc góc từ tem ở khung này không. Khớp lại bốn góc tem là phép nặng nhất trong khung xem, nên khi cảm biến
+     * xoay đang theo được máy và đã có đủ lần đọc thì đọc thưa hơn. Máy không có cảm biến thì đọc mọi khung.
+     */
+    due(now: number) {
+      if (sensorAt === null || now - sensorAt >= SENSOR_GAP_MS || reads.length < SETTLED_READS) return true;
+      return now - reads[reads.length - 1].at >= REREAD_MS;
     },
     read,
     status(now: number): ViewStatus | null {

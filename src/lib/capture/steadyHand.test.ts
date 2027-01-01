@@ -1,6 +1,6 @@
 // node src/lib/capture/steadyHand.test.ts
 import assert from 'node:assert/strict';
-import { createSteadyHand } from './steadyHand.ts';
+import { createMotion, createSteadyHand } from './steadyHand.ts';
 
 const shaky = createSteadyHand(0);
 for (let t = 0; t <= 600; t += 50) shaky.rotate([0.1, 0, 0], t);
@@ -18,4 +18,13 @@ assert.equal(trembling.done(1200), true, 'không chờ mãi');
 const silent = createSteadyHand(0);
 assert.equal(silent.done(300), false);
 assert.equal(silent.done(400), true, 'máy không có cảm biến');
+const motion = createMotion();
+assert.equal(motion.fast(0), false, 'chưa có tín hiệu thì không bỏ khung');
+for (let t = 0; t <= 500; t += 50) motion.rotate([0.8, 0, 0], t);
+assert.equal(motion.fast(520), true);
+assert.equal(motion.fast(900), false, 'tín hiệu cũ không dùng');
+for (let t = 550; t <= 1800; t += 50) motion.rotate([0.02, 0, 0], t);
+assert.equal(motion.fast(1810), false);
+assert.equal(motion.calm(1810, 800), true);
+assert.equal(motion.calm(1810, 3000), false);
 console.log('PASS chờ tay yên rồi mới chụp');

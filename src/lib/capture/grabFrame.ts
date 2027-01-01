@@ -15,15 +15,15 @@ export interface SmallFrame {
   channels: number;
   /** Tiêu cự chia chiều rộng khung 3:4. Thiếu thì dùng giá trị mặc định. */
   focal?: number;
-  /** Cắt một vùng (tọa độ 0..1) từ khung xem gốc. Chỉ có trong APK. */
+  /** Cắt một vùng (tọa độ 0..1) từ khung xem gốc. Chỉ có trong bản cài riêng. */
   patch?: (x: number, y: number, width: number, height: number) => Promise<Raster | null>;
   /** Chỉ có ở bản gỡ lỗi tem. */
   trace?: { jpeg: string; shotMs: number; grabMs: number; photo: [number, number] };
 }
 
-/** Chỉ có trong APK. Lấy bản sao của khung xem, không chụp ảnh, nên nhanh và không làm camera quá tải. */
+/** Chỉ có trong bản cài riêng (APK, iPhone). Lấy bản sao của khung xem, không chụp ảnh, nên nhanh và không làm camera quá tải. */
 const viewfinder =
-  Platform.OS === 'android'
+  Platform.OS !== 'web'
     ? requireOptionalNativeModule<{
         frame?: (tag: number, width: number, quality: number) => Promise<string | null>;
         /** Vùng của khung vừa lấy, giữ độ phân giải của khung xem. Tọa độ 0..1. */
@@ -33,6 +33,9 @@ const viewfinder =
 
 // Đọc một lần cho mỗi lần mở ứng dụng: luôn dùng cùng một camera sau.
 let focal: number | null | undefined;
+/** iPhone không trả hình từ luồng camera ngần này lần liền thì dùng lại cách chụp ảnh nhỏ, để không chờ vô ích ở mỗi khung. */
+const SILENT_LIMIT = 3;
+let silent = 0;
 
 export function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64);
@@ -54,9 +57,11 @@ export async function grabFrame(
   if (!camera) return null;
   const began = Date.now();
   // Khung đầu vẫn chụp một ảnh để đọc tiêu cự.
-  const tag = focal !== undefined && viewfinder?.frame ? findNodeHandle(camera) : null;
+  const tag = focal !== undefined && viewfinder?.frame && silent < SILENT_LIMIT ? findNodeHandle(camera) : null;
   if (tag != null) {
     const base64 = await viewfinder!.frame!(tag, forChart ? 512 : 120, forChart ? 93 : 80).catch(() => null);
+    // Android trả rỗng khi khung xem chưa lên hình, chỉ nhất thời. iPhone trả rỗng sau khi đã chờ 1,5 giây.
+    silent = base64 || Platform.OS !== 'ios' ? 0 : silent + 1;
     if (base64) return { ...unpack(base64, forChart, began, Date.now() - began, [0, 0]), patch };
   }
   if (beforeStill && !(await beforeStill())) return null;

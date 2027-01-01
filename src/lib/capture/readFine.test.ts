@@ -2,7 +2,7 @@
 // Ảnh gốc 1800 × 2400, tem rộng khoảng 9% khung như khi chụp cách 15-20 cm.
 import assert from 'node:assert/strict';
 import { applyHomography, homographyFrom, type Quad } from '../measure/stampCalibration.ts';
-import { inspectCharts, type Crop } from './colorGrid.ts';
+import { findStamps, inspectCharts, type Crop } from './colorGrid.ts';
 import { readFine } from './readFine.ts';
 import { STAMP_RGB, type Raster } from './stampColor.ts';
 
@@ -95,6 +95,28 @@ const middle = (q: Quad) => [0, 1].map((k) => q.reduce((s, p) => s + p[k], 0) / 
   const read = await readFine(opener(photo(two), []), W, H);
   assert.equal(read.readings.length, 2, 'hai tem đọc đủ, không lặp');
   assert.equal(read.evidence.length, 2);
+}
+{
+  // Khung xem: tìm quanh chỗ cũ cho cùng kết quả với tìm cả khung, tem nhảy ra xa thì tìm lại cả khung.
+  const at = async (x: number, y: number) => opener(photo([{ x, y, side: 170, turn: 0.1 }]), [])(800);
+  const first = await at(700, 1500);
+  const known = findStamps(first, 24, true).corners;
+  assert.equal(known.length, 1);
+  assert.deepEqual(findStamps(first, 24, true, known).corners, known);
+  for (const [x, y] of [
+    [800, 1420],
+    [1400, 500],
+  ]) {
+    const next = await at(x, y);
+    assert.deepEqual(findStamps(next, 24, true, known).corners, findStamps(next, 24, true).corners);
+  }
+  const clock = (near?: typeof known) => {
+    const began = performance.now();
+    for (let i = 0; i < 20; i++) findStamps(first, 24, true, near);
+    return (performance.now() - began) / 20;
+  };
+  clock();
+  console.log(`tìm cả khung ${clock().toFixed(1)} ms, quanh chỗ cũ ${clock(known).toFixed(1)} ms`);
 }
 {
   const log: number[] = [];

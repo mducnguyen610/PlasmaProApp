@@ -13,6 +13,7 @@ import { frameMirrored } from './grabFrame';
 import { useWoundTracker } from './useWoundTracker';
 import { createViewAngle, type Toward } from './viewAngle';
 import { observeRotation, waitSteady } from './observeRotation';
+import { createMotion } from './steadyHand';
 import { waitForFrame } from './waitForFrame';
 import { cropPhoto, discardShot } from './cropPhoto';
 import { awaitShot, SHOT_TIMEOUT_MS } from './cameraRevival';
@@ -118,6 +119,7 @@ export function useCaptureCamera({
   const { healthy, revive } = revival;
   const liveVisible = revival.shown;
   const [angle] = useState(createViewAngle);
+  const [motion] = useState(createMotion);
   const measuring = compact && isWhole(mode) && guideIndex !== undefined;
   const tracking = liveVisible && ready && !busy;
   const tracker = useWoundTracker(
@@ -130,18 +132,22 @@ export function useCaptureCamera({
     ratio,
     { onFrame: healthy, onStall: revive },
     measuring ? angle : undefined,
+    motion,
   );
   useLayoutEffect(() => {
     if (guideIndex !== undefined) angle.aim(guideIndex);
   }, [angle, guideIndex]);
   useEffect(() => {
-    if (!tracking || !measuring) return;
-    const stop = observeRotation(angle.rotate);
+    if (!tracking) return;
+    const stop = observeRotation((rate, at) => {
+      motion.rotate(rate, Date.now());
+      if (measuring) angle.rotate(rate, at);
+    });
     return () => {
       stop();
       angle.reset();
     };
-  }, [angle, measuring, tracking]);
+  }, [angle, measuring, motion, tracking]);
   // Chỉ vẽ lại khi đổi kết luận, không theo từng nhịp cảm biến.
   const angleKey = useSyncExternalStore(
     angle.subscribe,

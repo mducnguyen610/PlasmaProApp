@@ -121,6 +121,14 @@ export function withoutSkew(preview: StampPreview): StampPreview {
   return { ...preview, markers, hint: hintOf(markers) };
 }
 
+/** Vùng cắt nét gấp đôi đã thấy rõ khe tem, nên kết luận chưa rõ trên khung nhỏ không còn đúng. */
+export function withClear(preview: StampPreview, clear: readonly boolean[]): StampPreview {
+  const markers = preview.markers.map((m, i) =>
+    clear[i] ? { ...m, issues: m.issues.filter((x) => x !== 'unclear') } : m,
+  );
+  return { ...preview, markers, hint: hintOf(markers) };
+}
+
 export function markerHint(corners: Quad[], uneven: boolean) {
   return stampPreview(
     corners,
