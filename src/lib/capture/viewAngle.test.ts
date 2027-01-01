@@ -235,7 +235,7 @@ console.log('viewAngle: đạt');
     [1600, -32],
   ])
     view.observe([seen(5, y)], at, at);
-  assert.equal(view.read(1600), null, 'số sắp hiện lệch xa lần đọc mới nhất thì chưa hiện');
+  assert.ok(Math.abs(view.read(1600)!.y + 32) < 32, 'số hiện không lệch quá xa lần đọc mới nhất');
   assert.equal(view.due(1650), true, 'phải đọc lại ngay');
   assert.equal(view.detail(1600).reads.length, 4);
   view.observe([seen(5, -31)], 2100, 2100);

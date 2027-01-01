@@ -1382,7 +1382,8 @@ const CA = {
           );
           continue;
         }
-        await s.canh(GOC[n - 1]);
+        // Máy nghiêng quá góc cần chụp, nên phải có nút xác nhận.
+        await s.canh({ ...GOC[n - 1], nghieng: 0, gocMay: [[-34, 0], [34, 0], null, [0, -34], [0, 34]][n - 1] });
         ok(await hoi(p, () => mot(p, 'xac-nhan-goc'), 4000), `ảnh ${n}: thiếu nút xác nhận`);
         const nut = await khung(p, 'nut-chup-bo'),
           xn = await khung(p, 'xac-nhan-goc');
