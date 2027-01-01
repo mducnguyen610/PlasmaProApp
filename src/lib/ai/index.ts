@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Platform } from 'react-native';
-import { recognizeV5, V5_ID, V5_VERSION } from './v5';
+import { offStamps, recognizeV5, V5_ID, V5_VERSION } from './v5';
 
 import { detectInPhoto, refineInPhoto } from '@/lib/capture/analyzeImage';
 import { onStamp } from '@/lib/capture/aim';
@@ -28,7 +28,8 @@ const colorRecognizer: WoundRecognizer = {
       opts?.pixelAreaCm2,
     );
   },
-  trackFrame: (data, width, height, channels, stamps) => detectWound(data, width, height, channels, stamps),
+  trackFrame: (data, width, height, channels, stamps, recent) =>
+    detectWound(data, width, height, channels, stamps, recent),
 };
 
 // Expo Go và bản dựng cũ không có mô-đun này, khi đó dùng bộ dò màu.
@@ -44,11 +45,12 @@ const v5Recognizer: WoundRecognizer | null = native && {
     const mask = Promise.resolve().then(() => native.segment(uri));
     mask.catch(() => {}); // Lỗi được xử lý trong recognizeV5, sau khi đọc xong tem.
     const framing = await opts?.framing;
-    return recognizeV5(
+    const result = await recognizeV5(
       () => mask,
       () => colorRecognizer.recognize(uri, { ...opts, framing }),
       framing?.mode === 'sections',
     );
+    return offStamps(result, framing?.stamps ?? []);
   },
 };
 

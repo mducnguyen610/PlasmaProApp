@@ -1,5 +1,5 @@
 // Chạy: node src/lib/ai/result.test.ts
-import { forTarget, fromV5, recognizeV5, V5_ID } from './v5.ts';
+import { forTarget, fromV5, offStamps, recognizeV5, V5_ID } from './v5.ts';
 import { automaticMeasurement, otherRois, roiFrom } from '../capture/recognition.ts';
 import { evaluateCandidates, evaluatePixels } from '../capture/quality.ts';
 import assert from 'node:assert/strict';
@@ -92,6 +92,29 @@ assert.equal(forTarget(result, [0.5, 0.5]), null);
 assert.equal(forTarget(r, [0, 0]), r);
 assert.equal(fromV5(packed(256, 512, [[32, 64, 64, 128]])).areaFraction, 0.0625);
 assert.equal(fromV5(packed(512, 512, [[0, 2, 150, 150]])).found, false);
+// Vùng nằm trên tem không phải vết. Vùng khác, kể cả vùng lớn chứa tem, vẫn giữ.
+{
+  const quad = (x: number, y: number, side: number): [number, number][] =>
+    [
+      [x, y],
+      [x + side, y],
+      [x + side, y + side],
+      [x, y + side],
+    ].map(([u, v]) => [u / 512, v / 512]);
+  const two = fromV5(
+    packed(512, 512, [
+      [100, 100, 60, 60],
+      [300, 300, 40, 40],
+    ]),
+  );
+  const left = offStamps(two, [quad(95, 95, 75)]);
+  assert.ok(left.found && Math.abs(left.center!.x - 320 / 512) < 0.01);
+  assert.equal(left.alternatives?.length, 0);
+  assert.equal(offStamps(two, [quad(95, 95, 75), quad(290, 290, 60)]).found, false);
+  assert.equal(offStamps(two, []), two);
+  const wide = fromV5(packed(512, 512, [[100, 100, 200, 200]]));
+  assert.equal(offStamps(wide, [quad(120, 120, 60)]).found, true);
+}
 assert.equal(fromV5(packed(512, 512, [[20, 30, 2, 2]])).found, false);
 // 512² × 0,02% = 52,4288 pixel. Không loại nhầm vùng nhỏ khi có vùng lớn.
 const small = fromV5(

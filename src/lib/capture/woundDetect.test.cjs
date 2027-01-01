@@ -152,6 +152,47 @@ const square = [
 ].map(([x, y]) => [x / 120, y / 120]);
 assert.equal(detectWound(tagged, 120, 120, 4, [square]).found, false);
 
+// Tay không có vết, khung này đọc trượt tem: ô đỏ và cam của tem không được thành vết. Sony XQ-AS52 khoanh nhầm 2/2 khung.
+const { STAMP_RGB } = require('./stampColor.ts');
+const hand = (left, top, wound) => {
+  const data = new Uint8Array(480 * 640 * 4);
+  for (let y = 0; y < 640; y++)
+    for (let x = 0; x < 480; x++) {
+      let color = [205 - y / 40, 150 - y / 40, 125 - y / 40];
+      const u = ((x - left) * 15) / 75 - 1,
+        v = ((y - top) * 15) / 75 - 1;
+      if (wound && ((x - 290) / 34) ** 2 + ((y - 520) / 26) ** 2 < 1) color = [150, 45, 40];
+      if (Math.min(u, v) >= -1 && Math.max(u, v) < 14) {
+        const i = Math.floor(u / 4.5),
+          j = Math.floor(v / 4.5);
+        if (Math.min(u, v) < 0 || Math.max(u, v) >= 13) color = [245, 245, 245];
+        else color = u - i * 4.5 < 4 && v - j * 4.5 < 4 ? STAMP_RGB[j * 3 + i] : [16, 16, 16];
+      }
+      data.set([...color, 255], (y * 480 + x) * 4);
+    }
+  return data;
+};
+for (const [left, top] of [
+  [200, 300],
+  [150, 220],
+  [250, 400],
+]) {
+  assert.equal(detectWound(hand(left, top), 480, 640).found, false, `tem trượt khung ở ${left},${top}`);
+  const both = detectWound(hand(left, top, true), 480, 640);
+  assert.ok(both.found && Math.hypot(both.center.x * 480 - 290, both.center.y * 640 - 520) < 30, 'vết thật vẫn thấy');
+}
+// Vừa mất dấu tem thì không khoanh vùng nhỏ quanh chỗ cũ. Vết ở xa vẫn thấy.
+const about = (x, y) =>
+  [
+    [x - 9, y - 9],
+    [x + 9, y - 9],
+    [x + 9, y + 9],
+    [x - 9, y + 9],
+  ].map(([u, v]) => [u / 120, v / 120]);
+assert.equal(detectWound(tagged, 120, 120, 4, []).found, true);
+assert.equal(detectWound(tagged, 120, 120, 4, [], [about(33, 30)]).found, false);
+assert.equal(detectWound(tagged, 120, 120, 4, [], [about(90, 90)]).found, true);
+
 console.log('woundDetect: tất cả kiểm thử đạt');
 
 for (const gray of [15, 128, 255]) {

@@ -236,6 +236,7 @@ assert.notEqual(
   'fail',
   'một tem nét là đủ',
 );
+assert.equal(withStamps({ ...flat, sharpness: 'unknown' }, [{ depth: 0.8, edge: 0.55, white: 200 }]).sharpness, 'warn');
 assert.deepEqual(withStamps(flat, []), flat, 'không có tem thì giữ nguyên');
 
 console.log('đo sáng bằng tem: đạt');

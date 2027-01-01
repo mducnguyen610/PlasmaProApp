@@ -51,6 +51,8 @@ const PIXEL_CUT = 0.5;
 const NEARBY_CUT = 0.35;
 /** Xác suất trung bình của vùng. Dưới mức này coi như không thấy vết để không vẽ viền sai. */
 const REGION_CUT = 0.7;
+/** Tem trên khung xem ở 15 đến 20 cm rộng tối đa chừng này so với cạnh ngắn. */
+const STAMP_REACH = 0.35;
 
 /** Thu ảnh bằng trung bình theo diện tích. Không phóng to ảnh nhỏ. */
 function shrink(pixels: ArrayLike<number>, w: number, h: number, channels: number) {
@@ -192,12 +194,42 @@ const redness = (r8: number, g8: number, b8: number) => {
   return 500 * (labF((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047) - labF(0.2126 * r + 0.7152 * g + 0.0722 * b));
 };
 
+/**
+ * Vùng nghi là vết có phải tem bị trượt khung không. Ô đỏ và cam của tem dễ bị coi là vết, nhưng sát ngay đó luôn có ô lam và
+ * ô lục, hai màu không có trên da hay vết. Chỉ xét vùng nhỏ cỡ tem, để khăn màu quanh vết lớn không làm mất gợi ý.
+ */
+function isStampColors(rgb: Float32Array, W: number, H: number, box: [number, number, number, number]) {
+  const [x0, y0, x1, y1] = box;
+  const side = Math.max(x1 - x0, y1 - y0) + 1;
+  if (side > STAMP_REACH * Math.min(W, H)) return false;
+  const pad = Math.max(4, Math.round(side * 0.8));
+  let blue = 0,
+    green = 0,
+    total = 0;
+  for (let y = Math.max(0, y0 - pad); y <= Math.min(H - 1, y1 + pad); y++)
+    for (let x = Math.max(0, x0 - pad); x <= Math.min(W - 1, x1 + pad); x++) {
+      const i = (y * W + x) * 3,
+        r = rgb[i],
+        g = rgb[i + 1],
+        b = rgb[i + 2];
+      total++;
+      if (b > r * 1.15 && b > g * 1.1) blue++;
+      else if (g > r * 1.04 && g > b * 1.04) green++;
+    }
+  // Mỗi ô màu của tem chỉ còn vài điểm trên lưới này.
+  const few = Math.max(2, total * 0.004),
+    many = total * 0.35;
+  return blue >= few && green >= few && blue < many && green < many;
+}
+
 export function detectWound(
   pixels: ArrayLike<number>,
   width: number,
   height: number,
   channels = 4,
   stamps: import('../measure/stampCalibration').Quad[] = [],
+  /** Tem vừa thấy ở khung trước mà khung này trượt. Tay có thể đã dịch nên chỉ bỏ vùng nghi có tâm nằm quanh đó. */
+  recent: import('../measure/stampCalibration').Quad[] = [],
 ): WoundDetection {
   if (width < 8 || height < 8 || pixels.length < width * height * channels) return empty(width, height, 'empty');
   const { rgb, W, H } = shrink(pixels, width, height, channels);
@@ -246,6 +278,16 @@ export function detectWound(
   });
 
   const score = probabilities(rgb, W, H);
+  const centers = recent.map((q) => {
+    const x = q.reduce((t, p) => t + p[0], 0) / 4,
+      y = q.reduce((t, p) => t + p[1], 0) / 4;
+    return [x * W, y * H, 1.6 * Math.max(...q.map((p) => Math.hypot((p[0] - x) * W, (p[1] - y) * H)))];
+  });
+  const onRecent = ([x0, y0, x1, y1]: [number, number, number, number]) =>
+    centers.some(
+      ([x, y, reach]) =>
+        Math.max(x1 - x0, y1 - y0) < 2 * reach && Math.hypot((x0 + x1 + 1) / 2 - x, (y0 + y1 + 1) / 2 - y) < reach,
+    );
   const label = new Int32Array(n).fill(-1),
     stack = new Int32Array(n);
   let bestScore = 0,
@@ -257,6 +299,7 @@ export function detectWound(
     let top = 0,
       count = 0,
       sum = 0;
+    const box: [number, number, number, number] = [W, H, 0, 0];
     const visit = (i: number) => {
       if (!skip[i] && score[i] > PIXEL_CUT && label[i] < 0) {
         label[i] = id;
@@ -269,13 +312,18 @@ export function detectWound(
         x = i % W;
       count++;
       sum += score[i];
+      const y = (i - x) / W;
+      box[0] = Math.min(box[0], x);
+      box[1] = Math.min(box[1], y);
+      box[2] = Math.max(box[2], x);
+      box[3] = Math.max(box[3], y);
       if (x > 0) visit(i - 1);
       if (x < W - 1) visit(i + 1);
       if (i >= W) visit(i - W);
       if (i < n - W) visit(i + W);
     }
     const value = sum - (count * PIXEL_CUT) / 2;
-    if (count >= n * 0.001 && value > bestScore) {
+    if (count >= n * 0.001 && value > bestScore && !onRecent(box) && !isStampColors(rgb, W, H, box)) {
       bestScore = value;
       best = { id, count, sum };
     }

@@ -66,6 +66,8 @@ const exposure =
       }>('PlasmaMetering');
 
 const TRACK_INTERVAL = 500;
+/** Trượt tem chưa quá mức này thì vẫn tránh khoanh vết quanh chỗ cũ của tem. */
+const STAMP_HOLD_MS = 3000;
 /** Nghỉ ít nhất nửa thời gian vừa xử lý, để máy chậm còn chỗ cho giao diện và không nóng lên. */
 const rest = (spent: number, interval: number) => Math.max(60, interval - spent, Platform.OS === 'web' ? 0 : spent / 2);
 /** Từ lúc gọi chụp khung tới lúc máy mở sáng, ước lượng. Dùng để khớp khung với cảm biến xoay. */
@@ -164,6 +166,8 @@ export function useWoundTracker(
   const blurs = useRef(0);
   /** Lần gần nhất thấy rõ khe tem, tức là camera đang nét đúng chỗ. */
   const clearAt = useRef(-Infinity);
+  /** Góc tem của khung gần nhất đọc được tem. Khung sau trượt thì vẫn biết tem ở quanh đó. */
+  const stampsAt = useRef<{ corners: Quad[]; at: number } | null>(null);
   const near = useRef<{ corners: Quad[]; fullAt: number } | null>(null);
   const grabbedAt = useRef(-Infinity);
   const bias = useRef<Bias>(NO_BIAS);
@@ -264,6 +268,7 @@ export function useWoundTracker(
         lastChart.current = stampPreview(corners, uneven, Date.now(), found.raster);
         const seen = seenStamp(lastChart.current, raster.width);
         if (corners.length) {
+          stampsAt.current = { corners, at: Date.now() };
           const at = (k: 0 | 1) => corners[0].reduce((sum, p) => sum + p[k], 0) / 4;
           sharpSpot.current = { x: at(0), y: at(1), at: Date.now() };
         }
@@ -375,7 +380,10 @@ export function useWoundTracker(
         }
         return measure;
       }
-      const raw = track(visible.data, visible.width, visible.height, visible.channels, stamps);
+      // Khung này trượt tem: ô đỏ và cam của tem không được thành vết.
+      const held = stampsAt.current;
+      const recent = !stamps.length && held && at - held.at < STAMP_HOLD_MS ? held.corners : [];
+      const raw = track(visible.data, visible.width, visible.height, visible.channels, stamps, recent);
       // Giữ vị trí cũ một nhịp khi lỡ mất dấu để khung không nhấp nháy.
       const next = smoothDetection(previous.current, raw, 0.75);
       previous.current = next.found ? next : null;
@@ -391,6 +399,7 @@ export function useWoundTracker(
     lastMeter.current = null;
     wantFocus.current = null;
     near.current = null;
+    stampsAt.current = null;
     blurs.current = 0;
     lastPreview.current = 0;
     lastTrack.current = 0;
