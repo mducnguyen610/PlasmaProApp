@@ -194,6 +194,32 @@ assert.equal(
   'fail',
   'khe tem nhạt',
 );
+// Đèn phản trên mặt tem, ô đen bị ít hơn: khe nhạt như ảnh nhòe nhưng cạnh vẫn nét. Sony XQ-AS52 bắt chụp lại 4 ảnh nét vì lỗi này.
+const shiny = (image: Scene): Scene => {
+  const data = image.data.slice();
+  for (let y = 440; y < H; y++)
+    for (let x = 0; x < 200; x++) {
+      const veil = x < 60 + 0.68 * SIDE || y > 500 + 0.4 * SIDE ? 0.13 : 0.06;
+      for (let c = 0; c < 3; c++) {
+        const k = 4 * (y * W + x) + c;
+        data[k] = Math.round(255 * ((data[k] / 255) ** 2.2 * 0.3 + veil) ** (1 / 2.2));
+      }
+    }
+  return { ...image, data };
+};
+{
+  const sharp = scene(SKIN, () => 1);
+  const { depth, edge } = inspect(shiny(sharp)).evidence[0];
+  assert.ok(depth! < 0.65 && edge! > 0.9, `khe ${depth}, cạnh ${edge}`);
+  const seen = grade(shiny(sharp));
+  assert.notEqual(seen.sharpness, 'fail', 'tem lóa mà nét thì không bắt chụp lại');
+  assert.ok(seen.warnings.some((w) => w.startsWith('Tem bị lóa')));
+  assert.equal(grade(shiny(blur(sharp, 3))).sharpness, 'fail', 'vừa lóa vừa nhòe thì vẫn phải chụp lại');
+  for (const n of [1, 2, 3, 4]) {
+    const plain = inspect(blur(sharp, n)).evidence[0];
+    assert.ok(plain.edge! <= plain.depth!, `nhòe ${n}: số đo theo cạnh không được dễ hơn theo khe`);
+  }
+}
 assert.equal(grade(scene(SKIN, () => 0.08)).lighting, 'warn', 'ô trắng quá tối');
 assert.equal(grade(scene(SKIN, () => 0.5)).lighting, 'unknown');
 

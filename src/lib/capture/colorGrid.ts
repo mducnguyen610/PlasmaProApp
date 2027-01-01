@@ -1,6 +1,6 @@
 import type { Point } from '../images/photoMarks';
 import { applyHomography, homographyFrom, orderCorners, type Quad } from '../measure/stampCalibration.ts';
-import { markerGeometry, MIN_STAMP_SIDE, seamDepth, seamQuality, stampVeil } from './markerQuality.ts';
+import { markerGeometry, MIN_STAMP_SIDE, edgeDepth, seamDepth, seamQuality, stampVeil } from './markerQuality.ts';
 import { refineCorners } from './stampRefine.ts';
 import { fitSamples, matchesChart, sample, STAMP_RGB, type Raster } from './stampColor.ts';
 
@@ -392,6 +392,7 @@ export function inspectCharts(image: Raster, w: number, h: number, region?: Crop
       geometry: markerGeometry(quad, image.width, image.height),
       seams: seamQuality(lifted, quad),
       depth: seamDepth(image, quad, stampVeil(data.samples[0], data.samples[2], PRINTED)),
+      edge: edgeDepth(image, quad),
       white: luma(...data.samples[0]),
       uneven: data.bad,
     });

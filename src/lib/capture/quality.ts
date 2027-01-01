@@ -28,6 +28,8 @@ const DARK_STAMP = 100;
 export interface StampCheck {
   /** Độ sâu khe đen, 0–1. null: không đo được. */
   depth: number | null;
+  /** Độ sâu khe suy từ độ nét của cạnh, không bị lóa làm thấp đi. */
+  edge?: number | null;
   /** Độ sáng ô trắng trên ảnh gốc, 0–255. */
   white: number;
 }
@@ -37,19 +39,27 @@ export interface StampCheck {
  * 'warn' là lời nhắc: vết có thể lệch nét, hoặc vết trơn nên ít chi tiết.
  */
 export function withStamps<Q extends CaptureQuality>(q: Q, stamps: StampCheck[]): Q {
-  const depths = stamps.map((s) => s.depth).filter((d) => d !== null);
-  const depth = depths.length ? Math.max(...depths) : null;
+  const best = (values: (number | null | undefined)[]) => {
+    const known = values.filter((d) => d != null);
+    return known.length ? Math.max(...known) : null;
+  };
+  const seam = best(stamps.map((s) => s.depth)),
+    edge = best(stamps.map((s) => s.edge));
+  // Khe nhạt mà cạnh vẫn nét là tem bị lóa, không phải ảnh nhòe. Khi không lóa, edge chặt hơn seam nên không cứu ảnh nhòe.
+  const depth = seam !== null && edge !== null ? Math.max(seam, edge) : seam;
+  const glare = seam !== null && seam < SOFT_SEAM && depth! >= SOFT_SEAM;
   const dark = stamps.length > 0 && Math.max(...stamps.map((s) => s.white)) < DARK_STAMP;
   const blurred = depth !== null && depth < BLURRED_SEAM,
     soft = depth !== null && depth < SOFT_SEAM;
-  if (!q.metrics || (!dark && !soft)) return q;
+  if (!q.metrics || (!dark && !soft && !glare)) return q;
   return {
     ...q,
-    lighting: dark ? 'warn' : q.lighting,
+    lighting: dark || glare ? 'warn' : q.lighting,
     sharpness: blurred ? 'fail' : soft ? 'warn' : q.sharpness,
     warnings: [
       ...q.warnings,
       ...(dark ? ['Ảnh bị tối. Hãy bổ sung ánh sáng.'] : []),
+      ...(glare ? ['Tem bị lóa đèn nên màu đọc trên tem có thể lệch. Đổi góc đèn nếu chụp lại.'] : []),
       ...(soft ? ['Tem chưa rõ nét. Phóng to để kiểm tra.'] : []),
     ],
   };

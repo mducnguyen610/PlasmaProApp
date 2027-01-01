@@ -101,12 +101,8 @@ export function stampVeil(white: number[], black: number[], printed: { white: nu
   return Math.max(0, light(black) - gain * low);
 }
 
-/**
- * Độ sâu của khe đen trên tem, 1 là đen hẳn so với hai ô bên cạnh. Khe luôn rộng 0,5 mm nên ảnh nhòe hoặc rung làm khe nhạt đi,
- * không phụ thuộc màu da hay loại vết. Lấy hướng nhạt hơn vì ảnh rung chỉ nhòe theo một hướng.
- * veil: lớp sáng phủ đều lên ảnh (stampVeil). Không trừ lớp này thì ảnh bạc màu mà nét bị coi là ảnh nhòe.
- */
-export function seamDepth(image: Raster, corners: Quad, veil = 0): number | null {
+/** Đọc độ sáng tuyến tính tại một điểm trên tem, tọa độ tính bằng mm. null: bốn góc không dựng được. */
+function stampLightAt(image: Raster, corners: Quad): ((x: number, y: number) => number) | null {
   const { width: w, height: h, data } = image;
   const map = homographyFrom(
     [
@@ -122,7 +118,7 @@ export function seamDepth(image: Raster, corners: Quad, veil = 0): number | null
     const j = 4 * (y * w + x);
     return 0.2126 * LINEAR[data[j]] + 0.7152 * LINEAR[data[j + 1]] + 0.0722 * LINEAR[data[j + 2]];
   };
-  const light = (x: number, y: number) => {
+  return (x, y) => {
     const [u, v] = applyHomography(map, [x, y]);
     const i = Math.floor(u - 0.5),
       j = Math.floor(v - 0.5);
@@ -134,6 +130,16 @@ export function seamDepth(image: Raster, corners: Quad, veil = 0): number | null
       (pixel(i, j + 1) * (1 - a) + pixel(i + 1, j + 1) * a) * b
     );
   };
+}
+
+/**
+ * Độ sâu của khe đen trên tem, 1 là đen hẳn so với hai ô bên cạnh. Khe luôn rộng 0,5 mm nên ảnh nhòe hoặc rung làm khe nhạt đi,
+ * không phụ thuộc màu da hay loại vết. Lấy hướng nhạt hơn vì ảnh rung chỉ nhòe theo một hướng.
+ * veil: lớp sáng phủ đều lên ảnh (stampVeil). Không trừ lớp này thì ảnh bạc màu mà nét bị coi là ảnh nhòe.
+ */
+export function seamDepth(image: Raster, corners: Quad, veil = 0): number | null {
+  const light = stampLightAt(image, corners);
+  if (!light) return null;
   const directions = [true, false].map((vertical) => {
     const depths: number[] = [];
     for (const seam of [5.25, 9.75])
@@ -150,4 +156,56 @@ export function seamDepth(image: Raster, corners: Quad, veil = 0): number | null
   });
   const depth = Math.min(...directions);
   return Number.isFinite(depth) ? depth : null;
+}
+
+/** Hàm sai số, xấp xỉ Abramowitz và Stegun 7.1.25, lệch dưới 0,001 ở x không âm. */
+const erf = (x: number) => 1 - 1 / (1 + 0.278393 * x + 0.230389 * x ** 2 + 0.000972 * x ** 3 + 0.078108 * x ** 4) ** 4;
+
+/**
+ * Độ sâu khe mà riêng độ nhòe của ảnh cho phép, suy từ bề rộng cạnh giữa viền trắng và các ô màu.
+ * Đèn phản trên mặt tem làm khe nhạt đi không đều nên seamDepth thấp dù ảnh nét. Bề rộng cạnh thì không đổi khi có lóa.
+ * Lấy hướng nhòe hơn, và trong mỗi hướng lấy mức 70% để vài cạnh đọc lệch không làm ảnh nhòe thành nét. null: không đủ cạnh tương phản để đo.
+ */
+export function edgeDepth(image: Raster, corners: Quad): number | null {
+  const light = stampLightAt(image, corners);
+  if (!light) return null;
+  const STEP = 0.05;
+  const widths = [true, false].map((vertical) => {
+    const found: number[] = [];
+    for (const far of [false, true])
+      for (const cell of [3, 7.5, 12])
+        for (let k = -3; k <= 3; k++) {
+          // d âm: viền trắng. d dương: trong ô màu.
+          const read = (d: number) => {
+            let sum = 0;
+            for (let m = -2; m <= 2; m++) {
+              const across = far ? 14 - d : 1 + d,
+                along = cell + k * 0.45 + m * 0.08;
+              sum += vertical ? light(across, along) : light(along, across);
+            }
+            return sum / 5;
+          };
+          const border = (read(-0.7) + read(-0.55)) / 2,
+            inside = (read(0.8) + read(1) + read(1.2)) / 3;
+          if (!(border > 0) || !(border - inside > 0.35 * border)) continue;
+          const cross = (level: number) => {
+            let before = read(-0.7);
+            for (let d = -0.7 + STEP; d <= 1; d += STEP) {
+              const value = read(d);
+              if (value <= level) return d - STEP * ((level - value) / Math.max(1e-9, before - value));
+              before = value;
+            }
+            return NaN;
+          };
+          const drop = border - inside;
+          const width = cross(border - 0.8 * drop) - cross(border - 0.2 * drop);
+          if (width >= 0) found.push(width);
+        }
+    found.sort((a, b) => a - b);
+    return found.length >= 8 ? found[Math.floor(found.length * 0.7)] : NaN;
+  });
+  const width = Math.max(...widths);
+  if (!Number.isFinite(width)) return null;
+  // Cạnh nhòe Gauss có bề rộng 20-80% bằng 1,683 sigma. Khe rộng 0,5 mm nhòe cùng mức đó còn sâu erf(0,25 / (sigma căn 2)).
+  return erf(0.25 / (Math.SQRT2 * Math.max(1e-6, width / 1.683)));
 }
