@@ -187,10 +187,11 @@ export function OutlineEditor({
       ) : (
         below
       )}
-      {mode && !region?.adding ? (
+      {/* Chưa có viền thì không có gì để quay về: nút "Hủy" ở chân màn đã đủ. */}
+      {mode && !region?.adding && !(fill && !region && mode === 'free' && !value.length) ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
           <SmallAction
-            label="Hủy vẽ"
+            label={!region && value.length ? 'Giữ viền cũ' : 'Hủy vẽ'}
             onPress={() => {
               reset();
               onMode?.();

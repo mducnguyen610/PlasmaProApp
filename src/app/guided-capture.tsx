@@ -447,6 +447,8 @@ function ReopenAssessment({ onReady }: { onReady: () => void }) {
  */
 /** Phần cố định dưới ảnh ở màn viền: câu hỏi, diện tích, nhãn và hàng nút. */
 const AREA_FOOT = 166;
+/** Hàng đoạn AB trên diện tích khi kiểm tra chiều dài, gồm cả khoảng cách. */
+const LENGTH_ROW = 36;
 export default function CaptureFlow() {
   // buoc=outline|tissue mở thẳng công cụ vùng đo hoặc vùng mô của ảnh đã có (từ phiếu đánh giá), lưu nhãn xong quay về phiếu.
   // Chọn vị trí trước khi chụp: luồng A nhận vị trí đã xác nhận ở màn "Vị trí vết thương": vung (nhóm), kv (vùng), vt (vị trí),
@@ -3338,13 +3340,24 @@ export default function CaptureFlow() {
       (tapped === 'searching' || tapped === 'missed' || !!recognition?.alternatives?.length || !!targetProblem)) ||
     invalidComparison ||
     comparisons.length > 0 ||
-    remeasure ||
     refArea !== null ||
     showUnable ||
     !!unavailableReason;
   /** Diện tích đang xét. Đứng ở chân màn cùng hai nút trả lời để luôn thấy mà không phải kéo. */
   const areaLine = estText ? (
     <View style={{ gap: space.s }}>
+      {remeasure && !!distance && (
+        <View
+          testID="doan-ab"
+          accessibilityLiveRegion="polite"
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: space.s }}
+        >
+          <Text style={{ flexShrink: 1, color: K.textBody, fontSize: T.caption }}>Kéo A hoặc B để đối chiếu</Text>
+          <Text style={[{ color: K.text, fontSize: T.body, fontWeight: '700' }, numeric]}>
+            {'AB = ' + distance.toFixed(2).replace('.', ',') + ' cm'}
+          </Text>
+        </View>
+      )}
       <View
         testID="doi-chieu-tem"
         accessibilityLiveRegion="polite"
@@ -3362,7 +3375,7 @@ export default function CaptureFlow() {
           {formatAreaDisplay(stampEst!.areaCm2!)}
         </Text>
       </View>
-      {!remeasure && !showUnable && !unavailableReason && (
+      {!showUnable && !unavailableReason && (
         <Text
           accessibilityRole="header"
           style={{
@@ -3958,17 +3971,14 @@ export default function CaptureFlow() {
           );
         return (
           <>
-            <View
-              style={
-                areaActions && !remeasure
-                  ? { marginTop: -space.xs, marginBottom: hasMeasureNotes ? 0 : -space.l }
-                  : null
-              }
-            >
+            <View style={areaActions ? { marginTop: -space.xs, marginBottom: hasMeasureNotes ? 0 : -space.l } : null}>
               <MarkedPhoto
                 reserved={
-                  areaActions && !remeasure
-                    ? infoHeight + AREA_FOOT + footerEdge.bottom(insets.bottom, screenHeight)
+                  areaActions
+                    ? infoHeight +
+                      AREA_FOOT +
+                      (remeasure ? LENGTH_ROW : 0) +
+                      footerEdge.bottom(insets.bottom, screenHeight)
                     : undefined
                 }
                 testID={combined ? 'anh-duong-vien' : 'anh-kiem-chung'}
@@ -4126,16 +4136,6 @@ export default function CaptureFlow() {
                       <Muted>Các tem cho số đo khác nhau. Kiểm tra bờ và các góc tem nếu thấy bất thường.</Muted>
                     )}
                   </Disclosure>
-                )}
-                {remeasure && (
-                  <>
-                    {!!distance && (
-                      <Text style={{ color: K.text, fontWeight: '700' }}>
-                        {'AB = ' + distance.toFixed(2).replace('.', ',') + ' cm'}
-                      </Text>
-                    )}
-                    <Muted>Kéo A hoặc B để đối chiếu chiều dài. Diện tích vẫn tính theo đường viền.</Muted>
-                  </>
                 )}
                 {refArea !== null && <Button label="Sửa số đo thủ công" variant="secondary" onPress={openManual} />}
                 {(showUnable || !!unavailableReason) && !refArea && (
@@ -4991,7 +4991,8 @@ export default function CaptureFlow() {
         </View>
       ) : (
         <BottomActionBar>
-          {idx > 0 || noStampOpen ? previousButton : null}
+          {/* Bước viền của bộ ảnh đã có nút lùi ở thanh đầu, nhường chỗ cho ảnh. */}
+          {(idx > 0 && !(setMode && name === 'outline')) || noStampOpen ? previousButton : null}
           {name === 'review' ? (
             <Button
               label={busy ? 'Đang lưu…' : saveLabel}

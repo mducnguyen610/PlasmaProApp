@@ -402,7 +402,7 @@ function Brush({
       aria-checked={on}
       accessibilityLabel={share ? `${label}, ${share}` : label}
       onPress={onPress}
-      style={{ flex: 1, minWidth: 0, minHeight: 80, alignItems: 'center' }}
+      style={{ flex: 1, minWidth: 0, minHeight: 80, paddingHorizontal: space.xxs, alignItems: 'center' }}
     >
       <View
         style={{

@@ -352,7 +352,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         await accept();
       }
       if (process.env.PAUSE_SET) {
-        await click('Bước trước');
+        await p.getByTestId('lui-buoc-chup').click();
         await click('Lưu nháp và chụp vết khác');
         await p.waitForURL(/\/capture\?bn=p-1/);
         await go('/guided-capture?woundId=w-1');
