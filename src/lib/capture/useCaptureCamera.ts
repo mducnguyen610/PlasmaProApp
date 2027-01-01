@@ -12,7 +12,7 @@ import type { DeviceCapabilities } from './types';
 import { frameMirrored } from './grabFrame';
 import { useWoundTracker } from './useWoundTracker';
 import { createViewAngle, type Toward } from './viewAngle';
-import { observeRotation } from './observeRotation';
+import { observeRotation, waitSteady } from './observeRotation';
 import { waitForFrame } from './waitForFrame';
 import { cropPhoto, discardShot } from './cropPhoto';
 import { awaitShot, SHOT_TIMEOUT_MS } from './cameraRevival';
@@ -309,9 +309,13 @@ export function useCaptureCamera({
         () => gateRef.current(),
         async (g) => {
           // Chờ vòng lấy khung bám vết thương dừng hẳn trước khi chụp ảnh thật.
-          if (Platform.OS === 'android') await tracker.waitForIdle();
-          else await new Promise((resolve) => setTimeout(resolve, Platform.OS === 'web' ? 50 : 450));
+          if (Platform.OS === 'android') {
+            await tracker.waitForIdle();
+            await tracker.focusShot();
+          } else await new Promise((resolve) => setTimeout(resolve, Platform.OS === 'web' ? 50 : 450));
+          await waitSteady();
           await waitForFrame();
+          await tracker.keepUpright();
           if (!mounted.current || token !== generation.current || !camera.current)
             throw new Error('Camera chưa sẵn sàng.');
           const capturedAt = new Date().toISOString();
@@ -345,6 +349,11 @@ export function useCaptureCamera({
           const picture = shot.value;
           setShooting(false);
           if (!picture?.uri) throw new Error('Camera chưa trả về ảnh.');
+          // Ảnh nằm ngang mà cắt theo khung dọc thì mất hai mép, tem ở mép bị cắt theo.
+          if (Platform.OS === 'android' && picture.width > picture.height) {
+            await discardTempPhoto([picture.uri]);
+            throw new Error('Ảnh bị xoay ngang. Hãy dựng đầu máy lên một chút rồi chụp lại.');
+          }
           return {
             g,
             capturedAt,

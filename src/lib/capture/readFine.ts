@@ -31,6 +31,8 @@ export function stampRegion(quad: Quad, w: number, h: number): Crop {
   };
 }
 
+type Charts = ReturnType<typeof inspectCharts>;
+
 /** Hai kết quả chỉ vào cùng một tem. */
 function same(a: Quad, b: Quad, w: number, h: number) {
   const [p, q] = [centre(a), centre(b)];
@@ -47,33 +49,36 @@ export async function readFine(
   open: (longest: number, region?: Crop) => Promise<Raster>,
   w: number,
   h: number,
-): Promise<ReturnType<typeof inspectCharts> & { whole: Raster }> {
+): Promise<Charts & { whole: Raster }> {
   const whole = await open(WHOLE_SIDE);
-  let coarse = inspectCharts(whole, w, h);
-  let places = findStamps(whole, LIVE_STAMP_SIDE, true).corners;
-  if (!places.length && !coarse.readings.length && Math.max(w, h) > WHOLE_SIDE) {
-    const larger = await open(
-      Math.min(RETRY_SIDE, Math.floor(Math.sqrt((1024 * 1024 * Math.max(w, h)) / Math.min(w, h)))),
-    );
-    coarse = inspectCharts(larger, w, h);
-    places = findStamps(larger, LIVE_STAMP_SIDE, true).corners;
+  let source = whole;
+  const find = () => findStamps(source, LIVE_STAMP_SIDE, true).corners;
+  let places = find();
+  if (!places.length && Math.max(w, h) > WHOLE_SIDE) {
+    source = await open(Math.min(RETRY_SIDE, Math.floor(Math.sqrt((1024 * 1024 * Math.max(w, h)) / Math.min(w, h)))));
+    places = find();
   }
-  places = [...places, ...coarse.stamps.filter((q) => !places.some((p) => same(p, q, w, h)))];
-  const readings: typeof coarse.readings = [],
-    evidence: typeof coarse.evidence = [];
-  const keep = (from: typeof coarse, place: Quad) =>
+  const readings: Charts['readings'] = [],
+    evidence: Charts['evidence'] = [];
+  const keep = (from: Charts, place: Quad) =>
     from.readings.some((r, i) => {
       if (!same(r.corners, place, w, h) || readings.some((old) => same(old.corners, r.corners, w, h))) return false;
       readings.push({ ...r, method: 'automatic' });
       evidence.push(from.evidence[i]);
       return true;
     });
+  let missed = false;
   for (const place of places) {
     const region = stampRegion(place, w, h);
     const close = await open(DETAIL_SIDE, region)
       .then((raster) => inspectCharts(raster, w, h, region))
       .catch(() => null);
-    if (!close || !keep(close, place)) keep(coarse, place);
+    if (!close || !keep(close, place)) missed = true;
+  }
+  // Đọc trên bản thu nhỏ tốn nửa giây trên máy thật nên chỉ làm khi vùng cắt không đọc được.
+  if (missed) {
+    const coarse = inspectCharts(source, w, h);
+    for (const place of coarse.stamps) keep(coarse, place);
   }
   return { readings, evidence, stamps: readings.map((r) => r.corners), color: fitSamples(readings), whole };
 }

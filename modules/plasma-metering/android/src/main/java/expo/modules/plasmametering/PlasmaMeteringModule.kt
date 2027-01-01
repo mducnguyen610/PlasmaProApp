@@ -2,7 +2,9 @@ package expo.modules.plasmametering
 
 import android.graphics.Bitmap
 import android.util.Base64
+import android.view.Surface
 import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.ImageCapture
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import expo.modules.camera.ExpoCameraView
@@ -61,6 +63,16 @@ class PlasmaMeteringModule : Module() {
         // Completion is not proof of sharpness. Image checks remain independent.
         promise.resolve(runCatching { result.get() }.isSuccess)
       }, ContextCompat.getMainExecutor(view.context))
+    }.runOnQueue(Queues.MAIN)
+
+    // Expo turns the still to match how the phone is held. Held flat over a wound that reading is random,
+    // so a portrait viewfinder can produce a landscape or upside-down photo. Keep the still like the viewfinder.
+    AsyncFunction("upright") { view: ExpoCameraView ->
+      runCatching {
+        val field = ExpoCameraView::class.java.declaredFields.first { ImageCapture::class.java.isAssignableFrom(it.type) }
+        field.isAccessible = true
+        (field.get(view) as ImageCapture).targetRotation = view.display?.rotation ?: Surface.ROTATION_0
+      }.isSuccess
     }.runOnQueue(Queues.MAIN)
 
     // Copy of what the viewfinder shows. Aiming must not fire a full-size still every second:

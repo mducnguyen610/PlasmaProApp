@@ -39,6 +39,7 @@ const meter =
   Platform.OS === 'android'
     ? requireOptionalNativeModule<{
         meter(tag: number, x: number, y: number, focus: boolean): Promise<boolean>;
+        upright?: (tag: number) => Promise<boolean>;
       }>('PlasmaMetering')
     : null;
 
@@ -53,6 +54,9 @@ const TRACK_INTERVAL = 500;
 const rest = (spent: number, interval: number) => Math.max(60, interval - spent, Platform.OS === 'web' ? 0 : spent / 2);
 /** Từ lúc gọi chụp khung tới lúc máy mở sáng, ước lượng. Dùng để khớp khung với cảm biến xoay. */
 const EXPOSURE_DELAY_MS = 100;
+
+/** Vị trí tem cũ hơn mức này thì máy có thể đã dịch, không dùng để lấy nét. */
+const SHARP_SPOT_MS = 5000;
 
 const pause = (ms: number) => (ms > 0 ? new Promise<void>((resolve) => setTimeout(resolve, ms)) : undefined);
 
@@ -121,6 +125,8 @@ export function useWoundTracker(
   const lastMeter = useRef<Metering | null>(null);
   /** Lệnh lấy nét gần nhất. Không xóa khi khung xem dừng, vì bấm chụp cũng làm khung xem dừng. */
   const focusedAt = useRef(-Infinity);
+  /** Chỗ cần nét khi chụp: giữa tem vừa thấy. Giữ lại khi khung xem dừng. */
+  const sharpSpot = useRef<{ x: number; y: number; at: number } | null>(null);
   const bias = useRef<Bias>(NO_BIAS);
   const applyBias = useCallback(
     async (ev: number) => {
@@ -165,8 +171,21 @@ export function useWoundTracker(
     ) {
       throw new Error('Camera đang bận. Giữ máy ổn định và thử lại.');
     }
-    // Bấm chụp ngay sau lệnh lấy nét thì ảnh có thể không bao giờ về.
+  };
+  /** Android: lấy nét vào tem rồi chờ xong mới chụp. Chụp ngay sau lệnh lấy nét thì ảnh có thể không bao giờ về. */
+  const focusShot = async () => {
+    const spot = sharpSpot.current;
+    const tag = meter && camera.current && findNodeHandle(camera.current);
+    if (meter && tag != null && spot && Date.now() - spot.at < SHARP_SPOT_MS) {
+      focusedAt.current = Date.now();
+      await bounded(meter.meter(tag, spot.x, spot.y, true), 1500, false).catch(() => false);
+    }
     await pause(focusWait(focusedAt.current, Date.now()));
+  };
+  /** Gọi ngay trước khi chụp. Ảnh giữ đúng chiều của khung xem dù máy đang nằm ngang mặt bàn. */
+  const keepUpright = async () => {
+    const tag = meter?.upright && camera.current && findNodeHandle(camera.current);
+    if (tag != null) await bounded(meter!.upright!(tag), 500, false).catch(() => false);
   };
 
   const accept = useCallback(
@@ -186,6 +205,10 @@ export function useWoundTracker(
         const uneven = corners.map((q) => readPatch(raster, q, LIVE_STAMP_SIDE)?.bad === true);
         lastChart.current = stampPreview(corners, uneven, Date.now(), found.raster);
         const seen = seenStamp(lastChart.current, raster.width);
+        if (corners.length) {
+          const at = (k: 0 | 1) => corners[0].reduce((sum, p) => sum + p[k], 0) / 4;
+          sharpSpot.current = { x: at(0), y: at(1), at: Date.now() };
+        }
         if (seen) lastSeen.current = seen;
         else lastChart.current.lost = lostReason(lastSeen.current, Date.now());
         lastLight.current = stampLight(raster, found, LIVE_STAMP_SIDE);
@@ -379,6 +402,8 @@ export function useWoundTracker(
 
   return {
     waitForIdle,
+    focusShot,
+    keepUpright,
     guide: active && guide?.scope === scope ? guide.value : null,
     preview: active && preview?.scope === scope ? preview.value : null,
     /** Mức sáng đọc từ tem, cùng thời điểm với preview. */

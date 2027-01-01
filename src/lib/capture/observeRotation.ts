@@ -1,5 +1,6 @@
 import { DeviceMotion } from 'expo-sensors';
 import { Platform } from 'react-native';
+import { createSteadyHand } from './steadyHand';
 import { cameraRate, type Vec } from './viewAngle';
 
 /** Theo dõi tốc độ xoay của máy. Không cần hỏi quyền ở cả hai hệ máy. Máy thiếu cảm biến thì không báo gì. */
@@ -28,4 +29,20 @@ export function observeRotation(onRate: (rate: Vec, at: number) => void): () => 
     cancelled = true;
     subscription?.remove();
   };
+}
+
+/** Chờ tay yên rồi mới chụp, vì cú chạm nút cũng làm máy rung. Quá hạn thì vẫn chụp. */
+export function waitSteady(): Promise<void> {
+  if (Platform.OS === 'web') return Promise.resolve();
+  return new Promise((resolve) => {
+    const hand = createSteadyHand(Date.now());
+    let stop = () => {};
+    const timer = setInterval(() => {
+      if (!hand.done(Date.now())) return;
+      clearInterval(timer);
+      stop();
+      resolve();
+    }, 30);
+    stop = observeRotation((rate) => hand.rotate(rate, Date.now()));
+  });
 }
