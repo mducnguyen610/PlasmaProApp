@@ -5,6 +5,7 @@ import { inspectCharts, type Crop } from './colorGrid';
 import { shrink } from './quality';
 import type { Raster } from './stampColor';
 import { discardTempPhoto } from './tempPhoto';
+import { TRACE, traceStamp } from './stampTrace';
 
 async function withRaster<T>(
   uri: string,
@@ -28,7 +29,10 @@ async function withRaster<T>(
         if (!tmp.base64) throw new Error('Không đọc được ảnh tem.');
         const bytes = Uint8Array.from(atob(tmp.base64), (c) => c.charCodeAt(0));
         const decoded = decode(bytes, { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: 48 });
-        return processRaster(decoded);
+        const began = Date.now();
+        const result = processRaster(decoded);
+        if (TRACE) traceStamp('photo', tmp.base64, { photo: [w, h], region, findMs: Date.now() - began, result });
+        return result;
       } finally {
         if (tmp.uri !== uri) await discardTempPhoto([tmp.uri]);
       }

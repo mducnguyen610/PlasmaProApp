@@ -14,6 +14,7 @@ import {
 import { sample as readPatch } from './stampColor';
 import { findStamps } from './colorGrid';
 import { stampLight, type StampLight } from './stampLight';
+import { TRACE, traceStamp } from './stampTrace';
 import { LIVE_STAMP_SIDE } from './markerQuality';
 import { refineCorners } from './stampRefine';
 import { DEFAULT_FOCAL, stampNormal, type ViewAngle } from './viewAngle';
@@ -161,6 +162,19 @@ export function useWoundTracker(
         else lastChart.current.lost = lostReason(lastSeen.current, Date.now());
         lastLight.current = stampLight(raster, found, LIVE_STAMP_SIDE);
         setPreview({ scope, value: lastChart.current, light: lastLight.current });
+        if (TRACE)
+          traceStamp(corners.length ? 'found' : 'missed', frame.trace?.jpeg, {
+            step: guideKey,
+            ratio,
+            takenAt,
+            findMs: Date.now() - lastPreview.current,
+            grabMs: frame.trace?.grabMs,
+            photo: frame.trace?.photo,
+            size: [raster.width, raster.height],
+            ev: bias.current.ev,
+            light: lastLight.current,
+            shown: lastChart.current,
+          });
         const change = nextBias(lastLight.current?.issue ?? null, bias.current, takenAt, Date.now());
         if (change) {
           bias.current = change;

@@ -8,6 +8,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { StoreProvider, useStore } from '@/lib/store';
 import { DialogHost } from '@/components/base/DialogHost';
+import { StampTraceButton } from '@/components/base/StampTraceButton';
+import { TRACE } from '@/lib/capture/stampTrace';
 import { PersistBanner } from '@/components/base/PersistBanner';
 import { ServerBanner, ServerNotReady, ServerRecordGate } from '@/components/server/ServerMode';
 import { TopNoticeHeight } from '@/components/base/ui';
@@ -81,6 +83,7 @@ function Root() {
             />
           </TopNoticeHeight.Provider>
           <DialogHost />
+          {TRACE ? <StampTraceButton /> : null}
         </View>
       </PrimaryActionWeightContext.Provider>
     </FontScaleContext.Provider>

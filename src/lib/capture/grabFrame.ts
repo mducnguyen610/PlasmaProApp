@@ -3,6 +3,7 @@ import { smallJpeg } from './smallJpeg';
 import { discardTempPhoto } from './tempPhoto';
 import { decode } from 'jpeg-js';
 import { focalFromExif } from './viewAngle';
+import { TRACE } from './stampTrace';
 
 export interface SmallFrame {
   data: Uint8Array;
@@ -11,6 +12,8 @@ export interface SmallFrame {
   channels: number;
   /** Tiêu cự chia chiều rộng khung 3:4. Thiếu thì dùng giá trị mặc định. */
   focal?: number;
+  /** Chỉ có ở bản gỡ lỗi tem. */
+  trace?: { jpeg: string; grabMs: number; photo: [number, number] };
 }
 
 // Đọc một lần cho mỗi lần mở ứng dụng: luôn dùng cùng một camera sau.
@@ -29,6 +32,7 @@ export class CameraRefused extends Error {}
 // Expo Go không cho đọc khung camera trực tiếp: chụp im lặng một ảnh nhỏ rồi thu về 120 px.
 export async function grabFrame(camera: CameraView | null, forChart = false): Promise<SmallFrame | null> {
   if (!camera) return null;
+  const began = Date.now();
   const picture = await camera
     .takePictureAsync({ quality: forChart ? 0.78 : 0.1, shutterSound: false, exif: focal === undefined })
     .catch((error: unknown) => {
@@ -44,7 +48,18 @@ export async function grabFrame(camera: CameraView | null, forChart = false): Pr
       maxResolutionInMP: 1,
       maxMemoryUsageInMB: forChart ? 48 : 16,
     });
-    return { data: decoded.data, width: decoded.width, height: decoded.height, channels: 4, focal: focal ?? undefined };
+    const trace =
+      TRACE && forChart
+        ? { jpeg: base64, grabMs: Date.now() - began, photo: [picture.width, picture.height] as [number, number] }
+        : undefined;
+    return {
+      data: decoded.data,
+      width: decoded.width,
+      height: decoded.height,
+      channels: 4,
+      focal: focal ?? undefined,
+      trace,
+    };
   } finally {
     await discardTempPhoto([picture.uri]);
   }

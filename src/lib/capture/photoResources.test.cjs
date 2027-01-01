@@ -42,6 +42,7 @@ async function run() {
       },
     };
     const mocks = {
+      './stampTrace': { TRACE: false, traceStamp: () => {} },
       'expo-image-manipulator': { ImageManipulator: { manipulate: () => context }, SaveFormat: { JPEG: 'jpeg' } },
       './tempPhoto': { discardTempPhoto: async (uris) => deleted.push(...uris) },
       './seedContour': {},
