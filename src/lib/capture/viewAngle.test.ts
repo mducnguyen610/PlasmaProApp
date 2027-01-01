@@ -5,6 +5,7 @@ import {
   createViewAngle,
   focalFromExif,
   stampNormal,
+  stampPoses,
   viewOf,
   viewStatus,
   viewTarget,
@@ -37,6 +38,7 @@ function shoot(x: number, y: number, focal = 1, w = 384, h = 512): Quad {
   }) as Quad;
 }
 const normal = (x: number, y: number) => stampNormal(shoot(x, y), 384, 512, 1)!;
+const seen = (x: number, y: number) => [{ normal: normal(x, y), error: 0 }];
 
 // Đọc đúng góc và đúng phía ở cả bốn hướng.
 for (const [x, y] of [
@@ -112,9 +114,9 @@ assert.equal(cameraRate({ alpha: NaN, beta: 0, gamma: 0 }, 'android'), null);
 const plain = createViewAngle();
 plain.aim(1);
 assert.equal(plain.status(0), null);
-plain.observe([normal(-20, 0)], 0, 0);
-plain.observe([normal(-35, 0)], 500, 500);
-plain.observe([normal(-21, 0)], 1000, 1000);
+plain.observe([seen(-20, 0)], 0, 0);
+plain.observe([seen(-35, 0)], 500, 500);
+plain.observe([seen(-21, 0)], 1000, 1000);
 near(plain.read(1000)!.x, -21, 0.2);
 assert.equal(plain.status(1000)!.inside, true);
 assert.equal(plain.read(4000), null);
@@ -136,14 +138,14 @@ for (const [index, rate, x, y] of [
   const view = createViewAngle();
   view.aim(index);
   view.rotate([0, 0, 0], 0);
-  view.observe([normal(0, 0)], 0, 0);
+  view.observe([seen(0, 0)], 0, 0);
   for (let at = 50; at <= 1000; at += 50) view.rotate(rate, at);
   const got = view.read(1000)!;
   near(got.x, x, 0.6, `ảnh ${index} x`);
   near(got.y, y, 0.6, `ảnh ${index} y`);
   assert.equal(view.status(1000)!.inside, true);
   // Khung chụp lúc 500 ms nhưng đọc xong lúc 1000 ms vẫn khớp với tư thế hiện tại.
-  view.observe([normal(x / 2, y / 2)], 500, 1000);
+  view.observe([seen(x / 2, y / 2)], 500, 1000);
   near(view.read(1000)!.x, x, 0.6);
   near(view.read(1000)!.y, y, 0.6);
   // Cảm biến mất tín hiệu lâu vẫn giữ lần đọc mới nhất, không tắt đĩa.
@@ -162,14 +164,14 @@ for (const [index, rate, x, y] of [
       if (frame) near(view.read(time)!.x, -20, 0.2, 'chấm mất giữa hai khung');
     }
     time += 450;
-    view.observe([normal(-20, 0)], time - 650, time);
+    view.observe([seen(-20, 0)], time - 650, time);
     // Cảm biến không gửi bù các nhịp đã lỡ.
   }
 }
 {
   const angle = createViewAngle();
   assert.equal(angle.due(0), true);
-  for (const t of [100, 600, 1100]) angle.observe([[0, 0, 1]], t, t);
+  for (const t of [100, 600, 1100]) angle.observe([[{ normal: [0, 0, 1], error: 0 }]], t, t);
   assert.equal(angle.due(1200), true, 'không có cảm biến xoay thì đọc mọi khung');
   const sensed = createViewAngle();
   sensed.rotate([0, 0, 0], 0);
@@ -177,7 +179,7 @@ for (const [index, rate, x, y] of [
     sensed.rotate([0, 0, 0], t);
     if (t % 400 === 0) {
       assert.equal(sensed.due(t), true);
-      sensed.observe([[0, 0, 1]], t, t);
+      sensed.observe([[{ normal: [0, 0, 1], error: 0 }]], t, t);
     }
   }
   assert.equal(sensed.due(1300), false, 'đủ ba lần đọc thì dùng cảm biến');
@@ -190,7 +192,7 @@ console.log('viewAngle: đạt');
 {
   const view = createViewAngle();
   view.rotate([0, 0, 0], 0);
-  view.observe([normal(0, 0)], 0, 0);
+  view.observe([seen(0, 0)], 0, 0);
   for (let at = 100; at <= 3800; at += 100) view.rotate(at <= 1000 ? [0, 20 * RAD, 0] : [0, 0, 0], at);
   near(view.read(3800)!.x, -20, 1);
   for (let at = 3900; at <= 5000; at += 100) view.rotate([0, 0, 0], at);
@@ -201,14 +203,14 @@ console.log('viewAngle: đạt');
 {
   const view = createViewAngle();
   view.rotate([0, 0, 0], 0);
-  for (const at of [100, 600, 1100]) view.observe([normal(-20, -18)], at, at);
+  for (const at of [100, 600, 1100]) view.observe([seen(-20, -18)], at, at);
   // Máy xoay 50° trong một giây, tay xoay theo nên góc nhìn tem gần như không đổi.
   for (let at = 1150; at <= 2150; at += 50) view.rotate([0, 50 * RAD, 0], at);
   for (let at = 2200; at <= 2400; at += 50) view.rotate([0, 0, 0], at);
-  view.observe([normal(-22, -16)], 2400, 2400);
+  view.observe([seen(-22, -16)], 2400, 2400);
   assert.equal(view.read(2400), null, 'chưa biết số nào đúng thì không hiện góc');
   assert.equal(view.due(2450), true);
-  view.observe([normal(-26, -12)], 2900, 2900);
+  view.observe([seen(-26, -12)], 2900, 2900);
   near(view.read(2900)!.x, -24, 3);
   near(view.read(2900)!.y, -14, 4);
 }
@@ -216,10 +218,10 @@ console.log('viewAngle: đạt');
 {
   const view = createViewAngle();
   view.rotate([0, 0, 0], 0);
-  for (const at of [100, 600, 1100]) view.observe([normal(20, 0)], at, at);
-  view.observe([normal(-20, 0)], 1600, 1600);
+  for (const at of [100, 600, 1100]) view.observe([seen(20, 0)], at, at);
+  view.observe([seen(-20, 0)], 1600, 1600);
   assert.equal(view.read(1600), null);
-  view.observe([normal(21, 0)], 2100, 2100);
+  view.observe([seen(21, 0)], 2100, 2100);
   near(view.read(2100)!.x, 20, 1.5);
 }
 // Sony XQ-AS52: tem đo −32° nhưng app hiện 19°, lệch 51°. Dựng lại theo giả thuyết lần đọc liền trước nằm giữa số cũ và số mới, nên che mất chỗ lệch.
@@ -232,10 +234,58 @@ console.log('viewAngle: đạt');
     [1100, -5],
     [1600, -32],
   ])
-    view.observe([normal(5, y)], at, at);
+    view.observe([seen(5, y)], at, at);
   assert.equal(view.read(1600), null, 'số sắp hiện lệch xa lần đọc mới nhất thì chưa hiện');
   assert.equal(view.due(1650), true, 'phải đọc lại ngay');
   assert.equal(view.detail(1600).reads.length, 4);
-  view.observe([normal(5, -31)], 2100, 2100);
+  view.observe([seen(5, -31)], 2100, 2100);
   near(view.read(2100)!.y, -31, 1.5);
+}
+// Bốn góc tem thật của Sony XQ-AS52 (khung 5): hai hướng nghiêng đối nhau khớp gần như nhau, nên phải trả cả hai.
+{
+  const poses = stampPoses(
+    [
+      [0.3506, 0.1822],
+      [0.4904, 0.2145],
+      [0.4667, 0.3204],
+      [0.3347, 0.2934],
+    ],
+    512,
+    683,
+    1,
+  );
+  assert.equal(poses.length, 2);
+  assert.ok(poses[0].error <= poses[1].error);
+  const [a, b] = poses.map((p) => viewOf(p.normal)).sort((p, q) => p.x - q.x);
+  near(a.x, -25.6, 2);
+  near(b.x, 18.8, 2);
+}
+// Máy đi từ −20° sang 20°, tem nằm yên. Ở hai khung cuối nghiệm sai khớp tốt hơn, cảm biến vẫn giữ đúng hướng.
+{
+  const view = createViewAngle();
+  view.rotate([0, 0, 0], 0);
+  const pair = (x: number, wrongFirst: boolean) => {
+    const right = { normal: normal(x, 0), error: wrongFirst ? 0.014 : 0.01 };
+    const wrong = { normal: normal(8 - x, -30), error: wrongFirst ? 0.01 : 0.014 };
+    return [wrongFirst ? [wrong, right] : [right, wrong]];
+  };
+  view.observe(pair(-20, false), 0, 0);
+  for (let step = 1; step <= 4; step++) {
+    const from = (step - 1) * 1000;
+    for (let at = from + 50; at <= from + 1000; at += 50) view.rotate([0, -10 * RAD, 0], at);
+    view.observe(pair(-20 + step * 10, step > 2), from + 1000, from + 1000);
+    near(view.read(from + 1000)!.x, -20 + step * 10, 4, `bước ${step}`);
+    near(view.read(from + 1000)!.y, 0, 4, `bước ${step}`);
+  }
+  assert.equal(view.due(4050), true, 'khung chưa phân biệt được thì đọc tiếp');
+}
+// Hai tem trong một khung: lấy cặp nghiệm gần nhau nhất.
+{
+  const view = createViewAngle();
+  const two = (x: number, other: number) => [
+    { normal: normal(x, 0), error: 0.01 },
+    { normal: normal(other, 0), error: 0.011 },
+  ];
+  view.observe([two(20, -22), two(20, -25)], 0, 0);
+  near(view.read(0)!.x, 20, 1);
 }

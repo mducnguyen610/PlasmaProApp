@@ -20,7 +20,7 @@ import { LIVE_STAMP_SIDE, MIN_STAMP_SIDE } from './markerQuality';
 import { stampRegion } from './readFine';
 import type { Motion } from './steadyHand';
 import { refineCorners } from './stampRefine';
-import { DEFAULT_FOCAL, stampNormal, viewOf, type ViewAngle } from './viewAngle';
+import { DEFAULT_FOCAL, stampPoses, viewOf, type ViewAngle } from './viewAngle';
 import { centerCrop, cropFrame, SQUARE_RATIO } from './square';
 import type { Quad } from '../measure/stampCalibration';
 import type { CameraView } from 'expo-camera';
@@ -101,10 +101,10 @@ async function closeStamp(frame: SmallFrame, quad: Quad, ratio: number) {
   return {
     /** Thấy rõ khe tem. */
     clear,
-    normal() {
+    poses() {
       const fine = clear ? refineCorners(found.raster, found.corners[0]) : null;
       const corners = fine?.map(([x, y]) => [box[0] + x * box[2], box[1] + y * box[3]]) as Quad | undefined;
-      return corners ? stampNormal(corners, w, h, frame.focal ?? DEFAULT_FOCAL) : null;
+      return corners ? stampPoses(corners, w, h, frame.focal ?? DEFAULT_FOCAL) : [];
     },
   };
 }
@@ -293,12 +293,12 @@ export function useWoundTracker(
         const readStampAt = async (q: Quad, i: number) => {
           const vague = found.blurred[i] || !!shown.markers[i]?.issues.includes('unclear');
           const close = due || vague ? await closeStamp(frame, q, ratio).catch(() => null) : null;
-          let normal = due ? (close?.normal() ?? null) : null;
-          if (due && !normal && !found.blurred[i]) {
+          let poses = due ? (close?.poses() ?? []) : [];
+          if (due && !poses.length && !found.blurred[i]) {
             const fine = refineCorners(found.raster, q);
-            normal = fine && stampNormal(fine, raster.width, raster.height, frame.focal ?? DEFAULT_FOCAL);
+            if (fine) poses = stampPoses(fine, raster.width, raster.height, frame.focal ?? DEFAULT_FOCAL);
           }
-          return { normal, clear: close ? close.clear : !vague, checked: !!close };
+          return { poses, clear: close ? close.clear : !vague, checked: !!close };
         };
         const findMs = Date.now() - lastPreview.current;
         const light = lastLight.current;
@@ -307,7 +307,7 @@ export function useWoundTracker(
           const reads = [];
           for (const [i, q] of corners.entries()) reads.push(await readStampAt(q, i));
           if (!alive()) return;
-          const normals = reads.map((r) => r.normal).filter((n) => n !== null);
+          const stamps = reads.map((r) => r.poses).filter((p) => p.length);
           const now = Date.now();
           if (reads.some((r) => r.clear)) {
             clearAt.current = now;
@@ -326,7 +326,7 @@ export function useWoundTracker(
             );
             setPreview({ scope, value: lastChart.current, light });
           }
-          angle?.observe(normals, takenAt, Date.now());
+          angle?.observe(stamps, takenAt, Date.now());
           if (!TRACE) return;
           traceStamp(corners.length ? 'found' : 'missed', frame.trace?.jpeg, {
             step: guideKey,
@@ -341,7 +341,8 @@ export function useWoundTracker(
             clear: reads.map((r) => r.clear),
             due,
             near: !!close,
-            pose: normals.map(viewOf),
+            pose: stamps.map((s) => s.map((p) => ({ ...viewOf(p.normal), error: p.error }))),
+            focal: frame.focal ?? DEFAULT_FOCAL,
             angle: angle?.read(Date.now()),
             angleDetail: angle?.detail(Date.now()),
             shotMs: frame.trace?.shotMs,

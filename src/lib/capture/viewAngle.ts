@@ -59,31 +59,55 @@ const unit = (v: Vec): Vec => {
   return [v[0] / n, v[1] / n, v[2] / n];
 };
 
+/** Một hướng khớp được với bốn góc tem. error: sai số khớp mỗi góc chia cho cạnh tem trên ảnh. */
+export interface Pose {
+  normal: Vec;
+  error: number;
+}
+
 /** Pháp tuyến mặt tem trong hệ trục camera: x sang phải, y xuống dưới, z ra trước. focal: tiêu cự chia chiều rộng khung. */
-export function stampNormal(corners: Quad, width: number, height: number, focal: number): Vec | null {
+export const stampNormal = (corners: Quad, width: number, height: number, focal: number): Vec | null =>
+  stampPoses(corners, width, height, focal)[0]?.normal ?? null;
+
+/** Hai nghiệm gần nhau dưới mức này là một, độ. */
+const SAME_POSE = 5;
+
+/**
+ * Các hướng khớp được, sai số nhỏ đứng trước, nhiều nhất hai. Tem nhỏ nghiêng về hai phía đối nhau trông gần giống nhau.
+ * Trên Sony XQ-AS52, góc tem lệch 0,002 khung đã đủ đổi nghiệm đứng đầu, nên nơi gọi phải chọn bằng cảm biến xoay.
+ */
+export function stampPoses(corners: Quad, width: number, height: number, focal: number): Pose[] {
   const f = focal * width;
   const seen = corners.flatMap(([x, y]) => [((x - 0.5) * width) / f, ((y - 0.5) * height) / f]);
   const map = homographyFrom(
     PLANE.map(([x, y]) => [x, y]),
     corners.map((_, i) => [seen[2 * i], seen[2 * i + 1]]),
   );
-  if (!map) return null;
+  if (!map) return [];
   // Hai cột đầu của phép chiếu là hai cạnh tem. Chia cho độ dài để có khoảng cách, rồi dựng trục vuông góc gần nhất.
   const a: Vec = [map[0], map[3], map[6]],
     b: Vec = [map[1], map[4], map[7]];
   const size = (Math.hypot(...a) + Math.hypot(...b)) / 2;
   const normal = unit(cross(a, b));
-  if (!normal.every(Number.isFinite) || !(size > 0)) return null;
+  if (!normal.every(Number.isFinite) || !(size > 0)) return [];
   const facing = (normal[2] < 0 ? normal.map((v) => -v) : normal) as Vec;
   const at: Vec = [map[2] / size, map[5] / size, 1 / size];
-  // Tem nhỏ nên mặt nghiêng về hai phía đối nhau trông gần giống nhau: khớp từ nhiều hướng rồi lấy hướng lệch ít nhất.
   const edge = unit(a);
-  let best: { error: number; normal: Vec } | null = null;
-  for (const start of [facing, [-facing[0], -facing[1], facing[2]] as Vec, ...STARTS]) {
+  const side = corners.reduce((sum, _, i) => {
+    const k = (i + 1) % 4;
+    return sum + Math.hypot(seen[2 * k] - seen[2 * i], seen[2 * k + 1] - seen[2 * i + 1]) / 4;
+  }, 0);
+  const poses: Pose[] = [];
+  const mirrored: Vec = [-facing[0], -facing[1], facing[2]];
+  for (const start of [facing, mirrored, ...STARTS]) {
     const pose = fitPose(seen, unit(start), edge, at);
-    if (pose && (!best || pose.error < best.error)) best = pose;
+    if (!pose) continue;
+    const turned = pose.normal[2] < 0 ? (pose.normal.map((v) => -v) as Vec) : pose.normal;
+    poses.push({ normal: turned, error: Math.sqrt(pose.error / 4) / side });
   }
-  return best && (best.normal[2] < 0 ? (best.normal.map((v) => -v) as Vec) : best.normal);
+  poses.sort((p, q) => p.error - q.error);
+  const other = poses.find((p) => angleBetween(p.normal, poses[0].normal) > SAME_POSE);
+  return other ? [poses[0], other] : poses.slice(0, 1);
 }
 
 const PLANE: Point[] = [
@@ -220,6 +244,15 @@ const SENSOR_GAP_MS = 1500;
 /** Đủ số lần đọc này thì trung vị đã ổn, chỉ cần đọc lại theo REREAD_MS để sửa độ trôi của cảm biến. */
 const SETTLED_READS = 3;
 const REREAD_MS = 1800;
+/**
+ * Chọn nghiệm theo chuỗi lần đọc: nghiệm đúng đứng yên khi bù phần máy đã xoay, nghiệm sai trôi gấp đôi góc xoay.
+ * SPREAD: nhiễu hướng của một lần đọc, độ. FAR: quá mức này thì không phạt thêm. FIT: nhiễu góc tem so với cạnh tem.
+ */
+const SPREAD = 6;
+const FAR = 3;
+const FIT = 0.025;
+/** Nghiệm thứ hai khớp kém hơn chưa tới mức này thì một mình khung đó không phân biệt được. */
+const CLOSE_FIT = 4;
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
 
 /**
@@ -232,7 +265,22 @@ export function createViewAngle() {
   let lastRate: Vec = [0, 0, 0];
   let trail: { at: number; turn: Turn }[] = [];
   // normal giữ trong hệ trục cố định của chuỗi cảm biến.
-  let reads: { at: number; normal: Vec }[] = [];
+  let reads: { at: number; normal: Vec; poses: Pose[] }[] = [];
+  /** Xét từng nghiệm làm hướng đúng, lấy hướng mà cả chuỗi lần đọc khớp nhất, rồi chọn nghiệm của mỗi lần theo hướng đó. */
+  const settle = () => {
+    if (reads.every((r) => r.poses.length === 1)) return;
+    const cost = (r: (typeof reads)[number], p: Pose, toward: Vec) =>
+      Math.min(FAR, angleBetween(p.normal, toward) / SPREAD) ** 2 + (p.error ** 2 - r.poses[0].error ** 2) / FIT ** 2;
+    const nearest = (r: (typeof reads)[number], toward: Vec) =>
+      r.poses.map((p) => ({ normal: p.normal, cost: cost(r, p, toward) })).sort((p, q) => p.cost - q.cost)[0];
+    let best = { total: Infinity, normals: [] as Vec[] };
+    for (const { normal } of reads.flatMap((r) => r.poses)) {
+      const picked = reads.map((r) => nearest(r, normal));
+      const total = picked.reduce((sum, p) => sum + p.cost, 0);
+      if (total < best.total) best = { total, normals: picked.map((p) => p.normal) };
+    }
+    reads = reads.map((r, i) => ({ ...r, normal: best.normals[i] ?? r.normal }));
+  };
   let index = 0;
   let inside = false;
   let toward: Toward | undefined;
@@ -252,6 +300,10 @@ export function createViewAngle() {
     if (reads.slice(0, -1).every((r) => angleBetween(r.normal, last.normal) > LOST)) return true;
     // Một lần đọc cũ tình cờ gần lần mới thì chưa đủ: số sắp hiện cũng phải gần lần đọc mới nhất.
     return angleBetween(normalOf(middle(now)), undo(turn, last.normal)) > LOST;
+  };
+  const ambiguous = () => {
+    const [first, second] = reads[reads.length - 1]?.poses ?? [];
+    return !!second && (second.error ** 2 - first.error ** 2) / FIT ** 2 < CLOSE_FIT;
   };
   const read = (now: number): View | null => {
     if (!reads.length || now - reads[reads.length - 1].at >= (isTracked(now) ? TRACKED_MS : STAMP_TTL)) return null;
@@ -302,12 +354,14 @@ export function createViewAngle() {
       trail = [...trail.filter((s) => at - s.at < MEMORY_MS), { at, turn }];
       changed(at);
     },
-    /** normals: một pháp tuyến mỗi tem của cùng một khung. takenAt: lúc chụp khung, sớm hơn lúc đọc xong. */
-    observe(normals: Vec[], takenAt: number, now: number) {
-      if (!normals.length) return;
-      const mean = unit([0, 1, 2].map((k) => normals.reduce((s, n) => s + n[k], 0)) as Vec);
+    /** stamps: các nghiệm của từng tem trong cùng một khung. takenAt: lúc chụp khung, sớm hơn lúc đọc xong. */
+    observe(stamps: Pose[][], takenAt: number, now: number) {
+      const poses = joinStamps(stamps.filter((s) => s.length));
+      if (!poses.length) return;
       const then = trail.find((s) => s.at >= takenAt)?.turn ?? turn;
-      reads = [...reads.slice(-4), { at: now, normal: apply(then, mean) }];
+      const fixed = poses.map((p) => ({ ...p, normal: apply(then, p.normal) }));
+      reads = [...reads.slice(-4), { at: now, normal: fixed[0].normal, poses: fixed }];
+      settle();
       // Hai lần đọc mới khớp nhau mà cùng lệch xa các lần cũ: máy hoặc tem đã sang hướng khác, trung vị sẽ giữ số cũ quá lâu.
       const [before, last] = reads.slice(-2);
       if (reads.length > 1) {
@@ -326,7 +380,13 @@ export function createViewAngle() {
      * xoay đang theo được máy và đã có đủ lần đọc thì đọc thưa hơn. Máy không có cảm biến thì đọc mọi khung.
      */
     due(now: number) {
-      if (sensorAt === null || now - sensorAt >= SENSOR_GAP_MS || reads.length < SETTLED_READS || unsure(now))
+      if (
+        sensorAt === null ||
+        now - sensorAt >= SENSOR_GAP_MS ||
+        reads.length < SETTLED_READS ||
+        unsure(now) ||
+        ambiguous()
+      )
         return true;
       return now - reads[reads.length - 1].at >= REREAD_MS;
     },
@@ -348,3 +408,19 @@ export type ViewAngle = ReturnType<typeof createViewAngle>;
 /** Góc giữa hai hướng nhìn vào mặt da, độ. */
 export const angleBetween = (a: Vec, b: Vec) =>
   Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * DEG;
+
+/** Gộp các tem của một khung: với mỗi nghiệm của tem đầu, lấy nghiệm gần nó nhất ở các tem kia rồi lấy trung bình. */
+function joinStamps([first, ...rest]: Pose[][]): Pose[] {
+  if (!first || !rest.length) return first ?? [];
+  return first
+    .map((pose) => {
+      const group = [pose];
+      for (const s of rest)
+        group.push(
+          s.reduce((p, q) => (angleBetween(q.normal, pose.normal) < angleBetween(p.normal, pose.normal) ? q : p)),
+        );
+      const normal = unit([0, 1, 2].map((k) => group.reduce((sum, p) => sum + p.normal[k], 0)) as Vec);
+      return { normal, error: Math.sqrt(group.reduce((sum, p) => sum + p.error ** 2, 0) / group.length) };
+    })
+    .sort((p, q) => p.error - q.error);
+}
