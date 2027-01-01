@@ -196,3 +196,29 @@ console.log('viewAngle: đạt');
   for (let at = 3900; at <= 5000; at += 100) view.rotate([0, 0, 0], at);
   assert.equal(view.read(5000), null);
 }
+
+// Tem dán trên tay: tay và máy cùng xoay nên cảm biến đoán sai. Sony XQ-AS52 hiện −78° khi tem đo được −22°.
+{
+  const view = createViewAngle();
+  view.rotate([0, 0, 0], 0);
+  for (const at of [100, 600, 1100]) view.observe([normal(-20, -18)], at, at);
+  // Máy xoay 50° trong một giây, tay xoay theo nên góc nhìn tem gần như không đổi.
+  for (let at = 1150; at <= 2150; at += 50) view.rotate([0, 50 * RAD, 0], at);
+  for (let at = 2200; at <= 2400; at += 50) view.rotate([0, 0, 0], at);
+  view.observe([normal(-22, -16)], 2400, 2400);
+  assert.equal(view.read(2400), null, 'chưa biết số nào đúng thì không hiện góc');
+  assert.equal(view.due(2450), true);
+  view.observe([normal(-26, -12)], 2900, 2900);
+  near(view.read(2900)!.x, -24, 3);
+  near(view.read(2900)!.y, -14, 4);
+}
+// Một lần đọc sai không làm mất các lần đúng.
+{
+  const view = createViewAngle();
+  view.rotate([0, 0, 0], 0);
+  for (const at of [100, 600, 1100]) view.observe([normal(20, 0)], at, at);
+  view.observe([normal(-20, 0)], 1600, 1600);
+  assert.equal(view.read(1600), null);
+  view.observe([normal(21, 0)], 2100, 2100);
+  near(view.read(2100)!.x, 20, 1.5);
+}

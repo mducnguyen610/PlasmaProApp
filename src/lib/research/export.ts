@@ -13,6 +13,7 @@ import { trainingImages } from '../images/imageLabel';
 import { packageFiles } from './packageFiles';
 import { imageSize, researchCsv, researchFilename } from './research';
 import { DEMO_ASSETS } from '../seed';
+import { shareFile } from '../shareFile';
 import type { AppData, WoundImage } from '../types';
 import { features, VARIANT } from '../variant';
 
@@ -164,7 +165,7 @@ async function saveArchive(
   const Sharing = await import('expo-sharing');
   let shared = false;
   if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(out.uri, { UTI: 'public.zip-archive', mimeType: 'application/zip', dialogTitle: zipName });
+    await shareFile(out.uri, { UTI: 'public.zip-archive', mimeType: 'application/zip', dialogTitle: zipName });
     shared = true;
   }
   return { count, zipName, shared, location: out.uri };
@@ -198,7 +199,7 @@ export async function exportTextFile(
   const Sharing = await import('expo-sharing');
   let shared = false;
   if (await Sharing.isAvailableAsync()) {
-    await Sharing.shareAsync(out.uri, { mimeType: mime, dialogTitle: name });
+    await shareFile(out.uri, { mimeType: mime, dialogTitle: name });
     shared = true;
   }
   return { location: out.uri, shared };

@@ -138,6 +138,36 @@ assert.ok(
 assert.ok(Math.abs(photoDim.readings[0].samples[0][0] - 239 * 0.1 ** (1 / 2.2)) < 4, 'không lưu màu của bản làm sáng');
 assert.equal(photoDim.color.status, 'unavailable', 'quá tối thì không hiệu chỉnh màu');
 
+// Vết keo đen quanh tem, phía trên chỉ rộng 1 mm rồi tới giấy trắng: bước keo sang giấy mạnh hơn bước ô màu sang viền tem.
+// Ô xám và ô đen nhạt như ảnh thật. Sony XQ-AS52 trượt 6 khung và 1 ảnh liền vì bắt nhầm mép keo.
+for (const top of [0.6, 0.8, 1])
+  for (const glue of [60, 35]) {
+    const glued = scene([0, 0, 0], () => 1, [[200, 300]]);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const u = ((x - 200) * 15) / SIDE,
+          v = ((y - 300) * 15) / SIDE;
+        const stamp = Math.min(u, v) >= 0 && Math.max(u, v) < 15;
+        const around = u >= -2.5 && u < 17.5 && v >= -top && v < 17.5;
+        const k = 4 * (y * W + x);
+        for (let c = 0; c < 3; c++)
+          glued.data[k + c] = stamp
+            ? [0.96, 0.88, 0.8][c] * (45 + glued.data[k + c] * 0.44)
+            : around
+              ? glue
+              : [160, 152, 144][c];
+      }
+    const { corners, blurred } = findStamps(blur(glued, 1), 24);
+    assert.equal(corners.length, 1, `keo ${glue}, rộng ${top} mm phía trên tem`);
+    assert.equal(blurred[0], false);
+    const off = Math.max(
+      ...[0, 1, 2, 3].map((i) =>
+        Math.hypot(corners[0][i][0] * W - 200 - (i % 3 ? SIDE : 0), corners[0][i][1] * H - 300 - (i > 1 ? SIDE : 0)),
+      ),
+    );
+    assert.ok(off < 2.5, `góc tem lệch ${off} điểm`);
+  }
+
 // Đèn vàng, tem trong bóng của khung tối: bản làm sáng kịch trần kênh đỏ thì màu gốc vẫn phải đúng, không thành 255.
 {
   const warm = scene([250, 240, 222], (x, y) => (Math.hypot(x - 97, y - 537) < 100 ? 0.064 : 0.16));

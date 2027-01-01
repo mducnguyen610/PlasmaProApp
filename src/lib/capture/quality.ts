@@ -51,7 +51,7 @@ export function withStamps<Q extends CaptureQuality>(q: Q, stamps: StampCheck[])
   const dark = stamps.length > 0 && Math.max(...stamps.map((s) => s.white)) < DARK_STAMP;
   const blurred = depth !== null && depth < BLURRED_SEAM,
     // Khe còn đậm nhưng cạnh đã nhòe (ảnh rung nhẹ) thì nhắc, không bắt chụp lại.
-    soft = depth !== null && (depth < SOFT_SEAM || (edge !== null && edge < BLURRED_SEAM));
+    soft = depth !== null && (depth < SOFT_SEAM || (edge !== null && edge < SOFT_SEAM));
   if (!q.metrics || (!dark && !soft && !glare)) return q;
   return {
     ...q,

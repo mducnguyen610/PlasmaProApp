@@ -96,6 +96,7 @@ git diff origin/master -U0 -- src | grep -E "^\+" | grep -nE "(gap|[pP]adding[A-
 ## Mô-đun gốc và bản dựng
 
 - `modules/plasma-usb` (USB/UART, chỉ Android) là mã gốc viết tay, được sửa. Mã JS nạp mô-đun gốc bằng `requireOptionalNativeModule`, nên Expo Go và bản web vẫn chạy nhưng không có USB thật; khi thêm chỗ gọi mô-đun gốc, giữ đường lùi đó.
+- Chia sẻ tệp qua `src/lib/shareFile.ts`, không gọi thẳng `expo-sharing`: trên Android, ứng dụng nhận tệp có thể đóng màn hình của app, khi đó mọi lần chia sẻ sau đều bị từ chối. `modules/plasma-share` (chỉ Android) mở bảng tách khỏi app và không chờ.
 - Thư mục `/ios`, `/android` ở gốc repo do Expo sinh ra (Continuous Native Generation) và nằm trong `.gitignore`; cấu hình gốc đặt trong `app.json` và config plugin.
 - Dựng APK thử USB: `npx eas-cli@latest build -p android --profile usb-thu`. Hướng dẫn đầy đủ: `docs/huong-dan/chay-usb-android.md`.
 - Gửi bản iPhone lên TestFlight: hồ sơ `testflight-*` trong `eas.json`, xem `docs/huong-dan/testflight-ios.md`.

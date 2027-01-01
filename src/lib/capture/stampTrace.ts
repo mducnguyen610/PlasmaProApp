@@ -64,6 +64,6 @@ export async function shareTrace() {
   const out = new File(Paths.cache, `tem-${new Date().toISOString().slice(0, 19).replaceAll(':', '')}.zip`);
   out.create({ overwrite: true });
   out.write(await zip.generateAsync({ type: 'uint8array' }));
-  const Sharing = await import('expo-sharing');
-  await Sharing.shareAsync(out.uri, { UTI: 'public.zip-archive', mimeType: 'application/zip' });
+  const { shareFile } = await import('../shareFile');
+  await shareFile(out.uri, { UTI: 'public.zip-archive', mimeType: 'application/zip' });
 }

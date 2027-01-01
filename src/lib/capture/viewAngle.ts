@@ -205,6 +205,10 @@ const MEMORY_MS = 3000;
 /** Hai lần đọc lệch dưới AGREE độ là cùng một hướng. Lệch quá JUMP độ là hướng khác, lớn hơn nhiễu của một lần đọc. */
 const AGREE = 6;
 const JUMP = 12;
+/** Lần đọc mới lệch mọi lần cũ quá mức này: tem dán trên tay đã xoay cùng máy, hoặc lần này đọc sai. Chờ lần sau mới biết, nên chưa hiện góc. */
+const LOST = 32;
+/** Nghiêng quá mức này thì không đọc được tem nữa, nên số suy từ cảm biến cũng không đáng tin. */
+const MAX_VIEW = 65;
 /**
  * Có cảm biến xoay thì góc vẫn theo máy giữa hai lần đọc tem, nên giữ được lâu hơn.
  * Galaxy A54 đọc một khung mỗi 1,9 giây: mức này chịu được một khung đọc hỏng mà đĩa góc không tắt.
@@ -232,14 +236,20 @@ export function createViewAngle() {
   let inside = false;
   let toward: Toward | undefined;
   const listeners = new Set<() => void>();
+  const unsure = () => {
+    const last = reads[reads.length - 1];
+    return reads.length > 1 && reads.slice(0, -1).every((r) => angleBetween(r.normal, last.normal) > LOST);
+  };
   const read = (now: number): View | null => {
     const tracked = sensorAt !== null && now - sensorAt < SENSOR_GAP_MS;
     if (!reads.length || now - reads[reads.length - 1].at >= (tracked ? TRACKED_MS : STAMP_TTL)) return null;
+    if (unsure()) return null;
     const recent = reads
       .filter((r) => now - r.at < (tracked ? TRACKED_MS : MEMORY_MS))
       .slice(sensorAt === null ? -3 : -5);
     const views = recent.map((r) => viewOf(undo(turn, r.normal)));
-    return { x: median(views.map((v) => v.x)), y: median(views.map((v) => v.y)) };
+    const view = { x: median(views.map((v) => v.x)), y: median(views.map((v) => v.y)) };
+    return Math.hypot(view.x, view.y) > MAX_VIEW ? null : view;
   };
   const changed = (now: number) => {
     const view = read(now);
@@ -292,13 +302,15 @@ export function createViewAngle() {
       reads = [...reads.slice(-4), { at: now, normal: apply(then, mean) }];
       // Hai lần đọc mới khớp nhau mà cùng lệch xa các lần cũ: máy hoặc tem đã sang hướng khác, trung vị sẽ giữ số cũ quá lâu.
       const [before, last] = reads.slice(-2);
-      if (
-        last !== before &&
-        reads.length > 2 &&
-        angleBetween(before.normal, last.normal) < AGREE &&
-        reads.slice(0, -2).some((r) => angleBetween(r.normal, last.normal) > JUMP)
-      )
-        reads = reads.slice(-2);
+      if (reads.length > 1) {
+        const apart = angleBetween(before.normal, last.normal);
+        // Đang xoay cả tay lẫn máy thì hai lần mới cũng lệch nhau, nhưng vẫn gần nhau hơn hẳn so với các lần cũ.
+        const far = (r: { normal: Vec }) => {
+          const gap = angleBetween(r.normal, last.normal);
+          return gap > JUMP && apart < Math.max(AGREE, gap / 2);
+        };
+        if (reads.slice(0, -2).some(far)) reads = reads.slice(-2);
+      }
       changed(now);
     },
     /**
@@ -306,7 +318,7 @@ export function createViewAngle() {
      * xoay đang theo được máy và đã có đủ lần đọc thì đọc thưa hơn. Máy không có cảm biến thì đọc mọi khung.
      */
     due(now: number) {
-      if (sensorAt === null || now - sensorAt >= SENSOR_GAP_MS || reads.length < SETTLED_READS) return true;
+      if (sensorAt === null || now - sensorAt >= SENSOR_GAP_MS || reads.length < SETTLED_READS || unsure()) return true;
       return now - reads[reads.length - 1].at >= REREAD_MS;
     },
     read,

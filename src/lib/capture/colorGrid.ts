@@ -42,6 +42,8 @@ function locate(
   minimum: number,
   reach: number,
   blurry: boolean,
+  /** Lấy bước sáng đầu tiên tính từ trong tem ra, thay vì bước mạnh nhất. Dùng khi sát ngoài tem có nét tối như vết keo, nét bút. */
+  inner = false,
 ): { quad: Quad; blurred: boolean } | null {
   const { data, width: w, height: h } = image;
   const cos = Math.cos(radians) * scale,
@@ -64,13 +66,19 @@ function locate(
       // Tìm bước chuyển sang viền trắng phía ngoài.
       const step = 0.5 / scale,
         half = Math.max(reach / scale, 0.13);
+      const steps: [number, number][] = [];
       for (let d = 4.8; d <= 8.9; d += step) {
         const outer = read(d + half),
           diff = outer - read(d - half);
+        steps.push([d, outer >= 135 ? diff : 0]);
         if (outer >= 135 && diff > Math.max(28, rise)) {
           rise = diff;
           at = d;
         }
+      }
+      if (inner && at) {
+        const first = steps.findIndex(([, diff], i) => diff > 28 && !(steps[i + 1]?.[1] > diff));
+        if (first >= 0) [at, rise] = steps[first];
       }
       if (at) {
         let sum = 0,
@@ -230,7 +238,10 @@ function searchGrids(
     if (inertia > n * n * 0.24) continue;
     const at = [x + 0.5, y + 0.5, Math.atan2(-im, -re) / 4, Math.sqrt(n) / 4, minimum] as const;
     raster ??= recolor(image, [red, green, blue]);
-    const q = locate(raster, ...at, SHARP, false) ?? locate(raster, ...at, SOFT, blurry);
+    const q =
+      locate(raster, ...at, SHARP, false) ??
+      locate(raster, ...at, SHARP, false, true) ??
+      locate(raster, ...at, SOFT, blurry);
     if (q) {
       result.push(q.quad);
       blurred.push(q.blurred);
