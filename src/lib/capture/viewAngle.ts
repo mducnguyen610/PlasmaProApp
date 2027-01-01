@@ -250,6 +250,8 @@ const REREAD_MS = 1800;
  * sai số khớp trên Sony XQ-AS52 thường 0,002 đến 0,01.
  */
 const SPREAD = 6;
+/** Chỉ còn một lần đọc cũ quá mức này thì không dùng để chọn nghiệm: tay có thể đã xoay cùng máy trong lúc đó. */
+const STALE_MS = 5000;
 const FAR = 3;
 const FIT = 0.015;
 /** Khớp kém quá mức này là góc tem đọc hỏng vì nhòe. Chỉ dùng khi không còn lần đọc nào khác. */
@@ -366,6 +368,7 @@ export function createViewAngle() {
       if (poses[0].error > BAD_FIT && known && now - known.at < TRACKED_MS) return;
       const then = trail.find((s) => s.at >= takenAt)?.turn ?? turn;
       const fixed = poses.map((p) => ({ ...p, normal: apply(then, p.normal) }));
+      if (reads.length === 1 && now - reads[0].at > STALE_MS) reads = [];
       reads = [...reads.slice(-4), { at: now, normal: fixed[0].normal, poses: fixed }];
       settle();
       // Hai lần đọc mới khớp nhau mà cùng lệch xa các lần cũ: máy hoặc tem đã sang hướng khác, trung vị sẽ giữ số cũ quá lâu.

@@ -525,6 +525,18 @@ const lean = (deg: number, x = 0.4): Quad => {
     [x, 0.2],
   ];
 };
+/** Tem 15 mm ở giữa khung, máy cách 175 mm, lệch deg độ, vẽ đúng phối cảnh. */
+const turnedStamp = (deg: number) =>
+  [
+    [-7.5, -7.5],
+    [7.5, -7.5],
+    [7.5, 7.5],
+    [-7.5, 7.5],
+  ].map(([u, v]) => {
+    const a = (deg * Math.PI) / 180,
+      z = 175 + u * Math.sin(a);
+    return [0.5 + (u * Math.cos(a)) / z, 0.5 + v / z];
+  }) as Quad;
 const taken = (view: number, deg: number, extra = {}) =>
   ({
     previewGrid: undefined,
@@ -541,11 +553,32 @@ assert.deepEqual(kinds([taken(1, 25), taken(2, 28), taken(0, 3), taken(3, 25), t
   'same_view',
 ]);
 assert.deepEqual(
-  kinds([taken(1, 25), taken(2, 28), taken(0, 17)]).at(-1),
+  kinds([taken(1, 25), taken(2, 28), taken(0, 0, { framing: { ...single, view: 0, stamps: [turnedStamp(17)] } })]).at(
+    -1,
+  ),
   'tilt',
   'ảnh chính nghiêng quá 15° thì nhắc',
 );
 assert.deepEqual(kinds([taken(1, 25), taken(2, 28), taken(0, 13)]).at(-1), '');
+// Ảnh chính diện thật của Sony XQ-AS52, máy lệch 10° và 13° mà độ dẹt ra 15° và 19° vì tem nằm phía trên khung: không nhắc chụp lại.
+for (const stamp of [
+  [
+    [0.3162, 0.3282],
+    [0.4249, 0.2956],
+    [0.4666, 0.3814],
+    [0.3583, 0.4113],
+  ],
+  [
+    [0.4217, 0.2896],
+    [0.5236, 0.2621],
+    [0.5525, 0.3419],
+    [0.4523, 0.3666],
+  ],
+] as Quad[]) {
+  assert.ok(stampTilt(stamp, 3024, 4032) > 14.9);
+  const front = taken(0, 0, { width: 3024, height: 4032, framing: { ...single, view: 0, stamps: [stamp] } });
+  assert.equal(kinds([taken(1, 25), taken(2, 28), front]).at(-1), '');
+}
 // Máy sang trái 20°, tem nằm lệch 3 cm về cùng phía: tem gần như không dẹt nhưng góc đã đổi, không được báo chính diện.
 const leftView: Quad = [
   [0.289211, 0.466352],

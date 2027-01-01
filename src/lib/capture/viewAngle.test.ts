@@ -308,3 +308,21 @@ console.log('viewAngle: đạt');
   view.observe([[{ normal: normal(-35, -17), error: 0.04 }]], 9500, 9500);
   near(view.read(9500)!.x, 10, 2);
 }
+// Còn đúng một lần đọc quá cũ thì không kéo nghiệm: tay và máy đã cùng xoay trong lúc đó (Sony XQ-AS52, khung 69).
+{
+  const view = createViewAngle();
+  view.rotate([0, 0, 0], 0);
+  view.observe([[{ normal: normal(-15, -22), error: 0.006 }]], 0, 0);
+  for (let t = 50; t <= 7400; t += 50) view.rotate([0, 0, 0], t);
+  view.observe(
+    [
+      [
+        { normal: normal(12, -4), error: 0.0055 },
+        { normal: normal(-11, -22), error: 0.0106 },
+      ],
+    ],
+    7400,
+    7400,
+  );
+  near(view.read(7400)!.x, 12, 1);
+}
