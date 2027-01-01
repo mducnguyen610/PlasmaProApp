@@ -12,7 +12,7 @@ export interface View {
 }
 export interface ViewStatus {
   inside: boolean;
-  /** Hướng dịch máy để tới góc cần chụp. */
+  /** Hướng đưa máy để tới góc cần chụp. */
   toward: Toward;
 }
 
@@ -268,7 +268,8 @@ export function createViewAngle() {
   let reads: { at: number; normal: Vec; poses: Pose[] }[] = [];
   /** Xét từng nghiệm làm hướng đúng, lấy hướng mà cả chuỗi lần đọc khớp nhất, rồi chọn nghiệm của mỗi lần theo hướng đó. */
   const settle = () => {
-    if (reads.every((r) => r.poses.length === 1)) return;
+    // Không có cảm biến thì không biết máy đã xoay bao nhiêu, nên lần đọc cũ không phân biệt được hai nghiệm.
+    if (sensorAt === null || reads.every((r) => r.poses.length === 1)) return;
     const cost = (r: (typeof reads)[number], p: Pose, toward: Vec) =>
       Math.min(FAR, angleBetween(p.normal, toward) / SPREAD) ** 2 + (p.error ** 2 - r.poses[0].error ** 2) / FIT ** 2;
     const nearest = (r: (typeof reads)[number], toward: Vec) =>

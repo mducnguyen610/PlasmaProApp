@@ -496,7 +496,7 @@ assert.equal(lostReason({ ...seenAt, side: 0.05 }, 2000), 'far');
 assert.equal(lostReason({ ...seenAt, side: 0.05, margin: 0.02 }, 2000), 'edge');
 assert.equal(lostReason(seenAt, 5001), undefined);
 
-// Đã biết hướng cần dịch thì không nhắc chung “Máy đang nghiêng”.
+// Nghiêng là cố ý khi đổi góc, hoặc đã đo được góc: không nhắc “Máy đang nghiêng”. Ảnh chính diện chưa đo được góc thì vẫn nhắc.
 const slanted: Quad = [
   [0.3, 0.3],
   [0.7, 0.3],
@@ -504,5 +504,6 @@ const slanted: Quad = [
   [0.3, 0.5],
 ];
 const slant = { preview: stampPreview([slanted], [false], 1100) };
-assert.equal(derive({ ...slant, index: 1 }).stamps.status, 'review');
+assert.equal(derive({ ...slant, index: 0 }).stamps.status, 'review');
+assert.equal(derive({ ...slant, index: 1 }).stamps.status, 'detected');
 assert.equal(derive({ ...slant, index: 1, posed: true }).stamps.status, 'detected');

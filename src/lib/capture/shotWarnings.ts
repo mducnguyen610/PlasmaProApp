@@ -158,7 +158,7 @@ export function frontAdvice({ quality: q, wound }: Pick<CaptureShot['capture'], 
     flagged(q.reflection) ||
     (flagged(q.lighting) && (q.metrics?.clippedFraction ?? 0) > PREVIEW_PROFILE.clippedFraction)
   )
-    return 'Ảnh trước bị lóa. Hãy nghiêng máy một chút';
+    return 'Ảnh trước bị lóa. Hãy đổi hướng đèn';
   if (flagged(q.lighting)) return 'Ảnh trước bị tối. Hãy ra vị trí sáng hơn';
   return null;
 }

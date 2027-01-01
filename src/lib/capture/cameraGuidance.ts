@@ -49,7 +49,8 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
   const sample = input.guide && now >= input.guide.at && now - input.guide.at <= MAX_GAP ? input.guide : null;
   const seen = preview && now >= preview.at && now - preview.at < STAMP_TTL ? preview : null;
   // Trên hai mặt, ít nhất một tem luôn bị nhìn nghiêng nên không coi tem dẹt là lỗi. Độ nghiêng kiểm lại trên ảnh đã chụp.
-  const chart = seen && (mode === 'planes' || input.posed) ? withoutSkew(seen) : seen;
+  // Ảnh nghiêng cố ý cũng vậy: nhắc hướng thẳng lúc đó là trái với góc cần chụp.
+  const chart = seen && (mode === 'planes' || input.posed || (isWhole(mode) && !!index)) ? withoutSkew(seen) : seen;
   const split = mode === 'sections';
   const required = requiredStamps(mode, index);
   const missing = !!chart && chart.count < required;

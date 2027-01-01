@@ -236,7 +236,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
             if (!unclear) assert.match(action, /Dịch máy sang trái đến khi khớp dải mờ/);
             // Mũi tên theo đúng câu nhắc: căn lại sang trái, hoặc không có khi chưa rõ hướng.
             assert.equal(await p.getByTestId('mui-ten-dich').count(), unclear ? 0 : 1);
-            assert.equal(await p.getByLabel(/^Gợi ý dịch máy sang hướng trái/).count(), unclear ? 0 : 1);
+            assert.equal(await p.getByLabel(/^Gợi ý đưa máy sang hướng trái/).count(), unclear ? 0 : 1);
           }
           await shot('ghost');
           await click('Đổi hướng');
@@ -260,7 +260,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
           await shot('auto');
         } else if (process.env.SERIES && !sections) {
           await p.getByTestId('xac-nhan-goc').waitFor();
-          assert.match(await p.getByTestId('huong-dan-chup').innerText(), /^Dịch máy /);
+          assert.match(await p.getByTestId('huong-dan-chup').innerText(), /^Đưa máy /);
           await p.getByTestId('mui-ten-dich').waitFor();
           await shot('confirm' + i);
           if (i === 2) {

@@ -16,7 +16,7 @@ const arrows = ['arrow-forward', 'arrow-down', 'arrow-back', 'arrow-up'] as cons
 export function DirectionPicker({ select }: { select: (edge: Edge) => void }) {
   return (
     <View style={{ gap: space.m }}>
-      <Text style={{ color: stage.text, fontSize: T.titleM, fontWeight: '700' }}>Bạn sẽ dịch máy theo hướng nào?</Text>
+      <Text style={{ color: stage.text, fontSize: T.titleM, fontWeight: '700' }}>Bạn sẽ đưa máy theo hướng nào?</Text>
       <Text style={{ color: stage.textSoft }}>
         Bắt đầu ở một đầu vết thương. Chọn hướng đi tới đầu còn lại theo màn hình điện thoại.
       </Text>
@@ -191,7 +191,10 @@ export function CaptureTraining({
               Cầm chắc hai cạnh bằng hai tay. Giữ điện thoại song song với vùng chụp. Đặt vết ở giữa khung.
             </Text>
             <Grip tilt />
-            <Text style={copy}>Khi đổi góc, dịch cả máy rồi nghiêng nhẹ ống kính về tâm. Tránh để tay che sáng.</Text>
+            <Text style={copy}>
+              Khi đổi góc, đưa máy sang bên khoảng 5 đến 7 cm và nghiêng về phía vết. Giữ vết ở giữa khung. Tránh để tay
+              che sáng.
+            </Text>
           </>
         )}
         {practice && (

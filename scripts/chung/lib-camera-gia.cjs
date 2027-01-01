@@ -75,7 +75,9 @@ async function lapCamera(page, dau = {}) {
           v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
         const diem = (x, y) => {
           const p = [0, 1, 2].map((i) => [58, -56, 180][i] + (x - 7.5) * u[i] + (y - 7.5) * v[i]);
-          return [N / 2 + (N * p[0]) / p[2], N / 2 + (N * p[1]) / p[2]];
+          // Phối cảnh tính cho đúng chỗ này trong khung, nên tem không trượt theo nền: trượt đi là thành góc nhìn khác.
+          const k = window.__canh;
+          return [N / 2 + (N * p[0]) / p[2] - k.dx, N / 2 + (N * p[1]) / p[2] - k.dy];
         };
         const o = (x, y, s, mauO) => {
           c.fillStyle = mauO;

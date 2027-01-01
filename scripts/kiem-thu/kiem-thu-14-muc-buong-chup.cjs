@@ -116,7 +116,7 @@ const khongThem = async (p, n, t) => {
 const coHuong = async (p) => ({
   chu: (await chuCua(p, 'huong-dan-chup')).match(/sang trái|sang phải|lên trên|xuống dưới/)?.[0],
   doc: await p.evaluate(() =>
-    [...document.querySelectorAll('[aria-label^="Gợi ý dịch máy sang hướng"]')]
+    [...document.querySelectorAll('[aria-label^="Gợi ý đưa máy sang hướng"]')]
       .filter((e) => e.checkVisibility())
       .map((e) => e.getAttribute('aria-label').match(/hướng ([^.]+)/)[1]),
   ),
@@ -1369,7 +1369,7 @@ const CA = {
           await s.canh({ ...GOC[2], gocMay: [-28, 0] });
           await wait(p, 900);
           ok(
-            await hoi(p, async () => /Dịch máy sang phải để hướng thẳng/.test(await chuCua(p, 'huong-dan-chup'))),
+            await hoi(p, async () => /Đưa máy sang phải để hướng thẳng/.test(await chuCua(p, 'huong-dan-chup'))),
             'ảnh chính diện: máy nghiêng mà không nhắc',
           );
           await s.anh('chinh-dien-nghieng');
@@ -1422,12 +1422,12 @@ const CA = {
       const nhac = (mau) => hoi(p, async () => mau.test(await chuCua(p, 'huong-dan-chup')), 8000);
       await vao(s, 'kt-d');
       await s.canh({ nghieng: 0, gocMay: [0, 0] });
-      ok(await nhac(/Dịch máy sang trái/), 'chưa nhắc sang trái: ' + (await chuCua(p, 'huong-dan-chup')));
+      ok(await nhac(/Đưa máy sang trái/), 'chưa nhắc sang trái: ' + (await chuCua(p, 'huong-dan-chup')));
       ok(await mot(p, 'dia-goc'), 'thiếu đĩa góc');
       await s.anh('chua-toi');
       ok(await khongThem(p, 0, 3700), 'tự chụp khi chưa tới góc');
       await s.canh({ gocMay: [-36, 0] });
-      ok(await nhac(/Dịch máy sang phải/), 'đi quá mà không nhắc quay lại: ' + (await chuCua(p, 'huong-dan-chup')));
+      ok(await nhac(/Đưa máy sang phải/), 'đi quá mà không nhắc quay lại: ' + (await chuCua(p, 'huong-dan-chup')));
       await s.anh('qua-goc');
       await s.canh({ dx: -90, dy: 40, gocMay: [-20, 0] });
       ok(await nhac(/Tự chụp sau [123]/), 'tới góc mà không đếm: ' + (await chuCua(p, 'huong-dan-chup')));
@@ -1437,7 +1437,7 @@ const CA = {
       await wait(p, 900);
       await dungTuChup(p);
       await s.canh({ dx: 90, dy: 50, gocMay: [0, 0] });
-      ok(await nhac(/Dịch máy sang phải/), 'chụp tay không nhắc hướng: ' + (await chuCua(p, 'huong-dan-chup')));
+      ok(await nhac(/Đưa máy sang phải/), 'chụp tay không nhắc hướng: ' + (await chuCua(p, 'huong-dan-chup')));
       await s.canh({ gocMay: [20, 0] });
       ok(await nhac(/Đã sẵn sàng/), 'chụp tay không báo sẵn sàng: ' + (await chuCua(p, 'huong-dan-chup')));
     },

@@ -32,7 +32,7 @@ export function lightAdvice(issue: LightIssue, flash = false): string {
     case 'too_bright':
       return flash ? 'Ảnh đang quá sáng. Hãy tắt flash' : 'Ảnh đang quá sáng. Hãy tránh đèn chiếu trực tiếp';
     case 'glare':
-      return flash ? 'Ảnh bị lóa. Hãy thử tắt flash' : 'Ảnh bị lóa. Hãy nghiêng máy một chút';
+      return flash ? 'Ảnh bị lóa. Hãy thử tắt flash' : 'Ảnh bị lóa. Hãy đổi hướng đèn';
     case 'uneven':
       return 'Tem hoặc vết bị bóng che. Hãy đổi vị trí đứng';
   }
