@@ -12,6 +12,7 @@ import type { DeviceCapabilities } from './types';
 import { frameMirrored } from './grabFrame';
 import { useWoundTracker } from './useWoundTracker';
 import { createViewAngle, type Toward } from './viewAngle';
+import { traceStamp } from './stampTrace';
 import { observeRotation, waitSteady } from './observeRotation';
 import { createMotion } from './steadyHand';
 import { waitForFrame } from './waitForFrame';
@@ -316,6 +317,7 @@ export function useCaptureCamera({
   const take = async (autoHoldMs?: number) => {
     if (!mounted.current || busy || inFlight.current || shutter.current.locked) return;
     inFlight.current = true;
+    traceStamp('gate', undefined, { shutter: autoHoldMs ? 'auto' : 'manual' });
     setError('');
     setBlocked([]);
     setBusy(true);

@@ -429,7 +429,7 @@ export const captureUI = {
   disc: 60,
   icon: 22,
   /** Đĩa chỉ góc máy ở góc khung ngắm. */
-  dial: 88,
+  dial: 104,
   card: { borderRadius: radius.card, padding: space.m, gap: space.s, backgroundColor: stage.surfaceHi },
   action: { minHeight: navigation.touch, minWidth: navigation.touch, alignItems: 'center', justifyContent: 'center' },
   label: { color: stage.accent, fontSize: T.small, fontWeight: '600', textAlign: 'center' },

@@ -47,6 +47,8 @@ t('GATE-04 tự chụp chỉ khi đo được đủ sáng', () => {
   const lit = (light: boolean | null) => lightOk(captureGate({ cameraReady: true, checks: [chk('light', light)] }));
   assert.deepEqual([lit(true), lit(false), lit(null)], [true, false, false]);
   assert.equal(lightOk(captureGate({ cameraReady: true, checks: [] })), false);
+  const shaded = { ...chk('light', false), issue: 'uneven' as const };
+  assert.equal(lightOk(captureGate({ cameraReady: true, checks: [shaded] })), true, 'bóng che không chặn xanh');
 });
 t('GATE-05 đo sáng trên khung xem', () => {
   const at = (meanLuma: number | null, clippedFraction = 0, now = 100) =>

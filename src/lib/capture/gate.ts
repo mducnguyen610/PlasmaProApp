@@ -66,7 +66,12 @@ export function captureGate({ cameraReady, checks }: LiveGateInput): GateResult 
 }
 
 /** Đủ sáng để tự chụp. Chưa đo được thì chưa tự chụp. Chụp tay không cần điều kiện này. */
-export const lightOk = (gate: GateResult) => gate.checks.some((c) => c.key === 'light' && c.ok === true);
+/**
+ * Bóng che chỉ kết luận được khi đã đọc tem, nên không chặn viền xanh. Sony XQ-AS52: cả 5 ảnh bị nhắc bóng che đều đọc được tem.
+ * Ảnh đã chụp vẫn được kiểm ánh sáng riêng.
+ */
+export const lightOk = (gate: GateResult) =>
+  gate.checks.some((c) => c.key === 'light' && (c.ok === true || c.issue === 'uneven'));
 
 /** Cổng cho ảnh từ thư viện: nhận diện chỉ để gợi ý, đủ sáng, không chói, đủ nét, và phân tích được ảnh. */
 export function galleryGate(input: {

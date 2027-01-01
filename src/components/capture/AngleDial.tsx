@@ -11,7 +11,7 @@ const REACH = 35;
 const SCALE = (MIDDLE - 8) / REACH;
 const REFRESH_MS = 100;
 
-/** Chấm là góc máy hiện tại, vòng là góc cần chụp. Chưa đọc được góc thì vòng màu xám và có dấu hỏi ở giữa. Tự vẽ lại theo cảm biến để không vẽ lại cả màn camera. */
+/** Chấm là góc máy hiện tại, vòng là góc cần chụp. Chưa đọc được góc thì vòng màu xám và có dấu hỏi ở giữa. Số là còn lệch bao nhiêu độ. Tự vẽ lại theo cảm biến để không vẽ lại cả màn camera. */
 export function AngleDial({
   at,
   angle,
@@ -35,6 +35,8 @@ export function AngleDial({
   const target = viewTarget(index);
   const far = view ? Math.max(1, Math.hypot(view.x, view.y) / REACH) : 1;
   const tint = !view ? stage.textSoft : done ? stage.green : stage.amber;
+  // Còn lệch bao nhiêu độ nữa thì tới góc cần chụp.
+  const off = view ? Math.round(Math.hypot(view.x - target.x, view.y - target.y)) : 0;
   const ring = { x: MIDDLE + target.x * SCALE, y: MIDDLE + target.y * SCALE, r: viewTolerance(index) * SCALE };
   return (
     <View
@@ -60,6 +62,19 @@ export function AngleDial({
             fill={stage.text}
           >
             ?
+          </Text>
+        )}
+        {view && !done && (
+          <Text
+            testID="do-lech"
+            x={target.y > 0 ? SIZE - 10 : MIDDLE}
+            y={target.y > 0 ? MIDDLE - 8 : SIZE - 12}
+            fontSize={17}
+            fontWeight="700"
+            textAnchor={target.y > 0 ? 'end' : 'middle'}
+            fill={stage.text}
+          >
+            {off + '°'}
           </Text>
         )}
         {view && (

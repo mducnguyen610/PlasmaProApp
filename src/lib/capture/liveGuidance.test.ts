@@ -428,6 +428,27 @@ for (const change of [
 }
 assert.deepEqual(autoStep(started, front, false, 1100).state, emptyHold());
 assert.deepEqual(autoStep(started, front, true, 3800).state, emptyHold());
+// Một khung trượt tem thì đếm tiếp, hai khung liền thì đếm lại, khung trượt không tự bấm máy.
+{
+  const good = (at: number) => derive({ index: 0, guide: { ...quiet, at }, now: at, preview: { ...preview, at } });
+  const lost = (at: number) => derive({ index: 0, guide: { ...quiet, at }, now: at, preview: null });
+  const first = autoStep(emptyHold(), good(2000), true, 2000).state;
+  const miss = autoStep(first, lost(2800), false, 2800, true);
+  assert.equal(miss.fire, false);
+  assert.equal(miss.state.since, 2000);
+  assert.equal(
+    autoStep(miss.state, lost(2800), false, 2900, true).state.since,
+    2000,
+    'vẽ lại cùng khung không tính là trượt thêm',
+  );
+  assert.equal(autoStep(miss.state, good(3600), true, 3600).fire, true, 'đủ giờ ở khung đọc được thì chụp');
+  assert.equal(
+    autoStep(miss.state, lost(3600), false, 3600, true).state.since,
+    null,
+    'trượt hai khung liền thì đếm lại',
+  );
+  assert.equal(autoStep(first, lost(2800), false, 2800).state.since, null, 'sai góc hay thiếu sáng thì đếm lại ngay');
+}
 console.log('PASS tự chụp một ảnh, ngắt đếm, tem và vùng chung');
 
 // The countdown must finish on a camera that needs up to a second per frame, not restart at each marker scan.

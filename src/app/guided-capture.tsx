@@ -4924,14 +4924,21 @@ export default function CaptureFlow() {
                       accessibilityLabel={auto ? 'Tạm dừng tự chụp' : 'Bật tự chụp'}
                       disabled={locked}
                       onPress={() => onceTap('right', () => setAuto(!auto))}
-                      style={captureUI.action}
+                      // Đang bật thì sáng nền, để biết máy sẽ tự chụp.
+                      style={[
+                        captureUI.action,
+                        { borderRadius: space.m, paddingHorizontal: space.s, borderWidth: 1, borderColor: K.primary },
+                        auto && { backgroundColor: K.primary },
+                      ]}
                     >
                       <AppIcon
                         name={auto ? 'pause-circle-outline' : 'play-circle-outline'}
                         size={captureUI.icon}
-                        color={K.primary}
+                        color={auto ? K.bg : K.primary}
                       />
-                      <Text style={captureUI.label}>{auto ? 'Tạm dừng' : 'Tự chụp'}</Text>
+                      <Text style={[captureUI.label, auto && { color: K.bg }]}>
+                        {auto ? 'Đang tự chụp' : 'Tự chụp'}
+                      </Text>
                     </Pressable>
                   )
                 )

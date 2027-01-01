@@ -51,7 +51,7 @@ const frontText = {
 };
 /** Hướng đo từ tem. front: ảnh chính diện, cần máy vuông góc với da. */
 export const angleText = (toward: NonNullable<Move>, front: boolean) =>
-  front ? `${frontText[toward]} để hướng thẳng vào vết` : ORBIT_TEXT[toward];
+  front ? `${frontText[toward]} để hướng thẳng vào tem` : ORBIT_TEXT[toward];
 export const READING_ANGLE = 'Đang đọc tem để đo góc. Hãy giữ tem trong khung';
 export const CHECKING = 'Đang kiểm tra ảnh. Chờ một chút nhé';
 export const SHOOTING = 'Đang chụp. Hãy giữ yên máy';
@@ -92,7 +92,8 @@ export function cameraPrompt(c: CaptureController, flash = false): Prompt {
     );
   }
   if (g.correction) return attention(g.correction);
-  if (light) return attention(lightAdvice(light, flash));
+  // Bóng che mà tem vẫn đọc rõ thì không giành chỗ của câu chỉ hướng.
+  if (light && (light !== 'uneven' || stamps.status === 'review')) return attention(lightAdvice(light, flash));
   if (stamps.status === 'review') {
     const markers = stamps.overlay?.markers;
     const code = (Object.keys(markerHints) as MarkerCode[]).find((k) => markers?.some((m) => m.issues.includes(k)));

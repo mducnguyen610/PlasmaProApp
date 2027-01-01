@@ -12,6 +12,8 @@ export interface HoldState {
   since: number | null;
   lastSampleAt: number | null;
   fired: boolean;
+  /** Khung vừa trượt tem trong lúc đang đếm. Chỉ bỏ qua một khung, khung trượt thứ hai liền sau thì đếm lại. */
+  missedAt?: number;
 }
 export const emptyHold = (): HoldState => ({ since: null, lastSampleAt: null, fired: false });
 

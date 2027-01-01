@@ -271,6 +271,15 @@ export function CaptureCamera(props: CaptureCameraProps) {
   // Xanh là chụp được ngay, không đòi giữ yên: lúc bấm máy tự chờ tay yên. Chỉ tự chụp mới cần yên từ trước (autoStep).
   const good = canTake && lit && aligned(guidance) && !holding && !error && !issueCode;
   const green = good && angleReady;
+  // Chỉ trượt tem ở khung này, mọi thứ khác vẫn đúng: tự chụp chưa đếm lại ngay.
+  const missed =
+    !good &&
+    angleReady &&
+    canTake &&
+    !holding &&
+    !error &&
+    !issueCode &&
+    (guidance.stamps.status === 'missing' || guidance.stamps.status === 'unknown');
   // Chỉ báo đỏ khi tình trạng kéo dài, để khung không nhấp nháy theo từng khung xem.
   const stopping = useSustained(!!prompt.stop && canTake, STOP_AFTER_MS);
   // Lỗi cần xử lý là đỏ. Đang mở camera hoặc kiểm tra ảnh chỉ là chờ, dùng màu trung tính.
@@ -289,6 +298,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const why = TRACE
     ? JSON.stringify({
         level,
+        auto: !!auto,
+        suspendAuto: !!suspendAuto,
         step: guideIndex,
         canTake,
         lit,
@@ -337,7 +348,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
       if (auto && (error || issueCode)) setAuto?.(false);
       return;
     }
-    const next = autoStep(hold.current, guidance, good, Date.now());
+    const next = autoStep(hold.current, guidance, good, Date.now(), missed);
     hold.current = next.state;
     setCountdown(Math.floor(next.progress * 30) / 30);
     if (next.fire) {
@@ -351,6 +362,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     busy,
     guidance,
     good,
+    missed,
     setAuto,
     verifyAngle,
     guideIndex,
