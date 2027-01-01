@@ -100,8 +100,11 @@ export const messageBox = (
   height,
 });
 
-/** Chỗ đặt đĩa góc: góc trên trái, dưới nút đèn, rồi hai góc dưới. null khi chỗ nào cũng che thứ khác. */
-export function dialSpot(frame: Size, side: number, inset: number, torch: number, message: Box, avoid: Box[]) {
+/**
+ * Chỗ đặt đĩa góc: góc trên trái, dưới nút đèn, rồi hai góc dưới. null khi chỗ nào cũng che thứ khác.
+ * Chỗ đang đứng (at) còn trống thì giữ nguyên, để đĩa không nhảy qua lại.
+ */
+export function dialSpot(frame: Size, side: number, inset: number, torch: number, message: Box, avoid: Box[], at = 0) {
   const right = frame.width - inset - side,
     low = frame.height - inset - side;
   const spots = [
@@ -110,7 +113,9 @@ export function dialSpot(frame: Size, side: number, inset: number, torch: number
     [inset, low],
     [right, low],
   ].map(([x, y]): Box => ({ x, y, width: side, height: side }));
-  return spots.find((spot) => ![message, ...avoid].some((b) => overlaps(b, spot))) ?? null;
+  const free = (i: number) => ![message, ...avoid].some((b) => overlaps(b, spots[i]));
+  const next = free(at) ? at : spots.findIndex((_, i) => free(i));
+  return next < 0 ? null : { box: spots[next], at: next };
 }
 /**
  * Mép đặt thông báo trên ảnh. hard: tem và cung chỉ hướng, soft: vết.

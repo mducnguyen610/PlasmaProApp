@@ -1,3 +1,4 @@
+import { traceStamp } from '@/lib/capture/stampTrace';
 import { STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL } from '@/lib/wound/areaLabel';
 import { patientTitle } from '@/lib/patient/patientIdentity';
 import { FaceMeasure } from '@/components/capture/FaceMeasure';
@@ -739,7 +740,9 @@ export default function CaptureFlow() {
   const resumeAuto = useRef(false);
   const onceTap = useTapGuard();
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
-  const recognizeQueue = useRef<Promise<void>>(Promise.resolve());
+  /** Ảnh chờ nhận diện vết. Chạy khi đã rời khung ngắm, vì V5 làm khung ngắm đứng 1 đến 2 giây mỗi ảnh. */
+  const wounds = useRef<{ captureId: string; recognize: () => Promise<LateWound | null> }[]>([]);
+  const recognizing = useRef(false);
   /** Vết nhận diện xong sau khi ảnh đã vào bộ, theo captureId. */
   const [lateWounds, setLateWounds] = useState<Record<string, LateWound>>({});
   const persistSet = (draft: CaptureSetDraft) => {
@@ -984,8 +987,10 @@ export default function CaptureFlow() {
     shotRef.current = next;
     setShotSet(next);
     setDraftSave('saving');
+    const startedAt = Date.now();
     void persistSet(next)
       .then((savedDraft) => {
+        traceStamp('save', undefined, { shots: next.shots.length, ms: Date.now() - startedAt });
         // Chỉ nhận bản đã lưu nếu chưa có thay đổi mới hơn trong lúc lưu.
         if (shotRef.current !== next) return;
         shotRef.current = savedDraft;
@@ -1002,7 +1007,8 @@ export default function CaptureFlow() {
   // Gắn vết nhận diện xong muộn vào đúng ảnh. Chạy lại mỗi khi bộ ảnh đổi, nên một lượt lưu nháp xen giữa không làm mất.
   useEffect(() => {
     const dr = shotRef.current;
-    if (!dr?.shots.some((s) => !s.capture.wound && lateWounds[s.capture.captureId])) return;
+    // Đang lưu hoặc đã lưu vào hồ sơ thì không ghi lại nháp.
+    if (busy || saved || !dr?.shots.some((s) => !s.capture.wound && lateWounds[s.capture.captureId])) return;
     applySet({
       ...dr,
       shots: dr.shots.map((s) => {
@@ -1010,7 +1016,38 @@ export default function CaptureFlow() {
         return late ? { ...s, capture: { ...s.capture, ...late } } : s;
       }),
     });
-  }, [lateWounds, shotSet]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lateWounds, shotSet, busy, saved]); // eslint-disable-line react-hooks/exhaustive-deps
+  const restful =
+    !(name === 'capture' && shots.length < SET_MAX) &&
+    !retakeKey &&
+    !checking &&
+    !analyzing &&
+    !busy &&
+    !restoring &&
+    !saved;
+  const mayRecognize = useRef(restful);
+  useEffect(() => {
+    mayRecognize.current = restful;
+    if (!restful || recognizing.current) return;
+    recognizing.current = true;
+    void (async () => {
+      const found: Record<string, LateWound> = {};
+      while (mayRecognize.current && wounds.current.length) {
+        const { captureId, recognize } = wounds.current.shift()!;
+        if (!shotRef.current?.shots.some((s) => s.capture.captureId === captureId)) continue;
+        const wound = await recognize().catch(() => null);
+        if (wound) found[captureId] = wound;
+      }
+      recognizing.current = false;
+      if (Object.keys(found).length) setLateWounds((old) => ({ ...old, ...found }));
+    })();
+  }, [restful, shots.length]);
+  useEffect(
+    () => () => {
+      mayRecognize.current = false;
+    },
+    [],
+  );
   // Lưu cả trạng thái đang chỉnh theo đúng mã ảnh. Không ghi đè phiếu khi đã chuyển sang đánh giá.
   useEffect(() => {
     if (
@@ -1576,19 +1613,21 @@ export default function CaptureFlow() {
     const framing = mode && quickFrame(cs.capture, mode, stamps, viewIndex);
     if (later) {
       const { captureId } = cs.capture;
-      // Lần lượt từng ảnh, để không giành bộ xử lý với khung ngắm và ảnh kế.
-      recognizeQueue.current = recognizeQueue.current.then(async () => {
-        const seen = await recognize();
-        if (!seen?.found) return;
-        const { roi, quality, automaticMeasurement, wound } = metadataFor(
-          shot,
-          seen,
-          await check(seen),
-          captureId,
-          null,
-          true,
-        );
-        if (wound) setLateWounds((old) => ({ ...old, [captureId]: { roi, quality, automaticMeasurement, wound } }));
+      wounds.current.push({
+        captureId,
+        recognize: async () => {
+          const seen = await recognize();
+          if (!seen?.found) return null;
+          const { roi, quality, automaticMeasurement, wound } = metadataFor(
+            shot,
+            seen,
+            await check(seen),
+            captureId,
+            null,
+            true,
+          );
+          return wound ? { roi, quality, automaticMeasurement, wound } : null;
+        },
       });
     }
     if (framing) {
@@ -3524,7 +3563,6 @@ export default function CaptureFlow() {
                   !!resumeDraft ||
                   checking ||
                   busy ||
-                  draftSave === 'saving' ||
                   draftSave === 'error'
                 }
                 mode={mode}
@@ -4607,7 +4645,8 @@ export default function CaptureFlow() {
           err: '',
         }
       : null;
-  const pending = busy || checking || restoring || !!cameraActions?.busy || draftSave === 'saving';
+  const locked = busy || checking || restoring || !!cameraActions?.busy;
+  const pending = locked || draftSave === 'saving';
   const exitFlow = (ask?: boolean) => {
     if (pending) return;
     if (setMode && draftSave === 'error' && shots.length) {
@@ -4866,11 +4905,8 @@ export default function CaptureFlow() {
                 )
               }
               shutter={
-                notice ? null : draftSave === 'saving' ? (
-                  <Muted>Đang lưu…</Muted>
-                ) : (
-                  !cameraActions?.needsPermission && cameraActions?.shutter
-                )
+                // Lưu nháp chạy nền theo hàng đợi, không lấy mất nút chụp.
+                notice ? null : !cameraActions?.needsPermission && cameraActions?.shutter
               }
               timer={
                 notice ? (
@@ -4887,7 +4923,7 @@ export default function CaptureFlow() {
                       testID="tu-chup"
                       accessibilityRole="button"
                       accessibilityLabel={auto ? 'Tạm dừng tự chụp' : 'Tiếp tục tự chụp'}
-                      disabled={pending}
+                      disabled={locked}
                       onPress={() => onceTap('right', () => setAuto(!auto))}
                       style={captureUI.action}
                     >

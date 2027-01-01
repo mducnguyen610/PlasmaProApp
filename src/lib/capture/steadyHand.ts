@@ -8,9 +8,12 @@ const STEADY_MS = 150;
 const SILENT_MS = 400;
 /** Tay run liên tục thì vẫn chụp, bước kiểm độ nét sẽ báo nếu ảnh mờ. */
 const LIMIT_MS = 1200;
+/** Lấy nét lâu hơn hạn trên thì vẫn cho tay thêm chừng này để yên lại. */
+const AFTER_FOCUS_MS = 400;
 
-export function createSteadyHand(startedAt: number) {
+export function createSteadyHand(startedAt: number, ready = true) {
   let heard = false;
+  let readyAt = ready ? startedAt : null;
   let since: number | null = null;
   return {
     rotate(rate: Vec, now: number) {
@@ -18,8 +21,16 @@ export function createSteadyHand(startedAt: number) {
       if (Math.hypot(...rate) > STEADY_RATE) since = null;
       else since ??= now;
     },
+    /** Lấy nét xong. Trước lúc này tay có yên cũng chưa chụp, vì còn có thể cử động lại. */
+    ready(now: number) {
+      readyAt ??= now;
+    },
     done: (now: number) =>
-      now - startedAt >= (heard ? LIMIT_MS : SILENT_MS) || (since !== null && now - since >= STEADY_MS),
+      (readyAt !== null &&
+        (heard
+          ? now >= Math.max(startedAt + LIMIT_MS, ready ? 0 : readyAt + AFTER_FOCUS_MS)
+          : now >= startedAt + SILENT_MS)) ||
+      (readyAt !== null && since !== null && now - since >= STEADY_MS),
   };
 }
 

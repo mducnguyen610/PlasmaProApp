@@ -1444,7 +1444,7 @@ const CA = {
     },
   ],
   'BC09-D': [
-    'Chụp tay: đang kiểm ảnh vừa chụp thì hướng dẫn góc kế, nút chụp còn khóa; vết gắn vào ảnh sau; ảnh hỏng thì quay lại góc đó',
+    'Chụp tay: đang kiểm ảnh vừa chụp thì hướng dẫn góc kế, nút chụp còn khóa; không chữ Đang lưu thay nút chụp; vết gắn sau khi đủ ảnh; ảnh hỏng thì quay lại góc đó',
     {},
     async (s, ok) => {
       const { p } = s;
@@ -1461,6 +1461,11 @@ const CA = {
         };
       });
       ok(/Từ trái/.test(await body(p)), 'ảnh đầu không phải từ trái');
+      await p.evaluate(() => {
+        new MutationObserver(() => {
+          if (!document.querySelector('[data-testid="nut-chup-bo"]')) window.__matNut = true;
+        }).observe(document.body, { childList: true, subtree: true });
+      });
       await id(p, 'nut-chup-bo').click();
       ok(
         await hoi(p, async () => /Từ phải/.test(await body(p)) && (await khoa()) && (await soAnh(p)) === 0, 4000),
@@ -1469,16 +1474,18 @@ const CA = {
       ok(!/Đang kiểm tra ảnh/.test(await body(p)), 'vẫn bắt chờ kiểm tra ảnh');
       ok(await hoi(p, async () => (await soAnh(p)) === 1 && !(await khoa()), 9000), 'kiểm xong mà chưa mở nút chụp');
       ok(/Từ phải/.test(await body(p)), 'kiểm xong thì đổi góc');
-      ok(
-        await hoi(p, async () => !!(await anhNhap(p, 'kt-d'))[0]?.capture.wound?.hull?.length, 12000),
-        'vết nhận diện sau không được gắn vào ảnh trong nháp',
-      );
+      ok(!(await p.evaluate(() => window.__matNut)), 'nút chụp biến mất trong lúc kiểm hoặc lưu ảnh');
       await s.canh({ ...GOC[1], toi: 0.995 });
       await wait(p, 900);
       await id(p, 'nut-chup-bo').click();
       await wait(p, 400);
       ok(await hoi(p, async () => /chưa dùng được/.test(await body(p)), 9000), 'ảnh hỏng mà không báo');
       ok(/Từ phải/.test(await body(p)) && (await soAnh(p)) === 1, 'ảnh hỏng mà không quay lại đúng góc');
+      const coVet = async () => (await anhNhap(p, 'kt-d')).filter((x) => x.capture.wound?.hull?.length).length;
+      ok((await coVet()) === 0, 'nhận diện vết chen vào lúc đang ngắm');
+      await p.evaluate(() => (window.__docCham = 0));
+      await chupBo(s, { tu: 2, canhBo: GOC.map((g) => ({ ...g, toi: false })) });
+      ok(await hoi(p, async () => (await coVet()) === 5, 20000), 'đủ ảnh mà vết chưa gắn hết: ' + (await coVet()));
     },
   ],
   'BC09-B': [

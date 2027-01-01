@@ -129,7 +129,8 @@ export function useCaptureCamera({
   const [released, setReleased] = useState(false);
   if (released ? !busy : lookAhead && busy && !shooting) setReleased(!released);
   const working = busy && !released;
-  const tracking = liveVisible && ready && !working;
+  // Đo góc chờ đọc tem xong, vì hai việc giành nhau bộ xử lý. Hình xem trước và lời hướng dẫn vẫn chạy.
+  const tracking = liveVisible && ready && !busy;
   const tracker = useWoundTracker(
     tracking,
     camera,
@@ -338,7 +339,7 @@ export function useCaptureCamera({
               await tracker.focusShot();
             } else await new Promise((resolve) => setTimeout(resolve, Platform.OS === 'web' ? 50 : 450));
           };
-          await Promise.all([settle(), waitSteady()]);
+          await waitSteady(settle());
           await waitForFrame();
           await tracker.keepUpright();
           if (!mounted.current || token !== generation.current || !camera.current)

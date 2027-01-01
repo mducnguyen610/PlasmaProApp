@@ -104,9 +104,10 @@ assert.equal(messagePlace('bottom', inside, both(pill), 12, [high], [wound]), 'b
 {
   const frame = { width: 390, height: 520 };
   const low = messageBox('bottom', frame, { width: 220, height: 40 }, 12);
+  assert.equal(dialSpot(frame, 88, 12, 48, low, [], 1)?.at, 1, 'chỗ đang đứng còn trống thì không nhảy');
   const spot = (avoid: Parameters<typeof dialSpot>[5], message = low) => {
-    const box = dialSpot(frame, 88, 12, 48, message, avoid);
-    return box && [box.x, box.y];
+    const box = dialSpot(frame, 88, 12, 48, message, avoid)?.box;
+    return box ? [box.x, box.y] : null;
   };
   const stamp = { x: 20, y: 20, width: 40, height: 40 };
   assert.deepEqual(spot([]), [12, 12]);

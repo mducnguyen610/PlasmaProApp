@@ -1,3 +1,4 @@
+import { holdsPrompt, PROMPT_MS, samePrompt, type ShownPrompt } from '@/lib/capture/promptHold';
 import { angleText, cameraPrompt, CHECKING, SHOOTING, READING_ANGLE } from './cameraPrompt';
 import { AimLayer, aimText } from './AimLayer';
 import { AngleDial } from './AngleDial';
@@ -125,6 +126,22 @@ function useSustained(on: boolean, ms: number) {
     };
   }, [on, ms]);
   return on && held;
+}
+
+/** Lời nhắc đang hiện: giữ tối thiểu PROMPT_MS khi chỉ đổi từ việc chỉnh này sang việc chỉnh khác. */
+function useHeldPrompt(next: ShownPrompt) {
+  const [held, setHeld] = useState({ prompt: next, free: false });
+  // Mất số liệu thoáng qua thì giữ câu cũ, chỉ báo khi kéo dài.
+  const lost = useSustained(!!next.passing, PROMPT_MS);
+  const free = next.passing ? lost : held.free;
+  if (!samePrompt(held.prompt, next) && (free || !holdsPrompt(held.prompt, next)))
+    setHeld({ prompt: next, free: false });
+  useEffect(() => {
+    if (held.free) return;
+    const timer = setTimeout(() => setHeld((now) => (now === held ? { ...now, free: true } : now)), PROMPT_MS);
+    return () => clearTimeout(timer);
+  }, [held]);
+  return held.prompt;
 }
 
 function GateList({ checks }: { checks: GateCheck[] }) {
@@ -342,6 +359,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     liveVisible,
   ]);
   const [place, setPlace] = useState<Place>('bottom');
+  const [dialAt, setDialAt] = useState(0);
   const [messageSize, setMessageSize] = useState({
     bottom: { width: 220, height: 40 },
     top: { width: 220, height: 40 },
@@ -352,8 +370,9 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const confirmNow = verifyAngle && manualAngle && !needsCorrection && autoAvailable && !waiting && allowed;
   const manualCheck = !angleReady && !needsCorrection;
   // Chưa có kết quả tem thì chưa có số đo góc: nói rõ đang đọc, không chỉ hướng như đã đo.
-  const readingAngle = manualCheck && manualAngle && !angle && guidance.stamps.status === 'unknown';
-  const instruction = !compact
+  // Ảnh trước còn đang kiểm thì nói luôn góc kế.
+  const readingAngle = !locked && manualCheck && manualAngle && !angle && guidance.stamps.status === 'unknown';
+  const liveText = !compact
     ? tip
     : waiting
       ? controller.shooting
@@ -386,7 +405,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
                           ? tip
                           : prompt.action;
   // Một hướng duy nhất cho câu nhắc, cung chỉ hướng và nhãn trợ năng.
-  const move =
+  const liveMove =
     still || waiting || !allowed || readingAngle
       ? null
       : manualCheck
@@ -394,6 +413,16 @@ export function CaptureCamera(props: CaptureCameraProps) {
         : good || (manualAngle && angleReady)
           ? null
           : prompt.move;
+  const shown = useHeldPrompt({
+    text: liveText ?? '',
+    move: liveMove,
+    attention: prompt.tone === 'attention',
+    steady: compact && level === 'adjust' && !still && !waiting && !aimText(controller.aim),
+    passing: readingAngle || guidance.stamps.status === 'unknown',
+    slot: guideIndex,
+  });
+  const instruction = shown.text;
+  const move = shown.move as typeof liveMove;
   const angleDone =
     !still &&
     !readingAngle &&
@@ -431,7 +460,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
         };
   // Nhãn đứng trên câu nhắc, để biết mức độ mà không cần nhớ nghĩa của màu.
   const verdict =
-    message.testID === 'huong-dan-chup' && !failure && !waiting && prompt.tone === 'attention'
+    message.testID === 'huong-dan-chup' && !failure && !waiting && shown.attention
       ? level === 'stop'
         ? 'Chưa nên chụp'
         : level === 'adjust'
@@ -466,13 +495,20 @@ export function CaptureCamera(props: CaptureCameraProps) {
       : place;
   if (wanted !== place) setPlace(wanted);
   // Đĩa góc nhường chỗ cho tem, cung chỉ hướng và thông báo.
-  const dial =
+  const spot =
     controller.dial && !still && !holding && !waiting && guideIndex !== undefined && view.width > 0
-      ? dialSpot(view, captureUI.dial, space.m, captureUI.touch, messageBox(wanted, view, sizes[wanted], space.m), [
-          ...stampBoxes,
-          ...(arc ? [arc.box] : []),
-        ])
+      ? dialSpot(
+          view,
+          captureUI.dial,
+          space.m,
+          captureUI.touch,
+          messageBox(wanted, view, sizes[wanted], space.m),
+          [...stampBoxes, ...(arc ? [arc.box] : [])],
+          dialAt,
+        )
       : null;
+  if (spot && spot.at !== dialAt) setDialAt(spot.at);
+  const dial = spot?.box ?? null;
   useLayoutEffect(() => {
     if (!onControls) return;
     onControls({

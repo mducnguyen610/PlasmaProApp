@@ -31,11 +31,14 @@ export function observeRotation(onRate: (rate: Vec, at: number) => void): () => 
   };
 }
 
-/** Chờ tay yên rồi mới chụp, vì cú chạm nút cũng làm máy rung. Quá hạn thì vẫn chụp. */
-export function waitSteady(): Promise<void> {
-  if (Platform.OS === 'web') return Promise.resolve();
-  return new Promise((resolve) => {
-    const hand = createSteadyHand(Date.now());
+/**
+ * Chờ tay yên rồi mới chụp, vì cú chạm nút cũng làm máy rung. Quá hạn thì vẫn chụp.
+ * Theo dõi tay ngay từ lúc bấm, song song với lấy nét, nhưng chỉ xong khi tay đang yên ở lúc lấy nét xong.
+ */
+export async function waitSteady(focusing: Promise<void>): Promise<void> {
+  if (Platform.OS === 'web') return focusing;
+  await new Promise<void>((resolve, reject) => {
+    const hand = createSteadyHand(Date.now(), false);
     let stop = () => {};
     const timer = setInterval(() => {
       if (!hand.done(Date.now())) return;
@@ -44,5 +47,13 @@ export function waitSteady(): Promise<void> {
       resolve();
     }, 30);
     stop = observeRotation((rate) => hand.rotate(rate, Date.now()));
+    focusing.then(
+      () => hand.ready(Date.now()),
+      (error) => {
+        clearInterval(timer);
+        stop();
+        reject(error);
+      },
+    );
   });
 }
