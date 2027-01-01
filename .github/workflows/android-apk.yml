@@ -23,6 +23,10 @@ on:
         type: choice
         options: [ca-hai, day-du, thu-thap]
         default: ca-hai
+      go_loi:
+        description: 'Bật nút Gửi log và ghi log tem (chỉ để gỡ lỗi)'
+        type: boolean
+        default: false
 
 concurrency:
   group: android-apk-${{ inputs.ref || github.ref }}
@@ -43,6 +47,8 @@ jobs:
     env:
       # app.config.js và gói JS cùng đọc biến này.
       EXPO_PUBLIC_APP_VARIANT: ${{ matrix.ban }}
+      # Tên đầy đủ của biến phải có trong mã để gói JS nhận giá trị.
+      EXPO_PUBLIC_STAMP_TRACE: ${{ inputs.go_loi && '1' || '' }}
       HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' }}
     steps:
       - uses: actions/checkout@v7
@@ -96,6 +102,7 @@ jobs:
           [ "$LABEL" = "HEAD" ] && LABEL=ref
           SIGN=$([ "$HAS_KEY" = "true" ] && echo ky-rieng || echo ky-thu-nghiem)
           BAN=$([ "$EXPO_PUBLIC_APP_VARIANT" = "thu-thap" ] && echo ThuThap || echo DayDu)
+          [ "$EXPO_PUBLIC_STAMP_TRACE" = "1" ] && BAN="$BAN-GoLoiTem"
           FILE="PlasmaPro-$BAN-$LABEL-$SHA-$SIGN.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$FILE"
           echo "file=$FILE" >> "$GITHUB_OUTPUT"
