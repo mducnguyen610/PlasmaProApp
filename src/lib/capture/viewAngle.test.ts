@@ -222,3 +222,20 @@ console.log('viewAngle: đạt');
   view.observe([normal(21, 0)], 2100, 2100);
   near(view.read(2100)!.x, 20, 1.5);
 }
+// Sony XQ-AS52: tem đo −32° nhưng app hiện 19°, lệch 51°. Dựng lại theo giả thuyết lần đọc liền trước nằm giữa số cũ và số mới, nên che mất chỗ lệch.
+{
+  const view = createViewAngle();
+  view.rotate([0, 0, 0], 0);
+  for (const [at, y] of [
+    [100, 19],
+    [600, 20],
+    [1100, -5],
+    [1600, -32],
+  ])
+    view.observe([normal(5, y)], at, at);
+  assert.equal(view.read(1600), null, 'số sắp hiện lệch xa lần đọc mới nhất thì chưa hiện');
+  assert.equal(view.due(1650), true, 'phải đọc lại ngay');
+  assert.equal(view.detail(1600).reads.length, 4);
+  view.observe([normal(5, -31)], 2100, 2100);
+  near(view.read(2100)!.y, -31, 1.5);
+}

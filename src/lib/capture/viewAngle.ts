@@ -151,6 +151,7 @@ function fitPose(seen: number[], normal: Vec, edge: Vec, at: Vec): { error: numb
 }
 
 export const viewOf = ([x, y, z]: Vec): View => ({ x: Math.atan2(x, z) * DEG, y: Math.atan2(y, z) * DEG });
+const normalOf = ({ x, y }: View): Vec => unit([Math.tan(x / DEG), Math.tan(y / DEG), 1]);
 
 /** Trục đang chỉ phải thua trục kia quá mức này mới đổi, để câu nhắc không nhảy qua lại. */
 const AXIS_MARGIN = 4;
@@ -236,19 +237,26 @@ export function createViewAngle() {
   let inside = false;
   let toward: Toward | undefined;
   const listeners = new Set<() => void>();
-  const unsure = () => {
-    const last = reads[reads.length - 1];
-    return reads.length > 1 && reads.slice(0, -1).every((r) => angleBetween(r.normal, last.normal) > LOST);
-  };
-  const read = (now: number): View | null => {
-    const tracked = sensorAt !== null && now - sensorAt < SENSOR_GAP_MS;
-    if (!reads.length || now - reads[reads.length - 1].at >= (tracked ? TRACKED_MS : STAMP_TTL)) return null;
-    if (unsure()) return null;
+  const isTracked = (now: number) => sensorAt !== null && now - sensorAt < SENSOR_GAP_MS;
+  /** Trung vị các lần đọc còn hạn, tính theo tư thế máy lúc này. */
+  const middle = (now: number): View => {
     const recent = reads
-      .filter((r) => now - r.at < (tracked ? TRACKED_MS : MEMORY_MS))
+      .filter((r) => now - r.at < (isTracked(now) ? TRACKED_MS : MEMORY_MS))
       .slice(sensorAt === null ? -3 : -5);
     const views = recent.map((r) => viewOf(undo(turn, r.normal)));
-    const view = { x: median(views.map((v) => v.x)), y: median(views.map((v) => v.y)) };
+    return { x: median(views.map((v) => v.x)), y: median(views.map((v) => v.y)) };
+  };
+  const unsure = (now: number) => {
+    if (reads.length < 2) return false;
+    const last = reads[reads.length - 1];
+    if (reads.slice(0, -1).every((r) => angleBetween(r.normal, last.normal) > LOST)) return true;
+    // Một lần đọc cũ tình cờ gần lần mới thì chưa đủ: số sắp hiện cũng phải gần lần đọc mới nhất.
+    return angleBetween(normalOf(middle(now)), undo(turn, last.normal)) > LOST;
+  };
+  const read = (now: number): View | null => {
+    if (!reads.length || now - reads[reads.length - 1].at >= (isTracked(now) ? TRACKED_MS : STAMP_TTL)) return null;
+    if (unsure(now)) return null;
+    const view = middle(now);
     return Math.hypot(view.x, view.y) > MAX_VIEW ? null : view;
   };
   const changed = (now: number) => {
@@ -318,10 +326,17 @@ export function createViewAngle() {
      * xoay đang theo được máy và đã có đủ lần đọc thì đọc thưa hơn. Máy không có cảm biến thì đọc mọi khung.
      */
     due(now: number) {
-      if (sensorAt === null || now - sensorAt >= SENSOR_GAP_MS || reads.length < SETTLED_READS || unsure()) return true;
+      if (sensorAt === null || now - sensorAt >= SENSOR_GAP_MS || reads.length < SETTLED_READS || unsure(now))
+        return true;
       return now - reads[reads.length - 1].at >= REREAD_MS;
     },
     read,
+    /** Cho bản gỡ lỗi: từng lần đọc còn giữ theo tư thế máy lúc này, kèm tuổi (ms), và tốc độ xoay (độ/giây). */
+    detail: (now: number) => ({
+      reads: reads.map((r) => ({ age: now - r.at, ...viewOf(undo(turn, r.normal)) })),
+      spin: sensorAt === null ? null : Math.hypot(...lastRate) * DEG,
+      sensorAge: sensorAt === null ? null : now - sensorAt,
+    }),
     status(now: number): ViewStatus | null {
       const view = read(now);
       return view && { ...viewStatus(view, index, false, toward), inside };

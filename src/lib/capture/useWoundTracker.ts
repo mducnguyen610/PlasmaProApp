@@ -343,6 +343,7 @@ export function useWoundTracker(
             near: !!close,
             pose: normals.map(viewOf),
             angle: angle?.read(Date.now()),
+            angleDetail: angle?.detail(Date.now()),
             shotMs: frame.trace?.shotMs,
             ev: bias.current.ev,
             mean: brightness(raster),
