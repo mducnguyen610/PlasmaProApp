@@ -16,6 +16,12 @@ export function nextMetering(point: Point | null, last: Metering | null, at: num
   return { ...target, at, focus: true };
 }
 
+/** Dịch vụ camera Sony không trả ảnh khi lệnh chụp tới trong 0,1 giây sau lệnh lấy nét, rồi sập ở lần gắn lại camera. */
+const FOCUS_SETTLE_MS = 600;
+/** Còn phải chờ bao lâu mới được chụp. Lệnh chỉ đo sáng không cần chờ. */
+export const focusWait = (focusedAt: number, now: number) =>
+  Math.max(0, Math.min(FOCUS_SETTLE_MS, focusedAt + FOCUS_SETTLE_MS - now));
+
 export async function bounded<T>(task: Promise<T>, ms: number, fallback: T): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {

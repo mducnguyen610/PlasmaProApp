@@ -17,7 +17,8 @@ function edge(points: Point[], tolerance: number): Edge | null {
       const good = points.filter(([a, b]) => Math.abs(b - y - m * (a - x)) <= tolerance);
       if (good.length > best.length) best = good;
     }
-  if (best.length < 10) return null;
+  // 25 điểm dò mỗi cạnh. Trên giấy trắng, cạnh có ô A1 chỉ còn 9 điểm dù tem rõ.
+  if (best.length < 8) return null;
   const avg = (k: number) => best.reduce((s, p) => s + p[k], 0) / best.length;
   const x = avg(0),
     y = avg(1);

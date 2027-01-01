@@ -1,5 +1,7 @@
 package expo.modules.plasmametering
 
+import android.graphics.Bitmap
+import android.util.Base64
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
@@ -8,11 +10,26 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
 // Reuse the bound CameraX session. Never open a second camera alongside Expo.
 class PlasmaMeteringModule : Module() {
+  private val encoder = Executors.newSingleThreadExecutor()
+
+  // Full-resolution copy of the last frame handed out. Touched only on the encoder thread.
+  private var last: Bitmap? = null
+
+  private fun jpeg(bitmap: Bitmap, quality: Int): String {
+    val bytes = ByteArrayOutputStream().use { out ->
+      bitmap.compress(Bitmap.CompressFormat.JPEG, quality.coerceIn(1, 100), out)
+      out.toByteArray()
+    }
+    return Base64.encodeToString(bytes, Base64.NO_WRAP)
+  }
+
   override fun definition() = ModuleDefinition {
     Name("PlasmaMetering")
 
@@ -45,6 +62,57 @@ class PlasmaMeteringModule : Module() {
         promise.resolve(runCatching { result.get() }.isSuccess)
       }, ContextCompat.getMainExecutor(view.context))
     }.runOnQueue(Queues.MAIN)
+
+    // Copy of what the viewfinder shows. Aiming must not fire a full-size still every second:
+    // it overloads the phone and the camera service can crash. Returns null when there is no picture yet.
+    AsyncFunction("frame") { view: ExpoCameraView, width: Int, quality: Int, promise: Promise ->
+      val preview = (0 until view.childCount).map { view.getChildAt(it) }
+        .filterIsInstance<PreviewView>().firstOrNull()
+      val shown = if (preview?.previewStreamState?.value == PreviewView.StreamState.STREAMING) preview.bitmap else null
+      if (shown == null || shown.width == 0 || width <= 0) {
+        promise.resolve(null)
+        return@AsyncFunction
+      }
+      encoder.execute {
+        runCatching {
+          val height = (shown.height.toLong() * width / shown.width).toInt().coerceAtLeast(1)
+          val small = Bitmap.createScaledBitmap(shown, width, height, true)
+          val encoded = jpeg(small, quality)
+          if (small !== shown) small.recycle()
+          last?.recycle()
+          last = shown
+          encoded
+        }.fold({ promise.resolve(it) }, { promise.resolve(null) })
+      }
+    }.runOnQueue(Queues.MAIN)
+
+    // Part of the frame returned by the last "frame" call, at viewfinder resolution. Coordinates are 0..1.
+    AsyncFunction("patch") { x: Double, y: Double, width: Double, height: Double, quality: Int, promise: Promise ->
+      encoder.execute {
+        runCatching {
+          last?.let { whole ->
+            val left = (x * whole.width).roundToInt().coerceIn(0, whole.width - 1)
+            val top = (y * whole.height).roundToInt().coerceIn(0, whole.height - 1)
+            val part = Bitmap.createBitmap(
+              whole, left, top,
+              (width * whole.width).roundToInt().coerceIn(1, whole.width - left),
+              (height * whole.height).roundToInt().coerceIn(1, whole.height - top)
+            )
+            val encoded = jpeg(part, quality)
+            if (part !== whole) part.recycle()
+            encoded
+          }
+        }.fold({ promise.resolve(it) }, { promise.resolve(null) })
+      }
+    }
+
+    OnDestroy {
+      encoder.execute {
+        last?.recycle()
+        last = null
+      }
+      encoder.shutdown()
+    }
 
     // Exposure compensation applies to both the preview and still photos.
     AsyncFunction("setBias") { view: ExpoCameraView, ev: Double, promise: Promise ->

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Svg, { Circle, Line } from 'react-native-svg';
+import Svg, { Circle, Line, Text } from 'react-native-svg';
 import { View } from 'react-native';
 import { viewTarget, viewTolerance, type View as Angle, type ViewAngle } from '@/lib/capture/viewAngle';
 import { captureUI, stage } from '@/theme';
@@ -11,7 +11,7 @@ const REACH = 35;
 const SCALE = (MIDDLE - 8) / REACH;
 const REFRESH_MS = 100;
 
-/** Chấm là góc máy hiện tại, vòng là góc cần chụp. Chưa đọc được góc thì chỉ có vòng màu xám. Tự vẽ lại theo cảm biến để không vẽ lại cả màn camera. */
+/** Chấm là góc máy hiện tại, vòng là góc cần chụp. Chưa đọc được góc thì vòng màu xám và có dấu hỏi ở giữa. Tự vẽ lại theo cảm biến để không vẽ lại cả màn camera. */
 export function AngleDial({
   at,
   angle,
@@ -49,6 +49,19 @@ export function AngleDial({
         <Line x1={MIDDLE} y1={8} x2={MIDDLE} y2={SIZE - 8} stroke={stage.border} />
         <Line x1={8} y1={MIDDLE} x2={SIZE - 8} y2={MIDDLE} stroke={stage.border} />
         <Circle testID="vong-dich" cx={ring.x} cy={ring.y} r={ring.r} fill="none" stroke={tint} strokeWidth={3} />
+        {!view && (
+          <Text
+            testID="chua-co-goc"
+            x={MIDDLE}
+            y={MIDDLE + 6}
+            fontSize={17}
+            fontWeight="700"
+            textAnchor="middle"
+            fill={stage.text}
+          >
+            ?
+          </Text>
+        )}
         {view && (
           <Circle
             testID="cham-goc"

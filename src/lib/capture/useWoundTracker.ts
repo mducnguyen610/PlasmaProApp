@@ -15,10 +15,12 @@ import { sample as readPatch } from './stampColor';
 import { findStamps } from './colorGrid';
 import { stampLight, type StampLight } from './stampLight';
 import { TRACE, traceStamp } from './stampTrace';
-import { LIVE_STAMP_SIDE } from './markerQuality';
+import { LIVE_STAMP_SIDE, MIN_STAMP_SIDE } from './markerQuality';
+import { stampRegion } from './readFine';
 import { refineCorners } from './stampRefine';
 import { DEFAULT_FOCAL, stampNormal, viewOf, type ViewAngle } from './viewAngle';
-import { cropFrame, SQUARE_RATIO } from './square';
+import { centerCrop, cropFrame, SQUARE_RATIO } from './square';
+import type { Quad } from '../measure/stampCalibration';
 import type { CameraView } from 'expo-camera';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { requireOptionalNativeModule } from 'expo-modules-core';
@@ -28,7 +30,7 @@ import { followAim, startAim, type Aim } from './aim';
 import { CameraRefused, grabFrame, type SmallFrame } from './grabFrame';
 import { getRecognizer } from '@/lib/ai';
 
-import { bounded, nextBias, nextMetering, NO_BIAS, type Bias, type Metering } from './metering';
+import { bounded, focusWait, nextBias, nextMetering, NO_BIAS, type Bias, type Metering } from './metering';
 import { cameraGate } from './cameraGate';
 import { FRAME_TIMEOUT_MS } from './cameraRevival';
 import { coverMap, smoothDetection, type WoundDetection } from './woundDetect';
@@ -47,8 +49,28 @@ const exposure =
     : requireOptionalNativeModule<{ setBias?: (tag: number, ev: number) => Promise<boolean> }>('PlasmaMetering');
 
 const TRACK_INTERVAL = 500;
+/** Nghỉ ít nhất nửa thời gian vừa xử lý, để máy chậm còn chỗ cho giao diện và không nóng lên. */
+const rest = (spent: number, interval: number) => Math.max(60, interval - spent, Platform.OS === 'web' ? 0 : spent / 2);
 /** Từ lúc gọi chụp khung tới lúc máy mở sáng, ước lượng. Dùng để khớp khung với cảm biến xoay. */
 const EXPOSURE_DELAY_MS = 100;
+
+const pause = (ms: number) => (ms > 0 ? new Promise<void>((resolve) => setTimeout(resolve, ms)) : undefined);
+
+/** Hướng mặt tem đọc trên vùng cắt nét gấp đôi khung nhỏ. null: không có vùng cắt hoặc không thấy rõ khe tem. */
+async function closeNormal(frame: SmallFrame, quad: Quad, ratio: number) {
+  const { width: w, height: h } = frame;
+  const cut = centerCrop(w, h, ratio);
+  const whole = quad.map(([x, y]) => [(cut.originX + x * cut.width) / w, (cut.originY + y * cut.height) / h]) as Quad;
+  // Tính trên khung lớn gấp 10 để làm tròn không lệch vùng cắt.
+  const region = stampRegion(whole, w * 10, h * 10);
+  const box = [region.originX / w, region.originY / h, region.width / w, region.height / h].map((v) => v / 10);
+  const raster = await frame.patch?.(box[0], box[1], box[2], box[3]);
+  if (!raster) return null;
+  const found = findStamps(raster, MIN_STAMP_SIDE);
+  const fine = found.corners.length === 1 ? refineCorners(found.raster, found.corners[0]) : null;
+  const corners = fine?.map(([x, y]) => [box[0] + x * box[2], box[1] + y * box[3]]) as Quad | undefined;
+  return corners ? stampNormal(corners, w, h, frame.focal ?? DEFAULT_FOCAL) : null;
+}
 
 /** Điểm chạm đang hiện trên khung xem. missed: chưa thấy bờ rõ ở điểm đó. */
 export interface AimView {
@@ -97,6 +119,8 @@ export function useWoundTracker(
   const previous = useRef<WoundDetection | null>(null);
   const aim = useRef<Aim | null>(null);
   const lastMeter = useRef<Metering | null>(null);
+  /** Lệnh lấy nét gần nhất. Không xóa khi khung xem dừng, vì bấm chụp cũng làm khung xem dừng. */
+  const focusedAt = useRef(-Infinity);
   const bias = useRef<Bias>(NO_BIAS);
   const applyBias = useCallback(
     async (ev: number) => {
@@ -141,10 +165,14 @@ export function useWoundTracker(
     ) {
       throw new Error('Camera đang bận. Giữ máy ổn định và thử lại.');
     }
+    // Bấm chụp ngay sau lệnh lấy nét thì ảnh có thể không bao giờ về.
+    await pause(focusWait(focusedAt.current, Date.now()));
   };
 
   const accept = useCallback(
-    (frame: SmallFrame, takenAt: number) => {
+    /** Trả về phần đo góc còn lại, vì phải chờ vùng cắt từ máy. */
+    (frame: SmallFrame, takenAt: number): ((alive: () => boolean) => Promise<void>) | undefined => {
+      let measure: ((alive: () => boolean) => Promise<void>) | undefined;
       // Gọi bộ dò qua giao diện WoundRecognizer (TR10); mô-đun không có trackFrame thì không bám.
       const track = getRecognizer().trackFrame;
 
@@ -168,19 +196,31 @@ export function useWoundTracker(
           void applyBias(change.ev);
         }
         // Bốn góc thô lệch góc nhìn tới gần 20 độ, nên chỉ đo trên góc đã khớp lại với bản vẽ tem. Tem nhòe mất khe thì không đo.
-        const normals = corners
-          .map((q, i) => {
-            const fine = found.blurred[i] ? null : refineCorners(found.raster, q);
-            return fine && stampNormal(fine, raster.width, raster.height, frame.focal ?? DEFAULT_FOCAL);
-          })
-          .filter((n) => n !== null);
-        angle?.observe(normals, takenAt, Date.now());
-        if (TRACE)
+        const readAngle = async (q: Quad, i: number) => {
+          const close = angle && (await closeNormal(frame, q, ratio).catch(() => null));
+          if (close || found.blurred[i]) return close;
+          const fine = refineCorners(found.raster, q);
+          return fine && stampNormal(fine, raster.width, raster.height, frame.focal ?? DEFAULT_FOCAL);
+        };
+        const findMs = Date.now() - lastPreview.current;
+        const light = lastLight.current,
+          shown = lastChart.current;
+        measure = async (alive) => {
+          const began = Date.now();
+          const normals = [];
+          for (const [i, q] of corners.entries()) {
+            const normal = await readAngle(q, i);
+            if (normal) normals.push(normal);
+          }
+          if (!alive()) return;
+          angle?.observe(normals, takenAt, Date.now());
+          if (!TRACE) return;
           traceStamp(corners.length ? 'found' : 'missed', frame.trace?.jpeg, {
             step: guideKey,
             ratio,
             takenAt,
-            findMs: Date.now() - lastPreview.current,
+            findMs,
+            angleMs: Date.now() - began,
             grabMs: frame.trace?.grabMs,
             photo: frame.trace?.photo,
             size: [raster.width, raster.height],
@@ -189,9 +229,10 @@ export function useWoundTracker(
             angle: angle?.read(Date.now()),
             shotMs: frame.trace?.shotMs,
             ev: bias.current.ev,
-            light: lastLight.current,
-            shown: lastChart.current,
+            light,
+            shown,
           });
+        };
       }
       visible = trackingFrame(visible);
       const at = Date.now();
@@ -203,9 +244,9 @@ export function useWoundTracker(
         prior.current = next;
         setGuide(next ? { scope, value: { ...next, band: luminanceGrid(cropFrame(visible, SQUARE_RATIO)) } } : null);
       }
-      if (!track) return;
+      if (!track) return measure;
       // Dò vết tốn nhiều hơn phần còn lại. Trên điện thoại chỉ dò cách khung, kết quả vẫn mới hơn WOUND_MAX_AGE_MS.
-      if (Platform.OS !== 'web' && at - lastTrack.current < TRACK_INTERVAL) return;
+      if (Platform.OS !== 'web' && at - lastTrack.current < TRACK_INTERVAL) return measure;
       lastTrack.current = at;
       if (aim.current) {
         const before = aim.current;
@@ -219,13 +260,14 @@ export function useWoundTracker(
           previous.current = null;
           setAimView(before.seen === null ? { x: before.point[0], y: before.point[1], status: 'missed' } : null);
         }
-        return;
+        return measure;
       }
       const raw = track(visible.data, visible.width, visible.height, visible.channels, stamps);
       // Giữ vị trí cũ một nhịp khi lỡ mất dấu để khung không nhấp nháy.
       const next = smoothDetection(previous.current, raw, 0.75);
       previous.current = next.found ? next : null;
       setTracked({ detection: next, at: Date.now() });
+      return measure;
     },
     [angle, applyBias, guideKey, ratio, scope],
   );
@@ -263,7 +305,10 @@ export function useWoundTracker(
           try {
             const tag = findNodeHandle(current);
             if (tag != null) {
-              if (request.focus) setTracked(null);
+              if (request.focus) {
+                setTracked(null);
+                focusedAt.current = Date.now();
+              }
               await bounded(meter.meter(tag, request.x, request.y, request.focus), 1100, false);
             }
           } catch {
@@ -272,11 +317,16 @@ export function useWoundTracker(
         }
       }
       if (cancelled || cameraGate.holding || shutter.current.locked || current !== camera.current) return;
+      const usable = () => !cancelled && current === camera.current && !shutter.current.locked;
+      const mayShoot = async () => {
+        await pause(focusWait(focusedAt.current, Date.now()));
+        return usable() && !cameraGate.holding;
+      };
       const scan = Date.now() - lastPreview.current >= SCAN_INTERVAL;
       const asked = Date.now();
       const frame = await bounded<SmallFrame | null | 'stalled'>(
         // Từ chối lẻ tẻ thì thử lại. Từ chối liên tục quá lâu thì coi như camera đã dừng.
-        cameraGate.track(Promise.resolve(grabFrame(current, scan))).catch((error: unknown) => {
+        cameraGate.track(Promise.resolve(grabFrame(current, scan, mayShoot))).catch((error: unknown) => {
           if (error instanceof CameraRefused) cameraGate.refused();
           if (error instanceof CameraRefused && Date.now() - alive >= FRAME_TIMEOUT_MS) return 'stalled';
           throw error;
@@ -286,7 +336,7 @@ export function useWoundTracker(
       );
       if (frame === 'stalled') {
         cameraGate.hung();
-        if (!cancelled && current === camera.current && !shutter.current.locked) onStall?.();
+        if (usable()) onStall?.();
         return;
       }
       alive = Date.now();
@@ -294,8 +344,7 @@ export function useWoundTracker(
         cameraGate.framed();
         onFrame?.();
       }
-      if (frame && !cancelled && current === camera.current && !shutter.current.locked)
-        accept(frame, Math.min(Date.now(), asked + EXPOSURE_DELAY_MS));
+      if (frame && usable()) await accept(frame, Math.min(Date.now(), asked + EXPOSURE_DELAY_MS))?.(usable);
     };
     const loop = async () => {
       await Promise.resolve();
@@ -319,7 +368,7 @@ export function useWoundTracker(
             });
           await pending.current;
         }
-        await new Promise((resolve) => setTimeout(resolve, Math.max(60, interval - (Date.now() - started))));
+        await new Promise((resolve) => setTimeout(resolve, rest(Date.now() - started, interval)));
       }
     };
     void loop();

@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 export const TRACE = process.env.EXPO_PUBLIC_STAMP_TRACE === '1';
 
 /** Khung trượt giữ nhiều hơn khung nhận được, vì đó là phần cần xem lại. */
-const KEEP = { missed: 40, found: 12, photo: 16 };
+const KEEP = { missed: 40, found: 12, photo: 24, read: 0 };
 const MAX_ROWS = 3000;
 
 type Kind = keyof typeof KEEP;
@@ -25,7 +25,8 @@ export function traceStamp(kind: Kind, jpeg: string | undefined, info: Record<st
   rows.push({ at: Date.now(), kind, file, ...info });
   if (rows.length > MAX_ROWS) rows.shift();
   if (kind === 'missed') missed++;
-  emit(rows[rows.length - 1], kind === 'missed' ? jpeg : undefined);
+  // Ảnh bấm chụp luôn đẩy qua cáp, vì số lượng ít và cần đối chiếu cả ảnh đạt lẫn ảnh bị loại.
+  emit(rows[rows.length - 1], kind === 'missed' || kind === 'photo' ? jpeg : undefined);
   if (jpeg) {
     pictures.set(file, { kind, jpeg });
     const same = [...pictures].filter(([, p]) => p.kind === kind);

@@ -3,6 +3,7 @@ import { decode } from 'jpeg-js';
 import { detectStamp, type StampResult } from './stampDetect';
 import { inspectCharts, type Crop } from './colorGrid';
 import { shrink } from './quality';
+import { readFine, WHOLE_SIDE } from './readFine';
 import type { Raster } from './stampColor';
 import { discardTempPhoto } from './tempPhoto';
 import { TRACE, traceStamp } from './stampTrace';
@@ -13,6 +14,7 @@ async function withRaster<T>(
   h: number,
   processRaster: (raster: Raster) => T,
   region?: Crop,
+  longest = WHOLE_SIDE,
 ): Promise<T> {
   const context = ImageManipulator.manipulate(uri);
   try {
@@ -21,18 +23,16 @@ async function withRaster<T>(
       w = region.width;
       h = region.height;
     }
-    if (Math.max(w, h) > 800) context.resize(w >= h ? { width: 800 } : { height: 800 });
+    if (Math.max(w, h) > longest) context.resize(w >= h ? { width: longest } : { height: longest });
     const image = await context.renderAsync();
     try {
       const tmp = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.95, base64: true });
       try {
         if (!tmp.base64) throw new Error('Không đọc được ảnh tem.');
         const bytes = Uint8Array.from(atob(tmp.base64), (c) => c.charCodeAt(0));
-        const decoded = decode(bytes, { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: 48 });
-        const began = Date.now();
-        const result = processRaster(decoded);
-        if (TRACE) traceStamp('photo', tmp.base64, { photo: [w, h], region, findMs: Date.now() - began, result });
-        return result;
+        const decoded = decode(bytes, { useTArray: true, maxResolutionInMP: 1.1, maxMemoryUsageInMB: 64 });
+        if (TRACE) traceStamp('photo', tmp.base64, { photo: [w, h], region });
+        return processRaster(decoded);
       } finally {
         if (tmp.uri !== uri) await discardTempPhoto([tmp.uri]);
       }
@@ -50,8 +50,15 @@ export function readStamp(uri: string, w: number, h: number): Promise<StampResul
 }
 
 /** Đọc ảnh vừa chụp một lần cho cả tem, độ sáng và độ nét. small dùng cho evaluateCandidates. */
-export function readShot(uri: string, w: number, h: number) {
-  return withRaster(uri, w, h, (image) => ({ ...inspectCharts(image, w, h), small: shrink(image, 256) }));
+export async function readShot(uri: string, w: number, h: number) {
+  const began = Date.now();
+  const { whole, ...read } = await readFine(
+    (longest, region) => withRaster(uri, w, h, (image) => image as Raster, region, longest),
+    w,
+    h,
+  );
+  if (TRACE) traceStamp('read', undefined, { photo: [w, h], readMs: Date.now() - began, result: read });
+  return { ...read, small: shrink(whole, 256) };
 }
 
 export function readColorStamps(uri: string, w: number, h: number, region?: Crop) {

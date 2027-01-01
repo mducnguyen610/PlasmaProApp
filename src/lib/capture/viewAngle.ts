@@ -202,6 +202,9 @@ function turnBy(rate: Vec, seconds: number): Turn {
 }
 
 const MEMORY_MS = 3000;
+/** Hai lần đọc lệch dưới AGREE độ là cùng một hướng. Lệch quá JUMP độ là hướng khác, lớn hơn nhiễu của một lần đọc. */
+const AGREE = 6;
+const JUMP = 12;
 /**
  * Có cảm biến xoay thì góc vẫn theo máy giữa hai lần đọc tem, nên giữ được lâu hơn.
  * Galaxy A54 đọc một khung mỗi 1,9 giây: mức này chịu được một khung đọc hỏng mà đĩa góc không tắt.
@@ -284,6 +287,15 @@ export function createViewAngle() {
       const mean = unit([0, 1, 2].map((k) => normals.reduce((s, n) => s + n[k], 0)) as Vec);
       const then = trail.find((s) => s.at >= takenAt)?.turn ?? turn;
       reads = [...reads.slice(-4), { at: now, normal: apply(then, mean) }];
+      // Hai lần đọc mới khớp nhau mà cùng lệch xa các lần cũ: máy hoặc tem đã sang hướng khác, trung vị sẽ giữ số cũ quá lâu.
+      const [before, last] = reads.slice(-2);
+      if (
+        last !== before &&
+        reads.length > 2 &&
+        angleBetween(before.normal, last.normal) < AGREE &&
+        reads.slice(0, -2).some((r) => angleBetween(r.normal, last.normal) > JUMP)
+      )
+        reads = reads.slice(-2);
       changed(now);
     },
     read,

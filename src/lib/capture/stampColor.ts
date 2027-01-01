@@ -149,7 +149,8 @@ export function sample(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
   const [light, mid, dark, red, yellow, green, , , blue] = samples;
   // Nhận dạng bảng màu độc lập với phép khớp, kể cả khi ô trắng cháy sáng.
   if (
-    !light.every((v, k) => v > mid[k] + 25 && mid[k] > dark[k] + 20) ||
+    // Thiếu sáng thì ô xám và ô đen sát nhau: trên máy thật còn chênh 18 mức dù tem vẫn rõ.
+    !light.every((v, k) => v > mid[k] + 25 && mid[k] > dark[k] + 10) ||
     red[0] < red[1] + 30 ||
     yellow[1] < yellow[2] + 24 ||
     green[1] < green[0] + 10 ||
