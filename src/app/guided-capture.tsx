@@ -1406,8 +1406,7 @@ export default function CaptureFlow() {
     noticeIndex >= 0 && !checking ? warningNotice(warned[noticeIndex], noticeIndex, mode ?? 'standard') : '';
   // Khi ảnh vừa chụp có cảnh báo, cả màn giữ ở ảnh đó cho tới khi bác sĩ chọn chụp lại hoặc đi tiếp.
   // Đang kiểm ảnh vừa chụp thì hướng dẫn luôn góc kế, để không phải giơ máy chờ. Ảnh bị loại thì quay lại đúng góc đó.
-  const ahead =
-    checking && !auto && !retakeKey && !!mode && isWhole(mode) && name === 'capture' && shots.length + 1 < SET_MAX;
+  const ahead = checking && !retakeKey && !!mode && isWhole(mode) && name === 'capture' && shots.length + 1 < SET_MAX;
   const position = notice
     ? noticeIndex
     : retakeKey

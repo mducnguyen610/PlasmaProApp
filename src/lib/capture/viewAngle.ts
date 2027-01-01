@@ -291,6 +291,8 @@ export function createViewAngle() {
   };
   let index = 0;
   let inside = false;
+  /** Đã đọc tem lần nào từ khi đổi sang góc này chưa. Cảm biến không biết tay bệnh nhân đã xoay, nên số cũ chưa đủ để báo xanh. */
+  let measured = true;
   let toward: Toward | undefined;
   const listeners = new Set<() => void>();
   const isTracked = (now: number) => sensorAt !== null && now - sensorAt < SENSOR_GAP_MS;
@@ -330,7 +332,7 @@ export function createViewAngle() {
     if (view) {
       ({ inside, toward } = viewStatus(view, index, inside, toward));
       // Trung vị có thể còn giữ góc cũ. Sony XQ-AS52: đĩa báo 26° và viền xanh trong khi khung mới nhất chỉ 4°.
-      inside &&= latestNear();
+      inside &&= measured && latestNear();
     } else inside = false;
     listeners.forEach((l) => l());
   };
@@ -341,13 +343,13 @@ export function createViewAngle() {
         listeners.delete(listener);
       };
     },
-    /** Đổi ảnh đang chụp. Góc đã đọc vẫn đúng nên giữ lại. */
+    /** Đổi ảnh đang chụp. Góc đã đọc giữ lại để chỉ hướng, còn báo đúng góc thì chờ lần đọc mới. */
     aim(next: number) {
       if (next === index) return;
       index = next;
       toward = undefined;
-      const view = reads.length ? read(reads[reads.length - 1].at) : null;
-      inside = !!view && viewStatus(view, index).inside && latestNear();
+      measured = false;
+      inside = false;
     },
     reset() {
       turn = STILL;
@@ -380,6 +382,7 @@ export function createViewAngle() {
       const then = trail.find((s) => s.at >= takenAt)?.turn ?? turn;
       const fixed = poses.map((p) => ({ ...p, normal: apply(then, p.normal) }));
       if (reads.length === 1 && now - reads[0].at > STALE_MS) reads = [];
+      measured = true;
       reads = [...reads.slice(-4), { at: now, normal: fixed[0].normal, poses: fixed }];
       settle();
       // Hai lần đọc mới khớp nhau mà cùng lệch xa các lần cũ: máy hoặc tem đã sang hướng khác, trung vị sẽ giữ số cũ quá lâu.

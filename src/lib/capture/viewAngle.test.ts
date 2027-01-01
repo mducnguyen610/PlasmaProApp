@@ -376,3 +376,14 @@ console.log('viewAngle: đạt');
     assert.equal(view.status(at)?.inside, i < 2, `khung ${i}`);
   });
 }
+
+// Đổi sang góc kế mà số cũ tình cờ khớp: chưa đọc lại tem thì chưa báo xanh. Sony XQ-AS52 từng xanh 0,4 giây trước số đo mới.
+{
+  const view = createViewAngle();
+  view.aim(1);
+  view.observe([seen(20, 0)], 0, 0);
+  view.aim(2);
+  assert.equal(view.status(100)?.inside, false, 'số cũ không đủ để báo xanh');
+  view.observe([seen(20, 0)], 200, 200);
+  assert.equal(view.status(200)?.inside, true, 'đọc lại tem thì báo xanh');
+}

@@ -365,7 +365,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
     top: { width: 220, height: 40 },
   });
   const matched = needTwo && !!guideIndex && guidance.overlap?.status === 'matched';
-  const waiting = auto && (suspendAuto || busy);
+  // Ảnh trước còn đang kiểm mà đã hướng dẫn góc kế thì không hiện câu chờ.
+  const waiting = auto && (busy || (suspendAuto && !locked));
   const needsCorrection = prompt.tone === 'attention' || holding;
   const confirmNow = verifyAngle && manualAngle && !needsCorrection && autoAvailable && !waiting && allowed;
   const manualCheck = !angleReady && !needsCorrection;
