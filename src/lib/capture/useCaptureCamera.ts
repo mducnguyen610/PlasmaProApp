@@ -137,8 +137,11 @@ export function useCaptureCamera({
   useLayoutEffect(() => {
     if (guideIndex !== undefined) angle.aim(guideIndex);
   }, [angle, guideIndex]);
+  // Giữ cảm biến và góc đã theo dõi trong lúc chụp và kiểm tra ảnh. Xóa đi thì ngay sau mỗi ảnh app phải đoán lại hướng nghiêng
+  // từ một khung, mà một khung thường khớp được với hai hướng đối nhau.
+  const sensing = liveVisible && ready;
   useEffect(() => {
-    if (!tracking) return;
+    if (!sensing) return;
     const stop = observeRotation((rate, at) => {
       motion.rotate(rate, Date.now());
       if (measuring) angle.rotate(rate, at);
@@ -147,7 +150,7 @@ export function useCaptureCamera({
       stop();
       angle.reset();
     };
-  }, [angle, measuring, motion, tracking]);
+  }, [angle, measuring, motion, sensing]);
   // Chỉ vẽ lại khi đổi kết luận, không theo từng nhịp cảm biến.
   const angleKey = useSyncExternalStore(
     angle.subscribe,

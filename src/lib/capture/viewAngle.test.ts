@@ -289,3 +289,22 @@ console.log('viewAngle: đạt');
   view.observe([two(20, -22), two(20, -25)], 0, 0);
   near(view.read(0)!.x, 20, 1);
 }
+// Giữa hai ảnh máy bận vài giây nhưng cảm biến vẫn chạy: khung đầu sau khi chụp có nghiệm sai đứng đầu thì vẫn giữ đúng hướng.
+{
+  const view = createViewAngle();
+  view.rotate([0, 0, 0], 0);
+  const right = { normal: normal(10, -8), error: 0.009 };
+  const wrong = { normal: normal(-21, -7), error: 0.008 };
+  const clean = { normal: normal(10, -8), error: 0.004 };
+  for (const at of [0, 1000, 2000]) {
+    for (let t = at + 50; t <= at + 1000; t += 50) view.rotate([0, 0, 0], t);
+    view.observe([[clean]], at + 1000, at + 1000);
+  }
+  for (let t = 3050; t <= 9000; t += 50) view.rotate([0, 0, 0], t);
+  view.aim(2);
+  view.observe([[wrong, right]], 9000, 9000);
+  near(view.read(9000)!.x, 10, 2);
+  // Khung nhòe khớp rất kém thì bỏ qua khi còn số đo tốt.
+  view.observe([[{ normal: normal(-35, -17), error: 0.04 }]], 9500, 9500);
+  near(view.read(9500)!.x, 10, 2);
+}

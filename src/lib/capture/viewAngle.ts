@@ -246,11 +246,14 @@ const SETTLED_READS = 3;
 const REREAD_MS = 1800;
 /**
  * Chọn nghiệm theo chuỗi lần đọc: nghiệm đúng đứng yên khi bù phần máy đã xoay, nghiệm sai trôi gấp đôi góc xoay.
- * SPREAD: nhiễu hướng của một lần đọc, độ. FAR: quá mức này thì không phạt thêm. FIT: nhiễu góc tem so với cạnh tem.
+ * SPREAD: nhiễu hướng của một lần đọc, độ. FAR: quá mức này thì không phạt thêm. FIT: nhiễu góc tem so với cạnh tem,
+ * sai số khớp trên Sony XQ-AS52 thường 0,002 đến 0,01.
  */
 const SPREAD = 6;
 const FAR = 3;
-const FIT = 0.025;
+const FIT = 0.015;
+/** Khớp kém quá mức này là góc tem đọc hỏng vì nhòe. Chỉ dùng khi không còn lần đọc nào khác. */
+const BAD_FIT = 0.02;
 /** Nghiệm thứ hai khớp kém hơn chưa tới mức này thì một mình khung đó không phân biệt được. */
 const CLOSE_FIT = 4;
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
@@ -359,6 +362,8 @@ export function createViewAngle() {
     observe(stamps: Pose[][], takenAt: number, now: number) {
       const poses = joinStamps(stamps.filter((s) => s.length));
       if (!poses.length) return;
+      const known = reads[reads.length - 1];
+      if (poses[0].error > BAD_FIT && known && now - known.at < TRACKED_MS) return;
       const then = trail.find((s) => s.at >= takenAt)?.turn ?? turn;
       const fixed = poses.map((p) => ({ ...p, normal: apply(then, p.normal) }));
       reads = [...reads.slice(-4), { at: now, normal: fixed[0].normal, poses: fixed }];
