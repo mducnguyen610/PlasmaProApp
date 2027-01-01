@@ -55,7 +55,9 @@ export function lightCheck(
   stamp: StampLight | null = null,
 ): Pick<LiveCheck, 'ok' | 'detail' | 'issue'> {
   if (stamp?.issue) return { ok: false, detail: lightAdvice(stamp.issue), issue: stamp.issue };
-  if (!wound || wound.meanLuma === null) return { ok: null, detail: 'Đang đo độ sáng…' };
+  // Chưa dò được vết (giấy, da lành) mà tem đủ sáng thì vẫn kết luận được.
+  if (!wound || wound.meanLuma === null)
+    return stamp?.read ? { ok: true, detail: 'Đủ sáng' } : { ok: null, detail: 'Đang đo độ sáng…' };
   const issue: LightIssue | null =
     !stamp?.read && wound.meanLuma < TOO_DARK_LUMA
       ? 'too_dark'

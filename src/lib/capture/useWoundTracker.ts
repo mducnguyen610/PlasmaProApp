@@ -68,8 +68,8 @@ const exposure =
 const TRACK_INTERVAL = 500;
 /** Trượt tem chưa quá mức này thì vẫn tránh khoanh vết quanh chỗ cũ của tem. */
 const STAMP_HOLD_MS = 3000;
-/** Nghỉ ít nhất nửa thời gian vừa xử lý, để máy chậm còn chỗ cho giao diện và không nóng lên. */
-const rest = (spent: number, interval: number) => Math.max(60, interval - spent, Platform.OS === 'web' ? 0 : spent / 2);
+/** Nghỉ ít nhất một phần tư thời gian vừa xử lý, để máy chậm còn chỗ cho giao diện và không nóng lên. */
+const rest = (spent: number, interval: number) => Math.max(60, interval - spent, Platform.OS === 'web' ? 0 : spent / 4);
 /** Từ lúc gọi chụp khung tới lúc máy mở sáng, ước lượng. Dùng để khớp khung với cảm biến xoay. */
 const EXPOSURE_DELAY_MS = 100;
 
@@ -355,12 +355,23 @@ export function useWoundTracker(
         };
       }
       visible = trackingFrame(visible);
-      const at = Date.now();
       const chart = lastChart.current;
+      // Tem và độ yên lấy từ cùng một khung thì cùng một mốc giờ. Lệch vài mili giây là vị trí tem bị coi là cũ mỗi khi máy dịch.
+      const at = measure && chart ? chart.at : Date.now();
       // Ô đỏ của tem không được tính là vết thương.
       const stamps = chart && at - chart.at < STAMP_TTL ? chart.corners : [];
       if (guideKey !== undefined) {
-        const next = inspectPreview(visible, prior.current, at, stamps, stamps.length > 0 && !!lastLight.current?.read);
+        const sharp =
+          at - clearAt.current < CLEAR_MS ||
+          (stamps.length > 0 && !chart!.markers.some((m) => m.issues.includes('unclear')));
+        const next = inspectPreview(
+          visible,
+          prior.current,
+          at,
+          stamps,
+          stamps.length > 0 && !!lastLight.current?.read,
+          sharp,
+        );
         prior.current = next;
         setGuide(next ? { scope, value: { ...next, band: luminanceGrid(cropFrame(visible, SQUARE_RATIO)) } } : null);
       }

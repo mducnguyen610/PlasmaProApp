@@ -308,6 +308,33 @@ console.log('viewAngle: đạt');
   view.observe([[{ normal: normal(-35, -17), error: 0.04 }]], 9500, 9500);
   near(view.read(9500)!.x, 10, 2);
 }
+// Sony XQ-AS52, khung 85 đến 89: máy dịch ngang nên nghiệm sai trông đứng yên hơn, nhưng nghiệm đúng khớp góc tem tốt hơn ở mọi khung.
+{
+  const view = createViewAngle();
+  view.rotate([0, 0, 0], 0);
+  const frames = [
+    [10.4, 0.004, -11.2, 0.006],
+    [9.7, 0.004, -12.2, 0.005],
+    [10.1, 0.003, -13, 0.007],
+    [14.5, 0.004, -13.9, 0.008],
+    [13.1, 0.003, -13.6, 0.008],
+  ];
+  frames.forEach(([right, good, wrong, poor], i) => {
+    const at = i * 1000;
+    for (let t = at - 950; i && t <= at; t += 50) view.rotate([0, 0, 0], t);
+    view.observe(
+      [
+        [
+          { normal: normal(right, 0), error: good },
+          { normal: normal(wrong, 2), error: poor },
+        ],
+      ],
+      at,
+      at,
+    );
+    near(view.read(at)!.x, 11, 4, `khung ${i}`);
+  });
+}
 // Còn đúng một lần đọc quá cũ thì không kéo nghiệm: tay và máy đã cùng xoay trong lúc đó (Sony XQ-AS52, khung 69).
 {
   const view = createViewAngle();

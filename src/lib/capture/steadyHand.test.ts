@@ -28,3 +28,14 @@ assert.equal(motion.fast(1810), false);
 assert.equal(motion.calm(1810, 800), true);
 assert.equal(motion.calm(1810, 3000), false);
 console.log('PASS chờ tay yên rồi mới chụp');
+
+// Tay cầm run nhẹ 3 độ/giây vẫn là yên. Tín hiệu đến dồn sau khi luồng JS bận thì tính theo giờ đo.
+{
+  const hand = createMotion();
+  assert.equal(hand.quiet(0), null, 'chưa có cảm biến');
+  for (let t = 0; t <= 600; t += 50) hand.rotate([0.05, 0, 0], 700, t);
+  assert.equal(hand.quiet(700), true);
+  for (let t = 650; t <= 900; t += 50) hand.rotate([0.5, 0, 0], 950, t);
+  assert.equal(hand.quiet(950), false);
+  assert.equal(hand.quiet(3000), null, 'mất tín hiệu');
+}

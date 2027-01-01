@@ -74,7 +74,8 @@ export const STAMP_TTL = 2600;
 export const SCAN_INTERVAL = 500;
 export const BAND = 0.24;
 export const HOLD_WINDOW = 900;
-export const MAX_GAP = 1600;
+/** Hai khung cách nhau quá mức này thì đếm lại. Sony XQ-AS52: một khung mỗi 1,2 giây, có lúc 1,8. */
+export const MAX_GAP = 2600;
 
 export function movement(split: boolean, index: number, edge: number) {
   if (index < 1 || index > 4) return null;
@@ -116,8 +117,11 @@ const hintOf = (markers: StampPreview['markers']) => {
   return code ? markerHints[code] : undefined;
 };
 
-export function withoutSkew(preview: StampPreview): StampPreview {
-  const markers = preview.markers.map((m) => ({ ...m, issues: m.issues.filter((x) => x !== 'skew') }));
+export const withoutSkew = (preview: StampPreview) => without(preview, 'skew');
+/** Màu tem chưa đều chỉ ảnh hưởng hiệu chỉnh màu, được kiểm lại trên ảnh đã chụp. Không giữ viền cam vì lý do này. */
+export const withoutUneven = (preview: StampPreview) => without(preview, 'uneven');
+function without(preview: StampPreview, code: MarkerCode): StampPreview {
+  const markers = preview.markers.map((m) => ({ ...m, issues: m.issues.filter((x) => x !== code) }));
   return { ...preview, markers, hint: hintOf(markers) };
 }
 
@@ -145,6 +149,8 @@ export function inspectPreview(
   stamps: Quad[] = [],
   /** Tem cho biết mức sáng rồi thì không kết luận tối theo màu của da và vết. */
   metered = false,
+  /** Vừa thấy rõ khe tem: khung đang nét. Giấy hoặc da trơn ít chi tiết là bình thường. */
+  sharp = false,
 ): GuideSample | null {
   const { width: w, height: h, channels: c, data } = frame;
   if (Math.min(w, h) < 48 || (c !== 3 && c !== 4) || data.length !== w * h * c) return null;
@@ -211,7 +217,7 @@ export function inspectPreview(
           if (energy / 16 < 36) smooth++;
         }
       smoothTiles = smooth;
-      if (smooth >= 13) code = 'low_detail';
+      if (!sharp && smooth >= 13) code = 'low_detail';
     }
   } else code = 'insufficient';
   // Compare with both the last sample and the start of the hold to detect slow drift.

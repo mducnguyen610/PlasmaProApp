@@ -1,6 +1,7 @@
 import {
   holdProgress,
   withoutSkew,
+  withoutUneven,
   MAX_GAP,
   movement,
   STAMP_TTL,
@@ -32,6 +33,8 @@ export interface GuidanceInput {
   instruction: string;
   /** Đã đo được góc máy theo phối cảnh. Không dùng thêm độ dẹt của tem, vì độ dẹt đổi theo chỗ tem nằm trong khung. */
   posed?: boolean;
+  /** Cảm biến xoay cho biết tay đã yên chưa. null: không có cảm biến, so hai khung hình liền nhau. */
+  quiet?: boolean | null;
 }
 
 // Kept separate so the controller can memoize registration across timer and UI updates.
@@ -47,7 +50,7 @@ export function registerFrame(
 export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typeof registerFrame>) {
   const { now, mode, index, edge, allowed, holding, busy, referenceVisible, preview } = input;
   const sample = input.guide && now >= input.guide.at && now - input.guide.at <= MAX_GAP ? input.guide : null;
-  const seen = preview && now >= preview.at && now - preview.at < STAMP_TTL ? preview : null;
+  const seen = preview && now >= preview.at && now - preview.at < STAMP_TTL ? withoutUneven(preview) : null;
   // Trên hai mặt, ít nhất một tem luôn bị nhìn nghiêng nên không coi tem dẹt là lỗi. Độ nghiêng kiểm lại trên ảnh đã chụp.
   // Ảnh nghiêng cố ý cũng vậy: nhắc hướng thẳng lúc đó là trái với góc cần chụp.
   const chart = seen && (mode === 'planes' || input.posed || (isWhole(mode) && !!index)) ? withoutSkew(seen) : seen;
@@ -95,7 +98,8 @@ export function cameraGuidance(input: GuidanceInput, registered?: ReturnType<typ
         : ['Dịch sang phải', 'Dịch xuống dưới', 'Dịch sang trái', 'Dịch lên trên'][edge] + ', giữ vùng chung');
   const warning = sample?.hint || chart?.hint;
   const blocked = !allowed || busy || holding || missing || !!warning;
-  const progress = blocked ? 0 : holdProgress(sample, now);
+  // Cầm tay thì hai khung cách nhau cả giây gần như không bao giờ trùng nhau, nên có cảm biến thì tin cảm biến.
+  const progress = blocked || !sample ? 0 : input.quiet == null ? holdProgress(sample, now) : Number(input.quiet);
   const stability = !sample
     ? 'unknown'
     : blocked

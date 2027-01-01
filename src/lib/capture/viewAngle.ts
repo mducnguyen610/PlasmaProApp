@@ -247,13 +247,13 @@ const REREAD_MS = 1800;
 /**
  * Chọn nghiệm theo chuỗi lần đọc: nghiệm đúng đứng yên khi bù phần máy đã xoay, nghiệm sai trôi gấp đôi góc xoay.
  * SPREAD: nhiễu hướng của một lần đọc, độ. FAR: quá mức này thì không phạt thêm. FIT: nhiễu góc tem so với cạnh tem,
- * sai số khớp trên Sony XQ-AS52 thường 0,002 đến 0,01.
+ * sai số khớp của nghiệm đúng trên Sony XQ-AS52 thường 0,002 đến 0,006, của nghiệm sai 0,005 đến 0,011.
  */
 const SPREAD = 6;
 /** Chỉ còn một lần đọc cũ quá mức này thì không dùng để chọn nghiệm: tay có thể đã xoay cùng máy trong lúc đó. */
 const STALE_MS = 5000;
 const FAR = 3;
-const FIT = 0.015;
+const FIT = 0.01;
 /** Khớp kém quá mức này là góc tem đọc hỏng vì nhòe. Chỉ dùng khi không còn lần đọc nào khác. */
 const BAD_FIT = 0.02;
 /** Nghiệm thứ hai khớp kém hơn chưa tới mức này thì một mình khung đó không phân biệt được. */

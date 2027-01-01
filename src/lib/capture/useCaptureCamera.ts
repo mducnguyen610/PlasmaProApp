@@ -143,7 +143,7 @@ export function useCaptureCamera({
   useEffect(() => {
     if (!sensing) return;
     const stop = observeRotation((rate, at) => {
-      motion.rotate(rate, Date.now());
+      motion.rotate(rate, Date.now(), at);
       if (measuring) angle.rotate(rate, at);
     });
     return () => {
@@ -158,6 +158,11 @@ export function useCaptureCamera({
       const s = measuring && tracking ? angle.status(Date.now()) : null;
       return s && (s.inside ? 'inside' : s.toward);
     },
+    () => null,
+  );
+  const quiet = useSyncExternalStore(
+    motion.subscribe,
+    () => (tracking ? motion.quiet(Date.now()) : null),
     () => null,
   );
   const primaryGrid = usePhotoReference(comparePrimary ? primary?.uri : undefined)?.grid ?? null;
@@ -468,6 +473,7 @@ export function useCaptureCamera({
       manualOutline: !compact && allowed && !liveWound?.found,
       instruction,
       posed: !!angleKey,
+      quiet,
     },
     registered,
   );

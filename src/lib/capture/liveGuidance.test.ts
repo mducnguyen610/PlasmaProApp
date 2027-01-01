@@ -67,8 +67,8 @@ assert.equal(holdProgress(null, 1100), 0);
 assert.equal(holdProgress(first, 100), 0);
 assert.ok(holdProgress(next, 600) > 0 && holdProgress(next, 600) < 1);
 assert.equal(holdProgress(quiet, 1100), 1);
-assert.equal(holdProgress(quiet, 2800), 0);
-assert.equal(holdProgress(inspectPreview(texture, quiet, 2800), 2800), 0);
+assert.equal(holdProgress(quiet, 3800), 0);
+assert.equal(holdProgress(inspectPreview(texture, quiet, 3800), 3800), 0);
 assert.equal(
   inspectPreview(
     frame((x, y) => (x > 48 ? 60 : 140)),
@@ -149,13 +149,13 @@ assert.equal(derive({ busy: true }).progress, 0);
 assert.equal(derive({ allowed: false }).direction, null);
 assert.equal(derive({ holding: true }).progress, 0);
 assert.equal(derive({ guide: null }).stamps.overlay, null);
-assert.equal(derive({ now: 2800 }).stability, 'unknown');
+assert.equal(derive({ now: 3800 }).stability, 'unknown');
 assert.equal(derive({ now: 3800 }).stamps.status, 'unknown');
 assert.equal(derive({ now: 1000 }).stamps.count, null);
 assert.equal(derive({ mode: 'sections' }).stamps.status, 'missing');
 assert.equal(derive({ mode: 'sections', referenceVisible: true }).direction, 'right');
 assert.equal(derive({ mode: 'sections', referenceVisible: false }).direction, null);
-assert.equal(derive({ preview: stampPreview([marker], [true], 1100) }).stamps.status, 'review');
+assert.equal(derive({ preview: stampPreview([marker], [true], 1100) }).stamps.status, 'detected');
 assert.deepEqual(
   stampPreview([marker, marker], [false, true], 1100).markers.map((m) => m.issues),
   [[], ['uneven']],
@@ -317,7 +317,7 @@ for (const change of [
   { holding: true },
   { referenceVisible: false },
   { busy: true },
-  { now: 2800 },
+  { now: 3800 },
   { mode: 'standard' },
 ] as const) {
   assert.equal(derive({ ...section, ...change }).overlap, null);
@@ -350,7 +350,7 @@ for (const degrees of [-5, 5])
 const standard = { primaryGrid: source, guide: { ...quiet, band: shiftedGrid } };
 assert.equal(derive(standard).pose?.source, 'image');
 assert.equal(derive({ ...standard, index: 0 }).pose, null);
-assert.equal(derive({ ...standard, now: 2800 }).pose, null);
+assert.equal(derive({ ...standard, now: 3800 }).pose, null);
 console.log('PASS bám ảnh 2D, xoay, thu phóng, mất ảnh và reset');
 
 // Auto capture is armed for one frame only. A repeated preview cannot advance the timer.
@@ -423,12 +423,11 @@ for (const change of [
   { preview: null },
   { nearEdge: true },
   { guide: null },
-  { preview: stampPreview([marker], [true], 1100) },
 ]) {
   assert.deepEqual(autoStep(started, derive(change), true, 1100).state, emptyHold());
 }
 assert.deepEqual(autoStep(started, front, false, 1100).state, emptyHold());
-assert.deepEqual(autoStep(started, front, true, 2800).state, emptyHold());
+assert.deepEqual(autoStep(started, front, true, 3800).state, emptyHold());
 console.log('PASS tự chụp một ảnh, ngắt đếm, tem và vùng chung');
 
 // The countdown must finish on a camera that needs up to a second per frame, not restart at each marker scan.
@@ -507,3 +506,11 @@ const slant = { preview: stampPreview([slanted], [false], 1100) };
 assert.equal(derive({ ...slant, index: 0 }).stamps.status, 'review');
 assert.equal(derive({ ...slant, index: 1 }).stamps.status, 'detected');
 assert.equal(derive({ ...slant, index: 1, posed: true }).stamps.status, 'detected');
+// Cầm tay: có cảm biến thì không đòi hai khung trùng nhau. Màu tem chưa đều không chặn viền xanh.
+assert.equal(derive({ quiet: true }).stability, 'steady');
+assert.equal(derive({ quiet: false }).stability, 'acquiring');
+assert.equal(aligned(derive({ index: 0, preview: stampPreview([marker], [true], 1100) })), true);
+// Giấy trơn ít chi tiết nhưng khe tem rõ thì khung vẫn nét.
+const plain = frame(() => 140);
+assert.equal(inspectPreview(plain, null, 100)?.quality?.code, 'low_detail');
+assert.equal(inspectPreview(plain, null, 100, [], true, true)?.quality?.code, null);

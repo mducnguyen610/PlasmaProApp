@@ -20,6 +20,7 @@ import { Text } from '@/components/base/Text';
 import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/base/ui';
 import { WoundOverlay } from '@/components/wound/WoundOverlay';
 import { movement } from '@/lib/capture/liveGuidance';
+import { TRACE, traceStamp } from '@/lib/capture/stampTrace';
 import { arcSpot, dialSpot, messageBox, messagePlace, pointsBox, type Place } from '@/lib/capture/stageLayout';
 import { coverMap } from '@/lib/capture/woundDetect';
 import { CAPTURE_DISTANCE } from '@/lib/capture/readiness';
@@ -224,7 +225,6 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const { height: winH } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   const shutterDisabled = live ? !canTake : busy || opening;
-  const steady = stability === 'steady';
   const [countdown, setCountdown] = useState(0);
   // Đèn sáng liên tục, không nháy theo lần chụp: khung xem lấy mẫu bằng ảnh nhỏ nên chế độ nháy sẽ chớp liên tục.
   const [torch, setTorch] = useState(false);
@@ -250,7 +250,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
     !error &&
     !issueCode &&
     (!guideIndex || !needTwo || ghost);
-  const good = canTake && lit && steady && aligned(guidance) && !holding && !error && !issueCode;
+  // Xanh là chụp được ngay, không đòi giữ yên: lúc bấm máy tự chờ tay yên. Chỉ tự chụp mới cần yên từ trước (autoStep).
+  const good = canTake && lit && aligned(guidance) && !holding && !error && !issueCode;
   const green = good && angleReady;
   // Chỉ báo đỏ khi tình trạng kéo dài, để khung không nhấp nháy theo từng khung xem.
   const stopping = useSustained(!!prompt.stop && canTake, STOP_AFTER_MS);
@@ -266,6 +267,28 @@ export function CaptureCamera(props: CaptureCameraProps) {
             ? 'good'
             : 'adjust';
   const signal = SIGNAL[level].color;
+  // Bản gỡ lỗi: ghi mỗi lần điều kiện của viền xanh đổi, để biết điều kiện nào đang chặn.
+  const why = TRACE
+    ? JSON.stringify({
+        level,
+        step: guideIndex,
+        canTake,
+        lit,
+        light: gate.checks.find((c) => c.key === 'light')?.issue ?? null,
+        angleReady,
+        stability,
+        aligned: aligned(guidance),
+        stamps: guidance.stamps.status,
+        overlay: !!guidance.stamps.overlay,
+        warning: guidance.warning,
+        correction: guidance.correction,
+        quality: guidance.quality?.code,
+        prompt: prompt.action,
+      })
+    : '';
+  useEffect(() => {
+    if (why && liveVisible) traceStamp('gate', undefined, JSON.parse(why));
+  }, [why, liveVisible]);
   const counting = green && auto && autoAvailable && !suspendAuto && !busy;
   const side = Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
   const frame = compact && props.frame ? props.frame : { width: side, height: side };
