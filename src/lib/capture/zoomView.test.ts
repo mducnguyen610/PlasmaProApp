@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { clampView, FIT, nextZoom, placeUnder, pointUnder, visiblePart, zoomText } from './zoomView.ts';
+import { clampView, FIT, freeCorner, nextZoom, placeUnder, pointUnder, visiblePart, zoomText } from './zoomView.ts';
 
 const near = (a: readonly number[], b: readonly number[]) =>
   a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-9, `${a} khác ${b}`));
@@ -36,3 +36,18 @@ for (const zoom of [1, 2, 4]) {
   near([left, top], pointUnder(view, [0, 0]));
   near([left + side, top + side], pointUnder(view, [1, 1]));
 }
+
+// Nút phóng đổi góc khi che tem.
+const tem = (x: number, y: number): [number, number][] => [
+  [x, y],
+  [x + 0.15, y],
+  [x + 0.15, y + 0.11],
+  [x, y + 0.11],
+];
+const khung = { width: 266, height: 354 };
+assert.deepEqual(freeCorner(khung), {});
+assert.deepEqual(freeCorner(khung, [tem(0.4, 0.4)]), {});
+assert.deepEqual(freeCorner(khung, [tem(0.8, 0.85)]), { left: 8 });
+assert.deepEqual(freeCorner(khung, [tem(0.8, 0.85), tem(0.05, 0.85)]), { top: 8 });
+assert.deepEqual(freeCorner(khung, [tem(0.8, 0.85), tem(0.05, 0.85), tem(0.8, 0.02)]), { left: 8, top: 8 });
+assert.deepEqual(freeCorner(khung, [tem(0.8, 0.85), tem(0.05, 0.85), tem(0.8, 0.02), tem(0.05, 0.02)]), {});

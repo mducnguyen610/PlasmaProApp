@@ -749,7 +749,6 @@ export default function CaptureFlow() {
   const [detectedStamps, setDetectedStamps] = useState<StampReading[]>([]);
   const [candidate, setCandidate] = useState<CaptureShot | null>(null);
   const [pickedShot, setPickedShot] = useState<string | null>(null);
-  const [reviewSequence, setReviewSequence] = useState(0);
   const [reviewPhoto, setReviewPhoto] = useState<string | null>(null);
   const [browseKey, setBrowseKey] = useState<string | null>(null);
   // Ảnh của bộ đang dùng làm ảnh làm việc (photo) cho các bước đo, gán nhãn.
@@ -2712,21 +2711,6 @@ export default function CaptureFlow() {
           photoWarnings: unseen,
           measured: { key: measured.key, uri: measured.uri },
           answer: photoAnswer,
-          warningPhotos: shots.flatMap((shot, i) =>
-            warnings[i]
-              ? [
-                  {
-                    uri: shot.uri,
-                    message: `${stitched ? 'Phần' : 'Ảnh'} ${i + 1} · ${warnings[i]}`,
-                    select: () => {
-                      markSeen(i);
-                      setReviewPhoto(shot.key);
-                      setReviewSequence((n) => n + 1);
-                    },
-                  },
-                ]
-              : [],
-          ),
           ready: !sections || coverageReady,
           reviewKey: JSON.stringify([coverage, coverKey]),
           focusCoverageChoice: () => {
@@ -2736,38 +2720,28 @@ export default function CaptureFlow() {
             else AccessibilityInfo.sendAccessibilityEvent(choice, 'focus');
           },
           missingReview: coverage?.status === 'partial' ? 'Nhập lý do chưa phủ đủ vết thương.' : 'Chọn độ phủ để lưu',
-          reviewSet: (retake, showWarnings, measureCoverage) => (
+          reviewSet: (retake, measureCoverage) => (
             <View testID="kiem-chung-bo-anh" style={{ gap: space.s }}>
               {sections && <SectionTitle>1. Chất lượng ảnh</SectionTitle>}
-              <View style={{ gap: space.xs }}>
-                <Text
-                  testID="chat-luong-bo"
-                  style={{
-                    fontSize: flagged.length ? T.body : T.small,
-                    fontWeight: flagged.length ? '600' : '400',
-                    color: flagged.length ? inkFor('light').amber : inkFor('light').text,
-                  }}
-                >
-                  {flagged.length
-                    ? 'Cần xem lại ' + flagged.length + '/' + shots.length + ' ảnh'
-                    : 'Chưa có cảnh báo. Kiểm tra từng ảnh.'}
-                </Text>
-                {!!flagged.length && (
-                  <Button
-                    variant="secondary"
-                    label={'Kiểm tra ' + flagged.length + ' ảnh'}
-                    icon="images-outline"
-                    onPress={showWarnings}
-                  />
-                )}
-              </View>
+              <Text
+                testID="chat-luong-bo"
+                style={{
+                  fontSize: flagged.length ? T.body : T.small,
+                  fontWeight: flagged.length ? '600' : '400',
+                  color: flagged.length ? inkFor('light').amber : inkFor('light').text,
+                }}
+              >
+                {flagged.length
+                  ? 'Cần xem lại ' + flagged.length + '/' + shots.length + ' ảnh'
+                  : 'Chưa có cảnh báo. Kiểm tra từng ảnh.'}
+              </Text>
+              {!sections && flagged.length > 1 && <Muted>Chạm ảnh để xem lý do.</Muted>}
               {sections ? (
                 <CoverageReview
                   mode={mode!}
                   choiceRef={coverageChoice}
                   measureCoverage={measureCoverage}
                   shown={markSeen}
-                  key={reviewSequence}
                   initial={reviewPhoto ? selectedIndex : flaggedIndex}
                   warnings={warnings}
                   shots={shots}
@@ -2793,10 +2767,11 @@ export default function CaptureFlow() {
                       Ảnh {selectedIndex + 1} · {warnings[selectedIndex]}
                     </Text>
                   )}
-                  <View style={{ height: Math.min(224, screenHeight * 0.27) }}>
+                  <View style={{ height: Math.min(360, screenHeight * 0.42) }}>
                     <ShotPreview
                       key={selectedShot.key}
                       photo={selectedShot}
+                      keepClear={selectedShot.capture.framing?.stamps}
                       title={seqText(selectedShot.key)}
                       onSwipe={(step) => {
                         const other = shots[selectedIndex + step];

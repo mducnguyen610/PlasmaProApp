@@ -1,7 +1,6 @@
 import { methodOfArea } from '@/lib/wound/visits';
 import { areaMethodText, isStampMethod, stampLabel } from '@/lib/wound/areaLabel';
 import { patientTitle } from '@/lib/patient/patientIdentity';
-import { Image } from 'expo-image';
 import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
 import { ExpandBadge, WoundPhotoPreview } from '@/components/images/PhotoViewer';
@@ -176,12 +175,7 @@ export interface PendingAssessment {
   missingReview: string;
   focusCoverageChoice: () => void;
   photoWarnings?: string[];
-  warningPhotos?: { uri: string; message: string; select: () => void }[];
-  reviewSet: (
-    retake: (key: string) => void,
-    showWarnings: () => void,
-    measureCoverage: (height: number) => void,
-  ) => ReactNode;
+  reviewSet: (retake: (key: string) => void, measureCoverage: (height: number) => void) => ReactNode;
   retake: (key: string) => void;
   completeWound?: boolean;
   unmeasured?: boolean;
@@ -202,15 +196,13 @@ function useTissueComposition(image?: WoundImage) {
 function PhotoSetSection({
   pending,
   retake,
-  showWarnings,
   measureCoverage,
 }: {
   pending: PendingAssessment;
   retake: (key: string) => void;
-  showWarnings: () => void;
   measureCoverage: (height: number) => void;
 }) {
-  return pending.reviewSet(retake, showWarnings, measureCoverage);
+  return pending.reviewSet(retake, measureCoverage);
 }
 
 export default function EvaluationForm({ pending }: { pending?: PendingAssessment }) {
@@ -397,7 +389,6 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const [pickImage, setPickImage] = useState(false);
   const [menu, setMenu] = useState(false);
   const [guide, setGuide] = useState(false);
-  const [warningSheet, setWarningSheet] = useState(false);
   const [askQuality, setAskQuality] = useState(false);
   const [missingSheet, setMissingSheet] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -2621,7 +2612,6 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <PhotoSetSection
           pending={pending}
           retake={retakePhoto}
-          showWarnings={() => setWarningSheet(true)}
           measureCoverage={(height) => {
             cardY.current.coverageHeight = height;
           }}
@@ -2809,7 +2799,6 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     </Pressable>
   );
   const owner = patientTitle(p, today);
-  const warningPhotos = step === REVIEW ? pending?.warningPhotos : undefined;
   const primary =
     step === REVIEW
       ? problems.length
@@ -3137,25 +3126,6 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         />
       )}
       {guide && <Guide color={C.primary} topic={topic} close={() => setGuide(false)} />}
-      <Sheet visible={warningSheet} title="Ảnh cần kiểm tra" onClose={() => setWarningSheet(false)}>
-        {warningPhotos?.map(({ uri, message, select }, i) => (
-          <Pressable
-            key={i}
-            accessibilityRole="button"
-            testID={'xem-canh-bao-' + i}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s }}
-            onPress={() => {
-              select();
-              setWarningSheet(false);
-              scrollRef.current?.scrollTo({ y: cardY.current.photosTop ?? 0, animated: true });
-            }}
-          >
-            <Image source={{ uri }} style={{ width: 72, height: 72, borderRadius: radius.s }} />
-            <Text style={{ flex: 1, color: C.text }}>{message}</Text>
-            <AppIcon name="chevron-forward" size={20} color={C.primary} />
-          </Pressable>
-        ))}
-      </Sheet>
       <Sheet
         centered
         visible={missingSheet}

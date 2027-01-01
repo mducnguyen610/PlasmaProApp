@@ -22,10 +22,13 @@ import { space, stage, T, radius } from '@/theme';
 
 /** Bán kính cọ tẩy trên màn hình. Muốn tẩy nhỏ hơn thì phóng to ảnh. */
 export const ERASER_RADIUS = 13;
+/** Mỗi nhãn đúng hai dòng để năm loại mô thẳng hàng trên mọi bề rộng. */
 const SHORT: Partial<Record<RegionTissue, string>> = {
-  epithelial: 'Biểu mô',
-  necrotic: 'Hoại tử',
-  tissue_unknown: 'Không rõ',
+  granulation: 'Mô\nhạt',
+  epithelial: 'Biểu\nmô',
+  slough: 'Giả\nmạc',
+  necrotic: 'Hoại\ntử',
+  tissue_unknown: 'Không\nrõ',
 };
 const EDGE = '#F5EADB';
 

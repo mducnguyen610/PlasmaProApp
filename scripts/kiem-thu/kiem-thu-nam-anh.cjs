@@ -768,15 +768,20 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
       await shot('completed');
       const flagged = /Cần xem lại/.test(await p.getByTestId('chat-luong-bo').innerText());
       if (flagged) {
-        await p
-          .getByRole('button', { name: /Kiểm tra [0-9]+ ảnh/ })
-          .last()
-          .click();
-        await p.getByTestId('xem-canh-bao-0').waitFor();
-        await p.waitForTimeout(450);
+        // Dải ảnh là lối xem cảnh báo duy nhất: chạm ô có dấu thì lý do hiện ngay trên ảnh.
+        const marked = p.getByTestId(/^canh-bao-anh-\d$/).filter({ visible: true });
+        for (let i = 0; i < (await marked.count()); i++) {
+          const n = (await marked.nth(i).getAttribute('data-testid')).slice(-1);
+          await p
+            .getByRole('button', { name: new RegExp(`^Xem (ảnh|phần) ${n}(,|$)`) })
+            .last()
+            .click();
+          await p
+            .getByText(new RegExp(`^(Ảnh|Phần) ${n} · `))
+            .last()
+            .waitFor();
+        }
         await shot('warnings');
-        await tap('xem-canh-bao-0');
-        await p.waitForTimeout(500);
       }
       await click('Lưu ảnh và phiếu');
       // Hộp cảnh báo chỉ hiện khi còn ảnh có cảnh báo mà bác sĩ chưa xem lúc chụp hay ở bước này.

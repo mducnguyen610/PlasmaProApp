@@ -9,7 +9,8 @@ import { touchArea, useZoom, useZoomGestures, ZoomButton } from './useZoom';
 import { useInk } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
 import { shotName, type Mode } from '@/lib/capture/protocol';
-import { clampView, pointUnder } from '@/lib/capture/zoomView';
+import { clampView, freeCorner, pointUnder } from '@/lib/capture/zoomView';
+import type { Point } from '@/lib/images/photoMarks';
 import { SET_MAX as MAX } from '@/lib/capture/captureSet';
 import { numeric, primaryActionWeight, radius, space, T } from '@/theme';
 
@@ -319,8 +320,11 @@ export function ShotPreview({
   photo,
   title,
   onSwipe,
+  keepClear,
 }: {
   photo: { uri: string; width?: number; height?: number };
+  /** Các tem trên ảnh, tọa độ chuẩn hóa. Nút phóng chọn góc không che tem. */
+  keepClear?: Point[][];
   title: string;
   onSwipe?: (step: number) => void;
 }) {
@@ -335,7 +339,7 @@ export function ShotPreview({
     >
       {fittedWidth > 0 && (
         <View style={{ width: fittedWidth, height: fittedWidth / ratio }}>
-          <ZoomSurface fitted controls key={uri} onSwipe={onSwipe} testID="xem-anh-chup">
+          <ZoomSurface fitted controls keepClear={keepClear} key={uri} onSwipe={onSwipe} testID="xem-anh-chup">
             <Image
               draggable={false}
               source={{ uri }}
@@ -359,7 +363,9 @@ export function ZoomSurface({
   controls,
   fitted,
   selectionRef,
+  keepClear,
 }: {
+  keepClear?: Point[][];
   /** Chọn vùng tem: chạm đưa điểm đó vào giữa khung, phóng tới 12× vì tem nhỏ. */
   selectionRef?: { current: { scale: number; x: number; y: number } };
   children: React.ReactNode;
@@ -416,7 +422,7 @@ export function ZoomSurface({
           {children}
         </View>
       </View>
-      {controls && <ZoomButton zoom={zoom} testID={'phong-' + testID} />}
+      {controls && <ZoomButton zoom={zoom} testID={'phong-' + testID} {...freeCorner(size, keepClear)} />}
     </View>
   );
 }
