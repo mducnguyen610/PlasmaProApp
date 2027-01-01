@@ -201,7 +201,7 @@ const groups = [
       rec('BC-14', 'Chuyển ứng dụng khi đang đếm thì không chụp', await khongChup(p, 1, 4000));
       await an('visible');
       rec('BC-15', 'Quay lại không tự chụp khi chưa bấm tiếp tục', await khongChup(p, 1, 5000));
-      await btn(p, 'Tiếp tục tự chụp').click();
+      await btn(p, 'Bật tự chụp').click();
       // Rời ứng dụng thì góc có thể đã đổi, nên phải xác nhận lại.
       await xacNhanGoc(p);
       rec('BC-16', 'Bấm tiếp tục, xác nhận lại góc thì tự chụp', await choAnh(p, 1), await chu(p));
@@ -272,7 +272,7 @@ const groups = [
       if (out) await p.screenshot({ path: out + '/truoc-anh-chinh.png' });
       // Nút này nằm đúng chỗ nút vừa bấm, có khoảng chặn chạm đúp.
       await wait(p, 700);
-      if (await btn(p, 'Tiếp tục tự chụp').count()) await btn(p, 'Tiếp tục tự chụp').click();
+      if (await btn(p, 'Bật tự chụp').count()) await btn(p, 'Bật tự chụp').click();
       rec('BC-37', 'Đang nhắc thì chưa tự chụp', await khongChup(p, 3, 3500));
       rec(
         'BC-38',

@@ -11,7 +11,7 @@ new Function(
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText,
 )(mod, mod.exports);
-const { advanceHold, emptyHold, phoneQuiet, frameQuiet } = mod.exports;
+const { advanceHold, emptyHold, HOLD_MS, phoneQuiet, frameQuiet } = mod.exports;
 const sample = (at, quiet = true) => ({ at, quiet, source: 'device_motion', reason: '' });
 let state = emptyHold(),
   fires = 0;
@@ -19,7 +19,7 @@ for (let t = 0; t <= 4500; t += 100) {
   const next = advanceHold(state, sample(t), t, true);
   state = next.state;
   fires += Number(next.fire);
-  if (t < 3000) assert.equal(next.fire, false);
+  if (t < HOLD_MS) assert.equal(next.fire, false);
 }
 assert.equal(fires, 1, 'Only one shutter after uninterrupted hold');
 state = advanceHold(emptyHold(), sample(0), 0, true).state;

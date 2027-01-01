@@ -1,5 +1,5 @@
 import { aligned, autoStep } from './autoShot.ts';
-import { emptyHold } from './steady.ts';
+import { emptyHold, HOLD_MS } from './steady.ts';
 import { estimateOverlap, imageMotion } from './registration.ts';
 import { cameraGuidance, type GuidanceInput } from './cameraGuidance.ts';
 import { ghostReducer, initialGhost, bandCorrelation, bandGeometry, luminanceGrid } from './ghostFrame.ts';
@@ -407,11 +407,11 @@ assert.equal(aligned(derive({ ...section, preview: two })), true);
 assert.equal(aligned(derive({ ...section, preview: two, referenceGrid: null })), false);
 assert.equal(aligned(derive(section)), false);
 let hold = emptyHold();
-for (let ms = 0; ms <= 3600; ms += 300) {
+for (let ms = 0; ms <= HOLD_MS + 600; ms += 200) {
   const at = 1100 + ms;
   const guide = derive({ index: 0, guide: { ...quiet, at }, now: at, preview: { ...preview, at } });
   const step = autoStep(hold, guide, true, at);
-  assert.equal(step.fire, ms === 3000);
+  assert.equal(step.fire, ms === HOLD_MS);
   hold = step.state;
   assert.equal(autoStep(hold, guide, true, at + 150).progress, step.progress);
 }

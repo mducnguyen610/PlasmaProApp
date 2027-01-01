@@ -63,7 +63,7 @@ Một bác sĩ có thể phụ trách nhiều bệnh nhân. Tại một thời �
 
 - **FR-10 — Thu nhận ảnh theo hồ sơ:** Chỉ bác sĩ phụ trách được chụp hoặc tải ảnh. Trước khi thu nhận, phải xác định đúng bệnh nhân và vết thương.
 - **FR-11 — Hướng dẫn căn khung:** Màn hình camera hiển thị khung căn và hướng dẫn đặt toàn bộ vết thương trong ảnh, giữ máy ổn định, đủ sáng và tránh thông tin nhận dạng.
-- **FR-12 — Tự chụp khi giữ yên:** Bác sĩ chủ động bật tự chụp và xác nhận đã căn vùng chụp. Khi tín hiệu hỗ trợ cho thấy ổn định liên tục trong 3 giây, ứng dụng chụp một ảnh. Phát hiện chuyển động hoặc thiếu tín hiệu phải dừng/đếm lại; người dùng có thể hủy hoặc chụp tay.
+- **FR-12 — Tự chụp khi giữ yên:** Bác sĩ chủ động bật tự chụp và xác nhận đã căn vùng chụp. Khi tín hiệu hỗ trợ cho thấy ổn định liên tục trong 1 giây, ứng dụng chụp một ảnh (02/01/2027: đổi từ 3 giây để đỡ mỏi tay, mặc định tắt). Phát hiện chuyển động hoặc thiếu tín hiệu phải dừng/đếm lại; người dùng có thể hủy hoặc chụp tay.
 - **FR-13 — Quản lý vòng đời camera:** Khi rời màn hình hoặc ứng dụng xuống nền, phải dừng camera và tiến trình tự chụp. Không tiếp tục dùng kết quả đếm của phiên trước.
 - **FR-14 — Xem lại và kiểm tra ảnh:** Sau khi chụp/chọn ảnh, hệ thống cho phép xem lại, chọn vùng phân tích chất lượng, nhận gợi ý sáng/nét và xác nhận bằng mắt. Ảnh chưa đạt vẫn có thể được giữ để theo dõi, nhưng phải giữ trạng thái kiểm tra tương ứng.
 - **FR-15 — Phân biệt nguồn ảnh:** Lưu nguồn camera/thư viện, kích thước và cách chụp tay/tự động. Nếu chưa biết ngày chụp gốc, phải thể hiện là chưa xác định; không coi ngày tải lên là ngày chụp.
@@ -176,7 +176,7 @@ Mục tiêu mở rộng là hỗ trợ ước lượng diện tích vết thươ
 | AT-01 | Chưa đồng ý điều khoản: hệ thống không hoàn tất thao tác yêu cầu chấp thuận và chỉ rõ thông tin cần bổ sung. |
 | AT-02 | Bệnh nhân truy cập hồ sơ khác hoặc màn chụp: bị từ chối; không thể sửa số đo, mức độ hay liệu trình. |
 | AT-03 | Bác sĩ quản lý nhiều bệnh nhân: tìm/lọc được danh sách của mình; không sửa hồ sơ không được phân công. |
-| AT-04 | Bật tự chụp nhưng chưa xác nhận khung: không chụp. Khi tín hiệu hợp lệ ổn định 3 giây: chụp đúng một ảnh và mở màn xem lại. |
+| AT-04 | Bật tự chụp nhưng chưa xác nhận khung: không chụp. Khi tín hiệu hợp lệ ổn định 1 giây: chụp đúng một ảnh và mở màn xem lại. |
 | AT-05 | Phát hiện chuyển động, mất tín hiệu, bấm hủy hoặc rời màn hình: tiến trình cũ không được tự hoàn tất chụp. |
 | AT-06 | Nhập 12,5 cm² hoặc 1250 mm²: giá trị lưu tương ứng 12.5 cm²; dữ liệu thiếu không bị đổi thành 0. |
 | AT-07 | Bác sĩ công bố mức Trung bình: bệnh nhân thấy đúng kết quả; đánh giá chưa công bố không xuất hiện. |
@@ -194,7 +194,7 @@ Các tiêu chí này là cơ sở nghiệm thu, không phải tuyên bố toàn 
 |---|---|
 | Đăng nhập/đăng ký, kích hoạt, điều khoản, phân vai trò | Có trong demo; xác thực, dữ liệu và kiểm tra quyền đang ở phía ứng dụng/cục bộ. |
 | Hồ sơ, nhiều bệnh nhân, ảnh, nhãn diện tích, mức độ và lịch trình | Có trong demo. |
-| Chụp có hướng dẫn và tự chụp 3 giây | Đã có mã và kiểm thử luồng web/camera giả lập; đường cảm biến có kiểm thử bằng dữ liệu giả lập, cần thử iPhone thật. |
+| Chụp có hướng dẫn và tự chụp 1 giây | Đã có mã và kiểm thử luồng web/camera giả lập; đường cảm biến có kiểm thử bằng dữ liệu giả lập, cần thử iPhone thật. |
 | Gợi ý sáng/nét | Có kiểm tra vùng ảnh với ngưỡng thử nghiệm; iPhone kiểm tra ảnh sau chụp, web có thêm theo dõi preview. |
 | Kho nghiên cứu và ZIP | Có luồng duyệt, điều kiện đồng ý, mã nghiên cứu, ảnh PNG và thông tin nhãn/chất lượng đã chọn lọc. |
 | Nhắc lịch cục bộ, in/xuất báo cáo | Đã có mã chức năng; cần kiểm thử đầy đủ quyền, lịch chạy và đầu ra trên từng nền tảng. |

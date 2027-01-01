@@ -1226,7 +1226,7 @@ function ImageDetailInner({
                     label="Cách chụp"
                     value={
                       im.capture.shutter?.trigger === 'steady_auto'
-                        ? 'Tự chụp sau khi giữ yên 3 giây'
+                        ? `Tự chụp sau khi giữ yên ${Math.round((im.capture.shutter.holdMs ?? 3000) / 1000)} giây`
                         : im.capture.imageSource === 'gallery'
                           ? 'Chọn ảnh có sẵn'
                           : 'Bác sĩ chụp thủ công'

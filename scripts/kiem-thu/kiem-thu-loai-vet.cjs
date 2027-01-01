@@ -151,7 +151,7 @@ const HAI_MAT = [
         await nhan(p),
       );
       if (n === 2) {
-        await btn(p, 'Tiếp tục tự chụp').click();
+        await btn(p, 'Bật tự chụp').click();
         await wait(p, 900);
         rec('HM-04', 'Tự chụp phải chờ bác sĩ xác nhận đúng mặt', await hoi(p, () => mot(p, 'xac-nhan-goc')));
         await anh(p, 'hai-mat-mat-1');

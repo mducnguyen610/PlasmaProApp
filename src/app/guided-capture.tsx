@@ -1440,8 +1440,8 @@ export default function CaptureFlow() {
   const begin = (value: Framing['mode']) => {
     setLearning(undefined);
     if (value === 'sections') return setChooseDirection(true);
+    // Mặc định bấm tay. Bác sĩ bật tự chụp khi cần.
     prepare(value);
-    setAuto(true);
   };
   const lessonMode = learning ?? mode;
   if (inCamera && course && (replay || (lessonMode && lessonsLeft(lessonMode).length))) {
@@ -1487,7 +1487,7 @@ export default function CaptureFlow() {
               if (!mode) prepare('sections');
               else if (shotRef.current) applySet({ ...shotRef.current, scanEdge: value });
               setChooseDirection(false);
-              setAuto(!retakeKey && !mode);
+              setAuto(false);
             }}
           />
         </Screen>
@@ -4921,7 +4921,7 @@ export default function CaptureFlow() {
                     <Pressable
                       testID="tu-chup"
                       accessibilityRole="button"
-                      accessibilityLabel={auto ? 'Tạm dừng tự chụp' : 'Tiếp tục tự chụp'}
+                      accessibilityLabel={auto ? 'Tạm dừng tự chụp' : 'Bật tự chụp'}
                       disabled={locked}
                       onPress={() => onceTap('right', () => setAuto(!auto))}
                       style={captureUI.action}

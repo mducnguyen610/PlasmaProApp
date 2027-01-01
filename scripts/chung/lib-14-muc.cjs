@@ -148,11 +148,11 @@ const moiChu = (p) =>
       .replace(/\s+/g, ' '),
   );
 
-async function vao(s, vet, { mode, quet } = {}) {
+async function vao(s, vet, { mode, quet, tuChup } = {}) {
   // Toàn vết bắt đầu bằng ảnh từ trái, nên cảnh mặc định là cảnh nghiêng.
   if (!mode || mode === 'Vừa khung' || mode === 'Vết lớn') await s.canh({ nghieng: 25 });
   await s.go('/guided-capture?woundId=' + vet);
-  await moBuongChup(s.p, { mode, quet });
+  await moBuongChup(s.p, { mode, quet, tuChup });
   await id(s.p, 'huong-dan-chup').waitFor();
 }
 const dungTuChup = async (p) => {
@@ -180,6 +180,7 @@ const GOC = [
 const PHAN = [0, 1, 2, 3, 4].map((i) => ({ dx: 360 - 180 * i, dy: 0, nghieng: 0 }));
 const CAM_PHAN = { temYen: true, tem2: [110, 700], hoaTiet: true, vet: false };
 async function chupBo(s, { tu = 1, den = 5, canhBo = GOC } = {}) {
+  await dungTuChup(s.p);
   for (let n = tu; n <= den; n++) {
     await s.canh(canhBo[n - 1]);
     await wait(s.p, 1100);

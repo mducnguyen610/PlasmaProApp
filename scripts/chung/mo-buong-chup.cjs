@@ -7,7 +7,7 @@ const DUONG = {
   'Chụp từng phần': ['Vết lớn', 'Không thấy trọn'],
   'Hai mặt': ['Hai mặt'],
 };
-module.exports = async function moBuongChup(page, { mode = 'Chụp toàn vết', quet = 0 } = {}) {
+module.exports = async function moBuongChup(page, { mode = 'Chụp toàn vết', quet = 0, tuChup = true } = {}) {
   const learn = require('./hoc-chup.cjs');
   const course = page
     .getByTestId(/^hoc-chup-\d$/)
@@ -25,5 +25,12 @@ module.exports = async function moBuongChup(page, { mode = 'Chụp toàn vết',
   if (await course.count()) learned.push(...(await learn(page)));
   if (mode === 'Chụp từng phần') await direction.click();
   await camera.waitFor();
+  // Ứng dụng mặc định bấm tay. Các ca kiểm thử viết cho lúc đang bật tự chụp nên bật sẵn ở đây.
+  if (tuChup)
+    await page
+      .getByRole('button', { name: 'Bật tự chụp' })
+      .last()
+      .click({ timeout: 3000 })
+      .catch(() => undefined);
   return learned;
 };

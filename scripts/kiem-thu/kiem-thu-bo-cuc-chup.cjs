@@ -67,6 +67,8 @@ const [base, out] = process.argv.slice(2);
       console.log('PASS camera permission');
       return;
     }
+    // Mặc định bấm tay, bật tự chụp để kiểm cả hai trạng thái.
+    await click(btn('Bật tự chụp'));
     await btn('Tạm dừng tự chụp').waitFor();
     for (const old of ['Tự chụp cả bộ', 'Tự chụp 3s', 'Chi tiết', 'Tùy chọn bộ ảnh', 'Chuyển sang chụp từng phần'])
       assert.equal(await btn(old).count(), 0);
@@ -120,7 +122,7 @@ const [base, out] = process.argv.slice(2);
     await snap('replay');
     assert.equal(await page.locator('video').count(), 0);
     await click(btn('Đóng'));
-    await btn('Tiếp tục tự chụp').waitFor();
+    await btn('Bật tự chụp').waitFor();
     await page.waitForTimeout(3500);
     assert.equal(await id('o-anh-1').count(), 0);
     assert.equal(await id('vong-tu-chup').count(), 0);
@@ -132,8 +134,8 @@ const [base, out] = process.argv.slice(2);
       );
       await page.reload();
       await click(btn('Vừa khung'));
-      await click(btn('Tạm dừng tự chụp'));
-      // Đang tạm dừng tự chụp thì không xác nhận góc được, chỉ chụp tay ở khung cam.
+      await btn('Bật tự chụp').waitFor();
+      // Chưa bật tự chụp thì không xác nhận góc được, chỉ chụp tay ở khung cam.
       await signal('Cam', 'rgb(245, 199, 126)', false);
       for (const width of [320, 360, 390, 430]) {
         const height = width === 320 ? 568 : width === 360 ? 800 : width === 390 ? 844 : 932;
