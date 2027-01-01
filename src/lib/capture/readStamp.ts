@@ -16,7 +16,12 @@ async function withRaster<T>(
   region?: Crop,
   longest = WHOLE_SIDE,
 ): Promise<T> {
-  const context = ImageManipulator.manipulate(uri);
+  // Đọc cả ảnh thì giới hạn cỡ ngay lúc giải nén: mở trọn 12 MP rồi mới thu nhỏ mất 2 giây trên Sony XQ-AS52.
+  // Gấp đôi cỡ cần để bước thu nhỏ vẫn mịn. Vùng cắt tính theo điểm ảnh gốc nên vẫn mở trọn.
+  const context = ImageManipulator.manipulate(
+    uri,
+    region ? undefined : { maxWidth: longest * 2, maxHeight: longest * 2 },
+  );
   try {
     if (region) {
       context.crop(region);

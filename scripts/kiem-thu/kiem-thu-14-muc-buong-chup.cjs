@@ -1443,6 +1443,44 @@ const CA = {
       ok(await nhac(/Đã sẵn sàng/), 'chụp tay không báo sẵn sàng: ' + (await chuCua(p, 'huong-dan-chup')));
     },
   ],
+  'BC09-D': [
+    'Chụp tay: đang kiểm ảnh vừa chụp thì hướng dẫn góc kế, nút chụp còn khóa; vết gắn vào ảnh sau; ảnh hỏng thì quay lại góc đó',
+    {},
+    async (s, ok) => {
+      const { p } = s;
+      const khoa = async () => (await id(p, 'nut-chup-bo').getAttribute('aria-disabled')) === 'true';
+      await vao(s, 'kt-d');
+      await wait(p, 900);
+      await dungTuChup(p);
+      // Kéo dài bước đọc ảnh như trên điện thoại.
+      await p.evaluate(() => {
+        const goc = HTMLImageElement.prototype.decode;
+        HTMLImageElement.prototype.decode = async function () {
+          await new Promise((xong) => setTimeout(xong, window.__docCham ?? 1500));
+          return goc.call(this);
+        };
+      });
+      ok(/Từ trái/.test(await body(p)), 'ảnh đầu không phải từ trái');
+      await id(p, 'nut-chup-bo').click();
+      ok(
+        await hoi(p, async () => /Từ phải/.test(await body(p)) && (await khoa()) && (await soAnh(p)) === 0, 4000),
+        'đang kiểm ảnh mà chưa hướng dẫn góc kế, hoặc nút chụp không khóa',
+      );
+      ok(!/Đang kiểm tra ảnh/.test(await body(p)), 'vẫn bắt chờ kiểm tra ảnh');
+      ok(await hoi(p, async () => (await soAnh(p)) === 1 && !(await khoa()), 9000), 'kiểm xong mà chưa mở nút chụp');
+      ok(/Từ phải/.test(await body(p)), 'kiểm xong thì đổi góc');
+      ok(
+        await hoi(p, async () => !!(await anhNhap(p, 'kt-d'))[0]?.capture.wound?.hull?.length, 12000),
+        'vết nhận diện sau không được gắn vào ảnh trong nháp',
+      );
+      await s.canh({ ...GOC[1], toi: 0.995 });
+      await wait(p, 900);
+      await id(p, 'nut-chup-bo').click();
+      await wait(p, 400);
+      ok(await hoi(p, async () => /chưa dùng được/.test(await body(p)), 9000), 'ảnh hỏng mà không báo');
+      ok(/Từ phải/.test(await body(p)) && (await soAnh(p)) === 1, 'ảnh hỏng mà không quay lại đúng góc');
+    },
+  ],
   'BC09-B': [
     'Chụp tay và Từng phần không có bước xác nhận; chạm xác nhận không chụp; mất điều kiện dừng đếm',
     { cam: CAM_PHAN },

@@ -234,6 +234,7 @@ function estimateFor(photo: CapturedPhoto | null, found: RecognitionResult | nul
   });
 }
 
+type LateWound = Pick<CaptureMetadata, 'roi' | 'quality' | 'automaticMeasurement' | 'wound'>;
 type DraftOutline = { points: Point[]; source: 'ai_edited' | 'seeded' | 'manual'; start: Point[] | null };
 type Decision = 'set' | 'skipped' | null;
 
@@ -738,6 +739,9 @@ export default function CaptureFlow() {
   const resumeAuto = useRef(false);
   const onceTap = useTapGuard();
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const recognizeQueue = useRef<Promise<void>>(Promise.resolve());
+  /** Vết nhận diện xong sau khi ảnh đã vào bộ, theo captureId. */
+  const [lateWounds, setLateWounds] = useState<Record<string, LateWound>>({});
   const persistSet = (draft: CaptureSetDraft) => {
     const result = saveQueue.current.then(() => saveCaptureDraft(draft));
     saveQueue.current = result.catch(() => undefined);
@@ -995,6 +999,18 @@ export default function CaptureFlow() {
         }
       });
   };
+  // Gắn vết nhận diện xong muộn vào đúng ảnh. Chạy lại mỗi khi bộ ảnh đổi, nên một lượt lưu nháp xen giữa không làm mất.
+  useEffect(() => {
+    const dr = shotRef.current;
+    if (!dr?.shots.some((s) => !s.capture.wound && lateWounds[s.capture.captureId])) return;
+    applySet({
+      ...dr,
+      shots: dr.shots.map((s) => {
+        const late = s.capture.wound ? undefined : lateWounds[s.capture.captureId];
+        return late ? { ...s, capture: { ...s.capture, ...late } } : s;
+      }),
+    });
+  }, [lateWounds, shotSet]); // eslint-disable-line react-hooks/exhaustive-deps
   // Lưu cả trạng thái đang chỉnh theo đúng mã ảnh. Không ghi đè phiếu khi đã chuyển sang đánh giá.
   useEffect(() => {
     if (
@@ -1352,7 +1368,14 @@ export default function CaptureFlow() {
   const notice =
     noticeIndex >= 0 && !checking ? warningNotice(warned[noticeIndex], noticeIndex, mode ?? 'standard') : '';
   // Khi ảnh vừa chụp có cảnh báo, cả màn giữ ở ảnh đó cho tới khi bác sĩ chọn chụp lại hoặc đi tiếp.
-  const position = notice ? noticeIndex : retakeKey ? shots.findIndex((s) => s.key === retakeKey) : shots.length;
+  // Đang kiểm ảnh vừa chụp thì hướng dẫn luôn góc kế, để không phải giơ máy chờ. Ảnh bị loại thì quay lại đúng góc đó.
+  const ahead =
+    checking && !auto && !retakeKey && !!mode && isWhole(mode) && name === 'capture' && shots.length + 1 < SET_MAX;
+  const position = notice
+    ? noticeIndex
+    : retakeKey
+      ? shots.findIndex((s) => s.key === retakeKey)
+      : shots.length + Number(ahead);
   // Góc chụp gắn với từng ảnh, không theo vị trí: ảnh chính diện nằm ở vị trí 3.
   const views = shotViews(
     mode ?? 'standard',
@@ -1479,23 +1502,32 @@ export default function CaptureFlow() {
       small: null,
     }));
     // Nhận diện vết chạy cùng lúc với đọc tem, không chờ nhau.
-    const recognizing = recognizePhoto(
-      shot,
-      reading.then(({ stamps, color }) => ({ mode: mode ?? 'standard', whole: !sections, stamps, color })),
-    ).then(
-      (r) => r.found,
-      () => null,
-    );
+    const recognize = () =>
+      recognizePhoto(
+        shot,
+        reading.then(({ stamps, color }) => ({ mode: mode ?? 'standard', whole: !sections, stamps, color })),
+      ).then(
+        ({ found }) =>
+          aiOffAfterCaptureForTest() && found
+            ? { ...found, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null }
+            : found,
+        () => null,
+      );
+    // Vừa khung: tem đủ để biết ảnh dùng được, nên vết nhận diện sau, không bắt bác sĩ giơ máy chờ.
+    // Các cách chụp khác cần vị trí vết để kiểm tra ngay.
+    const waits = mode !== 'standard' || !!shot.ar;
+    const early = waits ? recognize() : null;
     const { stamps, color, readings, evidence, small } = await reading;
-    const found0 = await recognizing;
-    const found =
-      aiOffAfterCaptureForTest() && found0
-        ? { ...found0, found: false, box: null, hull: [], center: null, areaFraction: null, areaCm2: null }
-        : found0;
-    const inWound: CheckedQuality = small
-      ? evaluateCandidates(small.data, small.width, small.height, roiFrom(found), otherRois(found))
-      : await analyzeImage(shot.uri, roiFrom(found), otherRois(found)).catch(() => unknownQuality());
-    const q = withStamps(inWound, evidence);
+    const later = !waits && !!small && stamps.length > 0;
+    const found = later ? null : await (early ?? recognize());
+    const check = async (found: RecognitionResult | null): Promise<CheckedQuality> =>
+      withStamps(
+        small
+          ? evaluateCandidates(small.data, small.width, small.height, roiFrom(found), otherRois(found))
+          : await analyzeImage(shot.uri, roiFrom(found), otherRois(found)).catch(() => unknownQuality()),
+        evidence,
+      );
+    const q = await check(found);
     setChecking(false);
     const target = retakeKey;
     if (!q.metrics) {
@@ -1542,6 +1574,23 @@ export default function CaptureFlow() {
       ),
     };
     const framing = mode && quickFrame(cs.capture, mode, stamps, viewIndex);
+    if (later) {
+      const { captureId } = cs.capture;
+      // Lần lượt từng ảnh, để không giành bộ xử lý với khung ngắm và ảnh kế.
+      recognizeQueue.current = recognizeQueue.current.then(async () => {
+        const seen = await recognize();
+        if (!seen?.found) return;
+        const { roi, quality, automaticMeasurement, wound } = metadataFor(
+          shot,
+          seen,
+          await check(seen),
+          captureId,
+          null,
+          true,
+        );
+        if (wound) setLateWounds((old) => ({ ...old, [captureId]: { roi, quality, automaticMeasurement, wound } }));
+      });
+    }
     if (framing) {
       commitShot(
         {
@@ -3491,6 +3540,7 @@ export default function CaptureFlow() {
                 previous={stitched && position > 0 ? shots[position - 1]?.uri : undefined}
                 guideIndex={setMode && guidance ? viewIndex : undefined}
                 instruction={guidance?.detail}
+                lookAhead={ahead}
                 still={notice ? shots[noticeIndex].uri : undefined}
               />
             ) : null}
@@ -4726,7 +4776,7 @@ export default function CaptureFlow() {
             // Mỗi ảnh hai mặt gắn với một mặt. Xóa ảnh giữa bộ sẽ đẩy ảnh sau sang sai mặt, nên chỉ cho chụp lại.
             onDelete={planes && previewIndex < shots.length - 1 ? undefined : () => askRemove(preview.key)}
           />
-        ) : restoring || checking ? (
+        ) : restoring || (checking && !ahead) ? (
           <Text testID="dang-kiem-anh" accessibilityLiveRegion="polite" style={{ color: K.text }}>
             {restoring ? 'Đang mở ảnh đã chụp…' : 'Đang kiểm tra ảnh. Chờ một chút nhé'}
           </Text>

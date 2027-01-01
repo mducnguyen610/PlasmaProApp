@@ -51,6 +51,8 @@ export interface CaptureOptions {
   guideIndex?: number;
   instruction?: string;
   compact?: boolean;
+  /** Đang kiểm tra ảnh vừa chụp và guideIndex đã là góc kế: cho ngắm tiếp trong lúc chờ. */
+  lookAhead?: boolean;
 }
 
 export type CapturePhase = 'inactive' | 'permission' | 'idle' | 'opening' | 'blocked' | 'ready' | 'capturing' | 'error';
@@ -66,6 +68,7 @@ export function useCaptureCamera({
   guideIndex,
   instruction = 'Hướng camera vào vết thương',
   compact = false,
+  lookAhead = false,
 }: CaptureOptions) {
   const scan = mode === 'sections';
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
@@ -121,7 +124,12 @@ export function useCaptureCamera({
   const [angle] = useState(createViewAngle);
   const [motion] = useState(createMotion);
   const measuring = compact && isWhole(mode) && guideIndex !== undefined;
-  const tracking = liveVisible && ready && !busy;
+  // Ảnh đã có, chỉ còn kiểm tra: khung ngắm chạy tiếp để bác sĩ đưa máy tới góc kế. Nút chụp vẫn khóa tới khi kiểm xong.
+  // Giữ tới hết lượt, vì tắt khung ngắm giữa chừng là mất cả giây để đọc lại tem.
+  const [released, setReleased] = useState(false);
+  if (released ? !busy : lookAhead && busy && !shooting) setReleased(!released);
+  const working = busy && !released;
+  const tracking = liveVisible && ready && !working;
   const tracker = useWoundTracker(
     tracking,
     camera,
@@ -323,11 +331,14 @@ export function useCaptureCamera({
         () => gateRef.current(),
         async (g) => {
           // Chờ vòng lấy khung bám vết thương dừng hẳn trước khi chụp ảnh thật.
-          if (Platform.OS === 'android') {
-            await tracker.waitForIdle();
-            await tracker.focusShot();
-          } else await new Promise((resolve) => setTimeout(resolve, Platform.OS === 'web' ? 50 : 450));
-          await waitSteady();
+          // Chờ tay yên cùng lúc, không nối đuôi, để ảnh tới sớm hơn.
+          const settle = async () => {
+            if (Platform.OS === 'android') {
+              await tracker.waitForIdle();
+              await tracker.focusShot();
+            } else await new Promise((resolve) => setTimeout(resolve, Platform.OS === 'web' ? 50 : 450));
+          };
+          await Promise.all([settle(), waitSteady()]);
           await waitForFrame();
           await tracker.keepUpright();
           if (!mounted.current || token !== generation.current || !camera.current)
@@ -460,7 +471,7 @@ export function useCaptureCamera({
       mode,
       index: guideIndex,
       allowed,
-      busy,
+      busy: working,
       edge: reference.edge,
       referenceVisible: reference.visible,
       holding: reference.holding,
@@ -485,7 +496,9 @@ export function useCaptureCamera({
     /** Có gắn CameraView không. Còn gắn thêm chút sau liveVisible để ảnh dở kịp xong. */
     cameraMounted: revival.mounted,
     ready,
-    busy,
+    busy: working,
+    /** Nút chụp còn khóa: đang chụp hoặc đang kiểm tra ảnh. */
+    locked: busy,
     shooting,
     allowed,
     opening,
@@ -496,7 +509,7 @@ export function useCaptureCamera({
     view,
     liveWound,
     aim: tracker.aim,
-    canAim: liveVisible && ready && !busy && !scan,
+    canAim: liveVisible && ready && !working && !scan,
     gate,
     statusText,
     firstBlock,

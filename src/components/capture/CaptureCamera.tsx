@@ -201,6 +201,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     cameraMounted,
     ready,
     busy,
+    locked,
     allowed,
     canTake,
     opening,
@@ -475,7 +476,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
   useLayoutEffect(() => {
     if (!onControls) return;
     onControls({
-      busy,
+      busy: locked,
       needsPermission,
       autoAvailable: autoAvailable || !!(auto && liveVisible && ready),
       confirmAngle: confirmNow ? () => confirmAngle(guideIndex) : undefined,
@@ -484,7 +485,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
           testID="nut-chup-bo"
           accessibilityRole="button"
           accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ camera') : 'Mở camera'}
-          accessibilityState={{ disabled: shutterDisabled, busy }}
+          accessibilityState={{ disabled: shutterDisabled, busy: locked }}
           disabled={shutterDisabled}
           onPress={() => {
             setAuto?.(false);
@@ -532,7 +533,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
               justifyContent: 'center',
             }}
           >
-            {busy || opening ? (
+            {locked || opening ? (
               <ActivityIndicator color={stage.bg} />
             ) : !live ? (
               <AppIcon name="camera" size={28} color={stage.bg} />
@@ -550,7 +551,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     opening,
     live,
     allowed,
-    busy,
+    locked,
     shutterDisabled,
     adding,
     autoAvailable,
