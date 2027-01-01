@@ -51,7 +51,8 @@ for (const [name, skin] of [
   const at = (gain: number) => issue(scene(skin, () => gain));
   assert.equal(at(1), null, `${name}: đủ sáng`);
   assert.equal(at(0.5), null, `${name}: giảm nửa ánh sáng vẫn đủ`);
-  assert.equal(at(0.25), 'dark', `${name}: hơi tối`);
+  assert.equal(at(0.25), null, `${name}: bằng mức Sony chụp trong phòng, ảnh vẫn nét`);
+  assert.equal(at(0.2), 'dark', `${name}: hơi tối`);
   assert.equal(at(0.08), 'too_dark', `${name}: quá tối`);
 }
 assert.equal(issue(scene(DARK_SKIN, () => 3)), 'too_bright', 'ô trắng và ô xám cùng quá sáng');

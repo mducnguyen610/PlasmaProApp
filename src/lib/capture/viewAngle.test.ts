@@ -91,8 +91,8 @@ for (let i = 0; i < 5; i++) assert.ok(viewStatus(viewTarget(i), i).inside);
 // Hai trục gần bằng nhau thì giữ hướng đang nhắc. Vòng rộng hơn một chút khi đã vào trong.
 assert.equal(viewStatus({ x: 14, y: 16 }, 0, false, 'trái').toward, 'trái');
 assert.equal(viewStatus({ x: 14, y: 16 }, 0).toward, 'lên');
-assert.equal(viewStatus({ x: -12, y: 0 }, 1).inside, false);
-assert.equal(viewStatus({ x: -12, y: 0 }, 1, true).inside, true);
+assert.equal(viewStatus({ x: -9, y: 0 }, 1).inside, false);
+assert.equal(viewStatus({ x: -9, y: 0 }, 1, true).inside, true);
 
 // Tiêu cự: ống kính 26 mm trên cảm biến 4:3, và cùng ống kính đó khi ảnh bị cắt thành 16:9.
 near(focalFromExif({ FocalLenIn35mmFilm: 26 }, 3024, 4032)!, 1, 0.01);
@@ -352,4 +352,15 @@ console.log('viewAngle: đạt');
     7400,
   );
   near(view.read(7400)!.x, 12, 1);
+}
+// Tay xoay cùng máy nên cảm biến không biết: hai khung mới là góc hiện đã theo kịp, không bị ba lần đọc cũ giữ lại.
+{
+  const view = createViewAngle();
+  view.rotate([0, 0, 0], 0);
+  [15, 15, 14, 6, 5].forEach((x, i) => {
+    const at = i * 1000;
+    for (let t = at - 950; i && t <= at; t += 50) view.rotate([0, 0, 0], t);
+    view.observe([[{ normal: normal(x, 0), error: 0.004 }]], at, at);
+  });
+  near(view.read(4000)!.x, 6, 1);
 }

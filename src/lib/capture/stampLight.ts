@@ -15,8 +15,8 @@ export interface StampLight {
 
 // Ngưỡng chọn trên cảnh giả lập, chưa hiệu chuẩn trên điện thoại.
 const RED_WHITE = 100;
-/** Sony XQ-AS52, tem in trên giấy trắng, không bù sáng: ô trắng 142 đến 152 và ảnh vẫn đọc được tem. */
-const AMBER_WHITE = 130;
+/** Sony XQ-AS52, tem in trên giấy trắng: ô trắng 125 đến 152 mà ảnh vẫn nét và đọc được tem, nên chưa nhắc tối. */
+const AMBER_WHITE = 118;
 const CLIPPED_WHITE = 250;
 const BRIGHT_GREY = 180;
 /** Ô đen của tem ở ảnh đúng sáng khoảng 56. Cao hơn hẳn là ảnh bị quá sáng, dù ô trắng chưa cháy hết. */

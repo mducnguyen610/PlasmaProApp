@@ -66,6 +66,8 @@ const exposure =
       }>('PlasmaMetering');
 
 const TRACK_INTERVAL = 500;
+/** Trên điện thoại khung nào cũng tìm tem: xen khung nhỏ không tìm tem thì vị trí tem thành cũ và viền xanh nhấp nháy. */
+const SCAN_EVERY = Platform.OS === 'web' ? SCAN_INTERVAL : 0;
 /** Trượt tem chưa quá mức này thì vẫn tránh khoanh vết quanh chỗ cũ của tem. */
 const STAMP_HOLD_MS = 3000;
 /** Nghỉ ít nhất một phần tư thời gian vừa xử lý, để máy chậm còn chỗ cho giao diện và không nóng lên. */
@@ -256,7 +258,7 @@ export function useWoundTracker(
 
       let visible = cropFrame(frame, ratio);
       // Dùng chung một lần lấy khung. Số tem xem trước không quyết định điều kiện chụp hay màu lưu.
-      if (visible.width >= 320 && visible.channels === 4 && Date.now() - lastPreview.current >= SCAN_INTERVAL) {
+      if (visible.width >= 320 && visible.channels === 4 && Date.now() - lastPreview.current >= SCAN_EVERY) {
         lastPreview.current = Date.now();
         const raster = visible;
         const known = near.current;
@@ -461,7 +463,7 @@ export function useWoundTracker(
         await pause(focusWait(focusedAt.current, Date.now()));
         return usable() && !cameraGate.holding;
       };
-      const scan = Date.now() - lastPreview.current >= SCAN_INTERVAL;
+      const scan = Date.now() - lastPreview.current >= SCAN_EVERY;
       const asked = Date.now();
       grabbedAt.current = asked;
       const frame = await bounded<SmallFrame | null | 'stalled'>(

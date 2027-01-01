@@ -18,7 +18,7 @@ export interface ViewStatus {
 
 /** Góc của bốn ảnh nghiêng và khoảng lệch cho phép, độ. Giá trị tạm, chưa được bác sĩ xác nhận. */
 export const SIDE_ANGLE = 20;
-export const SIDE_TOLERANCE = 7;
+export const SIDE_TOLERANCE = 10;
 export const FRONT_TOLERANCE = 10;
 /** Đã vào vòng thì phải lệch thêm mức này mới coi là ra, để màu không nhấp nháy. */
 const LEAVE_MARGIN = 2;
@@ -296,7 +296,8 @@ export function createViewAngle() {
   const middle = (now: number): View => {
     const recent = reads
       .filter((r) => now - r.at < (isTracked(now) ? TRACKED_MS : MEMORY_MS))
-      .slice(sensorAt === null ? -3 : -5);
+      // Năm lần đọc dùng để chọn nghiệm, nhưng góc hiện chỉ lấy ba lần cuối: tay xoay cùng máy thì cảm biến không biết.
+      .slice(-3);
     const views = recent.map((r) => viewOf(undo(turn, r.normal)));
     return { x: median(views.map((v) => v.x)), y: median(views.map((v) => v.y)) };
   };
