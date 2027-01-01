@@ -48,10 +48,17 @@ const BIAS_MIN = -2.8;
 /** Camera cần vài khung để đổi độ sáng. Khung chụp sớm hơn mức này còn theo độ sáng cũ. */
 const BIAS_SETTLE_MS = 600;
 
-/** takenAt: lúc chụp khung vừa đọc. issue: kết luận ánh sáng của khung đó. null: giữ nguyên mức đang dùng. */
-export function nextBias(issue: LightIssue | null, last: Bias, takenAt: number, now: number): Bias | null {
+/** room: tem còn tối nên trả dần độ sáng đã giảm, nếu không một khung lóa sẽ làm ảnh tối tới hết buổi chụp. takenAt: lúc chụp khung vừa đọc. issue: kết luận ánh sáng của khung đó. null: giữ nguyên mức đang dùng. */
+export function nextBias(
+  issue: LightIssue | null,
+  last: Bias,
+  takenAt: number,
+  now: number,
+  room = false,
+): Bias | null {
   if (takenAt - last.at < BIAS_SETTLE_MS) return null;
-  const step = issue === 'too_bright' ? -BIAS_STEP : issue === 'dark' || issue === 'too_dark' ? BIAS_STEP : 0;
+  const raise = issue === 'dark' || issue === 'too_dark' || room;
+  const step = issue === 'too_bright' ? -BIAS_STEP : raise ? BIAS_STEP : 0;
   const ev = Math.min(0, Math.max(BIAS_MIN, Math.round((last.ev + step) * 10) / 10));
   return ev === last.ev ? null : { ev, at: now };
 }

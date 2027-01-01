@@ -218,4 +218,7 @@ console.log(`capture/gate: ${n}/${tests.length} đạt`);
   assert.equal(bias.ev, -2.8);
   for (let at = 12000; at < 20000; at += 1000) step('dark', at);
   assert.equal(bias.ev, 0, 'không tăng quá mức tự động');
+  step('too_bright', 21000);
+  assert.equal(nextBias('uneven', bias, 22000, 22000, true)?.ev, 0, 'tem còn tối thì trả lại độ sáng');
+  assert.equal(nextBias('uneven', bias, 22000, 22000), null);
 }

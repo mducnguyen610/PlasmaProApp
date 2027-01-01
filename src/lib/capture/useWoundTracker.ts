@@ -261,7 +261,13 @@ export function useWoundTracker(
         else lastChart.current.lost = lostReason(lastSeen.current, Date.now());
         lastLight.current = stampLight(raster, found, LIVE_STAMP_SIDE);
         setPreview({ scope, value: lastChart.current, light: lastLight.current });
-        const change = nextBias(lastLight.current?.issue ?? null, bias.current, takenAt, Date.now());
+        const change = nextBias(
+          lastLight.current?.issue ?? null,
+          bias.current,
+          takenAt,
+          Date.now(),
+          lastLight.current?.room,
+        );
         if (change) {
           bias.current = change;
           void applyBias(change.ev);

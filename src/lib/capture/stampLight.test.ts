@@ -76,6 +76,27 @@ const onCloth = (light: (x: number, y: number) => number) => {
 assert.equal(issue(onCloth(() => 0.8)), null, 'nền trắng không bị báo bóng che');
 assert.equal(issue(onCloth(shade(97, 537, 90))), 'uneven', 'tem trong bóng cạnh nền trắng');
 
+// Tem in trên giấy trắng sáng hơn ô trắng của tem, máy Sony: 34/34 khung bị báo bóng che dù không có bóng trên tem.
+const onPaper = (light: (x: number, y: number) => number) => {
+  const raster = scene([250, 240, 222], light);
+  for (let y = 500; y < 500 + SIDE; y++)
+    for (let x = 60; x < 60 + SIDE; x++) for (let c = 0; c < 3; c++) raster.data[4 * (y * W + x) + c] *= 0.78;
+  return raster;
+};
+const paper = read(onPaper(() => 0.85));
+assert.deepEqual([paper.count, paper.light?.issue], [1, null], 'giấy sáng hơn tem không phải bóng che');
+assert.equal(
+  issue(onPaper((x, y) => 1 - 0.8 * (1 - shade(97, 537, 110)(x, y)))),
+  'uneven',
+  'tem trong bóng trên giấy trắng',
+);
+// Tem dán trên da, cạnh đó là ga trắng sáng hơn ô trắng của tem.
+const besideCloth = scene(SKIN, () => 0.6);
+for (let k = 0; k < 400 * W * 4; k++) if (k % 4 < 3) besideCloth.data[k] = 250;
+assert.notEqual(issue(besideCloth), 'uneven', 'da quanh tem sẫm hơn ga trắng không phải bóng che');
+const edgeShadow = (x: number) => (x > 400 ? 0.3 : 0.85);
+assert.equal(issue(onPaper(edgeShadow)), null, 'bóng ở mép giấy, không chạm tem');
+
 // Hai tem, một tem trong bóng.
 const two: Stamp[] = [
   [60, 500],
@@ -94,6 +115,8 @@ const check = (meanLuma: number, clippedFraction: number, stamp: ReturnType<type
   assessCapture({ wound: { found: true, meanLuma, clippedFraction }, woundAt: 0, now: 10, stamp }).find(
     (c) => c.key === 'light',
   )?.issue;
+assert.equal(read(scene(SKIN, () => 0.45)).light?.room, true, 'còn chỗ để tăng sáng');
+assert.equal(read(scene(SKIN, () => 1)).light?.room, false);
 const lit = { issue: null, read: true };
 assert.deepEqual([check(25, 0, null), check(25, 0, lit), check(25, 0.15, lit)], ['too_dark', undefined, 'glare']);
 assert.equal(check(140, 0, { issue: 'too_dark', read: true }), 'too_dark', 'tem cho mức sáng, không phải vết');
