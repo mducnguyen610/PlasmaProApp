@@ -13,7 +13,7 @@ import {
   type SeenStamp,
 } from './liveGuidance';
 import { sample as readPatch } from './stampColor';
-import { findStamps } from './colorGrid';
+import { findStamps, luma } from './colorGrid';
 import { stampLight, type StampLight } from './stampLight';
 import { TRACE, traceStamp } from './stampTrace';
 import { LIVE_STAMP_SIDE, MIN_STAMP_SIDE } from './markerQuality';
@@ -35,13 +35,23 @@ import { getRecognizer } from '@/lib/ai';
 import { bounded, focusWait, nextBias, nextMetering, NO_BIAS, type Bias, type Metering } from './metering';
 import { cameraGate } from './cameraGate';
 import { FRAME_TIMEOUT_MS } from './cameraRevival';
-import { coverMap, smoothDetection, type WoundDetection } from './woundDetect';
+import { smoothDetection, type WoundDetection } from './woundDetect';
+
+/** Chỉ ghi vào log gỡ lỗi, để biết khung xem có lúc sáng lúc tối không. */
+const brightness = ({ data }: { data: ArrayLike<number> }) => {
+  let sum = 0,
+    n = 0;
+  for (let i = 0; i + 2 < data.length; i += 4 * 97, n++) sum += luma(data[i], data[i + 1], data[i + 2]);
+  return Math.round(sum / Math.max(1, n));
+};
 
 const meter =
   Platform.OS === 'android'
     ? requireOptionalNativeModule<{
         meter(tag: number, x: number, y: number, focus: boolean): Promise<boolean>;
         upright?: (tag: number) => Promise<boolean>;
+        /** Chống nháy theo điện 50 Hz. null: camera chưa mở xong. */
+        antiband?: (tag: number) => Promise<boolean | null>;
       }>('PlasmaMetering')
     : null;
 
@@ -268,10 +278,9 @@ export function useWoundTracker(
           Date.now(),
           lastLight.current?.room,
         );
-        if (change) {
-          bias.current = change;
-          void applyBias(change.ev);
-        }
+        const changed = change.ev !== bias.current.ev;
+        bias.current = change;
+        if (changed) void applyBias(change.ev);
         // Bốn góc thô lệch góc nhìn tới gần 20 độ, nên chỉ đo trên góc đã khớp lại với bản vẽ tem. Tem nhòe mất khe thì không đo.
         const shown = lastChart.current;
         const due = !!angle?.due(Date.now());
@@ -331,6 +340,8 @@ export function useWoundTracker(
             angle: angle?.read(Date.now()),
             shotMs: frame.trace?.shotMs,
             ev: bias.current.ev,
+            mean: brightness(raster),
+            metered: lastMeter.current?.at,
             light,
             shown,
           });
@@ -391,36 +402,31 @@ export function useWoundTracker(
     let cancelled = false;
     const interval = Platform.OS === 'web' ? 120 : 300;
     let alive = Date.now();
+    // Gắn lại camera thì phải đặt lại. iPhone tự chống nháy, không có lệnh để đặt.
+    let banded: unknown = null;
     const sample = async () => {
       const current = camera.current;
       if (!current || shutter.current.locked) {
         alive = Date.now();
         return;
       }
-      // Máy đang dịch nhanh: khung sẽ nhòe nên chưa dò, và bỏ nét đã khóa để camera tự lấy nét lại theo chỗ mới.
-      if (motion?.fast(Date.now())) {
-        if (lastMeter.current?.focus) lastMeter.current = null;
-        if (Date.now() - grabbedAt.current < SKIP_LIMIT_MS) return;
+      if (meter?.antiband && banded !== current) {
+        const tag = findNodeHandle(current);
+        const set = tag == null ? null : await bounded(meter.antiband(tag), 500, null).catch(() => false);
+        if (set !== null) banded = current;
       }
-      if (meter && view.width && view.height) {
-        const d = previous.current;
-        const point = aim.current
-          ? { x: aim.current.point[0], y: aim.current.point[1] }
-          : d?.found && d.center
-            ? coverMap(d.width, d.height, view.width, view.height).toViewNormalized(d.center.x, d.center.y)
-            : null;
-        const spot = wantFocus.current;
-        const request = nextMetering(spot ?? point, lastMeter.current, Date.now(), !!spot);
+      // Máy đang dịch nhanh: khung sẽ nhòe nên chưa dò.
+      if (motion?.fast(Date.now()) && Date.now() - grabbedAt.current < SKIP_LIMIT_MS) return;
+      if (meter) {
+        const request = nextMetering(wantFocus.current, lastMeter.current, Date.now());
         if (request) {
           lastMeter.current = request;
-          if (request.focus) wantFocus.current = null;
+          wantFocus.current = null;
           try {
             const tag = findNodeHandle(current);
             if (tag != null) {
-              if (request.focus) {
-                focusedAt.current = Date.now();
-              }
-              await bounded(meter.meter(tag, request.x, request.y, request.focus), 1100, false);
+              focusedAt.current = Date.now();
+              await bounded(meter.meter(tag, request.x, request.y, true), 1100, false);
             }
           } catch {
             /* CameraX không hỗ trợ đo theo điểm, giữ chế độ tự động. */

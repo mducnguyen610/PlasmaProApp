@@ -156,31 +156,13 @@ t('GATE-10 mã nguồn không còn chức năng "Vẫn chụp (bỏ qua kiểm t
   }
 });
 
-t('Đo sáng theo vùng, tránh săn nét khi khung dao động', () => {
-  const initial = nextMetering(null, null, 0);
-  assert.deepEqual(initial, { x: 0.5, y: 0.5, at: 0, focus: false });
-  const target = { x: 0.75, y: 0.45 };
-  assert.equal(nextMetering(target, initial, 500), null);
-  const moved = nextMetering(target, initial, 800);
-  assert.deepEqual(moved, { ...target, at: 800, focus: false });
-  assert.equal(nextMetering({ ...target, x: 0.73 }, moved, 2500), null);
-  assert.equal(nextMetering(target, moved, 3900)?.focus, false);
-  assert.equal(nextMetering(target, moved, 5000)?.focus, false);
-  assert.deepEqual(nextMetering({ x: -0.2, y: 0.8 }, moved, 2000), { x: 0.5, y: 0.5, at: 2000, focus: false });
-});
-t('Chỉ lấy nét theo điểm khi được yêu cầu, vết lúc thấy lúc mất không gây lấy nét lại', () => {
-  let last = nextMetering(null, null, 0);
-  let focused = 0;
-  for (let at = 500; at <= 12000; at += 500) {
-    const next = nextMetering(Math.floor(at / 1000) % 2 ? { x: 0.8, y: 0.3 } : null, last, at);
-    if (next) last = next;
-    if (next?.focus) focused++;
-  }
-  assert.equal(focused, 0);
-  const tap = nextMetering({ x: 0.3, y: 0.3 }, last, 13000, true);
-  assert.equal(tap?.focus, true);
-  assert.equal(nextMetering(null, tap, 14500), null, 'giữ nét vừa lấy, không hủy vì vết nhảy chỗ');
-  assert.equal(nextMetering(null, tap, 16000)?.focus, false, 'sau đó trở lại lấy nét liên tục');
+t('Không tự đo sáng hay lấy nét theo điểm, chỉ khi được yêu cầu', () => {
+  assert.equal(nextMetering(null, null, 0), null);
+  const tap = nextMetering({ x: 0.3, y: 0.3 }, null, 1000);
+  assert.deepEqual(tap, { x: 0.3, y: 0.3, at: 1000 });
+  assert.equal(nextMetering({ x: 0.3, y: 0.3 }, tap, 1500), null, 'hai lệnh không dồn vào nhau');
+  for (let at = 2000; at < 20000; at += 500) assert.equal(nextMetering(null, tap, at), null);
+  assert.equal(nextMetering({ x: -0.2, y: 0.8 }, null, 2000), null);
 });
 t('Camera trả kết quả, lỗi hoặc quá hạn đều kết thúc chờ', async () => {
   assert.equal(await bounded(Promise.resolve(true), 100, false), true);
@@ -206,19 +188,31 @@ console.log(`capture/gate: ${n}/${tests.length} đạt`);
 
 // Bù sáng: tem cháy thì giảm từng nấc có đáy, đủ sáng thì giữ, tối lại thì tăng về mức tự động.
 {
-  let bias = NO_BIAS;
-  const step = (issue: Parameters<typeof nextBias>[0], at: number) => (bias = nextBias(issue, bias, at, at) ?? bias).ev;
-  assert.equal(step(null, 0), 0);
-  assert.equal(step('too_bright', 1000), -0.7);
-  assert.equal(step('too_bright', 1300), -0.7, 'khung chụp trước khi camera kịp đổi thì bỏ qua');
-  assert.equal(step('too_bright', 2000), -1.4);
-  assert.equal(step(null, 3000), -1.4, 'đủ sáng thì giữ, không dao động');
-  assert.equal(step('uneven', 4000), -1.4);
-  for (let at = 5000; at < 12000; at += 1000) step('too_bright', at);
-  assert.equal(bias.ev, -2.8);
-  for (let at = 12000; at < 20000; at += 1000) step('dark', at);
-  assert.equal(bias.ev, 0, 'không tăng quá mức tự động');
-  step('too_bright', 21000);
-  assert.equal(nextBias('uneven', bias, 22000, 22000, true)?.ev, 0, 'tem còn tối thì trả lại độ sáng');
-  assert.equal(nextBias('uneven', bias, 22000, 22000), null);
+  let bias = NO_BIAS,
+    at = 0,
+    changes = 0;
+  type Issue = Parameters<typeof nextBias>[0];
+  const run = (issue: Issue, seconds: number, room = false) => {
+    for (const end = at + seconds * 1000; at < end; at += 500) {
+      const next = nextBias(issue, bias, at, at, room);
+      if (next.ev !== bias.ev) changes++;
+      bias = next;
+    }
+    return bias.ev;
+  };
+  assert.equal(run(null, 1), 0);
+  assert.equal(run('too_bright', 0.5), 0, 'một khung lóa lẻ không đổi độ sáng');
+  assert.equal(run(null, 1), 0);
+  assert.equal(run('too_bright', 1), -0.7);
+  assert.equal(nextBias('too_bright', bias, bias.at + 300, bias.at + 300), bias, 'khung chụp trước khi camera kịp đổi');
+  assert.equal(run(null, 10), -0.7, 'đủ sáng thì giữ, không dao động');
+  assert.equal(run('uneven', 10), -0.7);
+  assert.equal(run('uneven', 1.5, true), 0, 'tem còn tối thì trả lại độ sáng dù đang báo bóng che');
+  assert.equal(run('too_bright', 20), -2.8);
+  assert.equal(run('dark', 60), 0);
+  assert.equal(run('dark', 60), 0, 'không tăng quá mức tự động');
+  // Cảnh mà mức tự động thì cháy, giảm một nấc thì tem lại còn tối: không được sáng tối qua lại.
+  changes = 0;
+  for (const end = at + 60000; at < end;) run(bias.ev === 0 ? 'too_bright' : null, 0.5, bias.ev < 0);
+  assert.ok(changes <= 7, `đổi độ sáng ${changes} lần trong 60 giây`);
 }

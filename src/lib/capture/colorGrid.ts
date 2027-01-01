@@ -307,9 +307,10 @@ export function findStamps(
   if (Math.min(...tops) < top * 0.88) passes.push({ floor: 0, gains: [240 / tops[0], 240 / tops[1], 240 / tops[2]] });
   for (const { floor, gains } of passes) {
     // Điểm cháy sáng giữ nguyên 255 để bước đọc màu vẫn biết ô đó đã mất màu.
+    // Điểm chỉ kịch trần do được làm sáng thì dừng ở 254, nếu không ô trắng của tem trong bóng bị đọc thành cháy sáng.
     const tables = gains.map((gain) =>
       Uint8Array.from({ length: 256 }, (_, i) =>
-        i >= 253 ? 255 : Math.max(0, Math.min(255, Math.round((i - floor) * gain))),
+        i >= 253 ? 255 : Math.max(0, Math.min(254, Math.round((i - floor) * gain))),
       ),
     );
     const { corners, blurred, raster: copy } = searchGrids(raster, minimum, tables as Tables, blurry);

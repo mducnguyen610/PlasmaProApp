@@ -1,8 +1,16 @@
 package expo.modules.plasmametering
 
 import android.graphics.Bitmap
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CaptureRequest
 import android.util.Base64
 import android.view.Surface
+import androidx.annotation.OptIn
+import androidx.camera.camera2.interop.Camera2CameraControl
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.CaptureRequestOptions
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
+import androidx.camera.core.Camera
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageCapture
 import androidx.camera.view.PreviewView
@@ -30,6 +38,23 @@ class PlasmaMeteringModule : Module() {
       out.toByteArray()
     }
     return Base64.encodeToString(bytes, Base64.NO_WRAP)
+  }
+
+  // Mains power in Vietnam is 50 Hz. Left on auto, the Sony XQ-AS52 detected 60 Hz and exposed for 1/60 s,
+  // which makes bright and dark bands roll over the viewfinder under lamps.
+  @OptIn(ExperimentalCamera2Interop::class)
+  private fun antiband(camera: Camera): Boolean {
+    val mode = CaptureRequest.CONTROL_AE_ANTIBANDING_MODE_50HZ
+    val modes = Camera2CameraInfo.from(camera.cameraInfo)
+      .getCameraCharacteristic(CameraCharacteristics.CONTROL_AE_AVAILABLE_ANTIBANDING_MODES)
+    if (modes == null || mode !in modes) return false
+    // Adds to the options already set by CameraX and Expo.
+    Camera2CameraControl.from(camera.cameraControl).addCaptureRequestOptions(
+      CaptureRequestOptions.Builder()
+        .setCaptureRequestOption(CaptureRequest.CONTROL_AE_ANTIBANDING_MODE, mode)
+        .build()
+    )
+    return true
   }
 
   override fun definition() = ModuleDefinition {
@@ -63,6 +88,11 @@ class PlasmaMeteringModule : Module() {
         // Completion is not proof of sharpness. Image checks remain independent.
         promise.resolve(runCatching { result.get().isFocusSuccessful || !focus }.getOrDefault(false))
       }, ContextCompat.getMainExecutor(view.context))
+    }.runOnQueue(Queues.MAIN)
+
+    // null: the camera is not open yet, ask again. false: not supported.
+    AsyncFunction("antiband") { view: ExpoCameraView ->
+      view.camera?.let { camera -> runCatching { antiband(camera) }.getOrDefault(false) }
     }.runOnQueue(Queues.MAIN)
 
     // Expo turns the still to match how the phone is held. Held flat over a wound that reading is random,

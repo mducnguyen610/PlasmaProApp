@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { inspectPreview, trackingFrame } from './liveGuidance.ts';
 import { assessCapture, lightAdvice, type LightIssue } from './readiness.ts';
-import { STAMP_SRGB } from './stampColor.ts';
+import { sample, STAMP_SRGB } from './stampColor.ts';
 import { findStamps, inspectCharts } from './colorGrid.ts';
 import { evaluateCandidates, evaluatePixels, shrink, withStamps } from './quality.ts';
 import { stampLight } from './stampLight.ts';
@@ -137,6 +137,19 @@ assert.ok(
 );
 assert.ok(Math.abs(photoDim.readings[0].samples[0][0] - 239 * 0.1 ** (1 / 2.2)) < 4, 'không lưu màu của bản làm sáng');
 assert.equal(photoDim.color.status, 'unavailable', 'quá tối thì không hiệu chỉnh màu');
+
+// Đèn vàng, tem trong bóng của khung tối: bản làm sáng kịch trần kênh đỏ thì màu gốc vẫn phải đúng, không thành 255.
+{
+  const warm = scene([250, 240, 222], (x, y) => (Math.hypot(x - 97, y - 537) < 100 ? 0.064 : 0.16));
+  for (let k = 0; k < warm.data.length; k += 4) {
+    warm.data[k + 1] *= 0.8;
+    warm.data[k + 2] *= 0.6;
+  }
+  const found = findStamps(warm, 24);
+  assert.equal(found.corners.length, 1);
+  const seen = sample(found.raster, found.corners[0], 24)!.samples.map(found.original)[0];
+  assert.ok(Math.abs(seen[0] - 239 * 0.064 ** (1 / 2.2)) < 6, `ô trắng đọc thành ${seen}`);
+}
 
 /** Nhòe đều hai hướng, trung bình 2n + 1 điểm. */
 function blur(image: Scene, n: number): Scene {
