@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 export const TRACE = process.env.EXPO_PUBLIC_STAMP_TRACE === '1';
 
 /** Khung trượt giữ nhiều hơn khung nhận được, vì đó là phần cần xem lại. */
-const KEEP = { missed: 40, found: 12, photo: 24, read: 0 };
+const KEEP = { missed: 40, found: 12, photo: 24, read: 0, wound: 0 };
 const MAX_ROWS = 3000;
 
 type Kind = keyof typeof KEEP;

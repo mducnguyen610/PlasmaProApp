@@ -4,6 +4,7 @@ import { offStamps, recognizeV5, V5_ID, V5_VERSION } from './v5';
 
 import { detectInPhoto, refineInPhoto } from '@/lib/capture/analyzeImage';
 import { onStamp } from '@/lib/capture/aim';
+import { TRACE, traceStamp } from '@/lib/capture/stampTrace';
 import { detectWound, DETECTOR_ID } from '@/lib/capture/woundDetect';
 
 import type { WoundRecognizer } from './recognizer';
@@ -43,7 +44,8 @@ const v5Recognizer: WoundRecognizer | null = native && {
   version: V5_VERSION,
   recognize: async (uri, opts) => {
     const mask = Promise.resolve().then(() => native.segment(uri));
-    mask.catch(() => {}); // Lỗi được xử lý trong recognizeV5, sau khi đọc xong tem.
+    // Lỗi được xử lý trong recognizeV5, sau khi đọc xong tem.
+    mask.catch((e) => traceStamp('wound', undefined, { v5Error: String(e) }));
     const framing = await opts?.framing;
     const result = await recognizeV5(
       () => mask,
@@ -76,7 +78,27 @@ export async function recognizePhoto(
   photo: { uri: string; width: number; height: number; target?: [number, number] },
   framing?: import('@/lib/capture/types').Framing | Promise<import('@/lib/capture/types').Framing>,
 ) {
+  const started = Date.now();
   const base = await getRecognizer().recognize(photo.uri, { framing });
+  if (TRACE) {
+    const { stamps } = (await framing) ?? {};
+    // Mọi vùng tìm được, để đếm số ảnh nhận đúng và so viền với tem. Diện tích là tỉ lệ trên toàn ảnh.
+    const regions = [base, ...(base.alternatives ?? [])].filter((r) => r.found);
+    traceStamp('wound', undefined, {
+      photo: photo.uri.split('/').pop(),
+      width: photo.width,
+      height: photo.height,
+      ms: Date.now() - started,
+      model: base.modelId,
+      found: base.found,
+      confidence: base.confidence,
+      regions: regions.slice(0, 5).map((r) => ({
+        area: r.areaFraction,
+        hull: r.hull.map(([x, y]) => [Math.round(x * 1e4) / 1e4, Math.round(y * 1e4) / 1e4]),
+      })),
+      stamps,
+    });
+  }
   const found = photo.target
     ? ((await recognizeAt(base, photo, photo.target, (await framing)?.stamps)) ?? nothingAtTap(base))
     : base;

@@ -44,6 +44,15 @@ for (const side of ['trái', 'phải', 'lên', 'xuống'] as Direction[]) {
   assert.ok(!overlaps(arcSpot(W, H, side, [stamp]).box, stamp), side);
 }
 
+// Khung 230×307 của máy 320×568: tem ở trên bên phải chỉ đẩy cung xuống vừa đủ, không xuống chỗ của thông báo.
+{
+  const stamp = { x: 162, y: 61, width: 40, height: 42 };
+  const { box } = arcSpot(230, 307, 'phải', [stamp]);
+  assert.ok(!overlaps(box, stamp));
+  assert.ok(!overlaps(box, messageBox('bottom', { width: 230, height: 307 }, { width: 206, height: 54 }, 12)));
+}
+
+const both = (size: { width: number; height: number }) => ({ bottom: size, top: size });
 const pill = { width: 240, height: 40 };
 const low = pointsBox(
     [
@@ -69,15 +78,27 @@ const wound = pointsBox(
   W,
   H,
 );
-assert.equal(messagePlace('bottom', inside, pill, 12, [], []), 'bottom');
-assert.equal(messagePlace('bottom', inside, pill, 12, [low], []), 'top');
-assert.equal(messagePlace('top', inside, pill, 12, [], []), 'bottom');
-assert.equal(messagePlace('bottom', inside, pill, 12, [], [wound]), 'top');
+assert.equal(messagePlace('bottom', inside, both(pill), 12, [], []), 'bottom');
+assert.equal(messagePlace('bottom', inside, both(pill), 12, [low], []), 'top');
+assert.equal(messagePlace('top', inside, both(pill), 12, [], []), 'bottom');
+assert.equal(messagePlace('bottom', inside, both(pill), 12, [], [wound]), 'top');
 // Hai mép đều vướng tem: giữ nguyên chỗ, không nhảy.
-assert.equal(messagePlace('bottom', inside, pill, 12, [low, high], []), 'bottom');
-assert.equal(messagePlace('top', inside, pill, 12, [low, high], []), 'top');
+assert.equal(messagePlace('bottom', inside, both(pill), 12, [low, high], []), 'bottom');
+assert.equal(messagePlace('top', inside, both(pill), 12, [low, high], []), 'top');
+// Mép trên hẹp nên câu xuống nhiều dòng: xét cỡ của từng mép, không lấy cỡ mép này cho mép kia.
+assert.equal(
+  messagePlace(
+    'top',
+    inside,
+    { top: { width: 94, height: 149 }, bottom: pill },
+    12,
+    [{ x: 0, y: inside.height - 120, width: inside.width, height: 40 }],
+    [],
+  ),
+  'bottom',
+);
 // Che vết đỡ hơn che tem.
-assert.equal(messagePlace('bottom', inside, pill, 12, [high], [wound]), 'bottom');
+assert.equal(messagePlace('bottom', inside, both(pill), 12, [high], [wound]), 'bottom');
 
 // Đĩa góc nhường tem và thông báo, hết chỗ thì ẩn.
 {
