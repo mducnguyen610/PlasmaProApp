@@ -22,6 +22,8 @@ export const SIDE_TOLERANCE = 10;
 export const FRONT_TOLERANCE = 10;
 /** Đã vào vòng thì phải lệch thêm mức này mới coi là ra, để màu không nhấp nháy. */
 const LEAVE_MARGIN = 2;
+/** Lần đọc tem mới nhất cũng phải gần góc cần chụp. Lệch thêm mức này là nhiễu của một lần đọc. */
+const LATEST_MARGIN = 5;
 
 /** Tiêu cự chia cho chiều rộng khung 3:4, ứng với ống kính 26 mm của đa số điện thoại. */
 export const DEFAULT_FOCAL = 1;
@@ -318,10 +320,18 @@ export function createViewAngle() {
     const view = middle(now);
     return Math.hypot(view.x, view.y) > MAX_VIEW ? null : view;
   };
+  const latestNear = () => {
+    const last = viewOf(undo(turn, reads[reads.length - 1].normal));
+    const target = viewTarget(index);
+    return Math.hypot(last.x - target.x, last.y - target.y) <= viewTolerance(index) + LATEST_MARGIN;
+  };
   const changed = (now: number) => {
     const view = read(now);
-    if (view) ({ inside, toward } = viewStatus(view, index, inside, toward));
-    else inside = false;
+    if (view) {
+      ({ inside, toward } = viewStatus(view, index, inside, toward));
+      // Trung vị có thể còn giữ góc cũ. Sony XQ-AS52: đĩa báo 26° và viền xanh trong khi khung mới nhất chỉ 4°.
+      inside &&= latestNear();
+    } else inside = false;
     listeners.forEach((l) => l());
   };
   return {
@@ -337,7 +347,7 @@ export function createViewAngle() {
       index = next;
       toward = undefined;
       const view = reads.length ? read(reads[reads.length - 1].at) : null;
-      inside = !!view && viewStatus(view, index).inside;
+      inside = !!view && viewStatus(view, index).inside && latestNear();
     },
     reset() {
       turn = STILL;

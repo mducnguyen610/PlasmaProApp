@@ -364,3 +364,15 @@ console.log('viewAngle: đạt');
   });
   near(view.read(4000)!.x, 6, 1);
 }
+// Sony XQ-AS52, khung 153 và 154: số gộp còn 26° nhưng khung mới nhất chỉ 4° thì chưa được báo đúng góc.
+{
+  const view = createViewAngle();
+  view.aim(2);
+  view.rotate([0, 0, 0], 0);
+  [26, 26, 4].forEach((x, i) => {
+    const at = i * 900;
+    for (let t = at - 850; i && t <= at; t += 50) view.rotate([0, 0, 0], t);
+    view.observe([[{ normal: normal(x, 0), error: 0.004 }]], at, at);
+    assert.equal(view.status(at)?.inside, i < 2, `khung ${i}`);
+  });
+}
