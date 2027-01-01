@@ -51,6 +51,18 @@ for (const [x, y] of [
   near(v.x, x, 0.1, 'x');
   near(v.y, y, 0.1, 'y');
 }
+// Góc tem đọc lệch nửa điểm ảnh trên khung 512 px: góc máy của ảnh nghiêng vẫn phải nằm trong vòng cho phép.
+{
+  let seed = 11;
+  const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 1;
+  const errors = Array.from({ length: 200 }, (_, i) => {
+    const at = [-20, 20][i % 2];
+    const q = shoot(at, 0, 1, 512, 683).map(([x, y]) => [x + noise() / 512, y + noise() / 683]) as Quad;
+    const v = viewOf(stampNormal(q, 512, 683, 1)!);
+    return Math.hypot(v.x - at, v.y);
+  }).sort((a, b) => a - b);
+  assert.ok(errors[180] < 5, `sai góc p90 ${errors[180]}`);
+}
 assert.equal(
   stampNormal(
     [

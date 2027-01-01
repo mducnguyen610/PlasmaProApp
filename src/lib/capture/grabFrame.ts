@@ -2,6 +2,7 @@ import type { CameraView } from 'expo-camera';
 import { smallJpeg } from './smallJpeg';
 import { discardTempPhoto } from './tempPhoto';
 import { decode } from 'jpeg-js';
+import { Platform } from 'react-native';
 import { focalFromExif } from './viewAngle';
 import { TRACE } from './stampTrace';
 
@@ -13,7 +14,7 @@ export interface SmallFrame {
   /** Tiêu cự chia chiều rộng khung 3:4. Thiếu thì dùng giá trị mặc định. */
   focal?: number;
   /** Chỉ có ở bản gỡ lỗi tem. */
-  trace?: { jpeg: string; grabMs: number; photo: [number, number] };
+  trace?: { jpeg: string; shotMs: number; grabMs: number; photo: [number, number] };
 }
 
 // Đọc một lần cho mỗi lần mở ứng dụng: luôn dùng cùng một camera sau.
@@ -34,10 +35,18 @@ export async function grabFrame(camera: CameraView | null, forChart = false): Pr
   if (!camera) return null;
   const began = Date.now();
   const picture = await camera
-    .takePictureAsync({ quality: forChart ? 0.78 : 0.1, shutterSound: false, exif: focal === undefined })
+    .takePictureAsync({
+      quality: forChart ? 0.78 : 0.1,
+      shutterSound: false,
+      exif: focal === undefined,
+      // Android: lấy thẳng JPEG của camera, bỏ bước giải nén, xoay và nén lại ảnh 12 MP. Hướng ảnh nằm trong EXIF, bước thu nhỏ tự xoay.
+      // Khung đầu vẫn xử lý đủ vì cần đọc tiêu cự cùng kích thước ảnh.
+      skipProcessing: Platform.OS === 'android' && focal !== undefined,
+    })
     .catch((error: unknown) => {
       throw new CameraRefused(error instanceof Error ? error.message : 'Camera không trả khung xem.');
     });
+  const shotMs = Date.now() - began;
   if (!picture?.uri) return null;
   if (focal === undefined) focal = focalFromExif(picture.exif, picture.width, picture.height);
   try {
@@ -50,7 +59,12 @@ export async function grabFrame(camera: CameraView | null, forChart = false): Pr
     });
     const trace =
       TRACE && forChart
-        ? { jpeg: base64, grabMs: Date.now() - began, photo: [picture.width, picture.height] as [number, number] }
+        ? {
+            jpeg: base64,
+            shotMs,
+            grabMs: Date.now() - began,
+            photo: [picture.width, picture.height] as [number, number],
+          }
         : undefined;
     return {
       data: decoded.data,

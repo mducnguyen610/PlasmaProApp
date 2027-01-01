@@ -2,7 +2,7 @@ import { seamQuality, markerGeometry } from './markerQuality.ts';
 import assert from 'node:assert/strict';
 import { FIXED_STAMP, stampFromInput } from '../measure/stampCalibration.ts';
 import { detectStamp, STAMP_DETECTOR } from './stampDetect.ts';
-import { colorGrids, inspectCharts, readCharts, stampCrop } from './colorGrid.ts';
+import { colorGrids, findStamps, inspectCharts, readCharts, stampCrop } from './colorGrid.ts';
 import { fitSamples, calibrateColor, correctPixels, STAMP_SRGB } from './stampColor.ts';
 import { detectWound } from './woundDetect.ts';
 
@@ -340,4 +340,22 @@ console.log('PASS kiểm tra khe màu, xoay, lật, sai lệch kênh và mất c
     assert.equal(inspectCharts(wrong, wrong.width, wrong.height).readings.length, 0);
   }
   console.log('PASS nhận tem bạc màu, nhòe nhẹ, đèn vàng; giữ màu gốc và không nhận lưới sai thứ tự');
+}
+
+// Khung xem rung: khe 0,5 mm mất nhưng màu ô còn. Chỉ nhận khi được yêu cầu, và phải báo là tem nhòe.
+{
+  const sharp = chart();
+  sharp.print(200, 0, cast, false, 4);
+  const smeared = { ...sharp, data: new Uint8ClampedArray(sharp.data) };
+  const span = 5;
+  for (let y = span; y < H - span; y++)
+    for (let x = span; x < W - span; x++)
+      for (let c = 0; c < 3; c++) {
+        let sum = 0;
+        for (let d = -span; d <= span; d++) sum += sharp.data[4 * ((y + d) * W + x + d) + c];
+        smeared.data[4 * (y * W + x) + c] = sum / (2 * span + 1);
+      }
+  assert.equal(findStamps(smeared, 24).corners.length, 0);
+  assert.deepEqual(findStamps(smeared, 24, true).blurred, [true]);
+  assert.deepEqual(findStamps(sharp, 24, true).blurred, [false]);
 }

@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 /**
  * Chỉ có trong bản gỡ lỗi tem (EXPO_PUBLIC_STAMP_TRACE=1). Giữ khung camera và kết quả tìm tem trong bộ nhớ,
- * chỉ ra khỏi máy khi người dùng bấm gửi. Đóng ứng dụng là mất.
+ * ra khỏi máy khi người dùng bấm gửi, hoặc đọc qua cáp bằng `adb logcat -s ReactNativeJS`. Đóng ứng dụng là mất bản trong bộ nhớ.
  */
 export const TRACE = process.env.EXPO_PUBLIC_STAMP_TRACE === '1';
 
@@ -25,12 +25,26 @@ export function traceStamp(kind: Kind, jpeg: string | undefined, info: Record<st
   rows.push({ at: Date.now(), kind, file, ...info });
   if (rows.length > MAX_ROWS) rows.shift();
   if (kind === 'missed') missed++;
+  emit(rows[rows.length - 1], kind === 'missed' ? jpeg : undefined);
   if (jpeg) {
     pictures.set(file, { kind, jpeg });
     const same = [...pictures].filter(([, p]) => p.kind === kind);
     if (same.length > KEEP[kind]) pictures.delete(same[0][0]);
   }
   listeners.forEach((tell) => tell());
+}
+
+/** Một dòng logcat dài tối đa khoảng 4000 ký tự. Ảnh chỉ đẩy khi trượt, để không tràn bộ đệm. */
+const CHUNK = 3500;
+const plain = (_: string, v: unknown) => (ArrayBuffer.isView(v) ? undefined : v);
+function emit(row: Row, jpeg?: string) {
+  const send = (tag: string, text: string) => {
+    const parts = Math.ceil(text.length / CHUNK);
+    for (let i = 0; i < parts; i++)
+      console.warn(`${tag} ${row.file} ${i + 1}/${parts} ${text.slice(i * CHUNK, (i + 1) * CHUNK)}`);
+  };
+  send('TEM', JSON.stringify(row, plain));
+  if (jpeg) send('TEMANH', jpeg);
 }
 
 export const traceCount = () => `${missed}/${serial}`;
@@ -43,12 +57,7 @@ export async function shareTrace() {
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const { Model, Brand, Release } = Platform.constants as { Model?: string; Brand?: string; Release?: string };
-  zip.file(
-    'nhat-ky.json',
-    JSON.stringify({ os: Platform.OS, Model, Brand, Release, rows }, (_, v: unknown) =>
-      ArrayBuffer.isView(v) ? undefined : v,
-    ),
-  );
+  zip.file('nhat-ky.json', JSON.stringify({ os: Platform.OS, Model, Brand, Release, rows }, plain));
   for (const [file, { jpeg }] of pictures) zip.file(file, jpeg, { base64: true, compression: 'STORE' });
   const { File, Paths } = await import('expo-file-system');
   const out = new File(Paths.cache, `tem-${new Date().toISOString().slice(0, 19).replaceAll(':', '')}.zip`);

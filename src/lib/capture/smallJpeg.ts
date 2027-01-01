@@ -4,7 +4,8 @@ import { discardTempPhoto } from './tempPhoto';
 
 /** Chỉ sở hữu bản thu nhỏ. Ảnh nguồn có thể là ảnh hồ sơ hoặc ảnh đang chờ lưu. */
 export async function smallJpeg(uri: string, width: number, compress: number) {
-  const context = ImageManipulator.manipulate(uri);
+  // Giới hạn cỡ ngay lúc giải nén: ảnh 12 MP không phải mở trọn rồi mới thu nhỏ. Gấp đôi cỡ cần để bước thu nhỏ vẫn mịn.
+  const context = ImageManipulator.manipulate(uri, { maxWidth: width * 2 });
   let temp: string | undefined;
   try {
     context.resize({ width });

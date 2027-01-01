@@ -40,7 +40,8 @@ function locate(
   scale: number,
   minimum: number,
   reach: number,
-): Quad | null {
+  blurry: boolean,
+): { quad: Quad; blurred: boolean } | null {
   const { data, width: w, height: h } = image;
   const cos = Math.cos(radians) * scale,
     sin = Math.sin(radians) * scale;
@@ -106,7 +107,8 @@ function locate(
   const q = [xy(0, 0), xy(15, 0), xy(15, 15), xy(0, 15)].map(([x, y]): Point => [x / w, y / h]);
   const slack = 1.5 / Math.min(w, h);
   if (q.some((p) => p.some((v) => !Number.isFinite(v) || v < -slack || v > 1 + slack))) return null;
-  // Xác minh bốn khe tối để loại vùng vàng ngoài tem.
+  // Xác minh bốn khe tối để loại vùng vàng ngoài tem. Khung xem rung làm mất khe rộng 0,5 mm trước khi mất màu của ô.
+  let blurred = false;
   for (const a of [5.25, 9.75])
     for (const vertical of [false, true]) {
       let hits = 0;
@@ -119,28 +121,36 @@ function locate(
           )
             hits++;
         }
-      if (hits < 5) return null;
+      if (hits < 5) {
+        if (!blurry || reach === SHARP) return null;
+        blurred = true;
+      }
     }
   const ordered = orderCorners(
     q.map(([x, y]) => [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]),
     w,
     h,
   );
-  return matchesChart(image, ordered, minimum) ? ordered : null;
+  return matchesChart(image, ordered, minimum) ? { quad: ordered, blurred } : null;
 }
 
 export const luma = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /** B2 chỉ định vị sơ bộ. Tính hình học theo bốn cạnh đo được. */
 export function colorGrids(image: Raster, minimum = MIN_STAMP_SIDE): Quad[] {
-  return searchGrids(image, minimum, null).corners;
+  return searchGrids(image, minimum, null, false).corners;
 }
 
 type Tables = [Uint8Array, Uint8Array, Uint8Array];
 const identity = Uint8Array.from({ length: 256 }, (_, i) => i);
 
 /** tables: bảng đổi màu từng kênh. Bản sao cả ảnh chỉ tạo khi đã có vùng vàng đủ lớn, vì đa số lượt tìm lại không có. */
-function searchGrids(image: Raster, minimum: number, tables: Tables | null): { corners: Quad[]; raster: Raster } {
+function searchGrids(
+  image: Raster,
+  minimum: number,
+  tables: Tables | null,
+  blurry: boolean,
+): { corners: Quad[]; blurred: boolean[]; raster: Raster } {
   const { data, width: w, height: h } = image;
   if (
     !Number.isInteger(w) ||
@@ -149,14 +159,15 @@ function searchGrids(image: Raster, minimum: number, tables: Tables | null): { c
     w * h > 1024 * 1024 ||
     data.length !== 4 * w * h
   )
-    return { corners: [], raster: image };
+    return { corners: [], blurred: [], raster: image };
   let raster: Raster | null = tables ? null : image;
   const [red, green, blue] = tables ?? [identity, identity, identity];
   // Ô vàng rộng 4/15 cạnh tem. Chừa phần mép bị nhòe.
   const smallest = 0.6 * ((minimum * 4) / 15) ** 2;
   const mask = new Uint8Array(w * h),
     queue = new Int32Array(w * h),
-    result: Quad[] = [];
+    result: Quad[] = [],
+    blurred: boolean[] = [];
   for (let i = 0; i < mask.length; i++) {
     const j = i * 4,
       r = red[data[j]],
@@ -200,10 +211,13 @@ function searchGrids(image: Raster, minimum: number, tables: Tables | null): { c
     if (inertia > n * n * 0.24) continue;
     const at = [x + 0.5, y + 0.5, Math.atan2(-im, -re) / 4, Math.sqrt(n) / 4, minimum] as const;
     raster ??= recolor(image, [red, green, blue]);
-    const q = locate(raster, ...at, SHARP) ?? locate(raster, ...at, SOFT);
-    if (q) result.push(q);
+    const q = locate(raster, ...at, SHARP, false) ?? locate(raster, ...at, SOFT, blurry);
+    if (q) {
+      result.push(q.quad);
+      blurred.push(q.blurred);
+    }
   }
-  return { corners: result, raster: raster ?? image };
+  return { corners: result, blurred, raster: raster ?? image };
 }
 
 function recolor(image: Raster, [red, green, blue]: Tables): Raster {
@@ -222,6 +236,8 @@ type RGB = [number, number, number];
 /** Bản ảnh dùng để tìm tem. original đưa một màu đọc trên bản này về đúng màu của ảnh gốc. */
 export interface StampSearch {
   corners: Quad[];
+  /** Theo thứ tự corners. true: nhận theo màu dù không thấy khe, góc tem không đủ chính xác để đo. */
+  blurred: boolean[];
   raster: Raster;
   original: (rgb: RGB) => RGB;
 }
@@ -232,9 +248,10 @@ const VEILS = [60, 110];
 /**
  * Tìm tem trên khung xem hoặc ảnh đã chụp. Bộ tìm tem dựa vào ngưỡng sáng cố định, nên khi không thấy thì tìm lại trên bản sao
  * đã kéo giãn: ảnh tối thì làm sáng, ảnh bạc màu thì trừ lớp sáng phủ đều, đèn ám màu thì cân lại từng kênh.
+ * blurry: nhận cả tem bị nhòe mất khe. Chỉ dùng để báo đã thấy tem trên khung xem, không dùng cho ảnh đã chụp.
  */
-export function findStamps(raster: Raster, minimum: number): StampSearch {
-  const plain: StampSearch = { corners: colorGrids(raster, minimum), raster, original: (rgb) => rgb };
+export function findStamps(raster: Raster, minimum: number, blurry = false): StampSearch {
+  const plain: StampSearch = { ...searchGrids(raster, minimum, null, blurry), original: (rgb) => rgb };
   if (plain.corners.length) return plain;
   const { data } = raster;
   const counts = [0, 1, 2, 3].map(() => new Uint32Array(256));
@@ -266,10 +283,11 @@ export function findStamps(raster: Raster, minimum: number): StampSearch {
         i >= 253 ? 255 : Math.max(0, Math.min(255, Math.round((i - floor) * gain))),
       ),
     );
-    const { corners, raster: copy } = searchGrids(raster, minimum, tables as Tables);
+    const { corners, blurred, raster: copy } = searchGrids(raster, minimum, tables as Tables, blurry);
     if (corners.length)
       return {
         corners,
+        blurred,
         raster: copy,
         original: (rgb) => rgb.map((v, c) => (v === 255 ? 255 : v / gains[c] + floor)) as RGB,
       };

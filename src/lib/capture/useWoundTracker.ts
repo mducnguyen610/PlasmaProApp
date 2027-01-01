@@ -17,7 +17,7 @@ import { stampLight, type StampLight } from './stampLight';
 import { TRACE, traceStamp } from './stampTrace';
 import { LIVE_STAMP_SIDE } from './markerQuality';
 import { refineCorners } from './stampRefine';
-import { DEFAULT_FOCAL, stampNormal, type ViewAngle } from './viewAngle';
+import { DEFAULT_FOCAL, stampNormal, viewOf, type ViewAngle } from './viewAngle';
 import { cropFrame, SQUARE_RATIO } from './square';
 import type { CameraView } from 'expo-camera';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -153,7 +153,7 @@ export function useWoundTracker(
       if (visible.width >= 320 && visible.channels === 4 && Date.now() - lastPreview.current >= SCAN_INTERVAL) {
         lastPreview.current = Date.now();
         const raster = visible;
-        const found = findStamps(raster, LIVE_STAMP_SIDE);
+        const found = findStamps(raster, LIVE_STAMP_SIDE, true);
         const { corners } = found;
         const uneven = corners.map((q) => readPatch(raster, q, LIVE_STAMP_SIDE)?.bad === true);
         lastChart.current = stampPreview(corners, uneven, Date.now(), found.raster);
@@ -162,6 +162,19 @@ export function useWoundTracker(
         else lastChart.current.lost = lostReason(lastSeen.current, Date.now());
         lastLight.current = stampLight(raster, found, LIVE_STAMP_SIDE);
         setPreview({ scope, value: lastChart.current, light: lastLight.current });
+        const change = nextBias(lastLight.current?.issue ?? null, bias.current, takenAt, Date.now());
+        if (change) {
+          bias.current = change;
+          void applyBias(change.ev);
+        }
+        // Bốn góc thô lệch góc nhìn tới gần 20 độ, nên chỉ đo trên góc đã khớp lại với bản vẽ tem. Tem nhòe mất khe thì không đo.
+        const normals = corners
+          .map((q, i) => {
+            const fine = found.blurred[i] ? null : refineCorners(found.raster, q);
+            return fine && stampNormal(fine, raster.width, raster.height, frame.focal ?? DEFAULT_FOCAL);
+          })
+          .filter((n) => n !== null);
+        angle?.observe(normals, takenAt, Date.now());
         if (TRACE)
           traceStamp(corners.length ? 'found' : 'missed', frame.trace?.jpeg, {
             step: guideKey,
@@ -171,26 +184,14 @@ export function useWoundTracker(
             grabMs: frame.trace?.grabMs,
             photo: frame.trace?.photo,
             size: [raster.width, raster.height],
+            blurred: found.blurred,
+            pose: normals.map(viewOf),
+            angle: angle?.read(Date.now()),
+            shotMs: frame.trace?.shotMs,
             ev: bias.current.ev,
             light: lastLight.current,
             shown: lastChart.current,
           });
-        const change = nextBias(lastLight.current?.issue ?? null, bias.current, takenAt, Date.now());
-        if (change) {
-          bias.current = change;
-          void applyBias(change.ev);
-        }
-        // Bốn góc thô lệch góc nhìn tới gần 20 độ, nên chỉ đo trên góc đã khớp lại với bản vẽ tem.
-        angle?.observe(
-          corners
-            .map((q) => {
-              const fine = refineCorners(found.raster, q);
-              return fine && stampNormal(fine, raster.width, raster.height, frame.focal ?? DEFAULT_FOCAL);
-            })
-            .filter((n) => n !== null),
-          takenAt,
-          Date.now(),
-        );
       }
       visible = trackingFrame(visible);
       const at = Date.now();

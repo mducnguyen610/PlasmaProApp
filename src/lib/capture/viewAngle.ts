@@ -1,5 +1,6 @@
 // Góc máy so với mặt da, đo từ tem vuông 15 mm trên khung xem. Chỉ để hướng dẫn và cho phép tự chụp, không dùng để tính diện tích.
-import { homographyFrom, type Quad } from '../measure/stampCalibration.ts';
+import { homographyFrom, solve, type Quad } from '../measure/stampCalibration.ts';
+import type { Point } from '../images/photoMarks';
 import { STAMP_TTL, type movement } from './liveGuidance.ts';
 
 export type Vec = [number, number, number];
@@ -60,20 +61,93 @@ const unit = (v: Vec): Vec => {
 
 /** Pháp tuyến mặt tem trong hệ trục camera: x sang phải, y xuống dưới, z ra trước. focal: tiêu cự chia chiều rộng khung. */
 export function stampNormal(corners: Quad, width: number, height: number, focal: number): Vec | null {
+  const f = focal * width;
+  const seen = corners.flatMap(([x, y]) => [((x - 0.5) * width) / f, ((y - 0.5) * height) / f]);
   const map = homographyFrom(
-    [
-      [-7.5, -7.5],
-      [7.5, -7.5],
-      [7.5, 7.5],
-      [-7.5, 7.5],
-    ],
-    corners.map(([x, y]) => [(x - 0.5) * width, (y - 0.5) * height]),
+    PLANE.map(([x, y]) => [x, y]),
+    corners.map((_, i) => [seen[2 * i], seen[2 * i + 1]]),
   );
   if (!map) return null;
-  const f = focal * width;
-  const normal = unit(cross([map[0] / f, map[3] / f, map[6]], [map[1] / f, map[4] / f, map[7]]));
-  if (!normal.every(Number.isFinite)) return null;
-  return normal[2] < 0 ? [-normal[0], -normal[1], -normal[2]] : normal;
+  // Hai cột đầu của phép chiếu là hai cạnh tem. Chia cho độ dài để có khoảng cách, rồi dựng trục vuông góc gần nhất.
+  const a: Vec = [map[0], map[3], map[6]],
+    b: Vec = [map[1], map[4], map[7]];
+  const size = (Math.hypot(...a) + Math.hypot(...b)) / 2;
+  const normal = unit(cross(a, b));
+  if (!normal.every(Number.isFinite) || !(size > 0)) return null;
+  const facing = (normal[2] < 0 ? normal.map((v) => -v) : normal) as Vec;
+  const at: Vec = [map[2] / size, map[5] / size, 1 / size];
+  // Tem nhỏ nên mặt nghiêng về hai phía đối nhau trông gần giống nhau: khớp từ nhiều hướng rồi lấy hướng lệch ít nhất.
+  const edge = unit(a);
+  let best: { error: number; normal: Vec } | null = null;
+  for (const start of [facing, [-facing[0], -facing[1], facing[2]] as Vec, ...STARTS]) {
+    const pose = fitPose(seen, unit(start), edge, at);
+    if (pose && (!best || pose.error < best.error)) best = pose;
+  }
+  return best && (best.normal[2] < 0 ? (best.normal.map((v) => -v) as Vec) : best.normal);
+}
+
+const PLANE: Point[] = [
+  [-7.5, -7.5],
+  [7.5, -7.5],
+  [7.5, 7.5],
+  [-7.5, 7.5],
+];
+const STARTS: Vec[] = [
+  [0.35, 0, 1],
+  [-0.35, 0, 1],
+  [0, 0.35, 1],
+  [0, -0.35, 1],
+];
+
+/**
+ * Khớp vị trí và hướng của tem vuông cứng với bốn góc đọc được (Levenberg–Marquardt, 6 ẩn). Bốn góc tự do cho 8 ẩn nên
+ * nhiễu nửa điểm ảnh làm pháp tuyến lệch hơn chục độ. Buộc hai cạnh bằng nhau và vuông góc thì ổn định hơn nhiều.
+ */
+function fitPose(seen: number[], normal: Vec, edge: Vec, at: Vec): { error: number; normal: Vec } | null {
+  const y = unit(cross(normal, edge)),
+    x = cross(y, normal);
+  // Hệ trục theo hàng của ma trận, cột là hai cạnh tem và pháp tuyến.
+  let turn: Turn = [x[0], y[0], normal[0], x[1], y[1], normal[1], x[2], y[2], normal[2]];
+  let place = at;
+  const miss = (r: Turn, t: Vec) =>
+    PLANE.flatMap(([u, v], i) => {
+      const z = r[6] * u + r[7] * v + t[2];
+      return [(r[0] * u + r[1] * v + t[0]) / z - seen[2 * i], (r[3] * u + r[4] * v + t[1]) / z - seen[2 * i + 1]];
+    });
+  const moved = (d: number[]) => ({
+    r: times(turnBy([d[0], d[1], d[2]], 1), turn),
+    t: [place[0] + d[3] * place[2], place[1] + d[4] * place[2], place[2] * (1 + d[5])] as Vec,
+  });
+  const energy = (e: number[]) => e.reduce((s, v) => s + v * v, 0);
+  let now = miss(turn, place),
+    error = energy(now),
+    damp = 1e-3;
+  for (let round = 0; round < 20 && error > 1e-16; round++) {
+    const columns = [0, 1, 2, 3, 4, 5].map((k) => {
+      const { r, t } = moved([0, 1, 2, 3, 4, 5].map((j) => (j === k ? 1e-5 : 0)));
+      return miss(r, t).map((v, i) => (v - now[i]) / 1e-5);
+    });
+    const dot = (p: number[], q: number[]) => p.reduce((s, v, i) => s + v * q[i], 0);
+    const step = solve(
+      columns.map((p, i) => columns.map((q, j) => dot(p, q) * (i === j ? 1 + damp : 1))),
+      columns.map((p) => -dot(p, now)),
+    );
+    if (!step) break;
+    const { r, t } = moved(step);
+    const next = miss(r, t),
+      after = energy(next);
+    if (after < error) {
+      const settled = error - after < 1e-4 * error;
+      turn = r;
+      place = t;
+      now = next;
+      error = after;
+      damp /= 5;
+      if (settled) break;
+    } else damp *= 5;
+  }
+  const result: Vec = [turn[2], turn[5], turn[8]];
+  return Number.isFinite(error) && result.every(Number.isFinite) && place[2] > 0 ? { error, normal: result } : null;
 }
 
 export const viewOf = ([x, y, z]: Vec): View => ({ x: Math.atan2(x, z) * DEG, y: Math.atan2(y, z) * DEG });
