@@ -112,9 +112,22 @@ const groups = [
     async (s) => {
       const { p, rec } = s;
       await vao(s, { tem: false, nghieng: 25 });
+      // Chỉ đếm 1 giây nên bỏ tem ngay trong trang, không chờ kịch bản đọc chữ xong.
+      await p.evaluate((mau) => {
+        const nhip = setInterval(() => {
+          if (!new RegExp(mau).test(document.body.innerText.replace(/\s+/g, ' '))) return;
+          clearInterval(nhip);
+          window.__daDem = true;
+          Object.assign(window.__canh, { tem: false });
+        }, 30);
+      }, dem.source);
       await canh(p, { tem: true });
       await xacNhanGoc(p);
-      rec('BC-01', 'Đủ tem và giữ yên thì bắt đầu đếm', await choDem(p), await chu(p));
+      const daDem = await p
+        .waitForFunction(() => window.__daDem, null, { timeout: 12000 })
+        .then(() => true)
+        .catch(() => false);
+      rec('BC-01', 'Đủ tem và giữ yên thì bắt đầu đếm', daDem, await body(p));
       await canh(p, { tem: false });
       rec('BC-02', 'Mất tem khi đang đếm thì không chụp', await khongChup(p, 1, 5000));
       rec(
@@ -128,7 +141,7 @@ const groups = [
       rec(
         'BC-04',
         'Thấy lại tem thì đếm lại từ đầu rồi chụp',
-        (await choAnh(p, 1)) && Date.now() - tu >= 2900,
+        (await choAnh(p, 1)) && Date.now() - tu >= 900,
         `${Date.now() - tu} ms`,
       );
     },
