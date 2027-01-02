@@ -169,6 +169,8 @@ function savedLabel(at: string, now = new Date().toISOString()): string {
     : `Đã lưu nháp ${a.slice(8, 10)}/${a.slice(5, 7)} · ${a.slice(11, 16)}`;
 }
 
+export const SAVE_PHOTOS = 'Lưu ảnh, điền phiếu sau';
+
 export interface PendingAssessment {
   /** Nháp bộ ảnh đang giữ phiếu này. */
   draftId?: string;
@@ -189,6 +191,8 @@ export interface PendingAssessment {
   /** Ảnh đo để hỏi chất lượng. */
   measured: { key: string; uri: string };
   finish: (quality: PhotoAnswer) => Promise<{ evaluationId: string }>;
+  /** Lưu bộ ảnh vào hồ sơ khi chưa điền xong phiếu. onSaved chạy trước khi rời màn. */
+  savePhotos: (onSaved: () => void) => void;
   back: (step: 'outline' | 'tissue') => void;
   pause: () => void;
 }
@@ -698,6 +702,22 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       allowLeave();
       pending.pause();
     } catch {
+      lock.current = false;
+    }
+  };
+  const savePhotos = async () => {
+    if (!pending || lock.current) return;
+    lock.current = true;
+    setMenu(false);
+    try {
+      await persist(cd);
+      pending.savePhotos(() => {
+        setDone(true);
+        allowLeave();
+      });
+    } catch {
+      /* Lỗi lưu nháp được hiển thị tại chân phiếu. */
+    } finally {
       lock.current = false;
     }
   };
@@ -2974,6 +2994,16 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               onPress={primary.onPress}
             />
           </BottomActionBar>
+          {pending && step === REVIEW && !!count && (
+            <Button
+              testID="luu-anh-dien-sau"
+              label={SAVE_PHOTOS}
+              icon="save-outline"
+              variant="outline"
+              disabled={busy}
+              onPress={() => void savePhotos()}
+            />
+          )}
         </View>
       }
     >
@@ -3042,6 +3072,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <Notice icon="camera-outline">Đã giữ thông tin nhập tay. Kiểm tra các mục nền vết thương theo ảnh mới.</Notice>
       )}
       {step === REVIEW ? review() : stepBody()}
+      {pending && step === 0 && <TextLink label={SAVE_PHOTOS} onPress={() => void savePhotos()} />}
       {page && !cards && problems.some((x) => page.groups.includes(x.group)) && showErrors ? (
         <Text style={{ color: C.red, fontWeight: '600' }}>Nhóm này còn mục bắt buộc chưa nhập.</Text>
       ) : null}
@@ -3091,6 +3122,12 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                     icon: 'arrow-back' as const,
                     disabledReason: busy ? 'Đang lưu…' : undefined,
                     onPress: () => void openTool('tissue'),
+                  },
+                  {
+                    label: SAVE_PHOTOS,
+                    icon: 'save-outline' as const,
+                    disabledReason: busy ? 'Đang lưu…' : undefined,
+                    onPress: () => void savePhotos(),
                   },
                   {
                     label: 'Thoát, làm tiếp sau',

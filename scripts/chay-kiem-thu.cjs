@@ -105,6 +105,8 @@ const jobsOf = ({ url, media, shots }) => ({
   'nam-anh': [
     ['', [url, path.join(media, 'wound.y4m'), shots]],
     ['tung-phan', [url, path.join(media, 'two.y4m'), shots], { SECTIONS: '1' }],
+    ['chi-anh', [url, path.join(media, 'wound.y4m'), shots], { PHOTOS_ONLY: '1' }],
+    ['chi-anh-tung-phan', [url, path.join(media, 'two.y4m'), shots], { PHOTOS_ONLY: '1', SECTIONS: '1' }],
   ],
   'nut-bac-si': [['', [url]]],
   'quet-benh-nhan': [['', [url, shots]]],

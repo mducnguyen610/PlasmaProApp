@@ -80,7 +80,7 @@ export const COLLECT_LESSONS: Readonly<Record<string, Lesson>> = {
     ],
     purpose: 'Gửi ảnh và nhãn đã xác nhận cho nhóm nghiên cứu.',
     steps: [
-      'Chọn “Chỉnh màu” để tải bộ 5 ảnh và dữ liệu tem hoặc “Có nhãn” để tải dữ liệu huấn luyện.',
+      'Chọn “Bộ 5 ảnh” để tải đủ 5 ảnh và dữ liệu tem, kể cả bộ chưa có phiếu, hoặc “Có nhãn” để tải dữ liệu huấn luyện.',
       'Kiểm tra mục “Ảnh chưa xuất được”. Xác nhận nhãn hoặc chụp lại khi cần.',
       'Xem lại ảnh sẽ xuất. Nếu ảnh có khuôn mặt, giấy tờ hoặc bệnh nhân không muốn dùng ảnh, mở ảnh đó và chọn “Không sử dụng ảnh” trong menu ba chấm.',
       'Khi có ảnh đủ điều kiện, chọn mã nghiên cứu. Với ảnh có nhãn, chọn cách đặt tên rồi nhấn “Tải bộ dữ liệu”. Gửi tệp qua kênh được đơn vị cho phép.',

@@ -30,7 +30,7 @@ import {
 import { CHECK_RESERVED, usePhotoFrame } from '@/components/capture/MarkingFrame';
 import { BottomTools, TopMenu } from '@/components/capture/StageMenu';
 import { GuideOptions, ShutterRow, Spotlight } from '@/components/capture/Spotlight';
-import { confirmDanger, notify } from '@/lib/dialog';
+import { confirm, confirmDanger, notify, success } from '@/lib/dialog';
 import { LEAVE_VISIT } from '@/lib/roles/inProgress';
 import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { Asset } from 'expo-asset';
@@ -89,7 +89,7 @@ import {
   TextLink,
   TextPill,
 } from '@/components/base/ui';
-import EvaluationForm, { type PendingAssessment } from '@/components/assessment/EvaluationForm';
+import EvaluationForm, { SAVE_PHOTOS, type PendingAssessment } from '@/components/assessment/EvaluationForm';
 import { captureSaveIds, previewCapture, readIndependent, withoutHalfSaved } from '@/lib/capture/captureAssessment';
 import type { CaptureRecordInput } from '@/lib/capture/captureRecord';
 import { useDiscardGuard } from '@/components/base/useDiscardGuard';
@@ -452,6 +452,10 @@ function ReopenAssessment({ onReady }: { onReady: () => void }) {
 const AREA_FOOT = 166;
 /** Hàng đoạn AB trên diện tích khi kiểm tra chiều dài, gồm cả khoảng cách. */
 const LENGTH_ROW = 36;
+/** Thanh đầu, lời nhắc, nút và chân màn khi chưa có viền. */
+const CUT_FOOT = 372;
+/** Hàng “Lưu ảnh, điền phiếu sau” dưới ảnh ở bước viền. */
+const SAVE_ROW = 56;
 export default function CaptureFlow() {
   // buoc=outline|tissue mở thẳng công cụ vùng đo hoặc vùng mô của ảnh đã có (từ phiếu đánh giá), lưu nhãn xong quay về phiếu.
   // Chọn vị trí trước khi chụp: luồng A nhận vị trí đã xác nhận ở màn "Vị trí vết thương": vung (nhóm), kv (vùng), vt (vị trí),
@@ -2493,6 +2497,181 @@ export default function CaptureFlow() {
     }
   };
 
+  /** Phần bộ ảnh gửi kèm khi lưu. Mã bộ và mã ảnh do kho cấp. */
+  const setPart = (batch: CaptureSetDraft, repIdx: number): NonNullable<CaptureRecordInput['set']> => ({
+    id: '',
+    coverSeq:
+      (batch.coverKey && batch.shots.some((s) => s.key === batch.coverKey)
+        ? batch.shots.findIndex((s) => s.key === batch.coverKey)
+        : repIdx) + 1,
+    ...(sections ? { coverageConfirmed: false } : {}),
+    repSeq: repIdx + 1,
+    history: batch.history,
+    supporting: batch.shots.flatMap((x, i) => (i === repIdx ? [] : [{ id: '', seq: i + 1, photo: shotInput(x) }])),
+  });
+  const shotInput = (x: CaptureShot): CaptureRecordInput['photo'] => ({
+    uri: x.uri,
+    ext: x.ext,
+    captureDate: x.captureDate ?? x.takenAt.slice(0, 10),
+    capture: x.capture,
+  });
+  const subjectInput = (): Pick<CaptureRecordInput, 'flow' | 'patient' | 'wound'> => ({
+    flow: flow === 'A' ? 'new_wound' : 'existing_wound',
+    patient: flow === 'A' ? patientChoice! : { kind: 'existing', id: p!.id },
+    // Vị trí đã xác nhận trước khi chụp; nguyên nhân bổ sung sau ở hồ sơ vết (không hỏi trong buồng chụp).
+    // Nguyên nhân, thời điểm khởi phát khai báo ở màn vết thương mới (Bước 3) đi kèm khi tạo vết.
+    wound:
+      flow === 'A'
+        ? {
+            kind: 'new',
+            locationCode: loc as LocationCode,
+            ...(locDetail.trim() ? { locationDetail: locDetail.trim() } : {}),
+            ...(paramCause ? { cause: paramCause } : {}),
+            ...(kp ? { onsetDate: kp } : {}),
+          }
+        : { kind: 'existing', id: w!.id },
+  });
+  /** Bộ ảnh kèm viền, số đo và vùng mô đang có trên ảnh đo. */
+  const markedInput = (): CaptureRecordInput => {
+    const a = parsedArea();
+    return {
+      photo: {
+        uri: photo!.uri,
+        ext: photo!.ext,
+        captureDate: photo!.captureDate,
+        capture: {
+          ...(sections ? representative!.capture : metadata()),
+          visualReview: representative!.capture.visualReview,
+          framing: currentFrame,
+          ...(currentFrame?.whole && !regions.length && reason?.trim()
+            ? { tissueUnavailableReason: reason.trim() }
+            : {}),
+        },
+      },
+      ...subjectInput(),
+      // Vết thương quá lớn, vết đã đóng, chỉ ghi nhận ảnh: không kiểm chứng viền, không diện tích (không tự ghi 0), không đường viền.
+      verification: measuring
+        ? {
+            status: verify as VerificationStatus,
+            referenceAreaCm2: a.ok ? a.value : null,
+            referenceMethod: a.ok && a.value !== null ? method : null,
+          }
+        : { status: 'no_result', referenceAreaCm2: null, referenceMethod: null },
+      labels: null,
+      // Vết thương quá lớn: số đo toàn vết đo độc lập, bác sĩ đã xác nhận phương pháp ở màn Ghi số đo thủ công.
+      ...(frameFit === 'beyond' && indep
+        ? { independentArea: { areaCm2: indep.areaCm2, method: indep.method, confirmed: true } }
+        : {}),
+      outline: keptOutline,
+      // Chỉ lưu vùng mô. Không xác nhận nhãn huấn luyện trong luồng chụp thử.
+      ...(frameFit === 'within' && regions.length ? { tissue: { regions, confirm: false } } : {}),
+      review: {
+        accepted: approved,
+        segment: unavailableReason.trim() ? undefined : ab,
+        unavailableReason: unavailableReason.trim() || undefined,
+        framing: currentFrame,
+      },
+      ...(stampInput() ? { stamp: stampInput() } : {}),
+      marks: {
+        frameFit: frameFit ?? 'within',
+        target: null,
+        head: null,
+        lines: null,
+        dims: null,
+      },
+      ...(shotSet
+        ? {
+            set: setPart(
+              shotSet,
+              shotSet.shots.findIndex((x) => x.key === measuredKey),
+            ),
+          }
+        : {}),
+    };
+  };
+  /** Bộ ảnh chưa đo: chỉ có ảnh và tem. */
+  const plainInput = (batch: CaptureSetDraft, rep: CaptureShot): CaptureRecordInput => ({
+    ...subjectInput(),
+    photo: shotInput(rep),
+    verification: { status: 'no_result', referenceAreaCm2: null, referenceMethod: null },
+    labels: null,
+    outline: null,
+    stamp: {
+      kind: 'stamp',
+      corners: rep.capture.framing?.stamps[0] ?? [],
+      size: stampSizeOf(FIXED_SIZE),
+      imageWidth: rep.capture.width,
+      imageHeight: rep.capture.height,
+    },
+    marks: { frameFit: sections ? 'beyond' : 'within', target: null, head: null, lines: null, dims: null },
+    set: setPart(batch, batch.shots.indexOf(rep)),
+  });
+  const savePhotos = async (onSaved?: () => void) => {
+    const batch = shotRef.current;
+    if (!batch || saveLock.current) return;
+    saveLock.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const measuring = photo && capabilities ? batch.shots.find((x) => x.key === measuredKey) : undefined;
+      const input = measuring ? markedInput() : plainInput(batch, browsing);
+      // Viền gợi ý chưa khớp vết, hoặc kết quả chưa chọn, thì chưa phải câu trả lời của bác sĩ.
+      if (targetProblem && input.outline?.source === 'seeded') input.outline = null;
+      if (!input.verification?.status)
+        input.verification = { status: 'no_result', referenceAreaCm2: null, referenceMethod: null };
+      if (photoAnswer) {
+        input.imageQuality = photoAnswer.quality;
+        if (photoAnswer.quality === 'fail') input.imageQualityReason = photoAnswer.reason;
+      }
+      if (input.set && coverKey) input.set.coverSeq = batch.shots.findIndex((x) => x.key === coverKey) + 1 || undefined;
+      if (input.set && sections && coverageReady) {
+        input.set.coverage = coverage;
+        input.set.coverageConfirmed = coverage?.status === 'full';
+      }
+      const notes = batch.annotation?.criteria;
+      if (sections) input.independentArea = readIndependent(notes?.independent, true).value;
+      if (input.wound.kind === 'new' && notes?.newWound) {
+        const { cause, onset: text, onsetUnknown } = notes.newWound;
+        const onset = readOnset(text ?? '', todayIso(), onsetUnknown);
+        if (!causeProblem(cause)) input.wound.cause = { group: cause.group!, subtype: cause.subtype ?? null };
+        if (!onset.error) {
+          delete input.wound.onsetDate;
+          Object.assign(input.wound, onset.value ? { onsetDate: onset.value } : { onsetUnknown: true });
+        }
+      }
+      const r = await saveCaptureRecord(input, batch, true);
+      onSaved?.();
+      allowLeave();
+      setSaved(true);
+      success('Đã lưu 5 ảnh', 'Bộ ảnh chưa có phiếu đánh giá.');
+      if (r.captureSetId)
+        router.replace({
+          pathname: '/visits/[visitKey]',
+          params: { visitKey: r.captureSetId, patientId: r.patientId, woundId: r.woundId },
+        });
+      else router.replace({ pathname: '/wounds/[id]', params: { id: r.woundId } });
+    } catch (e) {
+      notify('Chưa lưu được bộ ảnh', e instanceof Error ? e.message : 'Ảnh vẫn còn trong bản nháp. Hãy thử lại.');
+    } finally {
+      saveLock.current = false;
+      setBusy(false);
+    }
+  };
+  const askSavePhotos = (onSaved?: () => void) =>
+    confirm(
+      SAVE_PHOTOS,
+      [
+        'Bộ ảnh vào hồ sơ với trạng thái “Chưa đánh giá”, mở lại để điền phiếu bất cứ lúc nào. Sau khi lưu không chụp lại từng ảnh được.',
+        sections && !coverageReady && 'Độ phủ của 5 ảnh ghi là chưa xác nhận.',
+        planes && 'Chưa đo theo tem từng mặt thì sau này chỉ nhập được số đo độc lập.',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      () => void savePhotos(onSaved),
+      'Lưu ảnh',
+      'Quay lại',
+    );
+
   function openAssessment() {
     if (!me || busy || !photo || !capabilities || !representative) return;
     if (targetProblem && keptOutline?.source === 'seeded') {
@@ -2519,36 +2698,6 @@ export default function CaptureFlow() {
       setError(setProblem);
       return;
     }
-    const repIdx = setMode && shotSet ? shotSet.shots.findIndex((x) => x.key === measuredKey) : -1;
-    const setInput =
-      setMode && shotSet
-        ? {
-            id: '',
-            coverSeq:
-              (shotSet.coverKey && shots.some((s) => s.key === shotSet.coverKey)
-                ? shots.findIndex((s) => s.key === shotSet.coverKey)
-                : repIdx) + 1,
-            ...(sections ? { coverageConfirmed: false } : {}),
-            repSeq: repIdx + 1,
-            history: shotSet.history,
-            supporting: shotSet.shots.flatMap((x, i) =>
-              i === repIdx
-                ? []
-                : [
-                    {
-                      id: '',
-                      seq: i + 1,
-                      photo: {
-                        uri: x.uri,
-                        ext: x.ext,
-                        captureDate: x.captureDate ?? x.takenAt.slice(0, 10),
-                        capture: x.capture,
-                      },
-                    },
-                  ],
-            ),
-          }
-        : null;
     for (const n of local) {
       const e = stepErrors(n);
       if (Object.keys(e).length) {
@@ -2561,67 +2710,7 @@ export default function CaptureFlow() {
     }
     setError('');
     try {
-      const a = parsedArea();
-      const input: CaptureRecordInput = {
-        flow: flow === 'A' ? 'new_wound' : 'existing_wound',
-        photo: {
-          uri: photo.uri,
-          ext: photo.ext,
-          captureDate: photo.captureDate,
-          capture: {
-            ...(sections ? representative.capture : metadata()),
-            visualReview: representative.capture.visualReview,
-            framing: currentFrame,
-            ...(currentFrame?.whole && !regions.length && reason?.trim()
-              ? { tissueUnavailableReason: reason.trim() }
-              : {}),
-          },
-        },
-        patient: flow === 'A' ? patientChoice! : { kind: 'existing', id: p!.id },
-        // Vị trí đã xác nhận trước khi chụp; nguyên nhân bổ sung sau ở hồ sơ vết (không hỏi trong buồng chụp).
-        // Nguyên nhân, thời điểm khởi phát khai báo ở màn vết thương mới (Bước 3) đi kèm khi tạo vết.
-        wound:
-          flow === 'A'
-            ? {
-                kind: 'new',
-                locationCode: loc as LocationCode,
-                ...(locDetail.trim() ? { locationDetail: locDetail.trim() } : {}),
-                ...(paramCause ? { cause: paramCause } : {}),
-                ...(kp ? { onsetDate: kp } : {}),
-              }
-            : { kind: 'existing', id: w!.id },
-        // Vết thương quá lớn, vết đã đóng, chỉ ghi nhận ảnh: không kiểm chứng viền, không diện tích (không tự ghi 0), không đường viền.
-        verification: measuring
-          ? {
-              status: verify as VerificationStatus,
-              referenceAreaCm2: a.ok ? a.value : null,
-              referenceMethod: a.ok && a.value !== null ? method : null,
-            }
-          : { status: 'no_result', referenceAreaCm2: null, referenceMethod: null },
-        labels: null,
-        // Vết thương quá lớn: số đo toàn vết đo độc lập, bác sĩ đã xác nhận phương pháp ở màn Ghi số đo thủ công.
-        ...(frameFit === 'beyond' && indep
-          ? { independentArea: { areaCm2: indep.areaCm2, method: indep.method, confirmed: true } }
-          : {}),
-        outline: keptOutline,
-        // Chỉ lưu vùng mô. Không xác nhận nhãn huấn luyện trong luồng chụp thử.
-        ...(frameFit === 'within' && regions.length ? { tissue: { regions, confirm: false } } : {}),
-        review: {
-          accepted: approved,
-          segment: unavailableReason.trim() ? undefined : ab,
-          unavailableReason: unavailableReason.trim() || undefined,
-          framing: currentFrame,
-        },
-        ...(stampInput() ? { stamp: stampInput() } : {}),
-        marks: {
-          frameFit: frameFit ?? 'within',
-          target: null,
-          head: null,
-          lines: null,
-          dims: null,
-        },
-        ...(setInput ? { set: setInput } : {}),
-      };
+      const input = markedInput();
       // Lần trước máy chủ đã nhận bộ ảnh mà chưa nhận phiếu: vẫn mở được phiếu để lưu nốt.
       const preview = previewCapture(
         server && shotSet ? withoutHalfSaved(data, captureSaveIds(shotSet.id)) : data,
@@ -2903,6 +2992,7 @@ export default function CaptureFlow() {
             setName(planes ? 'verify' : sections ? 'set' : step);
             setError('');
           },
+          savePhotos: askSavePhotos,
           finish: async (quality) => {
             const dr = shotRef.current;
             if (!dr) throw new Error('Không còn ảnh của lần khám này.');
@@ -3333,6 +3423,16 @@ export default function CaptureFlow() {
       )}
     </View>
   );
+  /** Lối lưu bộ ảnh khi chưa có phiếu, luôn thấy ngay sau ảnh thứ năm. */
+  const photosLink = setMode && !editing && shots.length >= SET_MAX && (
+    <TextLink
+      label={SAVE_PHOTOS}
+      onPress={() => {
+        if (busy || draftSave !== 'saved') setError('Ảnh đang được lưu. Hãy chờ một chút.');
+        else askSavePhotos();
+      }}
+    />
+  );
   const areaActions = (combined || name === 'verify') && currentFrame && !sections && !manual && !refArea;
   /** Thẻ dưới ảnh chỉ hiện khi có cảnh báo, lựa chọn hoặc ô nhập, để ảnh và diện tích vừa một màn. */
   const hasMeasureNotes =
@@ -3719,6 +3819,7 @@ export default function CaptureFlow() {
             <MarkedPhoto
               key="outline"
               prompt={<StepPrompt {...outlinePrompt()} />}
+              reserved={photosLink ? CUT_FOOT + SAVE_ROW : undefined}
               testID="anh-duong-vien"
               uri={photo!.uri}
               width={photo!.width}
@@ -3757,6 +3858,7 @@ export default function CaptureFlow() {
             {currentFrame && !keptOutline && (
               <TextLink label="Không thể khoanh viền" onPress={continueWithoutOutline} />
             )}
+            {!areaActions && photosLink}
             {staleNotice('outline')}
             {errText}
             {/* Nút chính của bước (Xác nhận đường viền, Khoanh thủ công) cố định ở chân màn; trong màn chỉ còn lựa chọn phụ. */}
@@ -3980,6 +4082,7 @@ export default function CaptureFlow() {
                     ? infoHeight +
                       AREA_FOOT +
                       (remeasure ? LENGTH_ROW : 0) +
+                      (photosLink ? SAVE_ROW : 0) +
                       footerEdge.bottom(insets.bottom, screenHeight)
                     : undefined
                 }
@@ -4693,6 +4796,7 @@ export default function CaptureFlow() {
           }}
         />
       </BottomActionBar>
+      {photosLink && <View style={{ alignItems: 'center' }}>{photosLink}</View>}
     </View>
   ) : setMode && name === 'capture' ? (
     <View style={{ paddingBottom: cameraOpen ? Math.floor(layout.spare / 2) : 0 }}>
@@ -4894,6 +4998,16 @@ export default function CaptureFlow() {
           onPress={sections && shotSet ? () => measureRep(shotSet, representative ?? shots[0]) : selectRep}
         />
       </BottomActionBar>
+      {shots.length >= SET_MAX && (
+        <Button
+          testID="luu-anh-dien-sau"
+          label={SAVE_PHOTOS}
+          icon="save-outline"
+          variant="outline"
+          disabled={pending || draftSave !== 'saved'}
+          onPress={() => askSavePhotos()}
+        />
+      )}
     </View>
   ) : name === 'capture' ? null : (
     <View style={{ gap: space.s }}>
@@ -5103,6 +5217,21 @@ export default function CaptureFlow() {
                 () => tissueCtl.current?.remove(),
                 'Xóa vùng',
               ),
+          },
+        ]
+      : []),
+    ...(setMode &&
+    !editing &&
+    !subFooter &&
+    shots.length >= SET_MAX &&
+    (name === 'outline' || name === 'verify' || name === 'tissue')
+      ? [
+          {
+            label: SAVE_PHOTOS,
+            detail: 'Bộ ảnh vào hồ sơ, chưa có phiếu đánh giá.',
+            icon: 'save-outline' as const,
+            disabledReason: waiting ?? (draftSave === 'saved' ? undefined : 'Ảnh chưa lưu xong.'),
+            onPress: () => askSavePhotos(),
           },
         ]
       : []),

@@ -374,6 +374,51 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         await click('Tiếp tục');
       };
       assert.equal(await p.getByTestId('anh-chon-vet').count(), 0);
+      if (process.env.PHOTOS_ONLY) {
+        await p.waitForTimeout(1300);
+        await shot('truoc-khi-luu');
+        await click('Lưu ảnh, điền phiếu sau');
+        await p.waitForTimeout(450);
+        await shot('hoi-luu-anh');
+        await click('Lưu ảnh');
+        await p.waitForURL(/\/visits\//);
+        await click('Xong');
+        await p.waitForTimeout(700);
+        await shot('ho-so-chua-co-phieu');
+        const now = await p.evaluate(() => JSON.parse(localStorage.getItem('plasmapro.demo.v2')));
+        const set = now.captureSets.at(-1);
+        assert.equal(now.images.length, before.images.length + 5);
+        assert.equal(now.evaluations.length, before.evaluations.length);
+        assert.equal(now.captureDrafts.length, 0);
+        assert.equal(set.assessmentId, undefined);
+        assert.equal(set.coverageReview, undefined);
+        // Mở lại để điền phiếu.
+        await click('Điền phiếu');
+        await p.waitForTimeout(1300);
+        await shot('dien-phieu-sau');
+        assert.match(p.url(), /evaluate|guided-capture/);
+        // Bệnh nhân đồng ý nghiên cứu thì bộ ảnh chưa có phiếu xuất được ngay.
+        await p.evaluate(() => {
+          const k = 'plasmapro.demo.v2',
+            d = JSON.parse(localStorage.getItem(k));
+          for (const x of d.patients) x.researchConsent = x.id === 'p-1';
+          d.accounts.find((a) => a.role === 'admin').researchAccess = true;
+          for (const key of Object.keys(localStorage)) if (/session/i.test(key)) localStorage.removeItem(key);
+          localStorage.setItem(k, JSON.stringify({ ...d, session: null, sessionUserId: null }));
+        });
+        await go('/');
+        if (await p.getByTestId('demo-admin').count()) {
+          await require('../chung/chon-vai-tro.cjs')(p, 'quantri');
+          await go('/admin/dataset');
+          assert.match(await p.getByTestId('so-anh-du-dieu-kien').innerText(), /1\sbộ\s·\s5\sảnh/);
+          await shot('xuat-du-lieu');
+          const saving = p.waitForEvent('download');
+          await click('Tải bộ ảnh');
+          assert.match((await saving).suggestedFilename(), /_color_.*\.zip$/);
+        } else console.log('CHƯA ĐĂNG XUẤT', Object.keys(await p.evaluate(() => ({ ...localStorage }))), p.url());
+        assert.deepEqual(errors, []);
+        return;
+      }
       if (sections) {
         await p.getByTestId('so-do-doc-lap').waitFor();
         await p.getByTestId('so-buoc').waitFor();

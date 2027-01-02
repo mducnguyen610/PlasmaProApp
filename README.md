@@ -39,7 +39,7 @@ Bản đầy đủ có hai chế độ hồ sơ. Hai chế độ tách nhau, kh�
 6. Xác nhận ước tính theo tem hoặc đo lại. Đoạn AB dùng để đối chiếu khoảng cách. Số đo độc lập được lưu riêng.
 7. Khoanh và xác nhận từng vùng mô rồi chọn **Điền phiếu**.
 8. Điền đủ các mục bắt buộc rồi chọn **Xem lại**.
-9. Chọn **Lưu ảnh và phiếu** để ghi cả bộ ảnh và phiếu vào hồ sơ. Trước đó, ứng dụng chỉ giữ bản nháp. Các bộ cũ ít hơn 5 ảnh vẫn xem được.
+9. Chọn **Lưu ảnh và phiếu** để ghi cả bộ ảnh và phiếu vào hồ sơ. Chưa điền phiếu thì chọn **Lưu ảnh, điền phiếu sau**. Trước đó, ứng dụng chỉ giữ bản nháp. Các bộ cũ ít hơn 5 ảnh vẫn xem được.
 
 Mỗi bộ ảnh được lưu riêng, kể cả khi chụp cùng vết thương nhiều lần trong ngày. Lịch sử xếp theo giờ chụp sớm nhất trong bộ. Đổi ảnh đại diện hoặc hoàn thành phiếu sau đó vẫn giữ nguyên mốc chụp.
 

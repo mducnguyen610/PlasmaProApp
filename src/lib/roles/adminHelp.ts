@@ -118,13 +118,13 @@ export const lessons = {
     title: 'Dữ liệu nghiên cứu',
     quick: [
       'Kiểm tra số ảnh đủ điều kiện và quyền xuất của tài khoản.',
-      'Chọn “Chỉnh màu” để lấy đủ 5 ảnh hoặc “Có nhãn” để lấy dữ liệu huấn luyện.',
+      'Chọn “Bộ 5 ảnh” để lấy đủ 5 ảnh, kể cả bộ chưa có phiếu, hoặc “Có nhãn” để lấy dữ liệu huấn luyện.',
       'Chọn mã nghiên cứu nếu cần, rồi tải tệp ZIP khi đã đủ ảnh.',
     ],
     purpose: 'Xuất bộ ảnh kèm dữ liệu tem hoặc ảnh có nhãn đã xác nhận.',
     steps: [
       'Nếu tài khoản chưa có quyền xuất, cấp quyền trong chi tiết tài khoản.',
-      'Chọn “Chỉnh màu” để lấy đủ 5 ảnh hoặc “Có nhãn” để lấy dữ liệu huấn luyện.',
+      'Chọn “Bộ 5 ảnh” để lấy đủ 5 ảnh, kể cả bộ chưa có phiếu, hoặc “Có nhãn” để lấy dữ liệu huấn luyện.',
       'Kiểm tra số ảnh phù hợp rồi tải bộ dữ liệu.',
     ],
     result:

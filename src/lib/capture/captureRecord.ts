@@ -355,20 +355,26 @@ export class CaptureRecordError extends Error {}
  * Đã có ảnh cùng captureId thì trả kết quả cũ, duplicate = true, dữ liệu không đổi.
  */
 export function applyCaptureRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext): CaptureRecordResult {
-  return buildRecord(d, input, ctx, false);
+  return buildRecord(d, input, ctx, 'final');
+}
+/** Chỉ lưu bộ ảnh, chưa có phiếu: không đòi độ phủ, vùng mô, số đo, nguyên nhân. Ảnh vẫn phải đủ 5, có tem, đúng chế độ. */
+export function applyPhotosRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext): CaptureRecordResult {
+  return buildRecord(d, input, ctx, 'photos');
 }
 type CaptureContext = { actor: Account | null; now: string; today: string; ids: CaptureRecordIds };
 
 /** Chỉ dùng trong phiếu tạm. Không gán xác nhận cho bác sĩ trước khi lưu. */
 export function previewRecord(d: AppData, input: CaptureRecordInput, ctx: CaptureContext): CaptureRecordResult {
-  return buildRecord(d, input, ctx, true);
+  return buildRecord(d, input, ctx, 'preview');
 }
 function buildRecord(
   d: AppData,
   input: CaptureRecordInput,
   ctx: CaptureContext,
-  preview: boolean,
+  mode: 'final' | 'preview' | 'photos',
 ): CaptureRecordResult {
+  // Phiếu tạm và bộ chỉ có ảnh đều chưa có đủ câu trả lời của bác sĩ.
+  const preview = mode !== 'final';
   const fail = (m: string): never => {
     throw new CaptureRecordError(m);
   };
@@ -674,7 +680,7 @@ function buildRecord(
       ...(visitId ? { visitId } : { capturedAt: capturedAt ?? now }),
       doctorId: actor!.id,
       imageIds: ordered.map((x) => x.id),
-      ...(!preview && capture.framing?.whole === false
+      ...(capture.framing?.whole === false && (mode === 'final' || (mode === 'photos' && st.coverage))
         ? { coverageReview: { by: actor!.id, at: now, checkedPairs: st.checkedPairs, ...st.coverage } }
         : {}),
       representativeImageId: image.id,
@@ -710,7 +716,7 @@ function buildRecord(
         ...(m.dims.method?.trim() ? { method: m.dims.method.trim() } : {}),
       };
   }
-  const stamped = applyStamp(image, input.stamp, actor!.id, now, fail, input.review);
+  const stamped = applyStamp(image, input.stamp, actor!.id, now, fail, input.review, mode === 'photos');
   Object.assign(image, stamped);
   if (!stamped.stampEstimate) delete image.stampEstimate;
   if (input.imageQuality)
@@ -856,6 +862,7 @@ function applyStamp(
   now: string,
   fail: (m: string) => never,
   review?: CaptureRecordInput['review'],
+  unmeasured = false,
 ): WoundImage {
   const next: WoundImage = { ...im };
   if (input) {
@@ -936,6 +943,7 @@ function applyStamp(
   } else delete next.unavailableAreaReason;
   if (
     framing &&
+    !unmeasured &&
     !unavailable &&
     !review?.accepted &&
     next.verification?.referenceAreaCm2 == null &&

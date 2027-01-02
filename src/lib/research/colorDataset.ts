@@ -28,9 +28,19 @@ function hasChart(im: WoundImage) {
   );
 }
 
+interface ColorSet {
+  id: string;
+  subject: string;
+  images: WoundImage[];
+  /** confirmed: có phiếu chính thức đang hiệu lực. none: bộ chỉ có ảnh. */
+  assessment: 'confirmed' | 'none';
+  /** Ảnh chụp từng phần hoặc hai mặt: bác sĩ đã xác nhận phủ đủ vết chưa. null khi ảnh thấy trọn vết. */
+  coverage: 'full' | 'partial' | 'not_confirmed' | null;
+}
+
 /** Tập màu không dùng nhãn lâm sàng. Mỗi bộ được lấy trọn vẹn theo thứ tự chụp. */
 export function colorSets(data: AppData, actorId: string) {
-  const result: { id: string; subject: string; images: WoundImage[] }[] = [];
+  const result: ColorSet[] = [];
   if (!canExportResearch(data.accounts.find((a) => a.id === actorId))) return result;
   const byId = new Map(data.images.map((im) => [im.id, im]));
   for (const set of data.captureSets ?? []) {
@@ -68,7 +78,14 @@ export function colorSets(data: AppData, actorId: string) {
       )
     )
       continue;
-    result.push({ id: set.id, subject: patient.researchCode, images });
+    const { by, status } = set.coverageReview ?? {};
+    result.push({
+      id: set.id,
+      subject: patient.researchCode,
+      images,
+      assessment: set.assessmentId ? 'confirmed' : 'none',
+      coverage: rep.capture?.framing?.whole === false ? (status ?? (by ? 'full' : 'not_confirmed')) : null,
+    });
   }
   return result;
 }
@@ -101,6 +118,8 @@ export async function colorArchive(
         set_seq: im.setSeq,
         shot_view: angleName(im) ?? null,
         image_role: im.setRole,
+        assessment_status: set.assessment,
+        coverage_status: set.coverage,
         filename: stem + '.png',
         metadata: stem + '.json',
       };
@@ -141,6 +160,7 @@ export async function colorArchive(
       'color_calibration.readings lưu dữ liệu từng tem 15 mm. centers và samples_rgb8 theo thứ tự A1..C3 như reference_srgb_hex.',
       'automatic là tự dò, assisted là dò lại vùng chọn. crop_px = [x,y,rộng,cao]. quality_flag=true là mẫu có vấn đề.',
       'needs_resampling=true khi bộ cũ thiếu dữ liệu từng ô. Dùng stamp_corners để đọc lại trên PNG.',
+      'assessment_status: confirmed là bộ đã có phiếu đánh giá, none là bộ chỉ có ảnh. coverage_status: not_confirmed là bác sĩ chưa xác nhận ảnh phủ đủ vết; trống khi mỗi ảnh thấy trọn vết.',
       'device là dòng máy và hệ điều hành lúc chụp, không có mã máy. dataset-info.json ghi phiên bản. SHA256SUMS.txt là mã kiểm tra từng tệp.',
       'Nếu status=unavailable, kiểm tra reason trước khi dùng. Ma trận ước tính chưa được kiểm chứng.',
     ].join('\n'),

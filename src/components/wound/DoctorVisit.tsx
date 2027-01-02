@@ -177,6 +177,9 @@ export function DoctorVisit({
         {set?.coverageReview?.status === 'partial' && (
           <Notice>{`Ảnh chưa phủ đủ vết thương. ${set.coverageReview.reason ?? ''}`.trim()}</Notice>
         )}
+        {set && !set.coverageReview && rep?.capture?.framing?.whole === false && (
+          <Notice tone="gray">Chưa xác nhận 5 ảnh phủ đủ vết thương.</Notice>
+        )}
         {im?.retakeRequested ? (
           <Notice icon="camera-outline">{`Cần chụp lại ảnh này. ${im.retakeRequested}`}</Notice>
         ) : null}

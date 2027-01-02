@@ -1,4 +1,11 @@
-import { applyCaptureRecord, previewRecord, independentAreaProblem, type CaptureRecordInput } from './captureRecord.ts';
+import {
+  applyCaptureRecord,
+  applyPhotosRecord,
+  previewRecord,
+  independentAreaProblem,
+  type CaptureRecordInput,
+  type CaptureRecordResult,
+} from './captureRecord.ts';
 import { applyDropCaptureDraft, canAccessCaptureDraft, measureBlocker } from './captureSet.ts';
 import { applyFinalizeCriteria, applySaveCriteriaDraft } from '../assessment/criteriaAssessment.ts';
 import { parseArea } from '../naming.ts';
@@ -66,6 +73,56 @@ export function previewCapture(d: AppData, input: CaptureRecordInput, actor: Acc
   return result;
 }
 
+/** Nháp còn đúng bộ ảnh và đúng vết đang lưu. */
+function sameShots(
+  d: AppData,
+  input: CaptureRecordInput,
+  result: CaptureRecordResult,
+  ref: DraftRef,
+  actor: Account | null,
+) {
+  const dr = d.captureDrafts?.find((x) => x.id === ref.id && x.updatedAt === ref.updatedAt);
+  const set = input.set!;
+  return dr &&
+    canAccessCaptureDraft(d, dr, actor) &&
+    dr.patientId === result.patientId &&
+    dr.woundId === (input.wound.kind === 'existing' ? result.woundId : null) &&
+    dr.shots[set.repSeq - 1]?.capture.captureId === input.photo.capture.captureId &&
+    set.supporting.every((s) => dr.shots[s.seq - 1]?.capture.captureId === s.photo.capture.captureId)
+    ? dr
+    : undefined;
+}
+
+/**
+ * Lưu bộ ảnh khi chưa điền xong phiếu. Bộ ảnh vào hồ sơ ở trạng thái "Chưa đánh giá", không tạo phiếu chính thức.
+ * Phần phiếu đã điền dở chuyển thành phiếu nháp của bộ ảnh này. Nếu lỗi, nháp gốc vẫn còn.
+ */
+export function applyPhotosOnly(
+  d: AppData,
+  input: CaptureRecordInput,
+  ctx: Parameters<typeof applyCaptureRecord>[2],
+  ref: DraftRef,
+) {
+  if (!input.set || input.labels) throw new Error('Cần đủ bộ ảnh.');
+  const result = applyPhotosRecord(d, input, ctx);
+  if (result.duplicate) return result;
+  const dr = sameShots(d, input, result, ref, ctx.actor);
+  if (!dr || dr.shots.length !== input.set.supporting.length + 1)
+    throw new Error('Bộ ảnh đã thay đổi. Kiểm tra lại các ảnh.');
+  const note = dr.annotation?.captureId === input.photo.capture.captureId ? dr.annotation.criteria : undefined;
+  const criteria = note ?? dr.retainedCriteria;
+  // Mục diện tích tự ghi theo số đo, không tính là bác sĩ đã trả lời.
+  const started = criteria && Object.keys(criteria.entries).some((id) => id !== 'size-area');
+  const data = started
+    ? applySaveCriteriaDraft(
+        result.data,
+        { woundId: result.woundId, imageId: result.imageId, visitId: null, criteria },
+        { ...ctx, ids: { draftId: 'dr-' + ctx.ids.evaluationId, evaluationId: ctx.ids.evaluationId } },
+      ).data
+    : result.data;
+  return { ...result, data: applyDropCaptureDraft(data, dr.id, ctx.actor) };
+}
+
 /** Chỉ trả về trạng thái có cả bộ ảnh và phiếu chính thức. Nếu lỗi, nháp gốc vẫn còn. */
 export function applyCompletedCapture(
   d: AppData,
@@ -83,18 +140,12 @@ export function applyCompletedCapture(
     if (!existing) throw new Error('Ảnh đã được lưu trước đó. Kiểm tra lại hồ sơ.');
     return { ...result, evaluationId: existing.id };
   }
-  const dr = d.captureDrafts?.find((x) => x.id === ref.id && x.updatedAt === ref.updatedAt);
-  const rep = input.photo.capture.captureId;
+  const dr = sameShots(d, input, result, ref, ctx.actor);
   if (
     !dr ||
-    !canAccessCaptureDraft(d, dr, ctx.actor) ||
     measureBlocker(dr) ||
-    dr.patientId !== result.patientId ||
-    dr.woundId !== (input.wound.kind === 'existing' ? result.woundId : null) ||
-    dr.shots[input.set.repSeq - 1]?.key !== dr.representativeKey ||
-    dr.shots[input.set.repSeq - 1]?.capture.captureId !== rep ||
-    dr.annotation?.captureId !== rep ||
-    input.set.supporting.some((s) => dr.shots[s.seq - 1]?.capture.captureId !== s.photo.capture.captureId)
+    dr.shots[input.set.repSeq - 1].key !== dr.representativeKey ||
+    dr.annotation?.captureId !== input.photo.capture.captureId
   ) {
     throw new Error('Bộ ảnh đã thay đổi. Kiểm tra lại ảnh đại diện và phiếu.');
   }

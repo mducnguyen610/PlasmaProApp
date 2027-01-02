@@ -108,7 +108,7 @@ Ví dụ tên ảnh trong hồ sơ: `BN001_VT01_IMG0007_area_13.2_cm2.jpg`. Khi 
 
 - **FR-36 — Điều kiện vào kho:** Ảnh chỉ được đưa vào kho nghiên cứu khi bệnh nhân còn đồng ý, ảnh do bác sĩ thu nhận, đã có diện tích hợp lệ, không bị loại và được bác sĩ duyệt chia sẻ.
 - **FR-37 — Giảm thông tin định danh:** Tạo bản sao nghiên cứu, dùng mã nghiên cứu, loại thông tin liên hệ và metadata không cần thiết. Bác sĩ phải kiểm tra nội dung ảnh để tránh mặt, giấy tờ hoặc dấu hiệu nhận dạng.
-- **FR-38 — Xem và xuất dữ liệu:** Nhân sự có quyền nghiên cứu được lọc, xem ảnh và tải ZIP gồm ảnh, `labels.csv`, `capture-quality.json` và tài liệu mô tả. Nhãn diện tích phải khớp ảnh.
+- **FR-38 — Xem và xuất dữ liệu:** Nhân sự có quyền nghiên cứu được lọc, xem ảnh và tải ZIP gồm ảnh, `labels.csv`, `capture-quality.json` và tài liệu mô tả. Nhãn diện tích phải khớp ảnh. Bộ 5 ảnh có tem được xuất riêng, không cần nhãn hay phiếu đánh giá, và ghi rõ bộ nào chưa có phiếu.
 - **FR-39 — Rút chia sẻ:** Khi bệnh nhân rút đồng ý hoặc ảnh bị thu hồi duyệt, ảnh không còn đủ điều kiện hiển thị/xuất trong kho. Các tệp đã tải xuống trước đó không thể tự thu hồi.
 - **FR-40 — Quản trị:** Hỗ trợ duyệt/khóa tài khoản, phân công bác sĩ, cấp/thu hồi quyền nghiên cứu, gán thiết bị và theo dõi lỗi đồng bộ theo phạm vi được cấp.
 
@@ -181,7 +181,7 @@ Mục tiêu mở rộng là hỗ trợ ước lượng diện tích vết thươ
 | AT-06 | Nhập 12,5 cm² hoặc 1250 mm²: giá trị lưu tương ứng 12.5 cm²; dữ liệu thiếu không bị đổi thành 0. |
 | AT-07 | Bác sĩ công bố mức Trung bình: bệnh nhân thấy đúng kết quả; đánh giá chưa công bố không xuất hiện. |
 | AT-08 | Thiết bị gửi lại cùng mã phiên: chỉ tính một phiên. Mất đồng bộ không bị kết luận là bệnh nhân không sử dụng. |
-| AT-09 | Ảnh thiếu đồng ý nghiên cứu, chưa có nhãn hoặc chưa được duyệt: không nằm trong bộ xuất. |
+| AT-09 | Ảnh thiếu đồng ý nghiên cứu, chưa có nhãn hoặc chưa được duyệt: không nằm trong bộ xuất có nhãn. Bộ 5 ảnh có tem, có đồng ý nghiên cứu nhưng chưa có phiếu: xuất được ở mục “Bộ 5 ảnh”, ghi `assessment_status` là `none`. |
 | AT-10 | ZIP hợp lệ: ảnh và nhãn khớp nhau; không xuất tên, số điện thoại, mã hồ sơ lâm sàng hoặc metadata nội bộ ngoài danh sách cho phép. |
 | AT-11 | Lưu ảnh thất bại: không báo đã lưu và cho phép thử lại. Chụp tay trong lúc tự chụp không tạo hai ảnh. |
 | AT-12 | Không có dữ liệu AR/mô hình/cấu hình hợp lệ: hiển thị chưa đủ dữ liệu, không tự tạo diện tích cm². |

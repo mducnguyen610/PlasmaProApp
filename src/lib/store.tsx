@@ -46,7 +46,7 @@ import { revisitDateBlocker, woundDeleteBlocker } from './wound/woundStatus';
 import { retakeBlocker, type ImageLabel, withLabelConfirmed, withLabelPatch } from './images/imageLabel';
 import { isPendingCapture } from './capture/pendingCapture';
 import { protocolProblem } from './capture/protocol';
-import { applyCompletedCapture, type DraftRef } from './capture/captureAssessment';
+import { applyCompletedCapture, applyPhotosOnly, type DraftRef } from './capture/captureAssessment';
 import {
   applyImageMarks,
   recordReference,
@@ -341,6 +341,8 @@ interface Store {
   saveCaptureRecord: (
     input: CaptureRecordInput,
     ref: DraftRef,
+    /** Chỉ lưu bộ ảnh, phiếu điền sau. evaluationId trống. */
+    photosOnly?: boolean,
   ) => Promise<{
     patientId: string;
     woundId: string;
@@ -697,9 +699,9 @@ function serverStore(device: DeviceStore, server: ServerState, data: AppData): D
       clinical.updateImage(imageId, (im) => withLabelPatch(im, patch, server.user.id, nowIso())),
     confirmImageLabel: (imageId) =>
       clinical.updateImage(imageId, (im) => withLabelConfirmed(im, server.user.id, nowIso())),
-    saveCaptureRecord: async (input, ref) => {
+    saveCaptureRecord: async (input, ref, photosOnly) => {
       checkCaptureInput(input);
-      return clinical.saveCaptureRecord(input, ref);
+      return clinical.saveCaptureRecord(input, ref, photosOnly);
     },
     savePlan: clinical.savePlan,
     setPlanPaused: clinical.setPlanPaused,
@@ -1496,7 +1498,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       };
     });
   };
-  const saveCaptureRecord: Store['saveCaptureRecord'] = async (input, ref) => {
+  const saveCaptureRecord: Store['saveCaptureRecord'] = async (input, ref, photosOnly) => {
+    const apply = photosOnly ? applyPhotosOnly : applyCompletedCapture;
     checkCaptureInput(input);
     const d0 = dataRef.current;
     // Kiểm trước khi chép tệp ảnh (lỗi đầu vào không để lại tệp). Kiểm lại trong commit trên dữ liệu mới nhất.
@@ -1521,7 +1524,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const now = nowIso(),
       today = todayIso();
     const actor = actorNow();
-    const checked = applyCompletedCapture(
+    const checked = apply(
       d0,
       { ...input, set: setIn, photo: { ...input.photo, uri: 'pending' } },
       { actor, now, today, ids },
@@ -1543,7 +1546,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (file !== uri) copied.push(file);
       return file;
     };
-    let result: ReturnType<typeof applyCompletedCapture> | null = null;
+    let result: ReturnType<typeof apply> | null = null;
     let committed = false;
     try {
       const stored = await copy(input.photo.uri, ids.imageId, input.photo.ext);
@@ -1573,7 +1576,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       await commit((d) => {
         if (actorNow()?.id !== actor?.id) throw new Error('Phiên lưu ảnh đã kết thúc.');
-        result = applyCompletedCapture(
+        result = apply(
           d,
           { ...input, set: setFinal, photo: { ...input.photo, uri: stored, capture } },
           { actor: actorNow(), now, today, ids },

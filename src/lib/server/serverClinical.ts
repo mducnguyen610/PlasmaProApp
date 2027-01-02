@@ -6,7 +6,7 @@
  */
 import { applyShareEvaluation, type EvaluationShare } from '../assessment/shareEvaluation.ts';
 import { capabilitiesFor, SIM_MODEL } from '../device/capabilities.ts';
-import { captureSaveIds, withoutHalfSaved, applyCompletedCapture } from '../capture/captureAssessment.ts';
+import { applyCompletedCapture, applyPhotosOnly, captureSaveIds, withoutHalfSaved } from '../capture/captureAssessment.ts';
 import { applyFinalizeCriteria } from '../assessment/criteriaAssessment.ts';
 import { planDraftOf } from '../plan/planCard.ts';
 import { applySavePlan, type PlanInput } from '../plan/planSave.ts';
@@ -435,8 +435,8 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
       return { evaluationId: r.evaluationId, duplicate: r.duplicate };
     },
 
-    async saveCaptureRecord(input: CaptureRecordInput, ref: DraftRef) {
-      if (!input.set) throw new Error('Cần đánh giá trên bộ ảnh đại diện.');
+    async saveCaptureRecord(input: CaptureRecordInput, ref: DraftRef, photosOnly = false) {
+      if (!input.set) throw new Error(photosOnly ? 'Cần đủ bộ ảnh.' : 'Cần đánh giá trên bộ ảnh đại diện.');
       if (input.patient.kind !== 'existing')
         throw new Error('Tạo hồ sơ trên máy chủ trước, rồi chụp ảnh cho hồ sơ đó.');
       if ([input.photo, ...input.set.supporting.map((s) => s.photo)].some((p) => p.uri === NO_IMAGE))
@@ -453,7 +453,7 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
       const all = data();
       const before = withoutHalfSaved(all, ids);
       const half = before !== all;
-      const r = applyCompletedCapture(
+      const r = (photosOnly ? applyPhotosOnly : applyCompletedCapture)(
         before,
         { ...input, set },
         {
@@ -477,15 +477,19 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
         imageId: r.imageId,
         evaluationId: r.evaluationId,
         duplicate: r.duplicate,
+        ...(r.duplicate ? {} : { captureSetId: ids.setId }),
       };
       const drop = (drafts: LocalDrafts) => ({ captureDrafts: drafts.captureDrafts?.filter((x) => x.id !== ref.id) });
+      // Không có phiếu để máy chủ đóng nháp kèm theo nên đóng riêng. Ảnh đã vào hồ sơ, đóng lỗi thì chỉ bỏ nháp trên máy này.
+      const closeDraft = () => workspace.dropDraft('capture', ref.id).catch(() => workspace.editDrafts(drop));
       if (r.duplicate) {
-        workspace.editDrafts(drop);
+        if (photosOnly) await closeDraft();
+        else workspace.editDrafts(drop);
         return out;
       }
       const captureSet = r.data.captureSets!.find((s: CaptureSet) => s.id === ids.setId)!;
       const images = captureSet.imageIds.map((id: string) => r.data.images.find((i: WoundImage) => i.id === id)!);
-      const evaluation = r.data.evaluations.find((e: Evaluation) => e.id === r.evaluationId)!;
+      const evaluation = photosOnly ? null : r.data.evaluations.find((e: Evaluation) => e.id === r.evaluationId)!;
       const wound = r.data.wounds.find((w) => w.id === r.woundId)!;
       const toMeta = (image: WoundImage) => {
         const {
@@ -574,11 +578,20 @@ export function serverClinical({ workspace, data, actorId, newId, readFile, now,
           );
           blobs.forEach((blob, i) => form.append('files', blob, `anh${i + 1}.${images[i].ext}`));
           await request(`/wounds/${wound.id}/capture-sets`, 'POST', form);
-          await createEvaluation(request, evaluation, captureSet.id, workspace.draftRef('capture', ref.id));
+          if (evaluation)
+            await createEvaluation(request, evaluation, captureSet.id, workspace.draftRef('capture', ref.id));
         },
-        drop,
+        evaluation ? drop : undefined,
         r.patientId,
       );
+      if (photosOnly) {
+        const form = r.data.evaluationDrafts?.find((x) => x.captureSetId === ids.setId);
+        if (form)
+          workspace.editDrafts((drafts) => ({
+            evaluationDrafts: [...(drafts.evaluationDrafts ?? []).filter((x) => x.id !== form.id), form],
+          }));
+        await closeDraft();
+      }
       return out;
     },
 
