@@ -93,7 +93,7 @@ export default function EvaluationDetail() {
           <>
             <InfoRow label="Thời điểm đánh giá" value={e.evaluatedAt ? fmtDateTime(e.evaluatedAt) : fmtDate(e.date)} />
             <InfoRow
-              label="Nguồn triệu chứng"
+              label="Nguồn triệu chứng, mức đau"
               value={SYMPTOM_SOURCES.find((x) => x.code === a.symptomSource)?.label ?? 'Không ghi'}
             />
             <InfoRow label="Bệnh nhân xem" value={a.visibleToPatient ? 'Có' : 'Không'} />

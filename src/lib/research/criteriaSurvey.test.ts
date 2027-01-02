@@ -13,11 +13,13 @@ import {
   FIRST_TRIAL_CATALOG,
   isV1,
   isV11,
+  isV12,
   V1_CATALOG,
   catalogProblems,
   preparedCatalog,
   TRIAL_CATALOG,
   TRIAL_LABEL,
+  V11_CATALOG,
   V1_CORE,
   V1_EXTRA,
 } from '../assessment/criteriaCatalog.ts';
@@ -140,54 +142,57 @@ const fullAnswers = (r: SurveyResponse): SurveyResponse => ({
   likert: { D1: 4, D2: 4, D3: 5, D4: 3, D5: 4, D6: 4, D7: 'no_basis', D8: 2, D9: 5 },
 });
 
-// ---- Bộ tiêu chí V1.1 ----
-t('B01 V1.1: 11 mục cốt lõi bắt buộc, 4 mục bổ sung, đủ mọi mã cũ để đọc phiếu cũ, mã lựa chọn cũ không mất', () => {
-  assert.equal(TRIAL_CATALOG.label, TRIAL_LABEL);
-  assert.deepEqual([...CORE].sort(), [...V1_CORE].sort());
-  assert.ok(TRIAL_CATALOG.criteria.filter((c) => c.tier === 'core').every((c) => c.required && c.active));
-  assert.deepEqual(
-    TRIAL_CATALOG.criteria
-      .filter((c) => c.active && c.tier === 'extra' && !c.link)
-      .map((c) => c.id)
-      .sort(),
-    [...V1_EXTRA].sort(),
-  );
-  assert.deepEqual(
-    TRIAL_CATALOG.criteria.filter((c) => c.required && c.tier !== 'core').map((c) => c.id),
-    ['size-depth'],
-    'chỉ độ sâu cm bắt buộc khi được hỏi',
-  );
-  for (const o of DEFAULT_CATALOG.criteria) {
-    const c = TRIAL_CATALOG.criteria.find((x) => x.id === o.id)!;
-    assert.ok(c, o.id);
-    assert.equal(c.kind, o.kind);
-    assert.equal(c.link, o.link);
-    for (const x of o.options ?? [])
-      assert.ok(
-        c.options!.some((y) => y.code === x.code),
-        `${o.id}.${x.code}`,
-      );
-  }
-  assert.equal(new Set(catalogList({}).map((c) => c.label ?? c.version)).size, 4, 'nhãn phiên bản không trùng nhau');
-});
-t('B02 dữ liệu mới: phiếu mới dùng V1.1; phiên bản 1 vẫn đọc được', () => {
-  assert.equal(currentCatalog({}).label, 'V1.1');
+// ---- Bộ tiêu chí V1.2 ----
+t(
+  'B01 V1.2: 11 mục cốt lõi bắt buộc, 4 mục bổ sung, 2 mục về hốc, đủ mọi mã cũ để đọc phiếu cũ, mã lựa chọn cũ không mất',
+  () => {
+    assert.equal(TRIAL_CATALOG.label, TRIAL_LABEL);
+    assert.deepEqual([...CORE].sort(), [...V1_CORE].sort());
+    assert.ok(TRIAL_CATALOG.criteria.filter((c) => c.tier === 'core').every((c) => c.required && c.active));
+    assert.deepEqual(
+      TRIAL_CATALOG.criteria
+        .filter((c) => c.active && c.tier === 'extra' && !c.link)
+        .map((c) => c.id)
+        .sort(),
+      [...V1_EXTRA, 'size-undermining-clock', 'size-undermining-depth'].sort(),
+    );
+    assert.deepEqual(
+      TRIAL_CATALOG.criteria.filter((c) => c.required && c.tier !== 'core').map((c) => c.id),
+      ['size-undermining-depth', 'size-undermining-clock', 'size-depth'],
+      'độ sâu và hướng chỉ bắt buộc khi được hỏi',
+    );
+    for (const o of DEFAULT_CATALOG.criteria) {
+      const c = TRIAL_CATALOG.criteria.find((x) => x.id === o.id)!;
+      assert.ok(c, o.id);
+      assert.equal(c.kind, o.kind);
+      assert.equal(c.link, o.link);
+      for (const x of o.options ?? [])
+        assert.ok(
+          c.options!.some((y) => y.code === x.code),
+          `${o.id}.${x.code}`,
+        );
+    }
+    assert.equal(new Set(catalogList({}).map((c) => c.label ?? c.version)).size, 5, 'nhãn phiên bản không trùng nhau');
+  },
+);
+t('B02 dữ liệu mới: phiếu mới dùng V1.2; phiên bản 1 vẫn đọc được', () => {
+  assert.equal(currentCatalog({}).label, 'V1.2');
   assert.equal(catalogList({}).find((c) => c.version === 1)!.criteria.length, 25);
 });
 t(
-  'B03 nâng cấp dữ liệu đã có danh mục: thêm V1.1 thành phiên bản kỹ thuật mới, không ghi đè, chạy lặp không thêm nữa',
+  'B03 nâng cấp dữ liệu đã có danh mục: thêm V1.2 thành phiên bản kỹ thuật mới, không ghi đè, chạy lặp không thêm nữa',
   () => {
     const old = { criteriaCatalogs: [DEFAULT_CATALOG, { ...DEFAULT_CATALOG, version: 2, note: 'QT sửa' }] };
     const up = ensureTrialCatalog(old, now);
     assert.equal(up.criteriaCatalogs!.length, 3);
     assert.equal(up.criteriaCatalogs![2].version, 3);
-    assert.equal(up.criteriaCatalogs![2].label, 'V1.1');
+    assert.equal(up.criteriaCatalogs![2].label, 'V1.2');
     assert.deepEqual(up.criteriaCatalogs!.slice(0, 2), old.criteriaCatalogs);
     assert.equal(ensureTrialCatalog(up, now), up);
   },
 );
 t(
-  'B03b dữ liệu đang dùng V1.0 bản đầu: giữ nội dung bản cũ, đổi nhãn, thêm V1.1 và giữ tiêu chí quản trị viên tự thêm',
+  'B03b dữ liệu đang dùng V1.0 bản đầu: giữ nội dung bản cũ, đổi nhãn, thêm V1.2 và giữ tiêu chí quản trị viên tự thêm',
   () => {
     const own = {
       id: 'tu-them',
@@ -222,7 +227,7 @@ t(
     assert.equal(ensureTrialCatalog(up, now), up);
   },
 );
-t('B03d dữ liệu đang dùng V1.0: thêm V1.1, giữ V1.0 nguyên văn, giữ tên và trạng thái quản trị viên đã đổi', () => {
+t('B03d dữ liệu đang dùng V1.0: thêm V1.2, giữ V1.0 nguyên văn, giữ tên và trạng thái quản trị viên đã đổi', () => {
   const edited = {
     ...V1_CATALOG,
     criteria: V1_CATALOG.criteria.map((c) =>
@@ -245,7 +250,7 @@ t('B03d dữ liệu đang dùng V1.0: thêm V1.1, giữ V1.0 nguyên văn, giữ
   const up = ensureTrialCatalog({ criteriaCatalogs: [DEFAULT_CATALOG, edited, prepared] }, now);
   assert.deepEqual(up.criteriaCatalogs![1], edited);
   const cur = currentCatalog(up);
-  assert.equal(cur.label, 'V1.1');
+  assert.equal(cur.label, 'V1.2');
   assert.equal(cur.version, 5);
   const edge = cur.criteria.find((c) => c.id === 'size-edge')!;
   assert.equal(edge.name, 'Mép vết');
@@ -256,11 +261,32 @@ t('B03d dữ liệu đang dùng V1.0: thêm V1.1, giữ V1.0 nguyên văn, giữ
   assert.ok(label('fibrotic').hint);
   const prep = preparedCatalog(up)!;
   assert.equal(prep.version, 6, 'bản chuẩn bị vẫn mới nhất khi phát hành');
-  assert.ok(isV11(prep));
+  assert.ok(isV11(prep) && isV12(prep));
   assert.equal(ensureTrialCatalog(up, now), up);
   assert.deepEqual(catalogProblems(cur), []);
 });
-t('B03c đợt mặc định chuyển sang V1.1 khi chưa ai trả lời; có phản hồi thì giữ phiên bản đang khảo sát', () => {
+t(
+  'B03e dữ liệu đang dùng V1.1: thêm V1.2, giữ V1.1 nguyên văn; "Chảy mủ" dùng lại, lựa chọn đã ngừng khác vẫn ngừng',
+  () => {
+    const up = ensureTrialCatalog({ criteriaCatalogs: [V1_CATALOG, V11_CATALOG] }, now);
+    assert.deepEqual(up.criteriaCatalogs!.slice(0, 2), [V1_CATALOG, V11_CATALOG]);
+    const cur = currentCatalog(up);
+    assert.equal(cur.version, 5);
+    assert.deepEqual(cur.criteria, TRIAL_CATALOG.criteria);
+    const options = cur.criteria.find((c) => c.id === 'sym-infection')!.options!;
+    assert.deepEqual(
+      options.filter((o) => o.inactive).map((o) => o.code),
+      ['erythema', 'spreading'],
+    );
+    assert.ok(
+      options.every((o) => o.noSign || o.inactive || o.section),
+      'dấu hiệu nào cũng có nhóm',
+    );
+    assert.deepEqual(catalogProblems(cur), []);
+    assert.equal(ensureTrialCatalog(up, now), up);
+  },
+);
+t('B03c đợt mặc định chuyển sang V1.2 khi chưa ai trả lời; có phản hồi thì giữ phiên bản đang khảo sát', () => {
   const first = { ...base(), criteriaCatalogs: catalogList({}) };
   const camp = { ...first.surveyCampaigns![0], catalogVersion: FIRST_TRIAL_CATALOG.version };
   const d = { ...first, surveyCampaigns: [camp] };
@@ -373,12 +399,12 @@ t('C04 không có câu trả lời chọn sẵn; phần A tự điền khoa, kh�
   for (const k of Object.keys(r)) assert.ok(!/patient|benh/i.test(k), k);
 });
 t(
-  'C05 phần B 11 tiêu chí cốt lõi trên phiếu (không hỏi chiều dài, chiều rộng đã bỏ khỏi phiếu), phần C 8 tiêu chí bổ sung; lựa chọn đúng theo tầng',
+  'C05 phần B 11 tiêu chí cốt lõi trên phiếu (không hỏi chiều dài, chiều rộng đã bỏ khỏi phiếu), phần C 10 tiêu chí bổ sung; lựa chọn đúng theo tầng',
   () => {
     const core = surveyCriteria(TRIAL_CATALOG, 'core').map((c) => c.id);
     assert.equal(core.length, 11);
     assert.ok(!core.includes('size-length') && !core.includes('size-width'), core.join(','));
-    assert.equal(surveyCriteria(TRIAL_CATALOG, 'extra').length, 8, '4 mục bổ sung và 4 tỷ lệ mô');
+    assert.equal(surveyCriteria(TRIAL_CATALOG, 'extra').length, 10, '4 mục bổ sung, 2 mục về hốc và 4 tỷ lệ mô');
     const c = base().surveyCampaigns![0];
     const r = fullAnswers(newResponse({ id: 'r1', campaign: c, doctor: bs1, now }));
     r.criteria['size-depth'] = { placement: 'keep_core' as never };

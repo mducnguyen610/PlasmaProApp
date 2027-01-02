@@ -267,7 +267,7 @@ export function PhotoStrip({
         <Text style={{ color: C.primary, fontSize: T.caption, fontWeight: '600' }}>{title}</Text>
       ) : source ? (
         <View testID={testID ? 'nguon-do' : undefined}>
-          <AreaMethod method={source} />
+          <AreaMethod method={source} compact={small} />
         </View>
       ) : null}
       {children}

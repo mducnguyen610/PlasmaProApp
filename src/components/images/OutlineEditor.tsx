@@ -144,7 +144,7 @@ export function OutlineEditor({
   };
   const cursor = mode === 'free' && !warning ? draft.at(-1) : dragging;
   const lens = Math.min(132, size.w * 0.42, size.h * 0.48);
-  const boundary = region ? 'bờ mô' : 'mép vết thương';
+  const boundary = region ? 'bờ mô' : 'bờ vết';
   const gesture = correction ?? mode ?? (value.length ? (region ? 'tissue' : 'drag') : undefined);
   const hint =
     mode === 'points'

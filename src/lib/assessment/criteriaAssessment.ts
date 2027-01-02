@@ -37,6 +37,7 @@ import {
   type RegionTissue,
   type TissueRegion,
 } from '../measure/tissueRegions.ts';
+import { outlineSizeByStamp } from '../measure/stampCalibration.ts';
 import { compareArea, methodOfArea, methodWarning } from '../wound/visits.ts';
 import { imageWhen } from '../images/woundImages.ts';
 import type { Account, AppData, Evaluation, EvaluationDraftRecord, EvaluationRevision, WoundImage } from '../types.ts';
@@ -271,6 +272,14 @@ export function compositionOf(im: WoundImage | undefined): TissueComposition | n
   if (!im?.label?.outline || (im.frameFit && im.frameFit !== 'within')) return null;
   return tissueComposition(im.label.outline as Point[], im.tissue?.regions ?? []);
 }
+/** Dài nhất, và rộng nhất theo phương vuông góc với chiều dài, của đường viền bác sĩ đã duyệt. Chỉ tính khi diện tích lấy từ tem. */
+export function outlineSize(im: WoundImage | undefined): { lengthCm: number; widthCm: number } | null {
+  if (!im?.stampReview?.accepted || im.unavailableAreaReason || (im.frameFit && im.frameFit !== 'within')) return null;
+  // Bộ hai mặt: đường viền chỉ là một mặt nên không có dài, rộng của toàn vết.
+  if (im.capture?.framing?.mode === 'planes') return null;
+  if (im.capture?.framing?.whole === false || im.stampEstimate?.areaCm2 !== im.stampReview.areaCm2) return null;
+  return outlineSizeByStamp(im.label?.outline as Point[] | undefined, im.stamp);
+}
 export function linkedValue(link: LinkKey, im: WoundImage | undefined, comp?: TissueComposition | null): LinkedValue {
   if (link === 'measure.area') {
     const a = confirmedArea(im);
@@ -289,6 +298,8 @@ export function linkedValue(link: LinkKey, im: WoundImage | undefined, comp?: Ti
         source: 'geometry',
         note: 'Tính từ đường đo đã hiệu chuẩn',
       };
+    const size = outlineSize(im);
+    if (size) return { value: size[k], unit: 'cm', source: 'geometry', note: 'Tính từ đường viền theo tem' };
     return {
       value: null,
       unit: 'cm',
@@ -358,6 +369,26 @@ export function tissuesOf(ctx: Pick<EvalContext, 'image' | 'comp'>, confirmed: b
   return comp
     ? ['granulation', 'slough', 'necrotic', 'epithelial'].filter((code) => (comp.pct[code as RegionTissue] ?? 0) > 0)
     : [];
+}
+
+const PUS = ['purulent', 'seropurulent'];
+/** Câu tính chất dịch tiết đã cho biết có mủ hay không. null: chưa trả lời hoặc không rõ. */
+export function pusSeen(entries: Record<string, DraftEntry>): boolean | null {
+  const amount = entries['exu-amount'];
+  if (amount?.status === 'no_sign') return false;
+  const type = entries['exu-type'];
+  return amount?.status === 'assessed' && type?.status === 'assessed' ? PUS.includes(type.value as string) : null;
+}
+/** Từ V1.2: "Chảy mủ" trong dấu hiệu nhiễm trùng đi theo câu tính chất dịch tiết, để hai câu không trái nhau. */
+function withPus(c: CatalogCriterion, entries: Record<string, DraftEntry>): DraftEntry | undefined {
+  const e = entries[c.id];
+  if (c.id !== 'sym-infection' || !activeOptions(c).some((o) => o.code === 'purulent')) return e;
+  const pus = pusSeen(entries);
+  if (pus === null || e?.status === 'unable') return e;
+  const noSign = c.options?.find((o) => o.noSign)?.code;
+  const old = (Array.isArray(e?.value) ? e.value : []).filter((x) => x !== 'purulent');
+  const value = pus ? [...old.filter((x) => x !== noSign), 'purulent'] : old;
+  return value.length ? { ...e, ...entryFor(c, value) } : undefined;
 }
 
 export function effective(
@@ -439,7 +470,7 @@ export function effective(
   }
   if (c.firstVisit && !ctx.hasPrevious)
     return { status: 'assessed', value: c.firstVisit, source: 'manual', unit, auto: 'first' };
-  const e = draft.entries[c.id];
+  const e = withPus(c, draft.entries);
   if (!e) return { status: 'empty', value: null, source: null, unit, auto: null };
   return {
     status: e.status,
@@ -451,7 +482,8 @@ export function effective(
 }
 
 /** Độ sâu lưu bằng cm như số đo dài, rộng và gói dữ liệu, nhưng nhập và hiện bằng mm vì vết thường chỉ sâu vài mm. */
-export const inMm = (criterionId: string | undefined) => criterionId === 'size-depth';
+export const inMm = (criterionId: string | undefined) =>
+  criterionId === 'size-depth' || criterionId === 'size-undermining-depth';
 // Làm tròn để 0,7 cm không thành 7,000000000000001 mm.
 export const cmToMm = (cm: number) => Math.round(cm * 1000) / 100;
 export const mmToCm = (mm: number) => Math.round(mm * 100) / 1000;
@@ -1191,6 +1223,7 @@ export function resultText(
   if (typeof v === 'string') return c?.options?.find((o) => o.code === v)?.label ?? v;
   if (inMm(c?.id) && r.unit === 'cm') return `${String(cmToMm(v)).replace('.', ',')} mm`;
   const n = String(v).replace('.', ',');
+  if (c?.id === 'size-undermining-clock') return `${n} giờ`;
   if (c?.kind === 'scale') return `${n}/${c.max ?? 10}`;
   return r.unit ? (r.unit === '%' ? `${n}%` : `${n} ${r.unit}`) : n;
 }
@@ -1289,17 +1322,20 @@ export interface ReportData {
 /** Dùng chung phép tính trước và khi lưu. Bản xem lại chưa có thông tin xác nhận. */
 export function reviewValues(cat: CriteriaCatalog, draft: CriteriaDraft, ctx: EvalContext): ReportValue[] {
   const patientSrc = draft.symptomSource === 'patient_app' || draft.symptomSource === 'caregiver';
-  return cat.criteria.filter(onAssessmentForm).map((c) => {
-    const ef = effective(c, draft, ctx);
-    return {
-      criterionId: c.id,
-      name: c.name,
-      status: ef.status,
-      unit: ef.unit,
-      value: ef.status === 'assessed' || ef.status === 'no_sign' ? ef.value : null,
-      source: c.group === 'symptom' && patientSrc && ef.source === 'manual' ? 'patient' : ef.source,
-    };
-  });
+  const measured = (c: CatalogCriterion) => !!c.derived && !!c.link && linkedValue(c.link, ctx.image).value !== null;
+  return cat.criteria
+    .filter((c) => onAssessmentForm(c) || measured(c))
+    .map((c) => {
+      const ef = effective(c, draft, ctx);
+      return {
+        criterionId: c.id,
+        name: c.name,
+        status: ef.status,
+        unit: ef.unit,
+        value: ef.status === 'assessed' || ef.status === 'no_sign' ? ef.value : null,
+        source: c.group === 'symptom' && patientSrc && ef.source === 'manual' ? 'patient' : ef.source,
+      };
+    });
 }
 
 /** Kết quả nhóm theo 6 nhóm, theo đúng phiên bản danh mục của phiếu. */

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
-import { ChoiceGrid, HeaderChoice, QuestionCard, ScaleGrid, UNSURE_SHORT } from '@/components/assessment/QuestionCard';
+import { ChoiceGrid, EscapeChoice, QuestionCard, ScaleGrid, UNSURE_SHORT } from '@/components/assessment/QuestionCard';
 import { Text } from '@/components/base/Text';
 import { TextLink } from '@/components/base/ui';
 import { useStore } from '@/lib/store';
@@ -174,7 +174,7 @@ export function QuestionList({
             previous={previous?.[q.id] !== undefined ? `Lần trước: ${answerText(q, previous[q.id])}` : null}
             action={
               q.unsure ? (
-                <HeaderChoice
+                <EscapeChoice
                   testID={`ch-${q.id}-${UNABLE}`}
                   name={q.label}
                   label={UNSURE_SHORT}

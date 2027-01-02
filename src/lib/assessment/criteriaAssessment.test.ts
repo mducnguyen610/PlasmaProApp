@@ -2,7 +2,7 @@
 // Phiếu 6 bước đồng bộ Scan & Marking: tỷ lệ vùng mô hình học (hợp, trong đường bao, không chuẩn hóa),
 // giá trị liên kết một nguồn, trạng thái tách bạch, nháp giữ phiên bản danh mục, xác nhận lại khi đường bao đổi, chống lưu trùng.
 import assert from 'node:assert/strict';
-import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG, TRIAL_CATALOG } from './criteriaCatalog.ts';
+import { applyCatalogEdit, currentCatalog, DEFAULT_CATALOG, TRIAL_CATALOG, V11_CATALOG } from './criteriaCatalog.ts';
 import {
   cmToMm,
   mismatches,
@@ -15,6 +15,7 @@ import {
   compareCriterion,
   draftFromAssessment,
   reuseDescription,
+  reviewValues,
   courseComparison,
   compositionOf,
   confirmedArea,
@@ -802,7 +803,7 @@ console.log('criteriaAssessment: đạt');
   );
 
   const notes = (entries: CriteriaDraft['entries']) =>
-    mismatches(TRIAL_CATALOG, { ...newCriteriaDraft(TRIAL_CATALOG), entries }, ctx);
+    mismatches(V11_CATALOG, { ...newCriteriaDraft(V11_CATALOG), entries }, ctx);
   assert.deepEqual(notes({}), {});
   assert.ok(notes({ 'size-edge': one('attached'), 'size-undermining': one('present') })['size-undermining']);
   assert.deepEqual(notes({ 'size-edge': one('rolled'), 'size-undermining': one('present') }), {});
@@ -831,4 +832,67 @@ console.log('criteriaAssessment: đạt');
   assert.equal(mmToCm(7), 0.7);
   assert.equal(cmToMm(mmToCm(12.5)), 12.5);
   assert.match(valueProblem(depth, { status: 'assessed', value: 31 })!, /từ 0 mm đến 300 mm/);
+}
+
+// ---- V1.2: mủ trong dấu hiệu nhiễm trùng, độ sâu và hướng hốc, dài rộng từ đường viền ----
+{
+  const v = (id: string, cat = TRIAL_CATALOG) => cat.criteria.find((x) => x.id === id)!;
+  const one = (value: string) => ({ status: 'assessed' as const, value, source: 'manual' as const });
+  const many = (...value: string[]) => ({ status: 'assessed' as const, value, source: 'manual' as const });
+  const noSigns = { status: 'no_sign' as const, value: ['none_observed'], source: 'manual' as const };
+  const ctx = { image: undefined, hasPrevious: false };
+  const pus = { 'exu-amount': one('low'), 'exu-type': one('purulent') };
+  const clear = { 'exu-amount': one('low'), 'exu-type': one('serous') };
+  const signs = (entries: CriteriaDraft['entries'], cat = TRIAL_CATALOG) => {
+    const e = effective(v('sym-infection', cat), { entries }, ctx);
+    return [e.status, e.value];
+  };
+  assert.deepEqual(signs(pus), ['assessed', ['purulent']], 'có mủ thì tự ghi');
+  assert.deepEqual(signs({ ...pus, 'sym-infection': noSigns }), ['assessed', ['purulent']]);
+  assert.deepEqual(signs({ ...pus, 'sym-infection': many('fever') }), ['assessed', ['fever', 'purulent']]);
+  assert.deepEqual(signs({ ...clear, 'sym-infection': many('purulent') }), ['empty', null], 'đổi sang dịch trong');
+  assert.deepEqual(signs({ ...clear, 'sym-infection': noSigns }), ['no_sign', ['none_observed']]);
+  assert.deepEqual(signs({ 'sym-infection': many('purulent') }), ['assessed', ['purulent']], 'chưa rõ dịch');
+  assert.deepEqual(signs({ ...pus, 'sym-infection': { status: 'unable', value: null } }), ['unable', null]);
+  assert.deepEqual(signs({ ...pus, 'sym-infection': noSigns }, V11_CATALOG), ['no_sign', ['none_observed']], 'V1.1');
+
+  const asked = (id: string, state: string) =>
+    effective(v(id), { entries: { 'size-undermining': one(state) } }, ctx).status;
+  assert.equal(asked('size-undermining-depth', 'present'), 'empty');
+  assert.equal(asked('size-undermining-clock', 'present'), 'empty');
+  assert.equal(asked('size-undermining-clock', 'none'), 'not_applicable');
+  const clock = v('size-undermining-clock');
+  assert.equal(resultText({ status: 'assessed', value: 3, unit: null }, clock), '3 giờ');
+  assert.ok(valueProblem(clock, { status: 'assessed', value: 13 }));
+  assert.equal(resultText({ status: 'assessed', value: 0.8, unit: 'cm' }, v('size-undermining-depth')), '8 mm');
+
+  // 1000 điểm ảnh là 100 mm. Hình chữ nhật 40 × 30 mm: dài nhất là đường chéo 50 mm, rộng vuông góc 2 × 24 mm.
+  const image = {
+    id: 'i',
+    label: {
+      outline: [
+        [0.2, 0.2],
+        [0.6, 0.2],
+        [0.6, 0.5],
+        [0.2, 0.5],
+      ],
+    },
+    stamp: {
+      status: 'stamp_unvalidated',
+      homography: [0.1, 0, 0, 0, 0.1, 0, 0, 0, 1],
+      imageWidth: 1000,
+      imageHeight: 1000,
+    },
+    stampEstimate: { areaCm2: 12 },
+    stampReview: { accepted: true, areaCm2: 12 },
+  } as unknown as WoundImage;
+  assert.deepEqual([linkedValue('measure.length', image).value, linkedValue('measure.width', image).value], [5, 4.8]);
+  const value = (im: WoundImage) => linkedValue('measure.length', im).value;
+  assert.equal(value({ ...image, stampReview: { ...image.stampReview!, accepted: false } }), null, 'chưa duyệt viền');
+  assert.equal(value({ ...image, capture: { framing: { mode: 'planes', whole: true } } } as never), null, 'hai mặt');
+  const rows = (im: WoundImage | undefined, cat = TRIAL_CATALOG) =>
+    reviewValues(cat, newCriteriaDraft(cat), { image: im, hasPrevious: false }).map((r) => r.criterionId);
+  assert.ok(rows(image).includes('size-length') && rows(image).includes('size-width'));
+  assert.ok(!rows(undefined).includes('size-length'), 'không có số thì không ghi dòng trống');
+  assert.ok(!rows(image, V11_CATALOG).includes('size-length'), 'phiếu V1.1 giữ nguyên');
 }

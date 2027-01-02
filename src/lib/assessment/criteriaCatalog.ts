@@ -70,6 +70,10 @@ export interface CriterionOption {
   excludes?: string[];
   /** Chọn lựa chọn này nghĩa là "Không ghi nhận dấu hiệu" (ví dụ dịch tiết "Không"). */
   noSign?: boolean;
+  /** Lựa chọn so với lần trước: ẩn ở lần khám đầu. */
+  needsPrevious?: boolean;
+  /** Tên nhóm khi danh sách dài được chia nhóm trên phiếu. */
+  section?: string;
   /** Lựa chọn ngừng sử dụng: không hiện ở phiếu mới, phiếu cũ vẫn đọc được. Mặc định đang dùng. */
   inactive?: boolean;
 }
@@ -92,6 +96,8 @@ export interface CatalogCriterion {
   /** Chỉ hỏi khi ít nhất một tiêu chí trong danh sách có giá trị tương ứng (ví dụ độ sâu khi có hốc hoặc vết sâu). */
   applyAny?: { criterionId: string; values: string[] }[];
   link?: LinkKey;
+  /** Không hỏi trên phiếu: app tính từ đường viền và chỉ ghi khi có số. */
+  derived?: boolean;
   /** Lần đánh giá đầu tiên của vết: chỉ còn lựa chọn này (ví dụ "Chưa đủ dữ liệu"), không so sánh được. */
   firstVisit?: string;
   active: boolean;
@@ -502,7 +508,8 @@ export const EXTRA_IDS = [
 ] as const;
 export const V1_LABEL = 'V1.0';
 /** Bộ tiêu chí hiện hành. */
-export const TRIAL_LABEL = 'V1.1';
+export const TRIAL_LABEL = 'V1.2';
+export const V11_LABEL = 'V1.1';
 /** Tên hiển thị theo biên bản 15/12/2026 (chỉ tên; mã, kiểu dữ liệu, lựa chọn giữ nguyên). */
 const TRIAL_NAMES: Record<string, string> = {
   'peri-skin': 'Tình trạng da quanh vết thương',
@@ -909,20 +916,108 @@ export function buildV11Catalog(base: CriteriaCatalog, version: number, now: str
   });
   return {
     version,
-    label: TRIAL_LABEL,
+    label: V11_LABEL,
     publishedAt: now,
     publishedBy: 'he-thong',
     note: 'V1.1: thêm định nghĩa từng lựa chọn và các lựa chọn còn thiếu. Số mục như V1.0.',
     criteria,
   };
 }
-export const TRIAL_CATALOG: CriteriaCatalog = buildV11Catalog(V1_CATALOG, 4, '2026-12-31T00:00:00.000Z');
+export const V11_CATALOG: CriteriaCatalog = buildV11Catalog(V1_CATALOG, 4, '2026-12-31T00:00:00.000Z');
+
+// ---- V1.2: mủ nằm trong dấu hiệu nhiễm trùng, hốc có độ sâu và hướng, dài rộng tính từ đường viền ----
+/**
+ * Ba nhóm dấu hiệu theo IWII 2022 (nhiễm trùng tại chỗ rõ, tại chỗ kín đáo, lan rộng hoặc toàn thân; mốc 2 cm).
+ * Độ sâu và hướng của hốc là đề xuất, chờ nhóm chuyên môn duyệt.
+ */
+const SIGN_SECTIONS: [string, string[]][] = [
+  ['Tại chỗ, thấy rõ', ['erythema_near', 'warmth', 'edema', 'purulent', 'pain_up', 'odor', 'breakdown']],
+  ['Tại chỗ, kín đáo', ['exudate_up', 'friable', 'hypergranulation', 'delayed']],
+  ['Lan rộng hoặc toàn thân', ['erythema_2cm', 'fever']],
+];
+const COMPARED = ['exudate_up', 'breakdown'];
+const V12_NEW: CatalogCriterion[] = [
+  {
+    id: 'size-undermining-depth',
+    group: 'size',
+    name: 'Độ sâu hốc',
+    description: 'Luồn que thăm vô khuẩn dưới bờ tới hết mức, không ép. Đo từ bờ vết tới đầu que, ở chỗ sâu nhất.',
+    kind: 'number',
+    unit: 'cm',
+    min: 0,
+    max: 30,
+    required: true,
+    allowNA: false,
+    active: true,
+    tier: 'extra',
+    applyAny: [{ criterionId: 'size-undermining', values: ['present'] }],
+  },
+  {
+    id: 'size-undermining-clock',
+    group: 'size',
+    name: 'Hướng hốc',
+    description: 'Hướng của chỗ hốc sâu nhất. Coi vết như mặt đồng hồ, 12 giờ là phía đầu bệnh nhân.',
+    kind: 'scale',
+    min: 1,
+    max: 12,
+    required: true,
+    allowNA: false,
+    active: true,
+    tier: 'extra',
+    applyAny: [{ criterionId: 'size-undermining', values: ['present'] }],
+  },
+];
+/** Nhận theo nội dung, như isV11. */
+export const isV12 = (c: Pick<CriteriaCatalog, 'criteria'>) =>
+  c.criteria.some((x) => x.id === 'size-undermining-depth');
+/** Dựng V1.2 từ một danh mục V1.1. Tên, nhãn và trạng thái ngừng dùng do quản trị viên đặt được giữ. */
+export function buildV12Catalog(base: CriteriaCatalog, version: number, now: string): CriteriaCatalog {
+  const criteria = base.criteria.flatMap((c): CatalogCriterion[] => {
+    if (c.id === 'size-length' || c.id === 'size-width') return [{ ...c, derived: true }];
+    if (c.id === 'size-undermining') return [c, ...V12_NEW];
+    if (c.id !== 'sym-infection') return [c];
+    const order = SIGN_SECTIONS.flatMap(([, codes]) => codes);
+    const rank = (o: CriterionOption) => (o.noSign ? -1 : order.includes(o.code) ? order.indexOf(o.code) : 99);
+    const options = (c.options ?? [])
+      .map((o): CriterionOption => {
+        const section = SIGN_SECTIONS.find(([, codes]) => codes.includes(o.code))?.[0];
+        const { inactive, ...rest } = o;
+        return {
+          ...rest,
+          // V1.0 và V1.1 ngừng "Chảy mủ" vì hỏi ở tính chất dịch tiết. V1.2 dùng lại, tự ghi theo câu đó.
+          ...(inactive && o.code !== 'purulent' ? { inactive } : {}),
+          ...(section ? { section } : {}),
+          ...(COMPARED.includes(o.code) ? { needsPrevious: true } : {}),
+        };
+      })
+      .sort((a, b) => rank(a) - rank(b));
+    const origin = V11['sym-infection'].description;
+    return [
+      {
+        ...c,
+        options,
+        ...(c.description === origin
+          ? { description: 'Chỉ ghi nhận dấu hiệu, không phải chẩn đoán. Chảy mủ tự ghi theo câu tính chất dịch tiết.' }
+          : {}),
+      },
+    ];
+  });
+  return {
+    version,
+    label: TRIAL_LABEL,
+    publishedAt: now,
+    publishedBy: 'he-thong',
+    note: 'V1.2: mủ tính vào dấu hiệu nghi nhiễm trùng, chia ba nhóm dấu hiệu, thêm độ sâu và hướng hốc, dài và rộng tính từ đường viền.',
+    criteria,
+  };
+}
+export const TRIAL_CATALOG: CriteriaCatalog = buildV12Catalog(V11_CATALOG, 5, '2027-01-02T00:00:00.000Z');
 /** Danh mục đã có bộ phân tầng chưa. */
 export const hasTrial = (list: readonly CriteriaCatalog[]) =>
-  list.some((c) => c.label === TRIAL_LABEL || c.label === V1_LABEL || c.criteria.some((x) => x.tier));
+  list.some((c) => [TRIAL_LABEL, V11_LABEL, V1_LABEL].includes(c.label ?? '') || c.criteria.some((x) => x.tier));
 /**
- * Đưa V1.1 vào dữ liệu đã có (chạy khi đọc dữ liệu, chỉ tác động một lần). Phiếu và nháp cũ giữ phiên bản lúc tạo; V1.1 nhận số phiên bản
- * kỹ thuật tiếp theo. V1.0 kiểu 25 tiêu chí được đổi tên thành "V1.0 (bản đầu)". Bản đang chuẩn bị cũng được đưa lên V1.1 và cấp số mới,
+ * Đưa V1.2 vào dữ liệu đã có (chạy khi đọc dữ liệu, chỉ tác động một lần). Phiếu và nháp cũ giữ phiên bản lúc tạo; V1.2 nhận số phiên bản
+ * kỹ thuật tiếp theo. V1.0 kiểu 25 tiêu chí được đổi tên thành "V1.0 (bản đầu)". Bản đang chuẩn bị cũng được đưa lên V1.2 và cấp số mới,
  * để khi phát hành nó vẫn là bản mới nhất.
  * Danh mục không phân tầng do quản trị viên phát hành sau V1.0 vẫn là danh mục hiện hành.
  */
@@ -930,13 +1025,17 @@ export function ensureTrialCatalog<D extends CData>(d: D, now: string): D {
   const stored = d.criteriaCatalogs && d.criteriaCatalogs.length ? d.criteriaCatalogs : null;
   if (!stored) return d;
   const cur = stored.filter((c) => !c.prepared).reduce((a, b) => (b.version > a.version ? b : a));
-  if (isV11(cur) || (hasTrial(stored) && !cur.criteria.some((c) => c.tier))) return d;
+  if (isV12(cur) || (hasTrial(stored) && !cur.criteria.some((c) => c.tier))) return d;
   const top = Math.max(...stored.map((c) => c.version));
   const kept = stored.map((c) => (c.label === V1_LABEL && !isV1(c) ? { ...c, label: `${V1_LABEL} (bản đầu)` } : c));
-  const next = buildV11Catalog(isV1(cur) ? cur : buildV1Catalog(cur, top + 1, now), top + 1, now);
-  const prep = kept.filter((c) => c.prepared && isV1(c) && !isV11(c));
+  const upgrade = (c: CriteriaCatalog, version: number) => {
+    const v1 = isV1(c) ? c : buildV1Catalog(c, version, now);
+    return buildV12Catalog(isV11(v1) ? v1 : buildV11Catalog(v1, version, now), version, now);
+  };
+  const next = upgrade(cur, top + 1);
+  const prep = kept.filter((c) => c.prepared && isV1(c) && !isV12(c));
   const moved = prep.map((c, i) => {
-    const { version, criteria } = buildV11Catalog(c, top + 2 + i, now);
+    const { version, criteria } = upgrade(c, top + 2 + i);
     return { ...c, version, criteria };
   });
   return { ...d, criteriaCatalogs: [...kept.filter((c) => !prep.includes(c)), next, ...moved] };
@@ -981,7 +1080,8 @@ export function formScreens(c: CriteriaCatalog): FormScreen[] {
     has: (x) => groups.includes(x.group) && only(x.id),
   });
   if (!isV1(c)) return assessmentPages(c).map((p) => screen(p.title, p.groups));
-  const first = ['size-area', 'bed-tissue'];
+  // Các câu về mô nằm cùng màn với câu hỏi loại mô.
+  const first = ['size-area', 'bed-tissue', 'bed-necrotic-type', 'bed-gran-quality'];
   return [
     screen('Diện tích và nền', ['size', 'bed'], (id) => first.includes(id)),
     screen('Bờ và độ sâu', ['size', 'bed'], (id) => !first.includes(id)),
@@ -996,11 +1096,11 @@ export const tierCriteria = (c: CriteriaCatalog, group: GroupCode, tier: 'core' 
 
 // ---- Đọc danh mục ----
 type CData = { criteriaCatalogs?: CriteriaCatalog[] };
-/** Mọi phiên bản (kể cả bản đang chuẩn bị). Dữ liệu chưa lưu danh mục: phiên bản 1, V1.0 bản đầu (2), V1.0 (3) và V1.1 (4). */
+/** Mọi phiên bản (kể cả bản đang chuẩn bị). Dữ liệu chưa lưu danh mục: phiên bản 1, V1.0 bản đầu (2), V1.0 (3), V1.1 (4) và V1.2 (5). */
 export function catalogList(d: CData): CriteriaCatalog[] {
   return d.criteriaCatalogs && d.criteriaCatalogs.length
     ? d.criteriaCatalogs
-    : [DEFAULT_CATALOG, FIRST_TRIAL_CATALOG, V1_CATALOG, TRIAL_CATALOG];
+    : [DEFAULT_CATALOG, FIRST_TRIAL_CATALOG, V1_CATALOG, V11_CATALOG, TRIAL_CATALOG];
 }
 /** Phiên bản hiện hành cho phiếu mới: lớn nhất trong các phiên bản đã phát hành (bỏ qua bản đang chuẩn bị). */
 export function currentCatalog(d: CData): CriteriaCatalog {

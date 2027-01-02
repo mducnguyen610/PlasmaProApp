@@ -87,6 +87,7 @@ import {
   draftFromAssessment,
   draftProblems,
   effective,
+  pusSeen,
   groupProgress,
   imageAt,
   linkedValue,
@@ -116,6 +117,7 @@ import {
 import {
   assessmentPages,
   formScreens,
+  activeOptions,
   catalogAt,
   GROUP_TITLE,
   CRITERIA_GROUPS,
@@ -539,10 +541,14 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const prevText = (c: CatalogCriterion) => {
     const r = prior.get(c.id);
     if (!r || r.status === 'empty') return null;
-    return resultText(
+    const text = resultText(
       r,
       catalogAt(data, r.catalogVersion)?.criteria.find((x) => x.id === c.id),
     );
+    // Điểm do bác sĩ ước lượng không cùng nghĩa với điểm bệnh nhân tự báo, nên ghi rõ nguồn của lần trước.
+    return c.id === 'sym-pain' && prevEval?.criteria?.symptomSource === 'doctor_exam'
+      ? `${text}, bác sĩ ước lượng`
+      : text;
   };
 
   // Tự lưu, chuyển bước và lưu phiếu phải ghi theo thứ tự, dùng cùng mã nháp
@@ -2237,6 +2243,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const showsError = (id: string) =>
     warn || showErrors ? problems.find((x) => x.criterionId === id)?.message.replace(/^[^:]+: /, '') : undefined;
   const unmatched = cards ? mismatches(cat, cd, ctx) : {};
+  const pusOption = (c: CatalogCriterion) => activeOptions(c).some((o) => o.code === 'purulent');
   const cardOf = (c: CatalogCriterion) => {
     const ef = effective(c, cd, ctx);
     if (ef.auto === 'condition' || ef.auto === 'first') return null;
@@ -2251,12 +2258,18 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           error={showsError(c.id)}
           previous={prevText(c)}
           mismatch={unmatched[c.id]}
+          hasPrevious={hasPrevious}
+          pus={c.id === 'sym-infection' && pusOption(c) ? pusSeen(cd.entries) : null}
           note={
             c.id === 'bed-tissue' && ef.auto === 'linked'
               ? 'Lấy từ vùng mô đã xác nhận.'
-              : c.id === 'size-depth'
-                ? 'Đo tại điểm sâu nhất.'
-                : change
+              : c.id === 'size-undermining-clock'
+                ? 'Theo mặt đồng hồ, 12 giờ là phía đầu.'
+                : c.id === 'sym-infection' && pusOption(c) && pusSeen(cd.entries)
+                  ? 'Mủ lấy từ câu dịch tiết.'
+                  : c.id === 'size-depth'
+                    ? 'Đo tại điểm sâu nhất.'
+                    : change
           }
           decorate={c.id === 'bed-tissue' ? tissueMark : undefined}
         >
@@ -2352,7 +2365,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           items={[
             { code: 'patient_app', label: 'Bệnh nhân' },
             { code: 'caregiver', label: 'Người nhà' },
-            { code: 'doctor_exam', label: 'Bác sĩ' },
+            { code: 'doctor_exam', label: 'Bác sĩ ước lượng' },
           ]}
         />
       </QuestionCard>
@@ -2493,6 +2506,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const filled = optional.filter((c) => effective(c, cd, ctx).status !== 'empty').length;
     const bad = warn && problems.some((x) => optional.some((c) => c.id === x.criterionId));
     const g = groups[0];
+    // Hai màn đầu cùng nhóm "size", mỗi màn nhớ riêng việc mở mục không bắt buộc.
+    const fold = has({ id: 'size-area', group: 'size' }) ? `${g}-nen` : g;
+    // Câu hỏi thêm nằm ngay dưới câu làm nó hiện ra.
+    const after = (c: CatalogCriterion) => c.applyAny!.at(-1)!.criterionId;
     return (
       <View
         testID="cau-hoi"
@@ -2506,16 +2523,20 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           {first.map((c) => cardOf(c))}
           {core
             .filter((c) => !first.includes(c))
-            .flatMap((c) => [cardOf(c), ...(c.id === 'sym-pain' ? [sourceCard()] : [])])}
-          {asked.map((c) => cardOf(c))}
+            .flatMap((c) => [
+              cardOf(c),
+              ...(c.id === 'sym-pain' ? [sourceCard()] : []),
+              ...asked.filter((x) => after(x) === c.id).map((x) => cardOf(x)),
+            ])}
+          {asked.filter((x) => !core.some((c) => c.id === after(x))).map((c) => cardOf(c))}
           {optional.length ? (
-            <View testID={`bo-sung-${g}`} style={{ borderTopWidth: 1, borderTopColor: C.divider }}>
+            <View testID={`bo-sung-${fold}`} style={{ borderTopWidth: 1, borderTopColor: C.divider }}>
               <Disclosure
                 compact
                 title={`Thêm ${optional.length} mục không bắt buộc${filled ? ` · Đã nhập ${filled}` : ''}`}
-                open={!!openExtras[g] || bad}
+                open={!!openExtras[fold] || bad}
                 onToggle={(next) => {
-                  setOpenExtras({ ...openExtras, [g]: next });
+                  setOpenExtras({ ...openExtras, [fold]: next });
                   if (next) {
                     usage.clock.extrasOpened += 1;
                     for (const c of optional) usage.clock.shown.add(c.id);
@@ -2526,7 +2547,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               </Disclosure>
             </View>
           ) : null}
-          {openExtras[g] || bad ? optional.map((c) => cardOf(c)) : null}
+          {openExtras[fold] || bad ? optional.map((c) => cardOf(c)) : null}
         </QuestionSheet>
         {groups.includes('course') && (prev.image || hasPrevious) ? (
           <Card testID="doi-chieu-anh" style={{ paddingVertical: space.xs }}>

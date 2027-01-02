@@ -80,7 +80,7 @@ async function checkRole(browser, role, viewport) {
     assert.equal(await rows.count(), 0);
     await checkText(p);
     for (const group of await groups.all()) await group.getByRole('button').first().click();
-    assert.equal(await rows.count(), 28);
+    assert.equal(await rows.count(), 30);
     await checkFlatHeader(p);
     await text('Xem trước').click();
     const preview = p.getByTestId('xem-truoc-1');

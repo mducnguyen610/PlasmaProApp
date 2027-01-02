@@ -113,7 +113,13 @@ async function dien({ p, go, rec }) {
   await tap(p, 'tc-size-depth-class-superficial');
   rec('PD-04', 'Vết nông, không hốc: không hỏi độ sâu', !(await co(p, 'tieu-chi-size-depth')));
   await tap(p, 'tc-size-undermining-present');
-  rec('PD-05', 'Có hốc: hỏi độ sâu', await co(p, 'tc-size-depth-o-so'));
+  rec(
+    'PD-05',
+    'Có hốc: hỏi độ sâu vết, độ sâu hốc và hướng hốc',
+    (await co(p, 'tc-size-depth-o-so')) &&
+      (await co(p, 'tc-size-undermining-depth-o-so')) &&
+      (await co(p, 'tc-size-undermining-clock-12')),
+  );
   await tap(p, 'tc-size-undermining-none');
   await tap(p, 'tc-size-depth-class-full');
   rec('PD-06', 'Qua hết da: hỏi độ sâu', await co(p, 'tc-size-depth-o-so'));
@@ -144,6 +150,22 @@ async function dien({ p, go, rec }) {
   await anh(p, 'man-4');
   await btn(p, 'Tiếp tục').click();
   await wait(p, 600);
+  rec('PD-24', 'Dịch trong: không có lựa chọn "Chảy mủ"', !(await co(p, 'tc-sym-infection-purulent')));
+  const doi = async (ten) => {
+    await btn(p, ten).click();
+    await wait(p, 600);
+  };
+  await doi('Quay lại');
+  await doi('Quay lại');
+  await tap(p, 'tc-exu-type-purulent');
+  await doi('Tiếp tục');
+  await doi('Tiếp tục');
+  rec(
+    'PD-25',
+    'Dịch có mủ: "Chảy mủ" tự ghi, không chọn được "Không ghi nhận"',
+    (await id(p, 'tc-sym-infection-purulent').getAttribute('aria-checked')) === 'true' &&
+      (await id(p, 'tc-sym-infection-none_observed').getAttribute('aria-disabled')) === 'true',
+  );
   await tap(p, 'tc-sym-infection-erythema_near');
   await tap(p, 'tc-sym-infection-erythema_2cm');
   rec(

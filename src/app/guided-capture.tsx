@@ -3759,7 +3759,9 @@ export default function CaptureFlow() {
                 {targetProblem ? <Muted>{targetProblem}</Muted> : null}
               </>
             ) : null}
-            {currentFrame && !keptOutline && <TextLink label="Không thể khoanh bờ" onPress={continueWithoutOutline} />}
+            {currentFrame && !keptOutline && (
+              <TextLink label="Không thể khoanh viền" onPress={continueWithoutOutline} />
+            )}
             {staleNotice('outline')}
             {errText}
             {/* Nút chính của bước (Xác nhận đường viền, Khoanh thủ công) cố định ở chân màn; trong màn chỉ còn lựa chọn phụ. */}
