@@ -177,10 +177,10 @@ export function ReportResults({
       <View onLayout={(e) => onMainLayout?.(e.nativeEvent.layout.y)}>
         <MainCard
           testID="ket-qua-chinh"
-          photo={preview && photos === undefined ? <ReportPhoto image={preview} /> : null}
+          photo={photos ?? (preview && photos === undefined ? <ReportPhoto image={preview} /> : null)}
         >
           <View style={{ gap: space.xxs }}>
-            {/* Có bộ ảnh bên dưới thì số đo gọn trong một hàng, nhường chỗ cho ảnh. */}
+            {/* Có bộ ảnh ở đầu thẻ thì số đo gọn trong một hàng, nhường chỗ cho ảnh. */}
             <View
               style={
                 photos
@@ -209,7 +209,6 @@ export function ReportResults({
             </View>
             {find('size-area') ? <AreaMethod method={areaMethod} /> : null}
           </View>
-          {photos}
           {metrics.map(([label, text]) =>
             edit ? (
               <View key={label} style={{ borderTopWidth: 1, borderColor: C.divider, paddingTop: space.s }}>

@@ -2406,6 +2406,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               : 'wound'
         }
         testID={here ? 'ket-qua-do' : undefined}
+        adjust={here ? () => void openTool('outline') : undefined}
         area={areaText !== null ? formatAreaDisplay(areaText) : 'Chưa có số đo'}
         source={
           areaText === null
@@ -2417,12 +2418,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               : areaMethodText(method) || 'Đo độc lập'
         }
       >
-        {here && c ? (
-          <>
-            {historyLine(c)}
-            <TextLink label="Chỉnh đường viền" onPress={() => void openTool('outline')} />
-          </>
-        ) : null}
+        {here && c ? historyLine(c) : null}
       </PhotoStrip>
     );
   };

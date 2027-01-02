@@ -60,9 +60,9 @@ async function dien({ p, go, rec }) {
   rec(
     'PD-30',
     'Giữ "Lần trước" thì xem ảnh, ngày và diện tích cũ, thả tay về ảnh đang đánh giá',
-    /4,8\s*cm²\s*Viền/.test(dangGiu) &&
+    /^4,8\s*cm²/.test(dangGiu) &&
       /Ảnh lần trước · 15\/12\/2026/.test(dangGiu) &&
-      /3,6\s*cm²\s*Viền/.test(daTha) &&
+      /^3,6\s*cm²/.test(daTha) &&
       !/Ảnh lần trước/.test(daTha),
     dangGiu + ' / ' + daTha,
   );

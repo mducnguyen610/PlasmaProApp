@@ -108,6 +108,7 @@ function Pill({
       hitSlop={{ top: space.xs, bottom: space.xs }}
       style={{
         minHeight: 36,
+        alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: space.m,
         borderRadius: radiusExtra.pill,
@@ -127,6 +128,7 @@ export function PhotoStrip({
   reach,
   area,
   source,
+  adjust,
   children,
   testID,
 }: {
@@ -141,7 +143,9 @@ export function PhotoStrip({
   area: string;
   /** Nguồn của diện tích, ví dụ "Ước tính theo tem". */
   source?: string | null;
-  /** Thao tác và ghi chú của số đo ở bước diện tích. */
+  /** Mở công cụ chỉnh đường viền, chỉ ở bước diện tích. */
+  adjust?: () => void;
+  /** Ghi chú của số đo ở bước diện tích. */
   children?: ReactNode;
   /** testID của khối số đo. */
   testID?: string;
@@ -158,7 +162,12 @@ export function PhotoStrip({
   const areaShown = old && last ? (lastArea ?? 'Chưa có số đo') : area;
   const title = old && last ? `Ảnh lần trước${lastDate ? ` · ${lastDate}` : ''}` : 'Ảnh đại diện';
   const small = tall < 640 || screen < 360;
-  const side = { width: small ? 88 : 128, height: small ? 96 : 138 };
+  const edge = small ? 84 : 96;
+  const side = { width: edge, height: edge };
+  // Đủ chỗ thì nút xếp cột bên phải, số đo và cách đo đứng trọn dòng ở giữa.
+  const column = !big && !small && fontScale <= 1.2 && !adjust;
+  /** Bước diện tích có thêm nút Chỉnh và dòng duyệt viền: nút xuống dưới cách đo để số đo và cách đo liền nhau. */
+  const below = !big && !!adjust;
   const large = { width: room, height: Math.min(300, tall * (small ? 0.28 : 0.34)) };
   const box = big ? large : side;
   const view = room > 0 && (
@@ -186,7 +195,14 @@ export function PhotoStrip({
     </Pressable>
   );
   const tools = (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginLeft: 'auto' }}>
+    <View
+      style={{
+        flexDirection: column ? 'column' : 'row',
+        flexWrap: column ? 'nowrap' : 'wrap',
+        gap: space.xs,
+        marginLeft: below ? 0 : 'auto',
+      }}
+    >
       {(current.label?.outline?.length ?? 0) >= 3 ? (
         <Pill
           testID="bat-vien"
@@ -196,6 +212,7 @@ export function PhotoStrip({
           onPress={() => setOutline(!outline)}
         />
       ) : null}
+      {adjust ? <Pill testID="chinh-vien" label="Chỉnh" name="Chỉnh đường viền" onPress={adjust} /> : null}
       {last ? (
         <Pill testID="giu-anh-truoc" label="Lần trước" name="Giữ để xem ảnh lần trước" on={old} hold={setOld} />
       ) : null}
@@ -230,16 +247,19 @@ export function PhotoStrip({
         >
           {areaShown}
         </Text>
-        {tools}
+        {column || below ? null : tools}
       </View>
       {old ? (
-        <Text style={{ color: C.primary, fontSize: T.caption, fontWeight: '600' }}>{title}</Text>
+        <Text style={{ minHeight: below ? 44 : undefined, color: C.primary, fontSize: T.caption, fontWeight: '600' }}>
+          {title}
+        </Text>
       ) : source ? (
         <View testID={testID ? 'nguon-do' : undefined}>
-          <AreaMethod method={source} compact={small} />
+          <AreaMethod method={source} compact={small || column} />
         </View>
       ) : null}
       {children}
+      {below ? tools : null}
     </View>
   );
   return (
@@ -249,10 +269,15 @@ export function PhotoStrip({
     >
       <View
         onLayout={(e) => setRoom(e.nativeEvent.layout.width)}
-        style={{ flexDirection: big ? 'column' : 'row', gap: big ? space.s : space.m }}
+        style={{
+          flexDirection: big ? 'column' : 'row',
+          alignItems: big ? undefined : 'center',
+          gap: big ? space.s : space.m,
+        }}
       >
         {view}
         <View style={{ flex: big ? undefined : 1, minWidth: 0 }}>{facts}</View>
+        {column ? tools : null}
       </View>
       {full ? (
         <Modal visible animationType="fade" onRequestClose={() => setFull(false)}>

@@ -55,6 +55,7 @@ import { CaptureCamera, type CapturedPhoto, type SetControls } from '@/component
 import { CheckRow } from '@/components/capture/CheckRow';
 import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
 import { RepresentativeStrip, ReviewActions, ShotPreview, ShotStrip } from '@/components/capture/PhotoSet';
+import { SetPager } from '@/components/capture/SetPager';
 import { PhotoWithOutline } from '@/components/capture/PhotoWithOutline';
 import { StampPreview } from '@/components/capture/StampPreview';
 import { WoundGate } from '@/components/capture/WoundGate';
@@ -2712,6 +2713,19 @@ export default function CaptureFlow() {
       .filter(Boolean)
       .join(' · ');
     const selectedIndex = shots.indexOf(selectedShot);
+    const measuredOutline = assessment.preview.data.images.find((x) => x.id === assessment.preview.imageId)?.label
+      ?.outline;
+    const setQuality = (sections || !flagged.length) && (
+      <Text
+        testID="chat-luong-bo"
+        style={{
+          fontWeight: flagged.length ? '600' : '400',
+          color: inkFor('light')[flagged.length ? 'amber' : 'textBody'],
+        }}
+      >
+        {flagged.length ? `Cần xem lại ${flagged.length}/${shots.length} ảnh` : 'Chưa có cảnh báo'}
+      </Text>
+    );
     return (
       <EvaluationForm
         pending={{
@@ -2728,34 +2742,11 @@ export default function CaptureFlow() {
             else AccessibilityInfo.sendAccessibilityEvent(choice, 'focus');
           },
           missingReview: coverage?.status === 'partial' ? 'Nhập lý do chưa phủ đủ vết thương.' : 'Chọn độ phủ để lưu',
-          reviewSet: (retake, measureCoverage) => (
-            <View testID="kiem-chung-bo-anh" style={{ gap: space.s }}>
-              {sections && <SectionTitle>1. Chất lượng ảnh</SectionTitle>}
-              <View
-                style={{
-                  flexDirection: 'row',
-                  flexWrap: 'wrap',
-                  alignItems: 'baseline',
-                  justifyContent: 'space-between',
-                  columnGap: space.s,
-                }}
-              >
-                {!sections && <SectionTitle>Bộ ảnh</SectionTitle>}
-                <Text
-                  testID="chat-luong-bo"
-                  style={{
-                    fontWeight: flagged.length ? '600' : '400',
-                    color: inkFor('light')[flagged.length ? 'amber' : 'textBody'],
-                  }}
-                >
-                  {!flagged.length
-                    ? 'Chưa có cảnh báo'
-                    : sections
-                      ? `Cần xem lại ${flagged.length}/${shots.length} ảnh`
-                      : `${flagged.length} ảnh cần xem`}
-                </Text>
-              </View>
-              {sections ? (
+          reviewSet: (retake, measureCoverage) =>
+            sections ? (
+              <View testID="kiem-chung-bo-anh" style={{ gap: space.s }}>
+                <SectionTitle>1. Chất lượng ảnh</SectionTitle>
+                {setQuality}
                 <CoverageReview
                   mode={mode!}
                   choiceRef={coverageChoice}
@@ -2768,20 +2759,22 @@ export default function CaptureFlow() {
                   change={setCoverage}
                   retake={retake}
                 />
-              ) : (
-                <>
-                  <View style={{ height: Math.min(300, screenHeight * 0.29) }}>
-                    <ShotPreview
-                      key={selectedShot.key}
-                      photo={selectedShot}
-                      keepClear={selectedShot.capture.framing?.stamps}
-                      title={seqText(selectedShot.key)}
-                      onSwipe={(step) => {
-                        const other = shots[selectedIndex + step];
-                        if (other) setReviewPhoto(other.key);
-                      }}
-                    />
-                  </View>
+              </View>
+            ) : (
+              <View testID="kiem-chung-bo-anh">
+                <SetPager
+                  photos={shots.map((s) => ({
+                    key: s.key,
+                    uri: s.uri,
+                    width: s.width,
+                    height: s.height,
+                    outline: s.key === measuredKey ? measuredOutline : null,
+                    stamps: s.capture.framing?.stamps,
+                  }))}
+                  index={selectedIndex}
+                  select={setReviewPhoto}
+                />
+                <View style={{ padding: space.l, paddingBottom: 0, gap: space.s }}>
                   <RepresentativeStrip
                     views={views}
                     mode={mode ?? 'standard'}
@@ -2795,6 +2788,7 @@ export default function CaptureFlow() {
                       {photoRoles}
                     </Text>
                   )}
+                  {setQuality}
                   {!!warnings[selectedIndex] && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
                       <WarningShown key={selectedShot.key} onShown={() => markSeen(selectedIndex)} />
@@ -2812,6 +2806,7 @@ export default function CaptureFlow() {
                     style={{
                       flexDirection: 'row',
                       flexWrap: 'wrap',
+                      alignItems: 'center',
                       justifyContent: 'space-between',
                       columnGap: space.l,
                     }}
@@ -2859,10 +2854,9 @@ export default function CaptureFlow() {
                       }}
                     />
                   )}
-                </>
-              )}
-            </View>
-          ),
+                </View>
+              </View>
+            ),
           retake: (key) => {
             const start = () => {
               setReturnToForm(true);
