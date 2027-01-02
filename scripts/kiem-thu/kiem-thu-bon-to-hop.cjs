@@ -167,6 +167,48 @@ async function toHop(env, sections) {
   await s.ctx.close();
 }
 
+/** Chụp đủ 5 ảnh, không điền phiếu: lưu được vào hồ sơ. Bản thu thập mở thẳng mục Bộ 5 ảnh và tải được. */
+async function chiAnh(env) {
+  const s = await L.moTrang(env, {}),
+    p = s.p;
+  try {
+    const cu = await store(p);
+    await L.vao(s, 'kt-d', {});
+    await L.chupBo(s, { canhBo: L.GOC });
+    await L.hoi(p, async () => (await L.nhap(p, 'kt-d'))?.shots.length === 5);
+    await wait(p, 1200);
+    await btn(p, 'Lưu ảnh, điền phiếu sau').click();
+    await wait(p, 500);
+    await btn(p, 'Lưu ảnh').click();
+    await p.waitForURL(/\/visits\//);
+    await btn(p, 'Xong').click();
+    await wait(p, 700);
+    await anhMan(p, 'chi-anh-ho-so');
+    const moi = await store(p),
+      bo = moi.captureSets.at(-1);
+    rec(
+      'CA-01',
+      'Chưa điền phiếu: lưu 5 ảnh, không tạo phiếu, hết nháp',
+      moi.images.length === cu.images.length + 5 &&
+        moi.evaluations.length === cu.evaluations.length &&
+        !bo.assessmentId &&
+        !(await L.nhap(p, 'kt-d')),
+    );
+    if (env.thuThap) {
+      await s.go('/doctor/dataset', 1300);
+      await anhMan(p, 'chi-anh-xuat');
+      const taiVe = p.waitForEvent('download');
+      await btn(p, 'Tải bộ ảnh').click();
+      rec('CA-02', 'Bản thu thập: tải được bộ ảnh chưa có phiếu', /_color_/.test((await taiVe).suggestedFilename()));
+    }
+    rec('CA-JS', 'Không có lỗi JavaScript', !p.errors.length, p.errors);
+  } catch (e) {
+    rec('CA', 'dừng giữa chừng', false, String(e.message) + ' | ' + (await body(p).catch(() => '')));
+    await anhMan(p, 'chi-anh-dung');
+  }
+  await s.ctx.close();
+}
+
 /** Từ chối quyền camera: giải thích, không có nút chụp dùng được, không tạo dữ liệu. */
 async function quyen(env) {
   const s = await L.moTrang(env, {}),
@@ -211,6 +253,7 @@ async function quyen(env) {
   const env = await L.chuanBi(web);
   console.log('Bản ' + (env.thuThap ? 'thu thập ảnh' : 'đầy đủ'));
   await Promise.all([toHop(env, false), toHop(env, true), quyen(env)]);
+  await chiAnh(env);
   await env.browser.close();
   console.log(`Kết quả: ${ket.filter(Boolean).length}/${ket.length} đạt.`);
   process.exit(ket.every(Boolean) ? 0 : 1);

@@ -39,7 +39,12 @@ import { C, radius, space, T } from '@/theme';
 
 export default function TechnicalDataset() {
   const { me, data } = useStore();
-  const [kind, setKind] = useState<'color' | 'labels'>(features.doctorExport ? 'labels' : 'color');
+  // Bản thu thập mở ở mục đang có dữ liệu để tải: chỉ mới chụp, chưa gán nhãn thì mở thẳng Bộ 5 ảnh.
+  const [kind, setKind] = useState<'color' | 'labels'>(() =>
+    features.doctorExport && (!me || trainingImages(data, me).length > 0 || !colorSets(data, me.id).length)
+      ? 'labels'
+      : 'color',
+  );
   const color = kind === 'color';
   const [subject, setSubject] = useState('all');
   const [mode, setMode] = useState<DatasetMode>('original');
