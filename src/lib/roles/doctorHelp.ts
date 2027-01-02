@@ -479,20 +479,21 @@ export const lessons = {
     note: 'Nếu tem bị khuất, sai cỡ hoặc lóa, chụp lại.',
   },
   head: {
-    title: 'Hướng đầu trên ảnh cũ',
+    title: 'Hướng trên ảnh',
     quick: [
-      'Xác định phía đầu bệnh nhân trên ảnh.',
+      'Đọc câu hỏi: app hỏi phía đầu, cổ tay, khuỷu tay hoặc gót chân tùy vị trí vết.',
       'Chạm về phía đó và kéo đầu mũi tên để chỉnh hướng.',
-      'Chọn “Xác nhận hướng” hoặc “Bỏ qua hướng đầu” nếu không xác định được.',
+      'Chọn “Xác nhận hướng” hoặc “Bỏ qua” nếu không xác định được.',
     ],
     purpose: 'Ghi lại hướng cơ thể của bệnh nhân trên ảnh để người xem có thể nhận biết tư thế khi chụp.',
     steps: [
-      'Dựa vào tư thế bệnh nhân lúc chụp để xác định phía đầu trên ảnh. Phía này có thể nằm bên trái, bên phải hoặc phía dưới màn hình.',
-      'Chạm lên ảnh về phía đầu bệnh nhân. Quan sát chiều mũi tên vừa xuất hiện.',
+      'Với vết ở thân, tìm phía đầu bệnh nhân. Với vết ở tay hoặc chân, tìm khớp được hỏi, ví dụ cổ tay. Phía này có thể nằm ở bất kỳ cạnh nào của ảnh.',
+      'Chạm lên ảnh về phía đó. Quan sát chiều mũi tên vừa xuất hiện.',
       'Kéo đầu mũi tên để chỉnh lại nếu cần. Chọn “Xác nhận hướng” khi mũi tên chỉ đúng chiều.',
     ],
-    result: 'Mũi tên biểu thị hướng về phía đầu bệnh nhân trên ảnh đại diện.',
-    note: 'Nếu không xác định được tư thế lúc chụp, chọn “Bỏ qua hướng đầu” thay vì đoán hướng.',
+    result:
+      'Mũi tên chỉ về phần cơ thể được hỏi. Chỉ cần đặt trên ảnh đại diện. Khi tem đọc được, các ảnh còn lại trong bộ tự lấy hướng theo chiều của tem.',
+    note: 'Nếu không xác định được tư thế lúc chụp, chọn “Bỏ qua” thay vì đoán hướng.',
   },
   outline: {
     title: 'Kiểm tra đường viền',

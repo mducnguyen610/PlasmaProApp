@@ -180,15 +180,18 @@ const [head, row] = researchCsv(data, [data.images[0]])
   .trim()
   .split('\n')
   .map((r) => r.split(','));
-assert.deepEqual(head.slice(-6), [
+assert.deepEqual(head.slice(-9), [
   'check_distance_cm',
   'area_method',
   'device_platform',
   'device_model',
   'device_os_version',
   'shot_view',
+  'head_angle_deg',
+  'head_reference',
+  'head_source',
 ]);
-assert.deepEqual(row.slice(-5, -1), ['ruler_on_wound', 'android', 'Pixel 8', '15']);
+assert.deepEqual(row.slice(-8, -4), ['ruler_on_wound', 'android', 'Pixel 8', '15']);
 assert.equal(row.length, head.length);
 const json = researchLabels(data, [data.images[0]]),
   quality = researchCaptureMetadata([data.images[0]]);

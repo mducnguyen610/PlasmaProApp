@@ -23,7 +23,15 @@ const t = (name: string, fn: () => void) => {
 };
 
 t('CS-01 nằm trọn khung (luồng B): kiểm tra tem → viền → diện tích → mô → phiếu', () => {
-  assert.deepEqual(captureSteps('B', 'within', false), ['capture', 'fit', 'outline', 'verify', 'tissue', 'assess']);
+  assert.deepEqual(captureSteps('B', 'within', false), [
+    'capture',
+    'fit',
+    'outline',
+    'verify',
+    'head',
+    'tissue',
+    'assess',
+  ]);
 });
 t(
   'CS-02 quá lớn: giữ ảnh một phần đi thẳng Kiểm chứng; đánh dấu trên ảnh là tùy chọn (hướng đầu), không đo toàn vết',
@@ -47,7 +55,7 @@ t(
   'CS-04 (15/12/2026) luồng A chọn bệnh nhân, vị trí trước khi chụp: cùng chuỗi bước với luồng B, không còn Bệnh nhân, Vết thương sau khi chụp',
   () => {
     assert.deepEqual(captureSteps('A', 'within', false), captureSteps('B', 'within', false));
-    assert.deepEqual(captureSteps('A', 'within', false).slice(-3), ['verify', 'tissue', 'assess']);
+    assert.deepEqual(captureSteps('A', 'within', false).slice(-3), ['head', 'tissue', 'assess']);
     assert.deepEqual(captureSteps('A', 'closed', false), ['capture', 'fit', 'review']);
     assert.ok(!captureSteps('A', 'beyond', true, true).some((s) => s === 'patient' || s === 'wound'));
   },
@@ -132,7 +140,8 @@ t(
   () => {
     const a = captureSteps('A', 'within', false);
     assert.equal(a[a.indexOf('outline') + 1], 'verify');
-    assert.equal(a[a.indexOf('verify') + 1], 'tissue');
+    assert.equal(a[a.indexOf('verify') + 1], 'head');
+    assert.equal(a[a.indexOf('head') + 1], 'tissue');
     for (const old of ['length', 'width']) {
       assert.equal(resumeMarkStep(a, old), 'tissue');
       assert.equal(resumeMarkStep(labelEditSteps('beyond', true), old), 'fit');
@@ -140,7 +149,14 @@ t(
     assert.equal(resumeMarkStep(a, 'verify'), 'verify');
     assert.equal(resumeMarkStep(a, 'review'), 'tissue');
     assert.equal(resumeMarkStep(a, 'assess'), 'tissue');
-    assert.deepEqual(labelEditSteps('within', false, false, true), ['fit', 'outline', 'verify', 'tissue', 'review']);
+    assert.deepEqual(labelEditSteps('within', false, false, true), [
+      'fit',
+      'outline',
+      'verify',
+      'head',
+      'tissue',
+      'review',
+    ]);
     assert.deepEqual(labelEditSteps('within', false), ['fit', 'head', 'outline', 'verify', 'tissue', 'review']);
     assert.deepEqual(labelEditSteps('beyond', true), ['fit', 'verify', 'review']);
     assert.deepEqual(labelEditSteps('beyond', true, true), ['fit', 'head', 'verify', 'review']);

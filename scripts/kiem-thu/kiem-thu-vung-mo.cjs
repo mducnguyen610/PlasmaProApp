@@ -61,7 +61,7 @@ async function toiVungMo({ p, go }) {
   await ve(p, 0.5, 0.5, 0.3);
   await btn(p, 'Lưu đường viền').click();
   for (let k = 0; k < 12 && !(await btn(p, 'Khoanh vùng mô trên ảnh').count()); k++) {
-    for (const t of ['Đạt', 'Xác nhận đường viền', 'Tiếp tục', 'Đúng', 'Tiếp'])
+    for (const t of ['Đạt', 'Bỏ qua', 'Xác nhận đường viền', 'Tiếp tục', 'Đúng', 'Tiếp'])
       if ((await btn(p, t).count()) && (await btn(p, t).isEnabled())) {
         await btn(p, t).click();
         break;

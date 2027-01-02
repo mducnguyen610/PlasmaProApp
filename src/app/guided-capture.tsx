@@ -166,7 +166,15 @@ import {
 } from '@/lib/assessment/clinicalCatalog';
 import { deviceWarnings, readingText, type DeviceReading } from '@/lib/equipment/deviceCheck';
 import { readDevice } from '@/lib/equipment/deviceCheckRead';
-import { type Segment, angleFromPoint, FRAME_FIT_LABEL, measurable, type FrameFit } from '@/lib/images/photoMarks';
+import { HEAD_REFERENCE_LABEL, headReference, referenceFor, towards } from '@/lib/images/bodyDirection';
+import {
+  type HeadMark,
+  type Segment,
+  angleFromPoint,
+  FRAME_FIT_LABEL,
+  measurable,
+  type FrameFit,
+} from '@/lib/images/photoMarks';
 import { fmtDateTime } from '@/lib/format';
 import { MEASURE_METHODS } from '@/lib/measure/measureMethod';
 import type { Point } from '@/lib/images/imageLabel';
@@ -258,6 +266,7 @@ type FitMarks = Pick<
   | 'tissueDone'
 >;
 type FitDrafts = Partial<Record<'within' | 'beyond', FitMarks>>;
+type HeadDraft = Omit<HeadMark, 'at' | 'by'>;
 interface EditSeed {
   /** Bác sĩ trả lời ảnh đo đạt hay chưa. Gắn với ảnh đo nên mất khi thay ảnh. */
   photoAnswer?: PhotoAnswer;
@@ -278,7 +287,7 @@ interface EditSeed {
   partialMarking: boolean;
   targetSkipped: boolean;
   target: Point | null;
-  head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null;
+  head: HeadDraft | null;
   headDecision: Decision;
   outline: DraftOutline | null;
   outlineFor: number | null;
@@ -314,7 +323,7 @@ function seedFromImage(im: WoundImage): EditSeed {
     partialMarking: fit === 'beyond' && (!!im.target || !!im.head),
     targetSkipped: fit === 'beyond' && !im.target,
     target: im.target ? [im.target.point[0], im.target.point[1]] : null,
-    head: im.head ? { deg: im.head.deg, source: im.head.source } : null,
+    head: im.head ? { deg: im.head.deg, source: im.head.source, reference: im.head.reference } : null,
     headDecision: im.head ? 'set' : marked ? 'skipped' : null,
     outline: o
       ? {
@@ -619,7 +628,7 @@ export default function CaptureFlow() {
   }, [photo?.uri]);
   const [tapState, setTapState] = useState<{ uri: string; status: 'searching' | 'found' | 'missed' } | null>(null);
   const [targetVersion, setTargetVersion] = useState(0);
-  const [head, setHead] = useState<{ deg: number; source: 'doctor' | 'previous_confirmed' } | null>(seed?.head ?? null);
+  const [head, setHead] = useState<HeadDraft | null>(seed?.head ?? null);
   const [headDecision, setHeadDecision] = useState<Decision>(seed?.headDecision ?? null);
   const [outline, setOutline] = useState<DraftOutline | null>(seed?.outline ?? null);
   const [outlineFor, setOutlineFor] = useState<number | null>(seed?.outlineFor ?? null);
@@ -2052,6 +2061,8 @@ export default function CaptureFlow() {
     return r.ok ? { ok: true as const, value: r.value } : { ok: false as const, error: r.error };
   };
   const keptOutline = measuring && outline && outlineFor !== null ? outline : null;
+  // Ảnh đã có hướng thì giữ mốc đã dùng. Chưa có thì hỏi theo vị trí vết.
+  const headRef = head ? headReference(head) : referenceFor(subject.locationCode);
   const outlineUndecided = outlineFor === null || outlineFor !== targetVersion;
 
   const metadata = (): CaptureMetadata =>
@@ -2147,8 +2158,7 @@ export default function CaptureFlow() {
       const e = stampProblem();
       return e ? { verify: e } : {};
     }
-    if (n === 'head')
-      return headDecision ? {} : { verify: 'Chạm về phía đầu bệnh nhân, hoặc chọn “Bỏ qua hướng đầu”.' };
+    if (n === 'head') return headDecision ? {} : { verify: `Chạm về ${towards(headRef)}, hoặc chọn “Bỏ qua”.` };
     if (n === 'outline') {
       if (outlineFor === null)
         return {
@@ -2699,7 +2709,7 @@ export default function CaptureFlow() {
         marks: {
           frameFit: frameFit ?? 'within',
           target: null,
-          head: null,
+          head: measuring && headDecision === 'set' ? head : null,
           lines: null,
           dims: null,
         },
@@ -3174,6 +3184,7 @@ export default function CaptureFlow() {
       target: editing ? target : null,
       targetLabel: 'Vết thương',
       head: has('head') && headDecision === 'set' && head ? head.deg : null,
+      headLabel: HEAD_REFERENCE_LABEL[headRef],
       outline: has('outline') ? (keptOutline?.points ?? (verify === 'match' && aiHull ? aiHull : null)) : null,
       regions:
         has('tissue') && regions.length
@@ -3192,7 +3203,7 @@ export default function CaptureFlow() {
     if (s === 'calib') return stampText;
     if (s === 'head')
       return headDecision === 'set' && head
-        ? `${head.deg}°${head.source === 'previous_confirmed' ? ' (theo ảnh trước)' : ''}`
+        ? `${HEAD_REFERENCE_LABEL[headRef]} ${head.deg}°${head.source === 'previous_confirmed' ? ' (theo ảnh trước)' : ''}`
         : headDecision === 'skipped'
           ? 'Bỏ qua'
           : 'Chưa đặt';
@@ -3709,15 +3720,22 @@ export default function CaptureFlow() {
             <MarkedPhoto
               key="head"
               testID="anh-huong-dau"
+              // Chừa chỗ để nút Bỏ qua nằm trọn trên chân màn.
+              reserved={410}
               uri={photo!.uri}
               width={photo!.width}
               height={photo!.height}
-              marks={{ target, head: head?.deg ?? null, headFromTarget: true }}
-              label={head ? 'Kéo đầu mũi tên để chỉnh hướng' : 'Chạm trên ảnh về phía đầu bệnh nhân'}
+              marks={{
+                target,
+                head: head?.deg ?? null,
+                headLabel: HEAD_REFERENCE_LABEL[headRef],
+                headFromTarget: true,
+              }}
+              label={head ? 'Kéo đầu mũi tên để chỉnh hướng' : `Chạm trên ảnh về ${towards(headRef)}`}
               prompt={
                 <StepPrompt
                   gesture={head ? 'head' : undefined}
-                  text={head ? 'Kéo đầu mũi tên để chỉnh hướng' : 'Chạm trên ảnh về phía đầu bệnh nhân'}
+                  text={head ? 'Kéo đầu mũi tên để chỉnh hướng' : `Chạm trên ảnh về ${towards(headRef)}`}
                   tone={head ? 'done' : 'todo'}
                 />
               }
@@ -3727,7 +3745,7 @@ export default function CaptureFlow() {
                   setError('Chạm xa điểm gốc hơn để xác định hướng.');
                   return;
                 }
-                setHead({ deg: angleFromPoint(pt, ratio, origin), source: 'doctor' });
+                setHead({ deg: angleFromPoint(pt, ratio, origin), source: 'doctor', reference: headRef });
                 setHeadDecision('set');
                 setError('');
                 setErrors({});
@@ -3735,7 +3753,7 @@ export default function CaptureFlow() {
             />
             {errText}
             <Button
-              label="Bỏ qua hướng đầu"
+              label="Bỏ qua"
               icon="capture-skip"
               variant="ghost"
               onPress={() => {
@@ -4451,9 +4469,9 @@ export default function CaptureFlow() {
                 : null}
               {local.includes('head')
                 ? row(
-                    'Hướng đầu',
+                    STEP_LABEL.head,
                     headDecision === 'set' && head
-                      ? `${head.deg}°${head.source === 'previous_confirmed' ? ' (theo ảnh trước)' : ''}`
+                      ? `${HEAD_REFERENCE_LABEL[headRef]} ${head.deg}°${head.source === 'previous_confirmed' ? ' (theo ảnh trước)' : ''}`
                       : headDecision === 'skipped'
                         ? 'Bỏ qua'
                         : 'Chưa đặt',
@@ -5292,7 +5310,7 @@ export default function CaptureFlow() {
           },
         ]),
   ];
-  const compactTitles: Partial<Record<StepName, string>> = { head: 'Hướng đầu', set: 'Ảnh đại diện' };
+  const compactTitles: Partial<Record<StepName, string>> = { set: 'Ảnh đại diện' };
   const shortStep = screenWidth / fontScale < 360 ? compactTitles[name] : undefined;
   const measuringFaces = planes && !editing && name === 'verify';
   const frameScreen =

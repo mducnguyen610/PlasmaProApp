@@ -485,6 +485,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         }
         // Hỏi ảnh đo ngay sau khi duyệt viền.
         await click('Đạt');
+        await click('Bỏ qua');
         assert.equal(await btn('Bỏ qua gán vùng mô').count(), 0);
         if (process.env.NO_TISSUE) {
           await p.getByRole('checkbox', { name: 'Không thể khoanh vùng mô' }).last().click();

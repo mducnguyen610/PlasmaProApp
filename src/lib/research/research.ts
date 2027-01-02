@@ -4,6 +4,7 @@ import { areaMethodCode, captureDevice } from './datasetPackage.ts';
 import { IMAGE_TYPE_LABEL, labelState, TRAITS } from '../images/imageLabel.ts';
 import { PWAT_FIELDS, type PwatAssessment } from '../assessment/pwat.ts';
 import { formatAreaForName, splitForPatient } from '../naming.ts';
+import { headReference } from '../images/bodyDirection.ts';
 import { angleName } from '../images/photoShape.ts';
 import { tissueExport, TISSUE_LABEL } from '../measure/tissueRegions.ts';
 import type { AppData, WoundImage } from '../types';
@@ -175,6 +176,10 @@ export const LABEL_COLUMNS = [
   'device_model',
   'device_os_version',
   'shot_view',
+  // Hướng cơ thể trên ảnh: góc, mốc mũi tên chỉ về và cách có được.
+  'head_angle_deg',
+  'head_reference',
+  'head_source',
 ];
 
 export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetMode, names?: FileNames) {
@@ -224,6 +229,9 @@ export function researchCsv(data: AppData, images: WoundImage[], mode?: DatasetM
       device?.model,
       device?.os_version,
       angleName(im),
+      im.head?.deg,
+      im.head ? headReference(im.head) : '',
+      im.head?.source,
     ];
   });
   return [LABEL_COLUMNS, ...rows].map((row) => row.map(csvCell).join(',')).join('\n') + '\n';
@@ -306,6 +314,8 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
       // Phân loại viền, hướng đầu (độ, theo ảnh gốc), hai đường đo (tọa độ 0..1 theo ảnh gốc), số đo tay (cm).
       frame_fit: im.frameFit ?? null,
       head_angle_deg: im.head?.deg ?? null,
+      head_reference: im.head ? headReference(im.head) : null,
+      head_source: im.head?.source ?? null,
       measure_lines: im.lines
         ? {
             length: im.lines.length ? [[...im.lines.length.a], [...im.lines.length.b]] : null,

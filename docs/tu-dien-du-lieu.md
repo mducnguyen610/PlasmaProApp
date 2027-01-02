@@ -60,6 +60,9 @@ Mỗi dòng một ảnh đã được bác sĩ xác nhận nhãn. Khóa: `image_
 | `device_model` | chữ |  | Dòng máy chụp. |
 | `device_os_version` | chữ |  | Phiên bản hệ điều hành. |
 | `shot_view` | chữ |  | Góc chụp trong bộ ảnh. Chính diện, Từ trái, Từ phải, Từ trên, Từ dưới; bộ hai mặt ghi Toàn cảnh, Mặt 1, Mặt 2. Trống khi không xác định. Không suy từ số thứ tự ảnh. |
+| `head_angle_deg` | số | độ | Hướng cơ thể trên ảnh. 0 là phía trên ảnh, tăng theo chiều kim đồng hồ. Đọc cùng head_reference. Trống khi chưa xác định. |
+| `head_reference` | chữ |  | Mốc của head_angle_deg. Phần cơ thể mà hướng chỉ về, chọn theo vị trí vết. Ảnh lưu trước 02/01/2027 luôn là head. `head` Đầu; `vertex` Đỉnh đầu; `shoulder` Vai; `elbow` Khuỷu tay; `wrist` Cổ tay; `hip` Hông; `knee` Đầu gối; `heel` Gót chân. |
+| `head_source` | chữ |  | Cách xác định hướng. `doctor` Bác sĩ chọn; `previous_confirmed` Bác sĩ xác nhận gợi ý từ ảnh trước; `stamp` Suy từ chiều của tem, bác sĩ không chọn trên ảnh này. |
 
 ## patients.csv: Người bệnh
 
@@ -214,7 +217,6 @@ Mỗi dòng một báo cáo triệu chứng hoặc sự cố máy do người b�
 | `stamp_algorithm` | chữ |  | Phiên bản thuật toán đo theo tem. |
 | `check_segment` | đối tượng |  | Đoạn đối chiếu. {a, b}, mỗi đầu là [x, y]. |
 | `frame_fit` | chữ |  | Phạm vi vết trong khung. `within` Nằm trọn trong khung; `beyond` Vết thương quá lớn; `closed` Vết đã đóng; `skipped` Chỉ ghi nhận ảnh. |
-| `head_angle_deg` | số | độ | Hướng đầu người bệnh. |
 | `measure_lines` | đối tượng |  | Đường đo dài và rộng. length và width, mỗi đường hai điểm [x, y]. |
 | `manual_dims_cm` | đối tượng |  | Dài và rộng đo tay. length và width, đơn vị cm. |
 | `ai` | đối tượng |  | Dự đoán của AI. detector, box, hull, area_fraction, automatic_area_cm2. Giữ nguyên bản gốc, không phải nhãn. |

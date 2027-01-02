@@ -70,6 +70,8 @@ import { evaluationBadge } from '@/lib/assessment/clinicalCatalog';
 import { CAPTURE_PROFILE_LABEL } from '@/lib/capture/gate';
 import { faceAreas } from '@/lib/capture/protocol';
 import { MarksOverlay } from '@/components/capture/PhotoMarker';
+import { bodyView, HEAD_REFERENCE_LABEL, headReference } from '@/lib/images/bodyDirection';
+import { angleName } from '@/lib/images/photoShape';
 import { FRAME_FIT_LABEL, NO_CALIBRATION_TEXT } from '@/lib/images/photoMarks';
 import { photoKindText, photoMeasureText } from '@/lib/capture/captureSteps';
 import { stampArea } from '@/lib/measure/stampArea';
@@ -1083,13 +1085,16 @@ function ImageDetailInner({
                 ) : null}
                 {im.target ? <InfoRow label="Chọn vết" value={`Điểm bác sĩ chạm trong ${woundName}`} /> : null}
                 <InfoRow
-                  label="Hướng đầu"
+                  label="Hướng trên ảnh"
                   value={
                     im.head
-                      ? `${im.head.deg}°${im.head.source === 'previous_confirmed' ? ' (theo gợi ý ảnh trước)' : ''}`
+                      ? `${HEAD_REFERENCE_LABEL[headReference(im.head)]} ${im.head.deg}°${im.head.source === 'previous_confirmed' ? ' (theo gợi ý ảnh trước)' : im.head.source === 'stamp' ? ' (suy từ tem)' : ''}`
                       : 'Chưa đặt'
                   }
                 />
+                {bodyView(angleName(im), im.head) ? (
+                  <InfoRow label="Góc chụp theo cơ thể" value={bodyView(angleName(im), im.head)!} />
+                ) : null}
                 {im.dims ? (
                   <InfoRow
                     label="Dài × rộng (nhập tay)"

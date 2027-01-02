@@ -25,10 +25,15 @@ export const isFrameFit = (v: unknown): v is FrameFit =>
  */
 export const measurable = (fit: FrameFit | undefined) => fit === undefined || fit === 'within';
 
+export type HeadReference = 'head' | 'vertex' | 'shoulder' | 'elbow' | 'wrist' | 'hip' | 'knee' | 'heel';
+/** stamp: suy từ ảnh đại diện theo chiều của tem, bác sĩ không chọn trên ảnh này. */
+export type HeadSource = 'doctor' | 'previous_confirmed' | 'stamp';
 /** Góc hướng đầu, độ 0..359 theo ảnh gốc: 0 là phía trên ảnh, tăng theo chiều kim đồng hồ. */
 export interface HeadMark {
   deg: number;
-  source: 'doctor' | 'previous_confirmed';
+  /** Mũi tên chỉ về mốc nào (bodyDirection.ts). Ảnh cũ để trống là phía đầu. */
+  reference?: HeadReference;
+  source: HeadSource;
   at: string;
   by: string;
 }
@@ -40,9 +45,9 @@ export function angleFromPoint(p: Point, ratio: number, origin: Point = [0.5, 0.
   const dy = p[1] - origin[1];
   return normDeg((Math.atan2(dx, -dy) * 180) / Math.PI);
 }
-/** Góc xoay để ảnh B cùng chiều với ảnh A (cả hai đã có hướng đầu bác sĩ xác nhận). null khi thiếu. */
+/** Góc xoay để ảnh B cùng chiều với ảnh A. null khi thiếu hướng hoặc hai ảnh dùng hai mốc khác nhau. */
 export function alignRotation(a: HeadMark | undefined, b: HeadMark | undefined): number | null {
-  if (!a || !b) return null;
+  if (!a || !b || (a.reference ?? 'head') !== (b.reference ?? 'head')) return null;
   return normDeg(a.deg - b.deg);
 }
 

@@ -223,6 +223,16 @@ async function xacNhanVien(p) {
   await btn(p, 'Đúng').click();
   await wait(p, 900);
   await traLoiAnhDo(p);
+  await datHuong(p);
+}
+/** Chạm một lần trên ảnh đo để đặt hướng cơ thể, nếu màn đang hỏi. */
+async function datHuong(p) {
+  if (!(await mot(p, 'anh-huong-dau'))) return;
+  const o = await id(p, 'anh-huong-dau').boundingBox();
+  await p.mouse.click(o.x + o.width / 2, o.y + o.height * 0.85);
+  await wait(p, 300);
+  await btn(p, 'Xác nhận hướng').click();
+  await wait(p, 700);
 }
 /** Điền phiếu tới bước Xem lại, chưa lưu. */
 async function dienPhieu(p, { sections } = {}) {
@@ -275,6 +285,7 @@ async function luuPhieu(p, { sections } = {}) {
   return store(p);
 }
 module.exports = {
+  datHuong,
   traLoiAnhDo,
   KEY,
   NOW,

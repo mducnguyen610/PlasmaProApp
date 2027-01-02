@@ -29,6 +29,7 @@ import {
 } from '@/components/base/ui';
 import { InfoTip } from '@/components/base/InfoTip';
 import { hasOverlay, OverlayPhoto } from '@/components/images/OverlayPhoto';
+import { headReference, towards } from '@/lib/images/bodyDirection';
 import { alignRotation } from '@/lib/images/photoMarks';
 import { fmtDate, fmtDateTime, imageCode } from '@/lib/format';
 import { daysBetween, measurementSource } from '@/lib/measure/measurementSource';
@@ -272,9 +273,6 @@ export default function Compare() {
       ? `Nhập bởi ${account(src.by)?.name ?? 'tài khoản không còn trong danh sách'}${src.at ? ` lúc ${fmtDateTime(src.at)}` : ''}`
       : 'Chưa có thông tin người nhập';
   };
-  // Hai ảnh cùng có hướng đầu bác sĩ xác nhận thì xoay ảnh "Sau" cho cùng chiều với ảnh "Trước" (chỉ khi hiển thị, ảnh gốc không đổi).
-  const rot = !same ? alignRotation(A.head, B.head) : null;
-  const rotation = align && rot ? rot : 0;
   // Cùng góc: chỉ đổi ảnh đang xem sang ảnh cùng vị trí trong hai bộ. Số đo vẫn là của ảnh đại diện.
   const mates = (im: typeof A) =>
     im.captureSetId
@@ -293,6 +291,9 @@ export default function Compare() {
   const picked = angle !== null && sharedAngles.includes(angle) ? angle : null;
   const shown = (im: typeof A) => (picked === null ? im : (mates(im).find((i) => angleName(i) === picked) ?? im));
   const [photoA, photoB] = [shown(A), shown(B)];
+  // Hai ảnh có hướng theo cùng một mốc thì xoay ảnh "Sau" cho cùng chiều với ảnh "Trước" (chỉ khi hiển thị, ảnh gốc không đổi).
+  const rot = !same ? alignRotation(photoA.head, photoB.head) : null;
+  const rotation = align && rot ? rot : 0;
   const angleA = angleName(photoA),
     angleB = angleName(photoB);
   const invalid = issues.includes('truoc-khong-hop-le') || issues.includes('sau-khong-hop-le');
@@ -367,13 +368,13 @@ export default function Compare() {
               value={align ? 'on' : 'off'}
               onChange={(v) => setAlign(v === 'on')}
               options={[
-                { value: 'on', label: 'Căn theo hướng đầu' },
+                { value: 'on', label: 'Xoay cùng chiều' },
                 { value: 'off', label: 'Ảnh gốc' },
               ]}
             />
             <Muted>
               {align
-                ? `Ảnh "Sau" đang xoay ${rot}° cho cùng hướng đầu với ảnh "Trước".`
+                ? `Ảnh "Sau" đang xoay ${rot}° cho ${towards(headReference(photoA.head!))} cùng chiều với ảnh "Trước".`
                 : 'Hai ảnh hiển thị theo chiều gốc.'}
             </Muted>
           </View>

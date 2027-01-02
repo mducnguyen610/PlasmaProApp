@@ -1287,6 +1287,7 @@ const CA = {
       await btn(p, 'Đúng').click();
       await wait(p, 900);
       await traLoiAnhDo(p);
+      await L.datHuong(p);
       ok(nhanTem(await chuCua(p, 'nguon-do')), 'phiếu sau sửa viền: ' + (await chuCua(p, 'nguon-do')));
       await dienPhieu(p);
       const d = await luuPhieu(p);
@@ -1343,6 +1344,7 @@ const CA = {
       await btn(p, 'Lưu số đo').click();
       await wait(p, 1000);
       await traLoiAnhDo(p);
+      await L.datHuong(p);
       const nguon = await chuCua(p, 'nguon-do');
       ok(!nhanTem(nguon) && !nhanSai(nguon) && /độc lập|Phần mềm đo trên ảnh/i.test(nguon), 'số đo độc lập: ' + nguon);
       await s.anh('so-do-doc-lap');
@@ -1457,6 +1459,57 @@ const CA = {
       ok(await nhac(/Đưa máy sang phải/), 'chụp tay không nhắc hướng: ' + (await chuCua(p, 'huong-dan-chup')));
       await s.canh({ gocMay: [20, 0] });
       ok(await nhac(/Đã sẵn sàng/), 'chụp tay không báo sẵn sàng: ' + (await chuCua(p, 'huong-dan-chup')));
+    },
+  ],
+  'BC09-E': [
+    'Hỏi hướng một lần trên ảnh đại diện theo vị trí vết (gót chân thì hỏi phía đầu gối), chưa chạm thì chưa xác nhận được, chạm rồi sang phiếu',
+    {},
+    async (s, ok) => {
+      const { p } = s;
+      await vao(s, 'kt-d');
+      await wait(p, 700);
+      await chupBo(s, {});
+      await coVien(p);
+      await btn(p, 'Đúng').click();
+      await wait(p, 900);
+      await L.traLoiAnhDo(p);
+      ok(await mot(p, 'anh-huong-dau'), 'không hỏi hướng trên ảnh đại diện');
+      ok(/Chạm trên ảnh về phía đầu gối/.test(await body(p)), 'câu hỏi không theo vị trí vết');
+      ok((await btn(p, 'Xác nhận hướng').getAttribute('aria-disabled')) === 'true', 'chưa chạm đã xác nhận được');
+      ok((await btn(p, 'Bỏ qua').count()) === 1, 'thiếu nút Bỏ qua');
+      await s.anh('chua-cham');
+      const o = await id(p, 'anh-huong-dau').boundingBox();
+      await p.mouse.click(o.x + o.width / 2, o.y + o.height * 0.85);
+      await wait(p, 400);
+      ok(/Đầu gối/.test(await id(p, 'anh-huong-dau').innerText()), 'mũi tên không ghi tên mốc');
+      await s.anh('da-cham');
+      await btn(p, 'Xác nhận hướng').click();
+      await wait(p, 700);
+      ok(!(await mot(p, 'anh-huong-dau')), 'xác nhận rồi vẫn ở màn hướng');
+      await s.anh('sau-do');
+      await dienPhieu(p);
+      await btn(p, 'Lưu ảnh và phiếu').click();
+      await wait(p, 900);
+      if (await btn(p, 'Xem lại ảnh').count()) {
+        await btn(p, 'Xem lại ảnh').click();
+        await btn(p, 'Lưu ảnh và phiếu').click();
+        await btn(p, 'Đã xem, lưu phiếu').click();
+      }
+      await p.waitForURL(/\/evaluations\//);
+      await wait(p, 900);
+      const bo = (await store(p)).images.filter((x) => x.woundId === 'kt-d');
+      const dai = bo.find((x) => x.setRole === 'representative');
+      ok(
+        dai.head?.source === 'doctor' && dai.head.reference === 'knee' && Math.abs(dai.head.deg - 180) < 3,
+        'ảnh đại diện không lưu hướng và mốc: ' + JSON.stringify(dai.head),
+      );
+      // Camera giả giữ tem cùng chiều ở mọi góc nên hướng suy ra phải gần bằng hướng đã chạm.
+      const khac = bo.filter((x) => x !== dai).map((x) => x.head);
+      ok(
+        khac.length === 4 &&
+          khac.every((h) => h?.source === 'stamp' && h.reference === 'knee' && Math.abs(h.deg - dai.head.deg) < 12),
+        'bốn ảnh còn lại không suy được hướng từ tem: ' + JSON.stringify(khac),
+      );
     },
   ],
   'BC09-D': [

@@ -26,7 +26,7 @@ export const STEP_LABEL: Record<StepName, string> = {
   set: 'Chọn ảnh đại diện',
   fit: 'Kiểm tra ảnh',
   calib: 'Hiệu chuẩn',
-  head: 'Xác định hướng đầu',
+  head: 'Hướng trên ảnh',
   outline: 'Đường viền',
   tissue: 'Gán vùng mô',
   verify: 'Xác nhận diện tích',
@@ -47,7 +47,7 @@ export function captureSteps(
   sections = false,
 ): StepName[] {
   if (sections) return ['capture', 'fit', 'verify', 'assess'];
-  if (fit === null || fit === 'within') return ['capture', 'fit', 'outline', 'verify', 'tissue', 'assess'];
+  if (fit === null || fit === 'within') return ['capture', 'fit', 'outline', 'verify', 'head', 'tissue', 'assess'];
   const after: StepName[] = ['review'];
   if (fit === 'beyond') {
     if (!partialKept) return ['capture', 'fit', 'verify', ...after];
@@ -71,8 +71,11 @@ export function labelEditSteps(
   const steps = captureSteps('B', fit, partialKept, partialMarking, sections)
     .filter((s) => s !== 'capture')
     .map((s): StepName => (s === 'assess' ? 'review' : s));
-  if (!framed && steps.includes('outline')) steps.splice(steps.indexOf('outline'), 0, 'head');
-  return steps;
+  // Ảnh không có tem ghi lúc chụp: đặt hướng trước khi khoanh viền như trước nay.
+  if (framed || !steps.includes('outline')) return steps;
+  const rest: StepName[] = steps.filter((s) => s !== 'head');
+  rest.splice(rest.indexOf('outline'), 0, 'head');
+  return rest;
 }
 
 /**

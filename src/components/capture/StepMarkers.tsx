@@ -16,6 +16,8 @@ export interface PhotoMarks {
   target?: Point | null;
   targetLabel?: string;
   head?: number | null;
+  /** Chữ cạnh đầu mũi tên, ví dụ "Cổ tay". */
+  headLabel?: string;
   outline?: Point[] | null;
   aiHull?: Point[] | null;
   length?: Segment | null;
@@ -306,7 +308,7 @@ export function MarkedPhoto({
           ) : null}
           {m.headFromTarget && m.head != null && onTap && size.w ? (
             <EndHandle
-              label="Chỉnh hướng đầu"
+              label="Chỉnh hướng"
               testID="keo-huong-dau"
               point={headArrow(m.head, ratio, origin).tip}
               size={size}
@@ -320,9 +322,9 @@ export function MarkedPhoto({
                 const a = headArrow(m.head, ratio, origin);
                 return (
                   <Tag
-                    x={Math.max(0, Math.min(size.w - 60, a.tip[0] * size.w + 6))}
+                    x={Math.max(0, Math.min(size.w - (m.headLabel ? 90 : 60), a.tip[0] * size.w + 6))}
                     y={Math.max(0, a.tip[1] * size.h - 24)}
-                    text="Đầu"
+                    text={m.headLabel ?? 'Đầu'}
                     color={C.amber}
                   />
                 );
