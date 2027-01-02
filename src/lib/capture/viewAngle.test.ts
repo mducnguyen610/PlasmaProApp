@@ -461,3 +461,28 @@ console.log('viewAngle: đạt');
   assert.ok(mended.slice(3).every((f) => f.view));
   assert.ok(mended[5].inside && mended[6].inside);
 }
+
+// Sony XQ-AS52, bản d7a4b4d, khung 246 và 229: khung đầu sau khi chụp đọc 7° và -27°, nhưng số từ trước khi chụp kéo góc hiện
+// thành 19° và -19°. Ảnh dưới vì thế xanh sớm và chụp lệch 10°.
+for (const [index, old, fresh] of [
+  [4, 18.9, 7],
+  [3, -18.7, -26.5],
+] as const) {
+  const view = createViewAngle();
+  view.aim(index);
+  view.rotate([0, 0, 0], 0);
+  view.observe([seen(-5, old)], 0, 0);
+  for (let t = 50; t <= 4400; t += 50) view.rotate([0, 0, 0], t);
+  view.observe([seen(-5, fresh)], 4400, 4400);
+  near(view.read(4400)!.y, fresh, 1);
+  assert.equal(view.status(4400)!.inside, index === 3);
+}
+// Hai lần đọc gần nhau thì lấy trung bình, không nghiêng về số lớn hơn.
+{
+  const view = createViewAngle();
+  view.rotate([0, 0, 0], 0);
+  view.observe([seen(-8, 0)], 0, 0);
+  for (let t = 50; t <= 1000; t += 50) view.rotate([0, 0, 0], t);
+  view.observe([seen(-4, 0)], 1000, 1000);
+  near(view.read(1000)!.x, -6, 0.5);
+}

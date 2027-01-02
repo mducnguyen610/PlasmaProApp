@@ -292,7 +292,14 @@ export function trustedPoses(fine: Pose[], coarse: () => Pose[]): Pose[] {
 }
 /** Nghiệm thứ hai có sai số gấp quá mức này thì một khung là đủ để chọn nghiệm đầu. */
 const SURE_FIT = 2;
-const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
+/**
+ * Chỉ gộp những lần đọc cách lần mới nhất dưới mức này. Trên Sony XQ-AS52, lần đọc từ trước khi chụp ảnh kế lệch khoảng 5°,
+ * có khi 12°, so với lần đọc mới dù đã bù theo cảm biến; lần đọc cách một khung chỉ lệch khoảng 3°.
+ */
+const MERGE_MS = 2500;
+/** Hai số thì lấy trung bình: trung vị của hai số luôn là số lớn hơn, làm góc lệch về một phía. */
+const median = (values: number[]) =>
+  values.length === 2 ? (values[0] + values[1]) / 2 : values.sort((a, b) => a - b)[values.length >> 1];
 
 /**
  * Gộp góc đọc từ vài khung gần nhất. Có cảm biến xoay thì các lần đọc cũ được xoay theo máy nên vẫn dùng được khi máy đang dịch,
@@ -330,10 +337,11 @@ export function createViewAngle() {
   let toward: Toward | undefined;
   const listeners = new Set<() => void>();
   const isTracked = (now: number) => sensorAt !== null && now - sensorAt < SENSOR_GAP_MS;
-  /** Trung vị các lần đọc còn hạn, tính theo tư thế máy lúc này. */
+  /** Trung vị các lần đọc còn hạn và gần lần mới nhất, tính theo tư thế máy lúc này. */
   const middle = (now: number): View => {
+    const newest = reads[reads.length - 1].at;
     const recent = reads
-      .filter((r) => now - r.at < (isTracked(now) ? TRACKED_MS : MEMORY_MS))
+      .filter((r) => now - r.at < (isTracked(now) ? TRACKED_MS : MEMORY_MS) && newest - r.at <= MERGE_MS)
       // Năm lần đọc dùng để chọn nghiệm, nhưng góc hiện chỉ lấy ba lần cuối: tay xoay cùng máy thì cảm biến không biết.
       .slice(-3);
     const views = recent.map((r) => viewOf(undo(turn, r.normal)));
