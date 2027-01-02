@@ -1,5 +1,5 @@
 // CHROME=... node scripts/kiem-thu/kiem-thu-bo-cuc-chup.cjs <web URL> <thư mục ảnh>
-// Camera giả vẽ sẵn cảnh có một tem rõ (lib-camera-gia.cjs), không cần tệp video. Ảnh 1 chụp từ trái nên cảnh nghiêng 25 độ.
+// Camera giả vẽ sẵn cảnh có một tem rõ (lib-camera-gia.cjs), không cần tệp video. Ảnh 1 chụp chính diện nên cảnh thẳng.
 // Chạy lại với DARK=1 (cảnh tối) hoặc DENIED=1 để kiểm tra chụp tay khi thiếu sáng và quyền.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -13,7 +13,7 @@ const [base, out] = process.argv.slice(2);
     args: [...(denied ? [] : ['--use-fake-ui-for-media-stream']), '--use-fake-device-for-media-stream'],
   });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, permissions: denied ? [] : ['camera'] });
-  if (!denied) await lapCamera(page, { camSau: true, toi: dark, nghieng: 25 });
+  if (!denied) await lapCamera(page, { camSau: true, toi: dark, nghieng: 0 });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.setDefaultTimeout(20000);
@@ -110,9 +110,7 @@ const [base, out] = process.argv.slice(2);
       console.log('PASS dark scene: manual shot, torch toggle');
       return;
     }
-    // Trên web không đo được tư thế máy: khung màu cam tới khi bác sĩ xác nhận góc của ảnh 1.
-    await signal('Cam', 'rgb(245, 199, 126)', false);
-    await id('xac-nhan-goc').click();
+    // Ảnh 1 chính diện, máy thẳng: xanh ngay, không cần xác nhận góc.
     await signal('Xanh', 'rgb(122, 214, 166)', false);
     await id('vong-tu-chup').waitFor();
     await snap('green');
@@ -135,8 +133,8 @@ const [base, out] = process.argv.slice(2);
       await page.reload();
       await click(btn('Vừa khung'));
       await btn('Bật tự chụp').waitFor();
-      // Chưa bật tự chụp thì không xác nhận góc được, chỉ chụp tay ở khung cam.
-      await signal('Cam', 'rgb(245, 199, 126)', false);
+      // Ảnh chính diện, máy thẳng: khung xanh cả khi bấm tay.
+      await signal('Xanh', 'rgb(122, 214, 166)', false);
       for (const width of [320, 360, 390, 430]) {
         const height = width === 320 ? 568 : width === 360 ? 800 : width === 390 ? 844 : 932;
         await page.setViewportSize({ width, height });

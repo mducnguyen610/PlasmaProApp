@@ -149,8 +149,8 @@ const moiChu = (p) =>
   );
 
 async function vao(s, vet, { mode, quet, tuChup } = {}) {
-  // Toàn vết bắt đầu bằng ảnh từ trái, nên cảnh mặc định là cảnh nghiêng.
-  if (!mode || mode === 'Vừa khung' || mode === 'Vết lớn') await s.canh({ nghieng: 25 });
+  // Toàn vết bắt đầu bằng ảnh chính diện, nên cảnh mặc định là cảnh thẳng.
+  if (!mode || mode === 'Vừa khung' || mode === 'Vết lớn') await s.canh({ nghieng: 0 });
   await s.go('/guided-capture?woundId=' + vet);
   await moBuongChup(s.p, { mode, quet, tuChup });
   await id(s.p, 'huong-dan-chup').waitFor();
@@ -170,9 +170,9 @@ async function chup(p, cho) {
 }
 /** Năm cảnh toàn vết khác góc, không sinh cảnh báo gần trùng. */
 const GOC = [
+  { dx: 0, dy: 0, nghieng: 0 },
   { dx: -90, dy: 40, nghieng: 25 },
   { dx: 90, dy: 50, nghieng: 32 },
-  { dx: 0, dy: 0, nghieng: 0 },
   { dx: 30, dy: -70, nghieng: 38 },
   { dx: -40, dy: 100, nghieng: 28 },
 ];

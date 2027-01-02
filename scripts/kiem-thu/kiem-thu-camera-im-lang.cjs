@@ -32,7 +32,7 @@ async function moBuong(browser, base, soLanTreo) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['camera'] });
   const page = await context.newPage();
   page.setDefaultTimeout(30000);
-  await lapCamera(page, { camSau: true, nghieng: 25 });
+  await lapCamera(page, { camSau: true, nghieng: 0 });
   await page.addInitScript(() => {
     const goc = navigator.mediaDevices.getUserMedia;
     window.__goi = 0;
@@ -110,7 +110,7 @@ const CA = {
     await doi(b.page, 'visible');
     await b.sanSang();
     await b.chup.click();
-    await b.page.getByRole('button', { name: /^Ảnh 1\/5, Từ trái, (?!đang chụp|chưa chụp)/ }).waitFor();
+    await b.page.getByRole('button', { name: /^Ảnh 1\/5, Chính diện, (?!đang chụp|chưa chụp)/ }).waitFor();
     await b.dong();
   },
   'không trả ảnh thì hết hạn, báo chụp lại và camera mở lại': async (mo) => {

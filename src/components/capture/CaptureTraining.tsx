@@ -220,7 +220,7 @@ export function CaptureTraining({
                         ? '. Giữ máy song song với mặt đó. Ảnh này dùng để đo.'
                         : ' để xem bờ. Xác nhận khi máy yêu cầu.')
                   : view === 0
-                    ? 'Chụp chính diện, lấy trọn bờ và đủ tem. Ảnh này dùng để đo và gán nhãn. Chỉnh theo nhắc nhở của hai ảnh trước rồi mới chụp.'
+                    ? 'Chụp chính diện, lấy trọn bờ và đủ tem. Ảnh này dùng để đo và gán nhãn. Bốn ảnh sau lấy ảnh này làm mốc, nên hãy hướng thẳng vào vết.'
                     : hint.detail + '. Đưa chấm trên đĩa góc vào vòng, hoặc nhấn “Xác nhận góc”.'}
             </Text>
             {/* Vừa khung và Vết lớn học chung bài này nên nêu cả hai quy tắc tem. */}

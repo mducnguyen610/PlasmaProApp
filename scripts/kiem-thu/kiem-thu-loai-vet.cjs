@@ -114,8 +114,8 @@ const HAI_MAT = [
       'Đủ 5 ảnh, mỗi ảnh hai tem, đo trên ảnh chính diện',
       n.shots.length === 5 &&
         n.shots.every((x) => x.capture.framing.mode === 'large' && x.capture.framing.stamps.length === 2) &&
-        n.representativeKey === n.shots[2].key &&
-        n.shots.map((x) => x.capture.framing.view).join() === '1,2,0,3,4',
+        n.representativeKey === n.shots[0].key &&
+        n.shots.map((x) => x.capture.framing.view).join() === '0,1,2,3,4',
     );
     rec('VL-06', 'Có so diện tích theo hai tem', /Lệch/.test(await body(p)), await body(p));
     await anh(p, 'vet-lon-vien');

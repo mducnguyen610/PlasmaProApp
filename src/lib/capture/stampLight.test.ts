@@ -300,3 +300,9 @@ console.log('đo sáng bằng tem: đạt');
   const other = [4, 2, 0, 1, 4, 5, 3, 0, 2].map((i) => cells[i]);
   assert.equal(read(washed((i) => other[i])).count, 0, 'hình có tâm vàng nhưng sai màu');
 }
+
+// ImageData của trình duyệt để width và height ở prototype. Lượt tìm trên bản làm sáng vẫn phải giữ đủ kích thước.
+const darkShot = scene(SKIN, () => 0.1);
+const browserImage = Object.create({ width: W, height: H }, { data: { value: darkShot.data, enumerable: true } });
+assert.equal(findStamps(browserImage, 24).corners.length, 1, 'ảnh tối trên web vẫn tìm được tem');
+assert.equal(findStamps(browserImage, 24).raster.width, W);

@@ -278,7 +278,7 @@ export function researchLabels(data: AppData, images: WoundImage[], mode?: Datas
       // Bộ ảnh. Nhãn chỉ thuộc ảnh được gán (ảnh đại diện); ảnh hỗ trợ không vào tập có nhãn.
       capture_set_id: im.captureSetId ?? null,
       set_seq: im.setSeq ?? null,
-      // Từ 26/12/2026 ảnh chính diện là ảnh 3, bộ cũ là ảnh 1: đọc góc ở đây, không suy từ set_seq.
+      // Ảnh chính diện là ảnh 1, riêng bộ từ 26/12/2026 đến 02/01/2027 là ảnh 3: đọc góc ở đây, không suy từ set_seq.
       shot_view: angleName(im) ?? null,
       image_role: im.setRole ?? null,
       criteria_version: criteriaVersionOf(data, im) || null,

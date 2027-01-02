@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Svg, { Circle, Line, Text } from 'react-native-svg';
 import { View } from 'react-native';
-import { viewTarget, viewTolerance, type View as Angle, type ViewAngle } from '@/lib/capture/viewAngle';
+import { viewTolerance, type View as Angle, type ViewAngle } from '@/lib/capture/viewAngle';
 import { captureUI, stage } from '@/theme';
 
 const SIZE = captureUI.dial;
@@ -16,6 +16,7 @@ export function AngleDial({
   at,
   angle,
   index,
+  target,
   done,
   paused,
   faint,
@@ -23,6 +24,8 @@ export function AngleDial({
   at: { x: number; y: number };
   angle: ViewAngle;
   index: number;
+  /** Góc cần chụp, độ. */
+  target: Angle;
   done: boolean;
   /** Đang chụp hoặc đọc ảnh: giữ đĩa tại chỗ, màu xám. */
   paused: boolean;
@@ -38,7 +41,6 @@ export function AngleDial({
     }, REFRESH_MS);
     return () => clearInterval(timer);
   }, [angle]);
-  const target = viewTarget(index);
   const far = view ? Math.max(1, Math.hypot(view.x, view.y) / REACH) : 1;
   const tint = !view || paused ? stage.textSoft : done ? stage.green : stage.amber;
   // Còn lệch bao nhiêu độ nữa thì tới góc cần chụp.

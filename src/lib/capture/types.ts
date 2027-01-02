@@ -70,6 +70,8 @@ export interface CaptureMetadata {
   tissueUnavailableReason?: string;
   framing?: Framing;
   referenceOnly?: boolean;
+  /** Góc máy so với mặt tem lúc chụp, độ. x âm: máy bên trái. Chỉ có khi khung xem đo được. */
+  viewAngle?: { x: number; y: number };
   schemaVersion: '1.0' | '1.1';
   captureId: string;
   sessionId: string;

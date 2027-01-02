@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { Quad } from '../measure/stampCalibration.ts';
 import {
   cameraRate,
+  aimFrom,
   createViewAngle,
   focalFromExif,
   stampNormal,
@@ -88,6 +89,14 @@ assert.equal(viewStatus({ x: 0, y: 0 }, 3).toward, 'lên');
 assert.equal(viewStatus({ x: 0, y: 0 }, 4).toward, 'xuống');
 assert.equal(viewStatus({ x: 15, y: 0 }, 0).toward, 'trái');
 for (let i = 0; i < 5; i++) assert.ok(viewStatus(viewTarget(i), i).inside);
+// Ảnh chính diện đã chụp làm mốc cho bốn góc còn lại. Mốc lệch quá 20° thì chỉ tính tới 20°.
+assert.deepEqual(aimFrom(0, { x: 8, y: 0 }), { x: 0, y: 0 });
+assert.deepEqual(aimFrom(1, { x: 8, y: -3 }), { x: -12, y: -3 });
+assert.deepEqual(aimFrom(2, null), { x: 20, y: 0 });
+assert.deepEqual(aimFrom(3, { x: 0, y: -30 }), { x: 0, y: -40 });
+assert.deepEqual(aimFrom(1, { x: 15, y: 0 }), { x: -5, y: 0 }, 'tem trên da nghiêng 15°');
+assert.equal(viewStatus({ x: -4, y: 0 }, 1, false, undefined, { x: 8, y: 0 }).inside, true);
+assert.equal(viewStatus({ x: -4, y: 0 }, 1).inside, false);
 // Hai trục gần bằng nhau thì giữ hướng đang nhắc. Vòng rộng hơn một chút khi đã vào trong.
 assert.equal(viewStatus({ x: 14, y: 16 }, 0, false, 'trái').toward, 'trái');
 assert.equal(viewStatus({ x: 14, y: 16 }, 0).toward, 'lên');

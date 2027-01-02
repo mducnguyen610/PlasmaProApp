@@ -280,7 +280,7 @@ export default function Compare() {
           (i) => i.captureSetId === im.captureSetId && i.status !== 'excluded' && !i.replacedBy && angleName(i),
         )
       : [];
-  // Ghép theo tên góc, không theo số thứ tự: ảnh chính diện là ảnh 1 ở bộ cũ và ảnh 3 ở bộ từ 26/12/2026.
+  // Ghép theo tên góc, không theo số thứ tự: ảnh chính diện là ảnh 1, riêng bộ từ 26/12/2026 đến 02/01/2027 là ảnh 3.
   const sharedAngles =
     byVisit && !same
       ? mates(B)

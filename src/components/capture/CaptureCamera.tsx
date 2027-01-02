@@ -762,6 +762,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
           <AngleDial
             at={dial}
             angle={controller.dial}
+            target={controller.aimView}
             index={guideIndex}
             done={angleReady && level !== 'stop'}
             paused={!controller.dialLive}

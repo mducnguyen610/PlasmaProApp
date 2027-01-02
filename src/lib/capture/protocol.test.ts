@@ -480,8 +480,13 @@ assert.ok(!facesPending(planes.map((capture) => ({ capture: { ...capture, faceAr
 assert.equal(angleName({ captureSetId: 's', setSeq: 2, capture: planes[1] }), 'Mặt 1');
 assert.equal(angleName({ captureSetId: 's', setSeq: 2, capture: { framing: { mode: 'standard' } } }), 'Từ trái');
 
-// Ảnh chính diện chụp ở vị trí 3. Góc đi theo từng ảnh, bộ cũ vẫn đọc theo vị trí.
-assert.deepEqual(shotViews('standard', []), [1, 2, 0, 3, 4]);
+// Ảnh chính diện chụp đầu tiên. Nháp cũ có ảnh chính diện ở vị trí 3 thì giữ nguyên. Góc đi theo từng ảnh, bộ cũ vẫn đọc theo vị trí.
+assert.deepEqual(shotViews('standard', []), [0, 1, 2, 3, 4]);
+assert.deepEqual(
+  shotViews('standard', [{ view: 1 }, { view: 2 }]),
+  [1, 2, 0, 3, 4],
+  'nháp cũ chụp tiếp tới chính diện',
+);
 assert.deepEqual(
   shotViews('large', [{ view: 1 }, { view: 0 }]),
   [1, 0, 2, 3, 4],
@@ -545,6 +550,8 @@ const taken = (view: number, deg: number, extra = {}) =>
 const kinds = (list: ReturnType<typeof taken>[]) =>
   shotWarnings(list, 'standard').map((x) => x.map((y) => y.kind).join());
 assert.deepEqual(kinds([taken(1, 25), taken(2, 3)]), ['', 'same_view']);
+assert.deepEqual(kinds([taken(0, 3), taken(1, 4)]), ['', 'same_view'], 'ảnh 2 so ngay với ảnh chính diện');
+assert.deepEqual(kinds([taken(0, 3), taken(1, 25)]), ['', '']);
 assert.deepEqual(kinds([taken(1, 25), taken(2, 28), taken(0, 3), taken(3, 25), taken(4, 2)]), [
   '',
   '',

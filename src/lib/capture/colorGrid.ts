@@ -259,7 +259,8 @@ function recolor(image: Raster, [red, green, blue]: Tables): Raster {
     copy[i + 2] = blue[data[i + 2]];
     copy[i + 3] = data[i + 3];
   }
-  return { ...image, data: copy };
+  // Trên web ảnh là ImageData: width và height nằm ở prototype nên phép trải đối tượng làm mất hai số này.
+  return { data: copy, width: image.width, height: image.height };
 }
 
 type RGB = [number, number, number];

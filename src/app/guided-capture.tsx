@@ -941,7 +941,7 @@ export default function CaptureFlow() {
   const freshResume = useBriefly(resumeText || null);
   const mode =
     editIm?.capture?.framing?.mode ?? shots.find((s) => s.capture.framing)?.capture.framing?.mode ?? prepared;
-  // Hai ảnh nghiêng đi trước là lượt thử: trước ảnh chính diện chỉ nêu một việc cần chỉnh, tự chụp chờ trong lúc đó.
+  // Ảnh chính diện chụp sau ảnh khác (chụp lại, hoặc nháp cũ): chỉ nêu một việc cần chỉnh, tự chụp chờ trong lúc đó.
   const lastShot = shots[shots.length - 1];
   const beforeFront =
     lastShot &&
@@ -1421,7 +1421,7 @@ export default function CaptureFlow() {
     : retakeKey
       ? shots.findIndex((s) => s.key === retakeKey)
       : shots.length + Number(ahead);
-  // Góc chụp gắn với từng ảnh, không theo vị trí: ảnh chính diện nằm ở vị trí 3.
+  // Góc chụp gắn với từng ảnh, không theo vị trí: nháp cũ có ảnh chính diện ở vị trí 3.
   const views = shotViews(
     mode ?? 'standard',
     shots.map((s) => s.capture.framing),
@@ -2112,6 +2112,7 @@ export default function CaptureFlow() {
       capturedAt: shot.takenAt,
       recordedAt: now,
       sourceDateKnown: shot.sourceDateKnown,
+      ...(shot.viewAngle ? { viewAngle: shot.viewAngle } : {}),
       roi,
       roiCoordinates: 'saved_image_normalized',
       previewGuideMapped: false,
@@ -3587,6 +3588,7 @@ export default function CaptureFlow() {
                 }
                 previous={stitched && position > 0 ? shots[position - 1]?.uri : undefined}
                 guideIndex={setMode && guidance ? viewIndex : undefined}
+                frontView={viewIndex ? shots[frontIndex(shots.map((s) => s.capture))]?.capture.viewAngle : undefined}
                 instruction={guidance?.detail}
                 lookAhead={ahead}
                 still={notice ? shots[noticeIndex].uri : undefined}

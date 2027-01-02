@@ -136,7 +136,7 @@ export async function colorArchive(
     'README.txt',
     [
       'Mỗi bộ có 5 ảnh PNG chưa hiệu chỉnh màu theo thứ tự chụp. Ghép ảnh với JSON cùng tên qua manifest.json.',
-      'shot_view là góc chụp. Từ 26/12/2026 ảnh chính diện là ảnh 3, bộ cũ là ảnh 1; dùng shot_view, không suy từ số thứ tự.',
+      'shot_view là góc chụp. Ảnh chính diện là ảnh 1, riêng bộ chụp từ 26/12/2026 đến 02/01/2027 là ảnh 3; dùng shot_view, không suy từ số thứ tự.',
       'Tọa độ trên ảnh lưu, gốc trên trái. x_px = x × image_width, y_px = y × image_height.',
       'color_calibration.readings lưu dữ liệu từng tem 15 mm. centers và samples_rgb8 theo thứ tự A1..C3 như reference_srgb_hex.',
       'automatic là tự dò, assisted là dò lại vùng chọn. crop_px = [x,y,rộng,cao]. quality_flag=true là mẫu có vấn đề.',

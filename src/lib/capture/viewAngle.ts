@@ -48,6 +48,18 @@ export const viewTarget = (index: number): View =>
     { x: 0, y: -SIDE_ANGLE },
     { x: 0, y: SIDE_ANGLE },
   ][index];
+/**
+ * Mốc lệch tối đa so với mặt tem, độ. Trên tay, tem nằm ở chỗ da nghiêng: log Sony XQ-AS52 có ảnh nhìn thẳng vào vết mà tem
+ * báo 14 đến 16°. Lớn hơn mức này thì bốn góc còn lại dễ ra ngoài vùng đọc được tem.
+ */
+const MAX_FRONT_OFFSET = 20;
+/** Góc cần chụp khi lấy ảnh chính diện đã chụp làm mốc: cộng góc của ảnh đó, nhiều nhất tới MAX_FRONT_OFFSET. */
+export function aimFrom(index: number, front: View | null | undefined): View {
+  const target = viewTarget(index);
+  if (!index || !front) return target;
+  const k = Math.min(1, MAX_FRONT_OFFSET / Math.max(Math.hypot(front.x, front.y), 1e-9));
+  return { x: target.x + k * front.x, y: target.y + k * front.y };
+}
 export const viewTolerance = (index: number) => (index ? SIDE_TOLERANCE : FRONT_TOLERANCE);
 
 const DEG = 180 / Math.PI;
@@ -182,8 +194,14 @@ const normalOf = ({ x, y }: View): Vec => unit([Math.tan(x / DEG), Math.tan(y / 
 /** Trục đang chỉ phải thua trục kia quá mức này mới đổi, để câu nhắc không nhảy qua lại. */
 const AXIS_MARGIN = 4;
 
-export function viewStatus(view: View, index: number, wasInside = false, last?: Toward): ViewStatus {
-  const target = viewTarget(index);
+export function viewStatus(
+  view: View,
+  index: number,
+  wasInside = false,
+  last?: Toward,
+  front?: View | null,
+): ViewStatus {
+  const target = aimFrom(index, front);
   const dx = target.x - view.x,
     dy = target.y - view.y;
   const favour = !last ? 0 : last === 'trái' || last === 'phải' ? AXIS_MARGIN : -AXIS_MARGIN;
@@ -290,6 +308,8 @@ export function createViewAngle() {
     reads = reads.map((r, i) => ({ ...r, normal: best.normals[i] ?? r.normal }));
   };
   let index = 0;
+  /** Góc của ảnh chính diện đã chụp, làm mốc cho bốn góc còn lại. null: theo mặt tem. */
+  let front: View | null = null;
   let inside = false;
   /** Đã đọc tem lần nào từ khi đổi sang góc này chưa. Cảm biến không biết tay bệnh nhân đã xoay, nên số cũ chưa đủ để báo xanh. */
   let measured = true;
@@ -324,13 +344,13 @@ export function createViewAngle() {
   };
   const latestNear = () => {
     const last = viewOf(undo(turn, reads[reads.length - 1].normal));
-    const target = viewTarget(index);
+    const target = aimFrom(index, front);
     return Math.hypot(last.x - target.x, last.y - target.y) <= viewTolerance(index) + LATEST_MARGIN;
   };
   const changed = (now: number) => {
     const view = read(now);
     if (view) {
-      ({ inside, toward } = viewStatus(view, index, inside, toward));
+      ({ inside, toward } = viewStatus(view, index, inside, toward, front));
       // Trung vị có thể còn giữ góc cũ. Sony XQ-AS52: đĩa báo 26° và viền xanh trong khi khung mới nhất chỉ 4°.
       inside &&= measured && latestNear();
     } else inside = false;
@@ -350,6 +370,10 @@ export function createViewAngle() {
       toward = undefined;
       measured = false;
       inside = false;
+    },
+    /** Lấy góc của ảnh chính diện làm mốc. */
+    from(next: View | null) {
+      front = next;
     },
     reset() {
       turn = STILL;
@@ -422,7 +446,7 @@ export function createViewAngle() {
     }),
     status(now: number): ViewStatus | null {
       const view = read(now);
-      return view && { ...viewStatus(view, index, false, toward), inside };
+      return view && { ...viewStatus(view, index, false, toward, front), inside };
     },
   };
 }

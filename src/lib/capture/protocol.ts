@@ -17,10 +17,10 @@ export type Mode = Framing['mode'];
 export const isWhole = (mode: Mode) => mode === 'standard' || mode === 'large';
 
 /**
- * Thứ tự chụp toàn vết, theo vị trí trong ANGLES. Hai ảnh nghiêng đi trước để kiểm tra ánh sáng, tem và khung;
- * ảnh chính diện dùng để đo và gán nhãn ở vị trí 3; hai ảnh sau đối chiếu góc với ảnh chính diện.
+ * Thứ tự chụp toàn vết, theo vị trí trong ANGLES. Ảnh chính diện dùng để đo và gán nhãn nên chụp đầu tiên, lúc tay chưa mỏi;
+ * bốn ảnh nghiêng đo và đối chiếu góc theo ảnh đó. Từ 26/12/2026 đến 02/01/2027 ảnh chính diện ở vị trí 3.
  */
-export const SHOT_ORDER = [1, 2, 0, 3, 4] as const;
+export const SHOT_ORDER = [0, 1, 2, 3, 4] as const;
 
 /**
  * Góc chụp của từng vị trí trong bộ: ảnh đã chụp giữ góc của nó, các vị trí còn trống lấy góc chưa có theo SHOT_ORDER.
