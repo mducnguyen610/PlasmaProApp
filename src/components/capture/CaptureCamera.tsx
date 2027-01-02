@@ -22,8 +22,7 @@ import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/b
 import { WoundOverlay } from '@/components/wound/WoundOverlay';
 import { movement } from '@/lib/capture/liveGuidance';
 import { TRACE, traceStamp } from '@/lib/capture/stampTrace';
-import { arcSpot, dialSpot, messageBox, messagePlace, pointsBox, type Place } from '@/lib/capture/stageLayout';
-import { coverMap } from '@/lib/capture/woundDetect';
+import { arcSpot, overlaps, pointsBox } from '@/lib/capture/stageLayout';
 import { CAPTURE_DISTANCE } from '@/lib/capture/readiness';
 import { CAPTURE_PROFILE_LABEL, type GateCheck } from '@/lib/capture/gate';
 import { C, captureUI, radius, space, stage, T, type Ink } from '@/theme';
@@ -113,6 +112,8 @@ const SIGNAL = {
 } as const;
 type Signal = keyof typeof SIGNAL;
 const STOP_AFTER_MS = 500;
+/** Đủ hai dòng chữ cỡ thường. */
+const MESSAGE_MIN = 64;
 
 /** true khi `on` đã giữ liên tục đủ `ms`. Tắt ngay khi `on` tắt. */
 function useSustained(on: boolean, ms: number) {
@@ -370,12 +371,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
     issueCode,
     liveVisible,
   ]);
-  const [place, setPlace] = useState<Place>('bottom');
-  const [dialAt, setDialAt] = useState(0);
-  const [messageSize, setMessageSize] = useState({
-    bottom: { width: 220, height: 40 },
-    top: { width: 220, height: 40 },
-  });
+  // Chỗ chừa cho thông báo ở mép dưới: lấy lần cao nhất đã hiện, để mũi tên không xê dịch theo số dòng.
+  const [messageRoom, setMessageRoom] = useState<number>(MESSAGE_MIN);
   const matched = needTwo && !!guideIndex && guidance.overlap?.status === 'matched';
   // Ảnh trước còn đang kiểm mà đã hướng dẫn góc kế thì không hiện câu chờ.
   const waiting = auto && (busy || (suspendAuto && !locked));
@@ -448,11 +445,43 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const stampBoxes = (guidance.stamps.overlay?.corners ?? []).map((q) =>
     pointsBox(q, view.width, view.height, space.s),
   );
-  // Thông báo chỉ cần không đè lên tem, nên lề nhỏ hơn lề của cung và đĩa góc.
-  const stampEdges = (guidance.stamps.overlay?.corners ?? []).map((q) => pointsBox(q, view.width, view.height, 2));
+  // Mỗi thứ một chỗ cố định, không né tem: né thì tem trôi tới đâu câu nhắc và đĩa góc nhảy theo tới đó.
+  const messageZone = {
+    x: 0,
+    y: view.height - 2 * space.m - messageRoom,
+    width: view.width,
+    height: messageRoom + 2 * space.m,
+  };
+  const dialBox = { x: space.m, y: space.m, width: captureUI.dial, height: captureUI.dial };
+  const torchBox = {
+    x: view.width - space.m - captureUI.touch,
+    y: space.m,
+    width: captureUI.touch,
+    height: captureUI.touch,
+  };
+  // Khung quá nhỏ thì bỏ đĩa, mũi tên và câu nhắc vẫn chỉ đủ hướng.
+  const dial =
+    controller.dial &&
+    !still &&
+    !holding &&
+    guideIndex !== undefined &&
+    view.width > 0 &&
+    !overlaps(dialBox, messageZone) &&
+    !overlaps(dialBox, torchBox)
+      ? dialBox
+      : null;
+  const dialCovers = !!dial && stampBoxes.some((b) => overlaps(b, dial));
   const arc =
     target && view.width > 0
-      ? { ...arcSpot(view.width, view.height, target, stampBoxes), side: target, done: !move }
+      ? {
+          ...arcSpot(view.width, target === 'xuống' ? messageZone.y : view.height, target, [
+            messageZone,
+            torchBox,
+            ...(dial ? [dial] : []),
+          ]),
+          side: target,
+          done: !move,
+        }
       : null;
   // Chỉ một thông báo mỗi lúc: lỗi khóa chụp, rồi cảnh báo của ảnh vừa chụp, rồi hướng dẫn cho ảnh sắp chụp.
   const failure = still ? '' : error || (!allowed && ready ? (blocked[0] ?? statusText) : '');
@@ -480,48 +509,6 @@ export function CaptureCamera(props: CaptureCameraProps) {
           ? 'Nên chỉnh thêm'
           : null
       : null;
-  const woundBox =
-    liveWound?.found && liveWound.box && view.width > 0
-      ? (() => {
-          const map = coverMap(liveWound.width, liveWound.height, view.width, view.height),
-            { x, y, width, height } = liveWound.box;
-          const a = map.toView(x, y),
-            b = map.toView(x + width, y + height);
-          return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
-        })()
-      : null;
-  // Thông báo ở mép dưới, chuyển lên mép trên khi che tem, cung chỉ hướng hoặc vết.
-  const besideTorch = captureUI.touch + space.s;
-  // Khung hẹp: chỉ nhường chỗ bên phải cho nút đèn. Chừa đều hai bên thì mỗi dòng chỉ còn một chữ.
-  const narrow = view.width < 320;
-  const sizes = { ...messageSize, top: { ...messageSize.top, shift: narrow && !still ? -besideTorch / 2 : 0 } };
-  const wanted =
-    view.width > 0
-      ? messagePlace(
-          place,
-          view,
-          sizes,
-          space.m,
-          arc ? [...stampEdges, arc.box] : stampEdges,
-          woundBox ? [woundBox] : [],
-        )
-      : place;
-  if (wanted !== place) setPlace(wanted);
-  // Đĩa góc nhường chỗ cho tem, cung chỉ hướng và thông báo.
-  const spot =
-    controller.dial && !still && !holding && !waiting && guideIndex !== undefined && view.width > 0
-      ? dialSpot(
-          view,
-          captureUI.dial,
-          space.m,
-          captureUI.touch,
-          messageBox(wanted, view, sizes[wanted], space.m),
-          [...stampBoxes, ...(arc ? [arc.box] : [])],
-          dialAt,
-        )
-      : null;
-  if (spot && spot.at !== dialAt) setDialAt(spot.at);
-  const dial = spot?.box ?? null;
   useLayoutEffect(() => {
     if (!onControls) return;
     onControls({
@@ -730,7 +717,14 @@ export function CaptureCamera(props: CaptureCameraProps) {
           />
         )}
         {dial && controller.dial && guideIndex !== undefined && (
-          <AngleDial at={dial} angle={controller.dial} index={guideIndex} done={angleReady && level !== 'stop'} />
+          <AngleDial
+            at={dial}
+            angle={controller.dial}
+            index={guideIndex}
+            done={angleReady && level !== 'stop'}
+            paused={!controller.dialLive}
+            faint={dialCovers}
+          />
         )}
         {controller.canAim && !still && !holding && view.width > 0 && (
           <AimLayer width={view.width} height={view.height} aim={controller.aim} onAim={aimAt} />
@@ -789,26 +783,23 @@ export function CaptureCamera(props: CaptureCameraProps) {
             testID="thong-bao-anh"
             style={{
               position: 'absolute',
-              // Ở mép trên thì chừa chỗ cho nút đèn. Khung đủ rộng thì hai bên bằng nhau để câu vẫn nằm giữa.
-              left: place === 'top' && !still && !narrow ? space.m + besideTorch : space.m,
-              right: place === 'top' && !still ? space.m + besideTorch : space.m,
-              [place]: space.m,
+              left: space.m,
+              right: space.m,
+              bottom: space.m,
               alignItems: 'center',
             }}
           >
             <View
               onLayout={({ nativeEvent: { layout } }) =>
-                setMessageSize((old) =>
-                  old[place].width === layout.width && old[place].height === layout.height
-                    ? old
-                    : { ...old, [place]: { width: layout.width, height: layout.height } },
-                )
+                setMessageRoom((old) => Math.max(old, Math.ceil(layout.height)))
               }
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: space.s,
-                maxWidth: '100%',
+                // Bề rộng và chiều cao không đổi theo câu dài ngắn, để mắt luôn nhìn một chỗ.
+                width: '100%',
+                minHeight: MESSAGE_MIN,
                 paddingHorizontal: space.m,
                 paddingVertical: space.s,
                 borderRadius: radius.m,

@@ -1,15 +1,5 @@
 import assert from 'node:assert/strict';
-import {
-  arcSpot,
-  CELL,
-  dialSpot,
-  messageBox,
-  messagePlace,
-  overlaps,
-  pointsBox,
-  stageLayout,
-  type Direction,
-} from './stageLayout.ts';
+import { arcSpot, CELL, overlaps, pointsBox, stageLayout, type Direction } from './stageLayout.ts';
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) <= 1, `${a} khác ${b}`);
 // Đủ chỗ: khung sát hai mép, đúng 3:4, ô ảnh 66.
@@ -44,77 +34,29 @@ for (const side of ['trái', 'phải', 'lên', 'xuống'] as Direction[]) {
   assert.ok(!overlaps(arcSpot(W, H, side, [stamp]).box, stamp), side);
 }
 
-// Khung 230×307 của máy 320×568: tem ở trên bên phải chỉ đẩy cung xuống vừa đủ, không xuống chỗ của thông báo.
-{
-  const stamp = { x: 162, y: 61, width: 40, height: 42 };
-  const { box } = arcSpot(230, 307, 'phải', [stamp]);
-  assert.ok(!overlaps(box, stamp));
-  assert.ok(!overlaps(box, messageBox('bottom', { width: 230, height: 307 }, { width: 206, height: 54 }, 12)));
-}
-
-const both = (size: { width: number; height: number }) => ({ bottom: size, top: size });
-const pill = { width: 240, height: 40 };
-const low = pointsBox(
+// Thông báo, đĩa góc và nút đèn có chỗ cố định. Cung của cả bốn hướng không đè lên chúng, kể cả trên máy 320×568.
+for (const [width, height, room] of [
+  [390, 520, 64],
+  [230, 307, 54],
+])
+  for (const side of ['trái', 'phải', 'lên', 'xuống'] as Direction[]) {
+    const fixed = [
+      { x: 0, y: height - room - 24, width, height: room + 24 },
+      { x: width - 60, y: 12, width: 48, height: 48 },
+      ...(width > 300 ? [{ x: 12, y: 12, width: 104, height: 104 }] : []),
+    ];
+    const { box } = arcSpot(width, side === 'xuống' ? fixed[0].y : height, side, fixed);
+    assert.ok(!fixed.some((b) => overlaps(b, box)), `${width} ${side} ${JSON.stringify(box)}`);
+  }
+assert.deepEqual(
+  pointsBox(
     [
-      [0.5, 0.9],
-      [0.6, 0.98],
+      [0.5, 0.5],
+      [0.6, 0.7],
     ],
-    W,
-    H,
+    100,
+    100,
+    5,
   ),
-  high = pointsBox(
-    [
-      [0.5, 0.02],
-      [0.6, 0.08],
-    ],
-    W,
-    H,
-  );
-const wound = pointsBox(
-  [
-    [0.2, 0.3],
-    [0.8, 0.95],
-  ],
-  W,
-  H,
+  { x: 45, y: 45, width: 20, height: 30 },
 );
-assert.equal(messagePlace('bottom', inside, both(pill), 12, [], []), 'bottom');
-assert.equal(messagePlace('bottom', inside, both(pill), 12, [low], []), 'top');
-assert.equal(messagePlace('top', inside, both(pill), 12, [], []), 'bottom');
-assert.equal(messagePlace('bottom', inside, both(pill), 12, [], [wound]), 'top');
-// Hai mép đều vướng tem: giữ nguyên chỗ, không nhảy.
-assert.equal(messagePlace('bottom', inside, both(pill), 12, [low, high], []), 'bottom');
-assert.equal(messagePlace('top', inside, both(pill), 12, [low, high], []), 'top');
-// Mép trên hẹp nên câu xuống nhiều dòng: xét cỡ của từng mép, không lấy cỡ mép này cho mép kia.
-assert.equal(
-  messagePlace(
-    'top',
-    inside,
-    { top: { width: 94, height: 149 }, bottom: pill },
-    12,
-    [{ x: 0, y: inside.height - 120, width: inside.width, height: 40 }],
-    [],
-  ),
-  'bottom',
-);
-// Che vết đỡ hơn che tem.
-assert.equal(messagePlace('bottom', inside, both(pill), 12, [high], [wound]), 'bottom');
-
-// Đĩa góc nhường tem và thông báo, hết chỗ thì ẩn.
-{
-  const frame = { width: 390, height: 520 };
-  const low = messageBox('bottom', frame, { width: 220, height: 40 }, 12);
-  assert.equal(dialSpot(frame, 88, 12, 48, low, [], 1)?.at, 1, 'chỗ đang đứng còn trống thì không nhảy');
-  const spot = (avoid: Parameters<typeof dialSpot>[5], message = low) => {
-    const box = dialSpot(frame, 88, 12, 48, message, avoid)?.box;
-    return box ? [box.x, box.y] : null;
-  };
-  const stamp = { x: 20, y: 20, width: 40, height: 40 };
-  assert.deepEqual(spot([]), [12, 12]);
-  assert.deepEqual(spot([stamp]), [290, 72]);
-  assert.deepEqual(
-    spot([stamp, { ...stamp, x: 300, y: 100 }], messageBox('top', frame, { width: 220, height: 40 }, 12)),
-    [12, 420],
-  );
-  assert.equal(spot([{ x: 0, y: 0, ...frame }]), null);
-}

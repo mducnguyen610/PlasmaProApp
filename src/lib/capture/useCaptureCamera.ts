@@ -522,7 +522,9 @@ export function useCaptureCamera({
     guidance,
     reference,
     /** Đĩa góc chỉ có khi chụp toàn vết. */
-    dial: measuring && tracking ? angle : null,
+    dial: measuring && liveVisible ? angle : null,
+    /** Đĩa góc đang được đo. false khi đang chụp hoặc đọc ảnh. */
+    dialLive: tracking,
     /** Góc máy đo từ tem. null: chưa đo được, bác sĩ tự xác nhận góc. */
     angle: angleKey && {
       inside: angleKey === 'inside',

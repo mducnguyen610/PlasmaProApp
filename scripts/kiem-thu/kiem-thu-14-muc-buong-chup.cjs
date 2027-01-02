@@ -691,7 +691,10 @@ const CA = {
       );
       ok(co >= 14, 'ép chữ nhỏ: ' + co);
       await s.anh('goc-2');
-      // Thông báo nằm trong ảnh nhưng không che tem, kể cả khi tem sát mép.
+      // Thông báo, mũi tên đứng yên một chỗ dù tem trôi tới đâu. Né tem thì chúng nhảy theo tay cầm máy.
+      let choBao = null,
+        choMuiTen;
+      const theoHuong = {};
       for (const [dx, dy] of [
         [0, 0],
         [-570, 0],
@@ -716,9 +719,16 @@ const CA = {
             bao.y + bao.height <= cam.y + cam.height + 1,
           `thông báo ra ngoài khung ở ${dx},${dy}`,
         );
-        ok(!tem.some((t) => giao(bao, t)), `thông báo che tem ở ${dx},${dy}`);
+        const day = Math.round(bao.y + bao.height);
+        ok(day === (choBao ??= day), `thông báo đổi chỗ ở ${dx},${dy}: ${choBao} thành ${day}`);
         ok(!giao(bao, muiTen), `thông báo che mũi tên ở ${dx},${dy}`);
-        ok(!tem.some((t) => giao(muiTen, t)), `mũi tên che tem ở ${dx},${dy}`);
+        if (muiTen) {
+          const ten = `${Math.round(muiTen.x)},${Math.round(muiTen.y)}`;
+          // Hướng cần đưa máy có thể đổi theo góc đọc được. Cùng một hướng thì mũi tên phải ở cùng chỗ.
+          const huong = cung.width > cung.height ? 'dọc' : muiTen.x > cam.x + cam.width / 2 ? 'phải' : 'trái';
+          choMuiTen = theoHuong[huong] ??= ten;
+          ok(ten === choMuiTen, `mũi tên đổi chỗ ở ${dx},${dy}: ${choMuiTen} thành ${ten}`);
+        }
         if (!dx && !dy) ok(tem.length > 0 && !!cung, 'cảnh thử phải có dấu tem và cung');
       }
       await s.canh({ dx: 0, dy: 0 });
@@ -1430,6 +1440,12 @@ const CA = {
       await s.canh({ gocMay: [-36, 0] });
       ok(await nhac(/Đưa máy sang phải/), 'đi quá mà không nhắc quay lại: ' + (await chuCua(p, 'huong-dan-chup')));
       await s.anh('qua-goc');
+      const diaCu = await khung(p, 'dia-goc');
+      await s.canh({ dx: -240, dy: -150 });
+      await wait(p, 1500);
+      const diaMoi = await khung(p, 'dia-goc');
+      ok(diaMoi && diaMoi.x === diaCu.x && diaMoi.y === diaCu.y, 'tem trôi làm đĩa góc đổi chỗ');
+      await s.anh('tem-duoi-dia');
       await s.canh({ dx: -90, dy: 40, gocMay: [-20, 0] });
       ok(await nhac(/Tự chụp sau [123]/), 'tới góc mà không đếm: ' + (await chuCua(p, 'huong-dan-chup')));
       ok(!(await mot(p, 'xac-nhan-goc')), 'tới góc rồi vẫn đòi xác nhận');

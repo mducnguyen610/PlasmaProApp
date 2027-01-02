@@ -50,7 +50,7 @@ const EDGE = 20,
   DISC_GAP = 8,
   SLIDE = 12;
 
-/** Cung chỉ hướng sát cạnh cần đưa máy tới, mũi tên ở phía trong. Trượt dọc cạnh để tránh tem. */
+/** Cung chỉ hướng sát cạnh cần đưa máy tới, mũi tên ở phía trong. Trượt dọc cạnh để tránh các thứ có chỗ cố định: thông báo, đĩa góc, nút đèn. */
 export function arcSpot(width: number, height: number, side: Direction, avoid: Box[]) {
   const upright = side === 'trái' || side === 'phải';
   const along = upright ? height : width,
@@ -75,66 +75,11 @@ export function arcSpot(width: number, height: number, side: Direction, avoid: B
       arrow: { x: upright ? disc : middle, y: upright ? middle : disc, diameter: DISC },
     };
   };
-  // Trượt từng bước ngắn từ giữa ra hai đầu, để cung chỉ dời vừa đủ và không xuống chỗ của thông báo.
+  // Trượt từng bước ngắn từ giữa ra hai đầu, để cung chỉ dời vừa đủ.
   const reach = along / 2 - length / 2 - EDGE,
     steps = Math.max(1, Math.ceil(reach / SLIDE));
   const spots = [place(along / 2)];
   for (let i = 1; i <= steps; i++)
     spots.push(place(along / 2 - (reach * i) / steps), place(along / 2 + (reach * i) / steps));
   return spots.find(({ box }) => !avoid.some((b) => overlaps(b, box))) ?? spots[0];
-}
-
-export type Place = 'bottom' | 'top';
-type Size = { width: number; height: number };
-/** shift: độ lệch so với giữa khung, khi một bên phải nhường nút đèn. */
-type MessageSize = Size & { shift?: number };
-export const messageBox = (
-  place: Place,
-  frame: Size,
-  { shift = 0, width, height }: MessageSize,
-  inset: number,
-): Box => ({
-  x: (frame.width - width) / 2 + shift,
-  y: place === 'top' ? inset : frame.height - inset - height,
-  width,
-  height,
-});
-
-/**
- * Chỗ đặt đĩa góc: góc trên trái, dưới nút đèn, rồi hai góc dưới. null khi chỗ nào cũng che thứ khác.
- * Chỗ đang đứng (at) còn trống thì giữ nguyên, để đĩa không nhảy qua lại.
- */
-export function dialSpot(frame: Size, side: number, inset: number, torch: number, message: Box, avoid: Box[], at = 0) {
-  const right = frame.width - inset - side,
-    low = frame.height - inset - side;
-  const spots = [
-    [inset, inset],
-    [right, 2 * inset + torch],
-    [inset, low],
-    [right, low],
-  ].map(([x, y]): Box => ({ x, y, width: side, height: side }));
-  const free = (i: number) => ![message, ...avoid].some((b) => overlaps(b, spots[i]));
-  const next = free(at) ? at : spots.findIndex((_, i) => free(i));
-  return next < 0 ? null : { box: spots[next], at: next };
-}
-/**
- * Mép đặt thông báo trên ảnh. hard: tem và cung chỉ hướng, soft: vết.
- * Chỉ đổi mép khi mép kia ít che hơn, để thông báo không nhảy qua lại.
- */
-export function messagePlace(
-  current: Place,
-  frame: { width: number; height: number },
-  /** Cỡ thông báo ở từng mép: mép trên hẹp hơn nên câu dài xuống nhiều dòng hơn. */
-  message: Record<Place, MessageSize>,
-  inset: number,
-  hard: Box[],
-  soft: Box[],
-): Place {
-  const cost = (place: Place) => {
-    const box = messageBox(place, frame, message[place], inset);
-    return hard.filter((b) => overlaps(b, box)).length * 10 + soft.filter((b) => overlaps(b, box)).length;
-  };
-  const other = current === 'bottom' ? 'top' : 'bottom';
-  if (cost(other) < cost(current)) return other;
-  return current === 'top' && cost('bottom') === 0 ? 'bottom' : current;
 }

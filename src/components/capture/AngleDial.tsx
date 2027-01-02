@@ -17,11 +17,17 @@ export function AngleDial({
   angle,
   index,
   done,
+  paused,
+  faint,
 }: {
   at: { x: number; y: number };
   angle: ViewAngle;
   index: number;
   done: boolean;
+  /** Đang chụp hoặc đọc ảnh: giữ đĩa tại chỗ, màu xám. */
+  paused: boolean;
+  /** Tem đang nằm dưới đĩa: làm mờ thay vì dời chỗ. */
+  faint: boolean;
 }) {
   const [view, setView] = useState<Angle | null>(() => angle.read(Date.now()));
   // Đọc theo nhịp, không chờ tín hiệu, để chấm tự tắt khi số đo hết hạn.
@@ -34,7 +40,7 @@ export function AngleDial({
   }, [angle]);
   const target = viewTarget(index);
   const far = view ? Math.max(1, Math.hypot(view.x, view.y) / REACH) : 1;
-  const tint = !view ? stage.textSoft : done ? stage.green : stage.amber;
+  const tint = !view || paused ? stage.textSoft : done ? stage.green : stage.amber;
   // Còn lệch bao nhiêu độ nữa thì tới góc cần chụp.
   const off = view ? Math.round(Math.hypot(view.x - target.x, view.y - target.y)) : 0;
   const ring = { x: MIDDLE + target.x * SCALE, y: MIDDLE + target.y * SCALE, r: viewTolerance(index) * SCALE };
@@ -44,14 +50,14 @@ export function AngleDial({
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ position: 'absolute', left: at.x, top: at.y }}
+      style={{ position: 'absolute', left: at.x, top: at.y, opacity: faint ? 0.45 : 1 }}
     >
       <Svg width={SIZE} height={SIZE}>
         <Circle cx={MIDDLE} cy={MIDDLE} r={MIDDLE - 1} fill={stage.messageBg} stroke={stage.border} />
         <Line x1={MIDDLE} y1={8} x2={MIDDLE} y2={SIZE - 8} stroke={stage.border} />
         <Line x1={8} y1={MIDDLE} x2={SIZE - 8} y2={MIDDLE} stroke={stage.border} />
         <Circle testID="vong-dich" cx={ring.x} cy={ring.y} r={ring.r} fill="none" stroke={tint} strokeWidth={3} />
-        {!view && (
+        {!view && !paused && (
           <Text
             testID="chua-co-goc"
             x={MIDDLE}
@@ -64,7 +70,7 @@ export function AngleDial({
             ?
           </Text>
         )}
-        {view && !done && (
+        {view && !done && !paused && (
           <Text
             testID="do-lech"
             x={target.y > 0 ? SIZE - 10 : MIDDLE}
