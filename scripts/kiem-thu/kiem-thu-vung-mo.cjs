@@ -53,8 +53,10 @@ async function toiVungMo({ p, go }) {
   if (await btn(p, 'Tiếp tục đo').count()) await btn(p, 'Tiếp tục đo').click();
   await btn(p, 'Khoanh thủ công').or(btn(p, 'Sai')).last().waitFor({ timeout: 20000 });
   if (!(await p.getByTestId('ve-vien-moi').count())) {
+    // Nút chân màn bỏ qua lần bấm thứ hai trong 350 ms, kể cả khi nút đã đổi sang bước sau.
+    await wait(p, 400);
     if (await btn(p, 'Sai').count()) await btn(p, 'Sai').click();
-    await wait(p, 300);
+    await wait(p, 400);
     if (!(await p.getByTestId('ve-vien-moi').count()))
       await btn(p, (await btn(p, 'Chỉnh đường viền').count()) ? 'Chỉnh đường viền' : 'Khoanh thủ công').click();
   }
