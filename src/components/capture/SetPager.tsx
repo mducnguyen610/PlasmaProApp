@@ -52,6 +52,8 @@ export function SetPager({
   return (
     <View
       testID="xem-anh-bo"
+      // Vạch tối mảnh để mép ảnh không lẫn vào nền thẻ khi da hoặc gạc sáng màu.
+      style={{ borderBottomWidth: 1, borderColor: C.text }}
       onLayout={(e) => {
         const next = e.nativeEvent.layout.width;
         if (next === width) return;

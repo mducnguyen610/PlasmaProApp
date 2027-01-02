@@ -179,7 +179,13 @@ export function ReportResults({
           testID="ket-qua-chinh"
           photo={photos ?? (preview && photos === undefined ? <ReportPhoto image={preview} /> : null)}
         >
-          <View style={{ gap: space.xxs }}>
+          <View
+            style={[
+              { gap: space.xxs },
+              // Tách số đo khỏi hàng nút của ảnh, cùng kiểu vạch với các mục dưới.
+              !!photos && { borderTopWidth: 1, borderColor: C.divider, paddingTop: space.s },
+            ]}
+          >
             {/* Có bộ ảnh ở đầu thẻ thì số đo gọn trong một hàng, nhường chỗ cho ảnh. */}
             <View
               style={
