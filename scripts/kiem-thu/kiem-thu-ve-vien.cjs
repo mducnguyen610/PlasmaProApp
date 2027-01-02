@@ -171,12 +171,14 @@ const nhom = (width, height) => async (s) => {
   await moVe(p);
   await chum('VV-09', 'Vẽ viền: hai ngón phóng quanh điểm dưới tay', 'phong-to-vien');
   if (out) await p.screenshot({ path: `${out}/ve-vien-${width}.png` });
-  await manThap(['VV-16', 'VV-17'], 'đang vẽ viền', ['Hủy vẽ'], 've');
-  if (await btn(p, 'Hủy vẽ').count()) await btn(p, 'Hủy vẽ').click();
-  await wait(p);
-  await moVe(p);
+  rec('VV-19', 'Chưa có viền: chỉ còn một nút hủy, ở chân màn', (await btn(p, 'Hủy vẽ').count()) === 0);
   let keo = await cung(0, 40);
   rec('VV-01', 'Vẽ một vòng: màn đứng yên, viền khép', keo === 0 && !(await dangVe()), `kéo ${keo} px`);
+
+  await moVe(p);
+  await manThap(['VV-16', 'VV-17'], 'đang vẽ lại viền', ['Giữ viền cũ'], 've');
+  await btn(p, 'Giữ viền cũ').click();
+  await wait(p);
 
   await moVe(p);
   keo = await cung(0, 40, { ngonHai: true });

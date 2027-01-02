@@ -16,7 +16,7 @@ import Svg, { Path, Polygon } from 'react-native-svg';
 
 import { Sheet } from '@/components/base/Sheet';
 import { Text } from '@/components/base/Text';
-import { boxText, Button } from '@/components/base/ui';
+import { boxText, Button, TextPill } from '@/components/base/ui';
 import {
   STATUS_LABEL,
   toggleOption,
@@ -1006,7 +1006,7 @@ export function CriterionField({
             onPress={() => onChange(null)}
             style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.s }}
           >
-            <Text style={{ color: C.primary, fontWeight: '600' }}>Nhập giá trị</Text>
+            <TextPill label="Nhập giá trị" />
           </Pressable>
         </View>
       ) : (

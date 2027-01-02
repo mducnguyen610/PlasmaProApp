@@ -40,3 +40,33 @@ export function cropToWound(
     span <= box ? (box - span) / 2 : Math.min(0, Math.max(box - span, box / 2 - c * span));
   return { left: place(w, width, cx), top: place(h, height, cy), width: w, height: h };
 }
+
+/** Vùng giữa ảnh luôn giữ trong khung khi ảnh chưa có đường viền: lúc chụp, vết nằm giữa khung ngắm. */
+const MIDDLE = [
+  [0.25, 0.3],
+  [0.75, 0.7],
+] as const;
+
+/**
+ * Ảnh của bộ trải hết bề ngang thẻ, cắt bớt trên dưới. Đường viền, hoặc vùng giữa ảnh khi chưa có viền, cùng các tem
+ * luôn thấy trọn: không vừa chiều cao thì thu ảnh lại.
+ */
+export function fillWidth(
+  outline: readonly (readonly [number, number])[] | null | undefined,
+  stamps: readonly (readonly (readonly [number, number])[])[] | undefined,
+  ratio: number,
+  width: number,
+  height: number,
+): { left: number; top: number; width: number; height: number } {
+  const keep = [...(outline && outline.length >= 3 ? outline : MIDDLE), ...(stamps ?? []).flat()];
+  const ys = keep.map((p) => Math.min(1, Math.max(0, p[1])));
+  const y0 = Math.min(...ys),
+    y1 = Math.max(...ys);
+  const filled = width / ratio;
+  // Phải thu ảnh thì chừa 8% mỗi phía để bờ vết không sát mép khung, nhưng không chừa ra ngoài ảnh.
+  const h =
+    (y1 - y0) * filled <= height ? filled : Math.max(height / Math.min(1, (y1 - y0) * 1.16), Math.min(height, filled));
+  const w = h * ratio;
+  const top = h <= height ? (height - h) / 2 : Math.min(0, Math.max(height - h, height / 2 - ((y0 + y1) / 2) * h));
+  return { left: (width - w) / 2, top, width: w, height: h };
+}

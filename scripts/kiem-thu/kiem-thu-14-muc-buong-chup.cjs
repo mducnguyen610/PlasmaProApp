@@ -45,7 +45,9 @@ if (out) fs.mkdirSync(out, { recursive: true });
 
 const DA_DUYET = 'Ước tính theo tem · Bác sĩ đã duyệt viền';
 const PHAN_MODE = { mode: 'Chụp từng phần', quet: 0 };
-const nhanTem = (t, nhan = DA_DUYET) => t.replace(/\u00a0/g, ' ').includes(nhan);
+/** Nhãn viết một dòng có dấu chấm giữa, hoặc tách thành từng dòng. */
+const motDong = (t) => t.replace(/\s+(· )?/g, ' ');
+const nhanTem = (t, nhan = DA_DUYET) => motDong(t).includes(motDong(nhan));
 /** Màn viền trước khi bấm "Đúng": số đo ghi là ước tính và chưa được ghi là đã duyệt. */
 const chuaDuyet = (t) => nhanTem(t, 'Diện tích ước tính theo tem') && !nhanTem(t);
 /** Nhãn cũ đứng riêng cạnh diện tích, làm số đo trông như đã kiểm chứng. */
@@ -2188,8 +2190,7 @@ const CA = {
       await wait(p, 400);
       const lon = await o('anh-dung-yen');
       ok(lon.width > truoc.width * 2, 'chạm ảnh không mở lớn');
-      await tap(p, 'goc-anh-2');
-      ok((await id(p, 'goc-anh-2').last().getAttribute('aria-checked')) === 'true', 'không đổi được góc ảnh');
+      ok((await p.locator('[data-testid^="goc-anh-"]').count()) === 0, 'bước trả lời vẫn hiện dải 5 ảnh');
       await s.anh('anh-lon');
       await tap(p, 'thu-nho-anh');
       ok((await o('anh-dung-yen')).width === truoc.width, 'không thu nhỏ lại được');

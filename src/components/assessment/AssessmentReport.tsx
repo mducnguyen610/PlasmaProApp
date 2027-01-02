@@ -1,3 +1,4 @@
+import { AreaMethod } from '@/components/wound/AreaMethod';
 import { WoundPhotoPreview } from '@/components/images/PhotoViewer';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -5,7 +6,6 @@ import { View } from 'react-native';
 import { Text } from '@/components/base/Text';
 import { TissueDonut } from '@/components/wound/TissueDonut';
 import { FoldCard, InfoRow, MainCard, Muted, SectionTitle, TextLink } from '@/components/base/ui';
-import { areaMethodText } from '@/lib/wound/areaLabel';
 import { assessmentPages, catalogAt, isV1, type GroupCode } from '@/lib/assessment/criteriaCatalog';
 import {
   resultText,
@@ -177,24 +177,44 @@ export function ReportResults({
       <View onLayout={(e) => onMainLayout?.(e.nativeEvent.layout.y)}>
         <MainCard
           testID="ket-qua-chinh"
-          photo={preview && photos === undefined ? <ReportPhoto image={preview} /> : null}
+          photo={photos ?? (preview && photos === undefined ? <ReportPhoto image={preview} /> : null)}
         >
-          <View style={{ gap: space.xxs }}>
-            <Muted>Diện tích</Muted>
-            <Text
-              style={[
-                numeric,
-                /\d/.test(value('size-area'))
-                  ? { fontSize: typeScale.stat.size, lineHeight: typeScale.stat.line }
-                  : { fontSize: T.titleM },
-                { fontWeight: '700', color: C.text },
-              ]}
+          <View
+            style={[
+              { gap: space.xxs },
+              // Tách số đo khỏi hàng nút của ảnh, cùng kiểu vạch với các mục dưới.
+              !!photos && { borderTopWidth: 1, borderColor: C.divider, paddingTop: space.s },
+            ]}
+          >
+            {/* Có bộ ảnh ở đầu thẻ thì số đo gọn trong một hàng, nhường chỗ cho ảnh. */}
+            <View
+              style={
+                photos
+                  ? {
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      columnGap: space.m,
+                    }
+                  : { gap: space.xxs }
+              }
             >
-              {value('size-area')}
-            </Text>
-            {areaMethod && find('size-area') ? <Muted>{areaMethodText(areaMethod)}</Muted> : null}
+              <Muted>Diện tích</Muted>
+              <Text
+                style={[
+                  numeric,
+                  /\d/.test(value('size-area'))
+                    ? { fontSize: typeScale.stat.size, lineHeight: typeScale.stat.line }
+                    : { fontSize: T.titleM },
+                  { fontWeight: '700', color: C.text },
+                ]}
+              >
+                {value('size-area')}
+              </Text>
+            </View>
+            {find('size-area') ? <AreaMethod method={areaMethod} /> : null}
           </View>
-          {photos}
           {metrics.map(([label, text]) =>
             edit ? (
               <View key={label} style={{ borderTopWidth: 1, borderColor: C.divider, paddingTop: space.s }}>

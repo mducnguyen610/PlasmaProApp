@@ -228,13 +228,15 @@ Mỗi dòng một báo cáo triệu chứng hoặc sự cố máy do người b�
 
 ## Tiêu chí đánh giá trong assessment_codes
 
-Danh mục V1.1 (phiên bản 4). Danh mục do nhóm phát triển đề xuất, chờ nhóm chuyên môn thống nhất. `status`: `assessed` đã đánh giá, `no_sign` không ghi nhận dấu hiệu, `not_measured` chưa đo, `not_applicable` không áp dụng, `unable` không đánh giá được, `empty` chưa nhập.
+Danh mục V1.2 (phiên bản 5). Danh mục do nhóm phát triển đề xuất, chờ nhóm chuyên môn thống nhất. `status`: `assessed` đã đánh giá, `no_sign` không ghi nhận dấu hiệu, `not_measured` chưa đo, `not_applicable` không áp dụng, `unable` không đánh giá được, `empty` chưa nhập.
 
 | Mã | Tiêu chí | Nhóm | Kiểu | Bắt buộc | Giá trị |
 | --- | --- | --- | --- | --- | --- |
 | `DT` | Diện tích | Diện tích và hình thái | Liên kết với ảnh | Có | cm² |
 | `BO` | Bờ vết | Diện tích và hình thái | Chọn một | Có | `1` Phẳng, liền nền (Bờ ngang mặt nền vết, không có thành); `2` Có thành, nền sâu hơn bờ (Thấy thành vết. Đáy thấp hơn bờ); `3` Cuộn, dày (Mép da cuộn xuống, gờ dày. Sờ mềm đến chắc); `4` Có hốc dưới bờ (đã ngừng dùng); `5` Không thấy ranh giới (Không phân biệt được đường viền vết, ví dụ khi đang lên da); `6` Xơ cứng, sừng hóa (Bờ cứng khi sờ, hoặc dày như chai) |
 | `HD` | Hốc dưới bờ | Diện tích và hình thái | Chọn một | Có | `0` Không; `1` Có |
+| `HDS` | Độ sâu hốc | Diện tích và hình thái | Số | Có | cm, từ 0 đến 30 |
+| `HDH` | Hướng hốc | Diện tích và hình thái | Thang điểm | Có | clock, từ 1 đến 12 |
 | `MDS` | Độ sâu nhìn thấy | Diện tích và hình thái | Chọn một | Có | `1` Nông (Mất một phần bề dày da: trầy, phồng rộp hoặc hố nông); `2` Qua hết da (Mất hết bề dày da. Chưa lộ cân, cơ, gân, xương); `3` Lộ cân, cơ, gân, xương (Nhìn thấy hoặc chạm được một trong các mô này); `4` Bị che, không thấy đáy (Hoại tử hoặc giả mạc che đáy vết) |
 | `DS` | Độ sâu đo bằng que thăm | Diện tích và hình thái | Số | Có | cm, từ 0 đến 30 |
 | `KM` | Khép mép vết mổ | Diện tích và hình thái | Chọn một |  | `1` Khép kín; `2` Hở một phần; `3` Hở hết |
@@ -249,5 +251,5 @@ Danh mục V1.1 (phiên bản 4). Danh mục do nhóm phát triển đề xuất
 | `TD` | Tính chất dịch tiết | Dịch tiết | Chọn một | Có | `1` Dịch trong (Loãng, trong); `2` Lẫn máu (Loãng, đỏ nhạt đến hồng); `3` Máu (Loãng, đỏ tươi); `4` Lẫn mủ (Dịch loãng, hơi đục, có ít mủ); `5` Mủ (Đục, màu nâu nhạt, vàng hoặc xanh. Có thể hôi) |
 | `DQ` | Da quanh vết | Da và mô xung quanh | Chọn nhiều | Có | `0` Da lành; `1` Khô, bong vảy; `2` Chai, dày; `3` Đổi sắc tố (Da sậm hoặc nhạt hơn vùng lành); `4` Viêm, trợt; `5` Cứng, chắc (Da chắc bất thường, không véo lên được); `6` Mềm do ẩm (Da trắng, nhăn vì ngấm dịch); `7` Tím, bầm |
 | `DAU` | Mức đau (0 đến 10) | Triệu chứng | Thang điểm | Có | NRS, từ 0 đến 10 |
-| `NT` | Dấu hiệu nghi nhiễm trùng | Triệu chứng | Chọn nhiều | Có | `0` Không ghi nhận; `1` Chảy mủ (đã ngừng dùng); `2` Đỏ lan rộng quanh vết (đã ngừng dùng); `3` Sốt; `4` Dễ chảy máu (Mô hạt chạm nhẹ là chảy máu); `5` Vết rộng ra; `6` Đỏ da (đã ngừng dùng); `7` Nóng; `8` Sưng; `9` Đau tăng; `10` Mùi hôi; `11` Đỏ lan > 2 cm (Đỏ lan quá 2 cm tính từ bờ vết); `12` Đỏ da ≤ 2 cm (Đỏ không quá 2 cm tính từ bờ vết); `13` Mô hạt quá phát (Mô hạt nhô cao, mềm, bóng); `14` Dịch tăng (Dịch nhiều hơn lần trước); `15` Chậm liền (Liền chậm hơn dự kiến) |
+| `NT` | Dấu hiệu nghi nhiễm trùng | Triệu chứng | Chọn nhiều | Có | `0` Không ghi nhận; `1` Chảy mủ; `2` Đỏ lan rộng quanh vết (đã ngừng dùng); `3` Sốt; `4` Dễ chảy máu (Mô hạt chạm nhẹ là chảy máu); `5` Vết rộng ra; `6` Đỏ da (đã ngừng dùng); `7` Nóng; `8` Sưng; `9` Đau tăng; `10` Mùi hôi; `11` Đỏ lan > 2 cm (Đỏ lan quá 2 cm tính từ bờ vết); `12` Đỏ da ≤ 2 cm (Đỏ không quá 2 cm tính từ bờ vết); `13` Mô hạt quá phát (Mô hạt nhô cao, mềm, bóng); `14` Dịch tăng (Dịch nhiều hơn lần trước); `15` Chậm liền (Liền chậm hơn dự kiến) |
 | `TT` | Tiến triển | Diễn biến | Chọn một | Có | `1` Cải thiện; `2` Ổn định; `3` Xấu đi; `4` Chưa đủ dữ liệu; `5` Đã liền |

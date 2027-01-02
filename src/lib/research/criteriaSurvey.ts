@@ -16,6 +16,7 @@ import {
   CRITERIA_GROUPS,
   onAssessmentForm,
   TRIAL_LABEL,
+  V11_LABEL,
   V1_LABEL,
   tierOf,
   type CatalogCriterion,
@@ -348,10 +349,10 @@ function moveUnansweredCampaign<D extends SData>(d: D, now: string): D {
   const next = catalogList(d).find((x) => x.label === TRIAL_LABEL && !x.prepared);
   if (!c || !next || c.catalogVersion === next.version || (d.surveyResponses ?? []).some((r) => r.campaignId === c.id))
     return d;
-  if (![V1_LABEL, `${V1_LABEL} (bản đầu)`].includes(catalogAt(d, c.catalogVersion)?.label ?? '')) return d;
+  if (![V1_LABEL, `${V1_LABEL} (bản đầu)`, V11_LABEL].includes(catalogAt(d, c.catalogVersion)?.label ?? '')) return d;
   const moved: SurveyCampaign = {
     ...c,
-    name: c.name === campaignName(V1_LABEL) ? campaignName(TRIAL_LABEL) : c.name,
+    name: [V1_LABEL, V11_LABEL].some((label) => c.name === campaignName(label)) ? campaignName(TRIAL_LABEL) : c.name,
     catalogVersion: next.version,
     history: [...(c.history ?? []), { at: now, by: 'he-thong', action: 'update', note: `Chuyển sang ${TRIAL_LABEL}` }],
   };
