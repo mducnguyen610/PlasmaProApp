@@ -7,6 +7,7 @@ import {
   focalFromExif,
   stampNormal,
   stampPoses,
+  trustedPoses,
   viewOf,
   viewStatus,
   viewTarget,
@@ -395,4 +396,68 @@ console.log('viewAngle: đạt');
   assert.equal(view.status(100)?.inside, false, 'số cũ không đủ để báo xanh');
   view.observe([seen(20, 0)], 200, 200);
   assert.equal(view.status(200)?.inside, true, 'đọc lại tem thì báo xanh');
+}
+
+// Sony XQ-AS52, ảnh bên phải, khung 33 đến 44: góc khớp lại sai khoảng 11° suốt 5 giây, rồi lần đọc tốt bị các lần đọc
+// của hai ảnh trước kéo sang nghiệm gương, làm mất góc đúng lúc bấm chụp.
+{
+  const fine = [{ normal: normal(33.1, 8.9), error: 0.0238 }];
+  const coarse = [{ normal: normal(18.2, 7.4), error: 0.0074 }];
+  assert.equal(
+    trustedPoses(fine, () => coarse),
+    coarse,
+  );
+  assert.equal(
+    trustedPoses(fine, () => [{ ...coarse[0], error: 0.0156 }]),
+    fine,
+    'góc thô cũng kém thì giữ nguyên',
+  );
+  assert.equal(
+    trustedPoses(coarse, () => assert.fail('góc khớp lại tốt thì không tính góc thô')),
+    coarse,
+  );
+
+  // [ms, góc máy theo cảm biến, các nghiệm x, y, sai số]
+  type Frame = [number, [number, number], [number, number, number][]];
+  const replay = (frames: Frame[]) => {
+    const view = createViewAngle();
+    view.from({ x: -5, y: -0.4 });
+    view.aim(2);
+    view.rotate([0, 0, 0], 0);
+    let [at, [x, y]] = [0, frames[0][1]];
+    return frames.map(([next, [nx, ny], poses]) => {
+      const steps = Math.ceil((next - at) / 50);
+      const rate = [(ny - y) * RAD, -(nx - x) * RAD, 0].map((v) => (v * 1000) / Math.max(1, next - at));
+      for (let k = 1; k <= steps; k++) view.rotate(rate as Vec, at + ((next - at) * k) / steps);
+      [at, x, y] = [next, nx, ny];
+      view.observe([poses.map(([px, py, error]) => ({ normal: normal(px, py), error }))], next, next);
+      return { view: view.read(next), inside: view.status(next)?.inside };
+    });
+  };
+  const before: Frame[] = [
+    [0, [-9.8, -3.5], [[-9.8, -3.5, 0.0023]]],
+    [4500, [-5.1, 2.6], [[-5.1, 2.6, 0.0017]]],
+    [5600, [-5.3, 0.4], [[-5.3, 0.4, 0.0022]]],
+  ];
+  const last: Frame = [
+    15400,
+    [-0.1, -5.2],
+    [
+      [11.8, 1.3, 0.0053],
+      [-9.9, -8.6, 0.015],
+    ],
+  ];
+  const broken = replay([...before, [11100, [10.4, 0.8], [[33.1, 8.9, 0.0238]]], last]);
+  assert.equal(broken[3].inside, false, 'lần đọc hỏng không báo xanh');
+  near(broken[4].view!.x, 11.8, 1);
+  assert.equal(broken[4].inside, true);
+  const mended = replay([
+    ...before,
+    [11100, [10.4, 0.8], [[18.2, 7.4, 0.0074]]],
+    [13300, [11.4, -0.2], [[22, 7.6, 0.0072]]],
+    [14400, [2.3, -4.1], [[14.6, 6.1, 0.0054]]],
+    last,
+  ]);
+  assert.ok(mended.slice(3).every((f) => f.view));
+  assert.ok(mended[5].inside && mended[6].inside);
 }

@@ -270,7 +270,7 @@ const REREAD_MS = 1800;
  * sai số khớp của nghiệm đúng trên Sony XQ-AS52 thường 0,002 đến 0,006, của nghiệm sai 0,005 đến 0,011.
  */
 const SPREAD = 6;
-/** Chỉ còn một lần đọc cũ quá mức này thì không dùng để chọn nghiệm: tay có thể đã xoay cùng máy trong lúc đó. */
+/** Lần đọc cũ quá mức này không dùng để chọn nghiệm: tay có thể đã xoay cùng máy, và cảm biến trôi dần trong lúc đó. */
 const STALE_MS = 5000;
 const FAR = 3;
 const FIT = 0.01;
@@ -278,6 +278,20 @@ const FIT = 0.01;
 const BAD_FIT = 0.02;
 /** Nghiệm thứ hai khớp kém hơn chưa tới mức này thì một mình khung đó không phân biệt được. */
 const CLOSE_FIT = 4;
+/** Góc tem đọc thô trên khung nhỏ chỉ dùng thay khi hình khớp tốt tới mức này. */
+const COARSE_FIT = 0.01;
+/**
+ * Khớp lại góc tem với bản vẽ thường chính xác hơn góc thô, nhưng có lúc bám nhầm cạnh và sai số khớp vọt lên.
+ * Sony XQ-AS52, ảnh bên phải: góc khớp lại báo 30 đến 35° với sai số 0,023, góc thô báo 15 đến 22° với sai số 0,007,
+ * và cảm biến xoay cho thấy góc thô đúng. coarse chỉ được tính khi cần.
+ */
+export function trustedPoses(fine: Pose[], coarse: () => Pose[]): Pose[] {
+  if (!fine.length || fine[0].error <= BAD_FIT) return fine;
+  const rough = coarse();
+  return rough.length && rough[0].error <= COARSE_FIT ? rough : fine;
+}
+/** Nghiệm thứ hai có sai số gấp quá mức này thì một khung là đủ để chọn nghiệm đầu. */
+const SURE_FIT = 2;
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
 
 /**
@@ -343,7 +357,10 @@ export function createViewAngle() {
     return Math.hypot(view.x, view.y) > MAX_VIEW ? null : view;
   };
   const latestNear = () => {
-    const last = viewOf(undo(turn, reads[reads.length - 1].normal));
+    const newest = reads[reads.length - 1];
+    // Lần đọc hỏng chỉ đủ để chỉ hướng, không đủ để báo đúng góc.
+    if (newest.poses[0].error > BAD_FIT) return false;
+    const last = viewOf(undo(turn, newest.normal));
     const target = aimFrom(index, front);
     return Math.hypot(last.x - target.x, last.y - target.y) <= viewTolerance(index) + LATEST_MARGIN;
   };
@@ -402,10 +419,14 @@ export function createViewAngle() {
       const poses = joinStamps(stamps.filter((s) => s.length));
       if (!poses.length) return;
       const known = reads[reads.length - 1];
-      if (poses[0].error > BAD_FIT && known && now - known.at < TRACKED_MS) return;
+      const bad = poses[0].error > BAD_FIT;
+      if (bad && known && now - known.at < TRACKED_MS) return;
       const then = trail.find((s) => s.at >= takenAt)?.turn ?? turn;
       const fixed = poses.map((p) => ({ ...p, normal: apply(then, p.normal) }));
-      if (reads.length === 1 && now - reads[0].at > STALE_MS) reads = [];
+      // Đã có lần đọc tốt thì bỏ các lần đọc hỏng. Lần đọc quá cũ chỉ được chọn nghiệm khi khung mới không tự phân biệt được.
+      if (!bad) reads = reads.filter((r) => r.poses[0].error <= BAD_FIT);
+      const sure = !bad && (!poses[1] || poses[1].error > SURE_FIT * poses[0].error);
+      if (sure || reads.length === 1) reads = reads.filter((r) => now - r.at <= STALE_MS);
       measured = true;
       reads = [...reads.slice(-4), { at: now, normal: fixed[0].normal, poses: fixed }];
       settle();

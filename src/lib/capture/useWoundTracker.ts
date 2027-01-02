@@ -20,7 +20,7 @@ import { LIVE_STAMP_SIDE, MIN_STAMP_SIDE } from './markerQuality';
 import { stampRegion } from './readFine';
 import type { Motion } from './steadyHand';
 import { refineCorners } from './stampRefine';
-import { DEFAULT_FOCAL, stampPoses, viewOf, type ViewAngle } from './viewAngle';
+import { DEFAULT_FOCAL, stampPoses, trustedPoses, viewOf, type ViewAngle } from './viewAngle';
 import { centerCrop, cropFrame, SQUARE_RATIO } from './square';
 import type { Quad } from '../measure/stampCalibration';
 import type { CameraView } from 'expo-camera';
@@ -300,6 +300,7 @@ export function useWoundTracker(
             const fine = refineCorners(found.raster, q);
             if (fine) poses = stampPoses(fine, raster.width, raster.height, frame.focal ?? DEFAULT_FOCAL);
           }
+          poses = trustedPoses(poses, () => stampPoses(q, raster.width, raster.height, frame.focal ?? DEFAULT_FOCAL));
           return { poses, clear: close ? close.clear : !vague, checked: !!close };
         };
         const findMs = Date.now() - lastPreview.current;
