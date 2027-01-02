@@ -52,6 +52,13 @@ const frontText = {
 /** Hướng đo từ tem. front: ảnh chính diện, cần máy vuông góc với da. */
 export const angleText = (toward: NonNullable<Move>, front: boolean) =>
   front ? `${frontText[toward]} để hướng thẳng vào tem` : ORBIT_TEXT[toward];
+/** Hướng từ chính diện tới góc cần chụp, theo vị trí trong ANGLES. */
+const OUTWARD = [null, 'trái', 'phải', 'lên', 'xuống'] as const;
+/** Đã đi quá góc cần chụp: nói rõ, vì câu kế tiếp chỉ ngược hướng vừa đi. */
+export const overshot = (toward: NonNullable<Move>, index: number) => {
+  const out = OUTWARD[index];
+  return out && opposite[out] === toward ? 'Hơi quá. ' : '';
+};
 export const READING_ANGLE = 'Đang đọc tem để đo góc. Hãy giữ tem trong khung';
 export const CHECKING = 'Đang kiểm tra ảnh. Chờ một chút nhé';
 export const SHOOTING = 'Đang chụp. Hãy giữ yên máy';

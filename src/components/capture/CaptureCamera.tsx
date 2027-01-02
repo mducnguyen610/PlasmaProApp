@@ -1,5 +1,5 @@
 import { holdsPrompt, PROMPT_MS, samePrompt, type ShownPrompt } from '@/lib/capture/promptHold';
-import { angleText, cameraPrompt, CHECKING, SHOOTING, READING_ANGLE } from './cameraPrompt';
+import { angleText, cameraPrompt, overshot, CHECKING, SHOOTING, READING_ANGLE } from './cameraPrompt';
 import { AimLayer, aimText } from './AimLayer';
 import { AngleDial } from './AngleDial';
 import { LiveGuide, ReferenceBand } from './LiveGuide';
@@ -10,6 +10,7 @@ import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
 import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { CameraView } from 'expo-camera';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Image } from 'expo-image';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Svg, { Circle } from 'react-native-svg';
@@ -21,6 +22,8 @@ import { Text } from '@/components/base/Text';
 import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/base/ui';
 import { WoundOverlay } from '@/components/wound/WoundOverlay';
 import { movement } from '@/lib/capture/liveGuidance';
+import { pulseReady, pulseTaken } from '@/lib/capture/pulse';
+import { capturePulse } from '@/lib/store';
 import { TRACE, traceStamp } from '@/lib/capture/stampTrace';
 import { arcSpot, overlaps, pointsBox } from '@/lib/capture/stageLayout';
 import { CAPTURE_DISTANCE } from '@/lib/capture/readiness';
@@ -112,6 +115,9 @@ const SIGNAL = {
 } as const;
 type Signal = keyof typeof SIGNAL;
 const STOP_AFTER_MS = 500;
+/** Mất xanh lâu hơn mức này rồi xanh lại thì báo rung lần nữa. Ngắn hơn là tay run, không báo. */
+const REARM_MS = 2000;
+const FLASH_MS = 140;
 /** Đủ hai dòng chữ cỡ thường. */
 const MESSAGE_MIN = 64;
 
@@ -325,6 +331,44 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const K = useInk();
   const TONE_COLOR = toneColor(K);
   const overlayColor = TONE_COLOR[gate.allowed ? 'green' : liveWound?.found ? 'amber' : 'gray'];
+  // Chụp đủ 5 góc mất gần một phút mà không chạm màn hình, máy có thể tự tắt màn.
+  useEffect(() => {
+    if (!liveVisible) return;
+    void activateKeepAwakeAsync('buong-chup').catch(() => undefined);
+    return () => void deactivateKeepAwake('buong-chup').catch(() => undefined);
+  }, [liveVisible]);
+  const pulses = useRef(true);
+  useEffect(() => void capturePulse.read().then((on) => (pulses.current = on)), []);
+  // Bấm tay: rung một nhịp khi vừa đủ điều kiện. Tự chụp thì không, để không lay máy trong lúc đếm.
+  const armed = useRef<{ slot?: number; lostAt: number | null }>({ lostAt: null });
+  const inviting = green && !auto && compact && guideIndex !== undefined && !busy;
+  useEffect(() => {
+    const now = Date.now(),
+      last = armed.current;
+    if (!inviting) {
+      last.lostAt ??= now;
+      return;
+    }
+    const again = last.slot !== guideIndex || (last.lostAt !== null && now - last.lostAt >= REARM_MS);
+    if (again && pulses.current) pulseReady();
+    armed.current = { slot: guideIndex, lostAt: null };
+  }, [inviting, guideIndex]);
+  // Có ảnh: rung hai nhịp và chớp khung, để biết đã được đổi góc mà không phải đọc chữ.
+  const [flashed, setFlashed] = useState(false);
+  const wasShooting = useRef(false);
+  const { shooting } = controller;
+  useEffect(() => {
+    const done = wasShooting.current && !shooting && !error;
+    wasShooting.current = shooting;
+    if (!done || !compact) return;
+    if (pulses.current) pulseTaken();
+    setFlashed(true);
+  }, [shooting, error, compact]);
+  useEffect(() => {
+    if (!flashed) return;
+    const timer = setTimeout(() => setFlashed(false), FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [flashed]);
   // Giữ các thao tác ở chân màn, không chuyển camera hoặc bộ kiểm tra chất lượng ra ngoài.
   const actions = useRef({ start, take });
   useLayoutEffect(() => {
@@ -399,7 +443,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
               ? prompt.action
               : manualCheck
                 ? angle?.toward
-                  ? angleText(angle.toward, !guideIndex)
+                  ? overshot(angle.toward, guideIndex ?? 0) + angleText(angle.toward, !guideIndex)
                   : readingAngle
                     ? READING_ANGLE
                     : tip
@@ -523,10 +567,8 @@ export function CaptureCamera(props: CaptureCameraProps) {
           accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ camera') : 'Mở camera'}
           accessibilityState={{ disabled: shutterDisabled, busy: locked }}
           disabled={shutterDisabled}
-          onPress={() => {
-            setAuto?.(false);
-            return live ? actions.current.take() : actions.current.start();
-          }}
+          // Chụp tay một góc khó không tắt tự chụp của các góc sau.
+          onPress={() => (live ? actions.current.take() : actions.current.start())}
           style={({ pressed }) => ({
             width: captureUI.shutter,
             height: captureUI.shutter,
@@ -766,6 +808,13 @@ export function CaptureCamera(props: CaptureCameraProps) {
             accessibilityRole="image"
             accessibilityLabel={SIGNAL[level].label}
             style={{ position: 'absolute', inset: 0, borderWidth: 3, borderColor: signal, borderRadius: radius.m }}
+          />
+        )}
+        {flashed && !still && (
+          <View
+            pointerEvents="none"
+            testID="chop-da-chup"
+            style={{ position: 'absolute', inset: 0, backgroundColor: stage.text, opacity: 0.45 }}
           />
         )}
         {still && (

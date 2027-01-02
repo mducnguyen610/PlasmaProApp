@@ -188,7 +188,8 @@ export function CaptureTraining({
           <>
             <Grip tilt={false} />
             <Text style={copy}>
-              Cầm chắc hai cạnh bằng hai tay. Giữ điện thoại song song với vùng chụp. Đặt vết ở giữa khung.
+              Cầm chắc hai cạnh bằng hai tay, tì khuỷu tay nếu được. Giữ điện thoại song song với vùng chụp. Đặt vết ở
+              giữa khung.
             </Text>
             <Grip tilt />
             <Text style={copy}>

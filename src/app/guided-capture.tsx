@@ -4885,15 +4885,17 @@ export default function CaptureFlow() {
                     onPress={() => onceTap('left', cameraActions.confirmAngle!)}
                     style={[
                       captureUI.action,
+                      // Chỉ viền, không tô: đây là lối thoát khi không đưa máy tới góc được, không phải việc nên làm.
                       {
-                        backgroundColor: K.primary,
+                        borderWidth: 1,
+                        borderColor: K.primary,
                         borderRadius: space.m,
                         paddingHorizontal: space.s,
                         maxWidth: '100%',
                       },
                     ]}
                   >
-                    <Text style={[captureUI.label, { color: K.bg }]}>Xác nhận góc</Text>
+                    <Text style={captureUI.label}>Xác nhận góc</Text>
                   </Pressable>
                 ) : retakeKey ? (
                   <Pressable

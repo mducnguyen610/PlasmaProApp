@@ -1440,7 +1440,10 @@ const CA = {
       await s.anh('chua-toi');
       ok(await khongThem(p, 0, 3700), 'tự chụp khi chưa tới góc');
       await s.canh({ gocMay: [-36, 0] });
-      ok(await nhac(/Đưa máy sang phải/), 'đi quá mà không nhắc quay lại: ' + (await chuCua(p, 'huong-dan-chup')));
+      ok(
+        await nhac(/^Hơi quá. Đưa máy sang phải/),
+        'đi quá mà không nhắc quay lại: ' + (await chuCua(p, 'huong-dan-chup')),
+      );
       await s.anh('qua-goc');
       const diaCu = await khung(p, 'dia-goc');
       await s.canh({ dx: -240, dy: -150 });
@@ -1454,8 +1457,12 @@ const CA = {
       await s.anh('dung-goc');
       ok(await hoi(p, async () => (await soAnh(p)) === 1, 12000), 'không tự chụp khi đã tới góc');
       await wait(p, 900);
-      await dungTuChup(p);
+      // Chụp tay một góc không tắt tự chụp của góc sau.
       await s.canh({ dx: 90, dy: 50, gocMay: [0, 0] });
+      await wait(p, 900);
+      ok(await nhac(/Đưa máy sang phải/), 'góc 2 không nhắc hướng');
+      ok((await btn(p, 'Tạm dừng tự chụp').count()) === 1, 'tự chụp tắt giữa bộ');
+      await dungTuChup(p);
       ok(await nhac(/Đưa máy sang phải/), 'chụp tay không nhắc hướng: ' + (await chuCua(p, 'huong-dan-chup')));
       await s.canh({ gocMay: [20, 0] });
       ok(await nhac(/Đã sẵn sàng/), 'chụp tay không báo sẵn sàng: ' + (await chuCua(p, 'huong-dan-chup')));

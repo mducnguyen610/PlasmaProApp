@@ -1,7 +1,7 @@
 import { AppIcon } from '@/components/base/AppIcon';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { DialogActions } from '@/components/base/DialogHost';
@@ -30,7 +30,7 @@ import { confirmDanger, notify } from '@/lib/dialog';
 import { doctorTasks } from '@/lib/roles/doctorTasks';
 import { fmtDate } from '@/lib/format';
 import { patientTasks } from '@/lib/patient/patientTasks';
-import { useStore } from '@/lib/store';
+import { capturePulse, useStore } from '@/lib/store';
 import { APP_NAME, features } from '@/lib/variant';
 import { C, size, space, T } from '@/theme';
 
@@ -81,6 +81,8 @@ export function AccountScreen() {
   const { data, me, server, logout, resetDemo, setResearchConsent } = useStore();
   const logoutWarning = useDraftLogoutWarning();
   const [askLogout, setAskLogout] = useState(false);
+  const [pulseOn, setPulseOn] = useState(true);
+  useEffect(() => void capturePulse.read().then(setPulseOn), []);
   if (!me) return null;
   const doctor = me.role === 'doctor';
   const total = doctor
@@ -163,6 +165,17 @@ export function AccountScreen() {
         )}
       </FlatRows>
       <ListCard>
+        {doctor && (
+          <SwitchRow
+            label="Rung khi chụp ảnh"
+            detail="Báo lúc bấm được và lúc đã có ảnh"
+            value={pulseOn}
+            onChange={(next) => {
+              setPulseOn(next);
+              capturePulse.write(next).catch(() => undefined);
+            }}
+          />
+        )}
         {own && (
           <View testID="dong-y-nghien-cuu">
             <SwitchRow
