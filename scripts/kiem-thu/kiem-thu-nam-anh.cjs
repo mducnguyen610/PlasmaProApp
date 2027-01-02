@@ -352,7 +352,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         await accept();
       }
       if (process.env.PAUSE_SET) {
-        await click('Bước trước');
+        await p.getByTestId('lui-buoc-chup').click();
         await click('Lưu nháp và chụp vết khác');
         await p.waitForURL(/\/capture\?bn=p-1/);
         await go('/guided-capture?woundId=w-1');
@@ -766,17 +766,59 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         .evaluate((el) => el.scrollIntoView({ block: 'start' }));
       await p.waitForTimeout(380);
       await shot('completed');
-      const flagged = /Cần xem lại/.test(await p.getByTestId('chat-luong-bo').innerText());
+      const flagged =
+        (await p
+          .getByTestId(/^canh-bao-anh-\d$/)
+          .filter({ visible: true })
+          .count()) > 0;
+      if (!sections) {
+        // Ảnh lớn trải hết bề ngang thẻ. Chạm ô hoặc vuốt ảnh thì số ảnh và ảnh lớn đổi cùng nhau.
+        const pager = p.getByTestId('xem-anh-bo').last();
+        const card = await p.getByTestId('ket-qua-chinh').last().boundingBox();
+        assert.ok(Math.abs((await pager.boundingBox()).width - card.width) <= 2, 'ảnh lớn không trải hết thẻ');
+        const at = async (n) => {
+          await p.waitForFunction(
+            (n) => [...document.querySelectorAll('[data-testid="so-anh-bo"]')].pop()?.textContent === `${n}/5`,
+            n,
+          );
+          await p.waitForFunction((n) => {
+            const box = [...document.querySelectorAll('[data-testid="xem-anh-bo"]')].pop().getBoundingClientRect();
+            const page = [...document.querySelectorAll(`[data-testid="anh-bo-${n}"]`)].pop().getBoundingClientRect();
+            return Math.abs(box.left - page.left) < 3;
+          }, n);
+        };
+        await p.getByTestId('chon-dai-dien-4').last().click();
+        await at(4);
+        await p.getByTestId('anh-bo-4').evaluate((el) => {
+          let scroller = el.parentElement;
+          while (!/auto|scroll/.test(getComputedStyle(scroller).overflowX)) scroller = scroller.parentElement;
+          // react-native-web thay scrollTo của phần tử bằng bản nhận { x, y }, nên gọi thẳng hàm gốc.
+          Element.prototype.scrollTo.call(scroller, { left: el.clientWidth * 4, behavior: 'smooth' });
+        });
+        await at(5);
+        await p.getByTestId('anh-bo-5').click();
+        await p.getByTestId('xem-anh-lon').waitFor();
+        await p.getByRole('button', { name: 'Đóng ảnh' }).click();
+        await p.getByTestId('xem-anh-lon').waitFor({ state: 'detached' });
+        await p.getByTestId('chon-dai-dien-1').last().click();
+        await at(1);
+      }
       if (flagged) {
-        await p
-          .getByRole('button', { name: /Kiểm tra [0-9]+ ảnh/ })
-          .last()
-          .click();
-        await p.getByTestId('xem-canh-bao-0').waitFor();
-        await p.waitForTimeout(450);
+        // Dải ảnh là lối xem cảnh báo duy nhất: chạm ô có dấu thì lý do hiện ngay trên ảnh.
+        const marked = p.getByTestId(/^canh-bao-anh-\d$/).filter({ visible: true });
+        for (let i = 0; i < (await marked.count()); i++) {
+          const n = (await marked.nth(i).getAttribute('data-testid')).slice(-1);
+          await p
+            .getByRole('button', { name: new RegExp(`^Xem (ảnh|phần) ${n}(,|$)`) })
+            .last()
+            .click();
+          await p
+            .getByTestId('ly-do-canh-bao')
+            .or(p.getByText(new RegExp(`^Phần ${n} · `)))
+            .last()
+            .waitFor();
+        }
         await shot('warnings');
-        await tap('xem-canh-bao-0');
-        await p.waitForTimeout(500);
       }
       await click('Lưu ảnh và phiếu');
       // Hộp cảnh báo chỉ hiện khi còn ảnh có cảnh báo mà bác sĩ chưa xem lúc chụp hay ở bước này.

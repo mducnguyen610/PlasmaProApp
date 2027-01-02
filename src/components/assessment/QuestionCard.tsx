@@ -36,6 +36,17 @@ export interface Choice {
   label: string;
   dot?: string;
   note?: string;
+  /** Nhóm của lựa chọn khi danh sách được chia nhóm. */
+  section?: string;
+  disabled?: boolean;
+}
+/** "Không rõ", "Chưa đủ dữ liệu": viên viền mảnh đứng cuối các lựa chọn, tách khỏi câu trả lời thật. */
+interface Escape {
+  testID: string;
+  name: string;
+  label: string;
+  on: boolean;
+  onPress: () => void;
 }
 
 export function ChoiceGrid({
@@ -48,6 +59,7 @@ export function ChoiceGrid({
   testID,
   label,
   disabled,
+  escapes,
 }: {
   items: Choice[];
   value: CriterionValue;
@@ -59,6 +71,7 @@ export function ChoiceGrid({
   testID?: string;
   label?: string;
   disabled?: boolean;
+  escapes?: ReactNode;
 }) {
   const { width, fontScale } = useWindowDimensions();
   // Sáu ô ngắn một hàng: khe hẹp hơn để ô vẫn đủ 44 dp ở máy 320.
@@ -74,6 +87,7 @@ export function ChoiceGrid({
     columns,
   );
   const flow = !columns;
+  const sections = [...new Set(rest.map((o) => o.section))];
   const cell = (available - gap * (cols - 1)) / cols;
   const on = (code: string) => (Array.isArray(value) ? value.includes(code) : value === code);
   const box = (o: Choice, span: number) => {
@@ -82,11 +96,11 @@ export function ChoiceGrid({
       <Pressable
         key={o.code}
         testID={testID ? `${testID}-${o.code}` : undefined}
-        disabled={disabled}
+        disabled={disabled || o.disabled}
         onPress={() => onPick(o.code)}
         accessibilityRole={multi ? 'checkbox' : 'radio'}
         accessibilityLabel={`${o.label}${o.note ? ' ' + o.note : ''}${picked ? ', đang chọn' : ''}`}
-        accessibilityState={{ checked: picked, disabled }}
+        accessibilityState={{ checked: picked, disabled: disabled || o.disabled }}
         aria-checked={picked}
         style={({ pressed }) => ({
           width: flow ? undefined : cell * span + gap * (span - 1),
@@ -94,14 +108,14 @@ export function ChoiceGrid({
           minWidth: flow ? size.touch : undefined,
           minHeight: 48,
           paddingVertical: space.xs,
-          opacity: pressed ? 0.8 : 1,
+          opacity: o.disabled && !picked ? 0.5 : pressed ? 0.8 : 1,
         })}
       >
         <View
           style={{
             flexGrow: 1,
             minHeight: 40,
-            paddingHorizontal: flow ? space.l : 0,
+            paddingHorizontal: flow ? space.m : 0,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
@@ -147,10 +161,27 @@ export function ChoiceGrid({
       accessibilityLabel={label}
       onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}
     >
-      {first ? <View style={flow ? { flexDirection: 'row' } : null}>{box(first, cols)}</View> : null}
-      {flow ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap }}>{rest.map((o) => box(o, 1))}</View>
+      {first ? (
+        <View style={flow ? { flexDirection: 'row', flexWrap: 'wrap', columnGap: gap } : null}>
+          {box(first, cols)}
+          {flow && sections.length > 1 ? escapes : null}
+        </View>
       ) : null}
+      {flow
+        ? sections.map((name, i) => (
+            <View key={name ?? ''} accessibilityLabel={name}>
+              {name ? (
+                <Text style={{ color: C.textBody, fontSize: T.caption, fontWeight: '600', marginTop: space.xs }}>
+                  {name}
+                </Text>
+              ) : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: gap }}>
+                {rest.filter((o) => o.section === name).map((o) => box(o, 1))}
+                {i === sections.length - 1 && !(first && sections.length > 1) ? escapes : null}
+              </View>
+            </View>
+          ))
+        : null}
       {(flow ? [] : rows).map((row, i) => (
         <View key={i} style={{ flexDirection: 'row', gap }}>
           {row.map(({ index, span }) => box(rest[index], span))}
@@ -206,6 +237,7 @@ export function QuestionCard({
   const [shut, setShut] = useState(false);
   const open = !shut || !!error;
   const plain = useContext(InSheet);
+  const { fontScale } = useWindowDimensions();
   const Box = plain ? View : Card;
   return (
     <Box
@@ -222,7 +254,16 @@ export function QuestionCard({
           : null,
       ]}
     >
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.s, minHeight: 36 }}>
+      {/* Tên câu tự xuống dòng trong phần của nó, nên nút (i) đứng yên khi câu được trả lời. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: fontScale > 1.2 ? 'wrap' : 'nowrap',
+          alignItems: 'center',
+          columnGap: space.s,
+          minHeight: 36,
+        }}
+      >
         <Pressable
           testID={testID ? `thu-${testID}` : undefined}
           onPress={() => setShut(open)}
@@ -249,8 +290,11 @@ export function QuestionCard({
               <Text style={{ color: C.textSoft, fontWeight: '400', fontSize: T.small }}> · Tùy chọn</Text>
             ) : null}
           </Text>
-          {answered ? <AppIcon name="checkmark-circle" size={size.icon.m} color={C.green} /> : null}
-          <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.textSoft} />
+          {/* Dấu đã trả lời thay chỗ mũi tên, không thêm bề rộng. Câu đã thu vẫn hiện mũi tên để mở lại. */}
+          {answered ? <AppIcon name="checkmark-circle" size={20} color={C.green} /> : null}
+          {!answered || !open ? (
+            <AppIcon name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.textSoft} />
+          ) : null}
         </Pressable>
         {open ? action : null}
       </View>
@@ -278,25 +322,13 @@ export function QuestionCard({
 }
 
 /**
- * Chữ ngắn của "Không thể đánh giá" ở hàng tiêu đề, để tiêu đề và lựa chọn này cùng một dòng.
+ * Chữ ngắn của "Không thể đánh giá".
  * Giá trị lưu và phiếu đã lưu vẫn ghi đủ "Không thể đánh giá".
  */
 export const UNSURE_SHORT = 'Không rõ';
 
-/** Lựa chọn ở hàng tiêu đề, bật tắt được ("Không rõ"). Cùng dạng viên với các lựa chọn bên dưới; không dùng dấu tích để khỏi lẫn với dấu đã trả lời. */
-export function HeaderChoice({
-  label,
-  on,
-  onPress,
-  name,
-  testID,
-}: {
-  label: string;
-  on: boolean;
-  onPress: () => void;
-  name: string;
-  testID?: string;
-}) {
+/** Lựa chọn "Không rõ", bật tắt được. Viền mảnh để khác câu trả lời; không dùng dấu tích để khỏi lẫn với dấu đã trả lời. */
+export function EscapeChoice({ label, on, onPress, name, testID }: Escape) {
   return (
     <Pressable
       testID={testID}
@@ -306,23 +338,24 @@ export function HeaderChoice({
       aria-checked={on}
       accessibilityLabel={`${name}: ${label}`}
       style={({ pressed }) => ({
-        minHeight: size.touch,
-        marginVertical: -space.xs,
+        minHeight: 48,
+        paddingVertical: space.xs,
         justifyContent: 'center',
-        marginLeft: 'auto',
         opacity: pressed ? 0.6 : 1,
       })}
     >
       <View
         style={{
-          minHeight: 32,
+          minHeight: 40,
           justifyContent: 'center',
-          paddingHorizontal: space.s,
+          paddingHorizontal: space.m,
           borderRadius: radiusExtra.pill,
-          backgroundColor: on ? C.primary : C.surfaceMuted,
+          borderWidth: 1,
+          borderColor: on ? C.primary : C.cardBorder,
+          backgroundColor: on ? C.primary : C.card,
         }}
       >
-        <Text style={{ fontSize: T.caption, color: on ? C.onPrimary : C.textBody, fontWeight: on ? '700' : '600' }}>
+        <Text style={{ fontSize: T.small, color: on ? C.onPrimary : C.textBody, fontWeight: on ? '700' : '600' }}>
           {label}
         </Text>
       </View>
@@ -391,6 +424,8 @@ export function CriterionCard({
   note,
   mismatch,
   decorate,
+  hasPrevious = true,
+  pus = null,
   children,
 }: {
   c: CatalogCriterion;
@@ -402,22 +437,30 @@ export function CriterionCard({
   note?: string | null;
   mismatch?: string | null;
   decorate?: (code: string) => Pick<Choice, 'dot' | 'note'>;
+  /** Lần khám đầu: ẩn các lựa chọn so với lần trước. */
+  hasPrevious?: boolean;
+  /** Câu tính chất dịch tiết đã cho biết có mủ hay không. null: chưa biết, bác sĩ tự chọn "Chảy mủ". */
+  pus?: boolean | null;
   children?: ReactNode;
 }) {
   const value = ef.status === 'assessed' || ef.status === 'no_sign' ? ef.value : null;
   const locked = ef.auto === 'linked';
   const picked = (code: string) => (Array.isArray(value) ? value.includes(code) : value === code);
   const all = activeOptions(c).concat((c.options ?? []).filter((o) => o.inactive && picked(o.code)));
-  // "Chưa đủ dữ liệu" của câu so sánh nằm ở hàng tiêu đề, thay cho "Không thể đánh giá".
+  // "Chưa đủ dữ liệu" của câu so sánh đứng cuối các lựa chọn, thay cho "Không thể đánh giá".
   const unsure = c.firstVisit ? all.find((o) => o.code === c.firstVisit) : undefined;
-  const options = all.filter((o) => o !== unsure);
+  const options = all.filter(
+    (o) =>
+      o !== unsure &&
+      (picked(o.code) || ((hasPrevious || !o.needsPrevious) && !(pus === false && o.code === 'purulent'))),
+  );
   const multi = c.kind === 'multi';
   const pick = (v: CriterionValue) => onChange(v === null || (Array.isArray(v) && !v.length) ? null : entryFor(c, v));
   const none = multi && options.length > 4 ? options.find((o) => o.noSign)?.code : undefined;
   const toggle = (status: 'unable' | 'not_applicable') =>
     onChange(ef.status === status ? null : { status, value: null });
   const links = locked ? null : unsure ? (
-    <HeaderChoice
+    <EscapeChoice
       testID={`tc-${c.id}-${unsure.code}`}
       name={c.name}
       label={unsure.label}
@@ -427,7 +470,7 @@ export function CriterionCard({
   ) : (
     <>
       {c.allowNA && !c.applyIf && !c.applyAny ? (
-        <HeaderChoice
+        <EscapeChoice
           testID={`tc-${c.id}-not_applicable`}
           name={c.name}
           label={STATUS_LABEL.not_applicable}
@@ -435,7 +478,7 @@ export function CriterionCard({
           onPress={() => toggle('not_applicable')}
         />
       ) : null}
-      <HeaderChoice
+      <EscapeChoice
         testID={`tc-${c.id}-unable`}
         name={c.name}
         label={UNSURE_SHORT}
@@ -457,6 +500,7 @@ export function CriterionCard({
             ]}
             value={value === true ? 'yes' : value === false ? 'no' : null}
             onPick={(k) => pick(k === 'yes')}
+            escapes={links}
           />
         );
       case 'single':
@@ -468,7 +512,12 @@ export function CriterionCard({
             multi={multi}
             wide={none}
             disabled={locked}
-            items={options.map((o) => ({ ...o, ...decorate?.(o.code) }))}
+            escapes={links}
+            items={options.map((o) => ({
+              ...o,
+              ...(pus && (o.code === 'purulent' || o.noSign) ? { disabled: true } : {}),
+              ...decorate?.(o.code),
+            }))}
             value={value}
             onPick={(k) => pick(multi ? toggleOption(c, value, k) : k)}
           />
@@ -486,7 +535,12 @@ export function CriterionCard({
         );
       case 'number':
       case 'percent':
-        return <NumberInput c={c} value={typeof value === 'number' ? value : null} onChange={pick} error={!!error} />;
+        return (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.m }}>
+            <NumberInput c={c} value={typeof value === 'number' ? value : null} onChange={pick} error={!!error} />
+            {links}
+          </View>
+        );
       default:
         return null;
     }
@@ -508,7 +562,7 @@ export function CriterionCard({
       action={
         <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 'auto', gap: space.xs }}>
           <Definitions c={c} />
-          {links}
+          {c.kind === 'scale' ? links : null}
         </View>
       }
       error={error ? (empty ? (c.kind === 'number' ? 'Chưa nhập' : 'Chưa chọn') : error) : null}

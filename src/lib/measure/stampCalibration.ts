@@ -280,6 +280,30 @@ export function polygonCm2ByStamp(
   return mm2 / 100;
 }
 
+/** Chiều dài lớn nhất của đường viền và bề rộng lớn nhất theo phương vuông góc, trên mặt phẳng tem, làm tròn 0,1 cm. */
+export function outlineSizeByStamp(
+  poly: readonly Point[] | null | undefined,
+  c: StampCalibration | undefined | null,
+): { lengthCm: number; widthCm: number } | null {
+  if (!poly || poly.length < 3 || !usableStamp(c)) return null;
+  const m = poly.map((p) => applyHomography(c.homography, px(p, c.imageWidth, c.imageHeight)));
+  if (!m.every((p) => p.every(Number.isFinite))) return null;
+  let length = 0,
+    axis: Point = [1, 0];
+  for (let i = 0; i < m.length; i++)
+    for (let j = i + 1; j < m.length; j++) {
+      const d = Math.hypot(m[j][0] - m[i][0], m[j][1] - m[i][1]);
+      if (d > length) {
+        length = d;
+        axis = [(m[j][0] - m[i][0]) / d, (m[j][1] - m[i][1]) / d];
+      }
+    }
+  if (!length) return null;
+  const across = m.map((p) => p[1] * axis[0] - p[0] * axis[1]);
+  const width = Math.max(...across) - Math.min(...across);
+  return { lengthCm: Math.round(length) / 10, widthCm: Math.round(width) / 10 };
+}
+
 const round1 = (v: number | null) => (v === null ? null : Math.round(v * 10) / 10);
 const round2 = (v: number | null) => (v === null ? null : Math.round(v * 100) / 100);
 

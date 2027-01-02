@@ -13,7 +13,7 @@ import { Pressable, View } from 'react-native';
 import { Sheet } from '@/components/base/Sheet';
 import { useInk } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
-import { boxText, Bullets, Button, Field, Muted, Notice } from '@/components/base/ui';
+import { boxText, Bullets, Button, Field, Muted, Notice, TextPill } from '@/components/base/ui';
 import { notify } from '@/lib/dialog';
 import { ACTION_LABEL, issue, type IssueAction, type IssueCode } from '@/lib/errorCatalog';
 import { fmtDate, maskDateInput } from '@/lib/format';
@@ -110,7 +110,7 @@ export function UndoNotice({
           opacity: busy ? 0.5 : 1,
         }}
       >
-        <Text style={{ color: C.primary, fontWeight: '700', textDecorationLine: 'underline' }}>Hoàn tác</Text>
+        <TextPill label="Hoàn tác" />
       </Pressable>
       <Pressable
         accessibilityRole="button"

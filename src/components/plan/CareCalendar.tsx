@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { Text } from '@/components/base/Text';
+import { TextPill } from '@/components/base/ui';
 import { dayLong } from '@/lib/patient/patientDate';
 import { monthOf, shiftPeriod, weekOf, type DayState } from '@/lib/plan/planWeek';
 import { C, numeric, radius, space, T } from '@/theme';
@@ -258,8 +259,15 @@ function CalendarLink({
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{label}</Text>
-      {icon && <AppIcon name={icon} size={20} color={C.primary} />}
+      {/* Có mũi tên thì đã rõ là bấm được; không thêm viền để hàng tên tháng đủ chỗ. */}
+      {icon ? (
+        <>
+          <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>{label}</Text>
+          <AppIcon name={icon} size={20} color={C.primary} />
+        </>
+      ) : (
+        <TextPill small label={label} />
+      )}
     </Pressable>
   );
 }

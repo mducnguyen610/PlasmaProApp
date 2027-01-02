@@ -1,7 +1,7 @@
+import { AreaMethod } from '@/components/wound/AreaMethod';
 import { methodOfArea } from '@/lib/wound/visits';
 import { areaMethodText, isStampMethod, stampLabel } from '@/lib/wound/areaLabel';
 import { patientTitle } from '@/lib/patient/patientIdentity';
-import { Image } from 'expo-image';
 import { PhotoQualitySheet, type PhotoAnswer } from '@/components/capture/PhotoQualitySheet';
 import { WoundContextLine, usePairHeading } from './WoundContextLine';
 import { ExpandBadge, WoundPhotoPreview } from '@/components/images/PhotoViewer';
@@ -70,6 +70,7 @@ import {
   SwitchRow,
   TextLink,
   IdentityLine,
+  TextPill,
 } from '@/components/base/ui';
 import { CausePicker } from './AssessmentForm';
 import { Onset } from '@/components/wound/Onset';
@@ -87,6 +88,7 @@ import {
   draftFromAssessment,
   draftProblems,
   effective,
+  pusSeen,
   groupProgress,
   imageAt,
   linkedValue,
@@ -116,6 +118,7 @@ import {
 import {
   assessmentPages,
   formScreens,
+  activeOptions,
   catalogAt,
   GROUP_TITLE,
   CRITERIA_GROUPS,
@@ -176,12 +179,7 @@ export interface PendingAssessment {
   missingReview: string;
   focusCoverageChoice: () => void;
   photoWarnings?: string[];
-  warningPhotos?: { uri: string; message: string; select: () => void }[];
-  reviewSet: (
-    retake: (key: string) => void,
-    showWarnings: () => void,
-    measureCoverage: (height: number) => void,
-  ) => ReactNode;
+  reviewSet: (retake: (key: string) => void, measureCoverage: (height: number) => void) => ReactNode;
   retake: (key: string) => void;
   completeWound?: boolean;
   unmeasured?: boolean;
@@ -202,15 +200,13 @@ function useTissueComposition(image?: WoundImage) {
 function PhotoSetSection({
   pending,
   retake,
-  showWarnings,
   measureCoverage,
 }: {
   pending: PendingAssessment;
   retake: (key: string) => void;
-  showWarnings: () => void;
   measureCoverage: (height: number) => void;
 }) {
-  return pending.reviewSet(retake, showWarnings, measureCoverage);
+  return pending.reviewSet(retake, measureCoverage);
 }
 
 export default function EvaluationForm({ pending }: { pending?: PendingAssessment }) {
@@ -397,7 +393,6 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const [pickImage, setPickImage] = useState(false);
   const [menu, setMenu] = useState(false);
   const [guide, setGuide] = useState(false);
-  const [warningSheet, setWarningSheet] = useState(false);
   const [askQuality, setAskQuality] = useState(false);
   const [missingSheet, setMissingSheet] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
@@ -547,10 +542,14 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const prevText = (c: CatalogCriterion) => {
     const r = prior.get(c.id);
     if (!r || r.status === 'empty') return null;
-    return resultText(
+    const text = resultText(
       r,
       catalogAt(data, r.catalogVersion)?.criteria.find((x) => x.id === c.id),
     );
+    // Điểm do bác sĩ ước lượng không cùng nghĩa với điểm bệnh nhân tự báo, nên ghi rõ nguồn của lần trước.
+    return c.id === 'sym-pain' && prevEval?.criteria?.symptomSource === 'doctor_exam'
+      ? `${text}, bác sĩ ước lượng`
+      : text;
   };
 
   // Tự lưu, chuyển bước và lưu phiếu phải ghi theo thứ tự, dùng cùng mã nháp
@@ -1050,13 +1049,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             style={{
               minHeight: size.touch,
               justifyContent: 'center',
-              paddingHorizontal: space.s,
-              backgroundColor: C.surfaceMuted,
-              borderRadius: radius.s,
               maxWidth: '48%',
             }}
           >
-            <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>Giữ nguyên</Text>
+            <TextPill small label="Giữ nguyên" />
           </Pressable>
         )}
       </View>
@@ -1310,9 +1306,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       return (
         <View testID="do-area" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>Diện tích {formatAreaDisplay(lv.value)}</Text>
-          <Text testID="nguon-do" style={{ color: C.textSoft, fontSize: T.small }}>
-            {image && isStampMethod(methodOfArea(image)) ? stampLabel(methodOfArea(image)) : 'Đo độc lập'}
-          </Text>
+          <View testID="nguon-do">
+            <AreaMethod method={image && isStampMethod(methodOfArea(image)) ? methodOfArea(image) : 'Đo độc lập'} />
+          </View>
           {historyLine(c)}
         </View>
       );
@@ -1350,9 +1346,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                   {unable ? 'Không thể đo' : note}
                 </Text>
               )}
-              <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>
-                {unable ? 'Bỏ chọn' : 'Ghi nhận không thể đo'}
-              </Text>
+              <TextPill small label={unable ? 'Bỏ chọn' : 'Ghi nhận không thể đo'} />
             </Pressable>
           )}
         </View>
@@ -2222,7 +2216,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>
               {GROUP_TITLE[g]} · {items.length}/{items.length}
             </Text>
-            <Text style={{ color: C.primary, fontWeight: '600' }}>{closed ? 'Mở rộng' : 'Thu gọn'}</Text>
+            <TextPill label={closed ? 'Mở rộng' : 'Thu gọn'} />
           </Pressable>
         )}
         {closed ? (
@@ -2245,6 +2239,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
   const showsError = (id: string) =>
     warn || showErrors ? problems.find((x) => x.criterionId === id)?.message.replace(/^[^:]+: /, '') : undefined;
   const unmatched = cards ? mismatches(cat, cd, ctx) : {};
+  const pusOption = (c: CatalogCriterion) => activeOptions(c).some((o) => o.code === 'purulent');
   const cardOf = (c: CatalogCriterion) => {
     const ef = effective(c, cd, ctx);
     if (ef.auto === 'condition' || ef.auto === 'first') return null;
@@ -2259,12 +2254,18 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           error={showsError(c.id)}
           previous={prevText(c)}
           mismatch={unmatched[c.id]}
+          hasPrevious={hasPrevious}
+          pus={c.id === 'sym-infection' && pusOption(c) ? pusSeen(cd.entries) : null}
           note={
             c.id === 'bed-tissue' && ef.auto === 'linked'
               ? 'Lấy từ vùng mô đã xác nhận.'
-              : c.id === 'size-depth'
-                ? 'Đo tại điểm sâu nhất.'
-                : change
+              : c.id === 'size-undermining-clock'
+                ? 'Theo mặt đồng hồ, 12 giờ là phía đầu.'
+                : c.id === 'sym-infection' && pusOption(c) && pusSeen(cd.entries)
+                  ? 'Mủ lấy từ câu dịch tiết.'
+                  : c.id === 'size-depth'
+                    ? 'Đo tại điểm sâu nhất.'
+                    : change
           }
           decorate={c.id === 'bed-tissue' ? tissueMark : undefined}
         >
@@ -2360,29 +2361,22 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           items={[
             { code: 'patient_app', label: 'Bệnh nhân' },
             { code: 'caregiver', label: 'Người nhà' },
-            { code: 'doctor_exam', label: 'Bác sĩ' },
+            { code: 'doctor_exam', label: 'Bác sĩ ước lượng' },
           ]}
         />
       </QuestionCard>
     );
   };
   // Dải ảnh đứng yên dưới thanh bước. Chỉ dùng khi còn tệp ảnh.
-  const stripShots = (() => {
-    if (!cards || !image || (!image.uri && image.demoAsset == null)) return [];
-    const set = setOf(data, image.captureSetId);
-    const list = set ? setImages(data, set) : [];
-    // Ảnh đang đánh giá có thể mang viền chưa lưu, nên luôn lấy bản đang sửa.
-    return list.length
-      ? list.map((x) => (x.image.id === image.id ? { ...x, image } : x))
-      : [{ image, seq: 1, representative: true }];
-  })();
+  /** Các bước trả lời chỉ kèm ảnh đại diện, đủ 5 ảnh thì xem ở bước Xem lại. */
+  const stripImage = cards && image && (image.uri || image.demoAsset != null) ? image : null;
   const areaValue = linkedValue('measure.area', image, comp);
   const areaText = collecting ? (reading.value?.areaCm2 ?? null) : areaValue.value;
   const stripLast = [prev.image, lastPhoto].find((x) => x && x.id !== image?.id && (x.uri || x.demoAsset != null));
   const stripLastArea = (stripLast && stripLast.id === prev.image?.id ? prev.area : null) ?? stripLast?.areaCm2 ?? null;
   /** Số đo đã có và không cần bác sĩ xử lý gì: ghi ngay cạnh ảnh, bỏ thẻ diện tích ở bước đầu. */
   const areaInStrip =
-    stripShots.length > 0 &&
+    !!stripImage &&
     !collecting &&
     !sectioned &&
     areaValue.value !== null &&
@@ -2390,13 +2384,13 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     !setOf(data, image?.captureSetId)?.needsReconfirm &&
     !problems.some((x) => x.criterionId === 'size-area');
   const strip = () => {
-    if (!page || !stripShots.length) return null;
+    if (!page || !stripImage) return null;
     const here = areaInStrip && page.has({ id: 'size-area', group: 'size' });
     const c = cat.criteria.find((x) => x.active && x.link === 'measure.area');
     const method = image ? methodOfArea(image) : undefined;
     return (
       <PhotoStrip
-        shots={stripShots}
+        image={stripImage}
         last={stripLast}
         lastDate={stripLast ? fmtDate(stripLast.captureDate) : null}
         lastArea={stripLast ? formatAreaDisplay(stripLastArea) : undefined}
@@ -2408,6 +2402,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               : 'wound'
         }
         testID={here ? 'ket-qua-do' : undefined}
+        adjust={here ? () => void openTool('outline') : undefined}
         area={areaText !== null ? formatAreaDisplay(areaText) : 'Chưa có số đo'}
         source={
           areaText === null
@@ -2419,12 +2414,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               : areaMethodText(method) || 'Đo độc lập'
         }
       >
-        {here && c ? (
-          <>
-            {historyLine(c)}
-            <TextLink label="Chỉnh đường viền" onPress={() => void openTool('outline')} />
-          </>
-        ) : null}
+        {here && c ? historyLine(c) : null}
       </PhotoStrip>
     );
   };
@@ -2470,7 +2460,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               ) : null}
               {measureBlock()}
             </>
-          ) : stripShots.length && !setOf(data, image.captureSetId)?.needsReconfirm ? (
+          ) : stripImage && !setOf(data, image.captureSetId)?.needsReconfirm ? (
             body
           ) : setOf(data, image.captureSetId) ? (
             collecting ? (
@@ -2501,6 +2491,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     const filled = optional.filter((c) => effective(c, cd, ctx).status !== 'empty').length;
     const bad = warn && problems.some((x) => optional.some((c) => c.id === x.criterionId));
     const g = groups[0];
+    // Hai màn đầu cùng nhóm "size", mỗi màn nhớ riêng việc mở mục không bắt buộc.
+    const fold = has({ id: 'size-area', group: 'size' }) ? `${g}-nen` : g;
+    // Câu hỏi thêm nằm ngay dưới câu làm nó hiện ra.
+    const after = (c: CatalogCriterion) => c.applyAny!.at(-1)!.criterionId;
     return (
       <View
         testID="cau-hoi"
@@ -2514,16 +2508,20 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           {first.map((c) => cardOf(c))}
           {core
             .filter((c) => !first.includes(c))
-            .flatMap((c) => [cardOf(c), ...(c.id === 'sym-pain' ? [sourceCard()] : [])])}
-          {asked.map((c) => cardOf(c))}
+            .flatMap((c) => [
+              cardOf(c),
+              ...(c.id === 'sym-pain' ? [sourceCard()] : []),
+              ...asked.filter((x) => after(x) === c.id).map((x) => cardOf(x)),
+            ])}
+          {asked.filter((x) => !core.some((c) => c.id === after(x))).map((c) => cardOf(c))}
           {optional.length ? (
-            <View testID={`bo-sung-${g}`} style={{ borderTopWidth: 1, borderTopColor: C.divider }}>
+            <View testID={`bo-sung-${fold}`} style={{ borderTopWidth: 1, borderTopColor: C.divider }}>
               <Disclosure
                 compact
                 title={`Thêm ${optional.length} mục không bắt buộc${filled ? ` · Đã nhập ${filled}` : ''}`}
-                open={!!openExtras[g] || bad}
+                open={!!openExtras[fold] || bad}
                 onToggle={(next) => {
-                  setOpenExtras({ ...openExtras, [g]: next });
+                  setOpenExtras({ ...openExtras, [fold]: next });
                   if (next) {
                     usage.clock.extrasOpened += 1;
                     for (const c of optional) usage.clock.shown.add(c.id);
@@ -2534,7 +2532,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               </Disclosure>
             </View>
           ) : null}
-          {openExtras[g] || bad ? optional.map((c) => cardOf(c)) : null}
+          {openExtras[fold] || bad ? optional.map((c) => cardOf(c)) : null}
         </QuestionSheet>
         {groups.includes('course') && (prev.image || hasPrevious) ? (
           <Card testID="doi-chieu-anh" style={{ paddingVertical: space.xs }}>
@@ -2621,7 +2619,6 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         <PhotoSetSection
           pending={pending}
           retake={retakePhoto}
-          showWarnings={() => setWarningSheet(true)}
           measureCoverage={(height) => {
             cardY.current.coverageHeight = height;
           }}
@@ -2805,11 +2802,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           Ngày xuất hiện · {onset.error ?? (intake.onsetUnknown ? 'Không rõ ngày' : onsetText(onset.value))}
         </Muted>
       </View>
-      <Text style={{ color: C.primary, fontWeight: '600' }}>Sửa</Text>
+      <TextPill label="Sửa" />
     </Pressable>
   );
   const owner = patientTitle(p, today);
-  const warningPhotos = step === REVIEW ? pending?.warningPhotos : undefined;
   const primary =
     step === REVIEW
       ? problems.length
@@ -3137,25 +3133,6 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
         />
       )}
       {guide && <Guide color={C.primary} topic={topic} close={() => setGuide(false)} />}
-      <Sheet visible={warningSheet} title="Ảnh cần kiểm tra" onClose={() => setWarningSheet(false)}>
-        {warningPhotos?.map(({ uri, message, select }, i) => (
-          <Pressable
-            key={i}
-            accessibilityRole="button"
-            testID={'xem-canh-bao-' + i}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.s }}
-            onPress={() => {
-              select();
-              setWarningSheet(false);
-              scrollRef.current?.scrollTo({ y: cardY.current.photosTop ?? 0, animated: true });
-            }}
-          >
-            <Image source={{ uri }} style={{ width: 72, height: 72, borderRadius: radius.s }} />
-            <Text style={{ flex: 1, color: C.text }}>{message}</Text>
-            <AppIcon name="chevron-forward" size={20} color={C.primary} />
-          </Pressable>
-        ))}
-      </Sheet>
       <Sheet
         centered
         visible={missingSheet}
@@ -3299,7 +3276,7 @@ function CompareCol({
       <Text testID={testID + '-so-do'} style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>
         {area !== null ? formatAreaDisplay(area) : 'Chưa đo'}
       </Text>
-      {area !== null && <Muted>{areaMethodText(method) || 'Chưa ghi phương pháp đo'}</Muted>}
+      {area !== null && <AreaMethod method={method || 'Chưa ghi phương pháp đo'} />}
       {open && available && (
         <Modal visible animationType="fade" onRequestClose={() => setOpen(false)}>
           <FullWoundPhoto image={photo} title={title + ' · ' + date} overlay close={() => setOpen(false)} />

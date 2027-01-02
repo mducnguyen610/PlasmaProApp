@@ -1096,6 +1096,7 @@ export function Button({
               backgroundColor:
                 variant === 'ghost' ? 'transparent' : onStage ? stage.surfaceHi : interaction.disabled.bg,
             },
+            variant === 'ghost' && { borderWidth: 1, borderColor: onStage ? stage.border : C.border },
             variant === 'dangerSolid' && !inBox && { minHeight: size.buttonDanger },
           ]}
         >
@@ -1130,6 +1131,7 @@ export function Button({
                 borderWidth: onStage ? 1 : 1.5,
                 borderColor: onStage ? stage.border : C.primary,
               },
+            !neutral && variant === 'ghost' && { borderWidth: 1, borderColor: onStage ? stage.border : C.primary },
             variant === 'danger' && { borderWidth: 1, borderColor: C.redBorder },
             variant === 'dangerSolid' && !inBox && { minHeight: size.buttonDanger },
           ]}
@@ -1719,20 +1721,65 @@ export function Disclosure({
 }
 
 /** Đường kẻ mảnh tách các phần trong cùng một thẻ, thay cho việc tách thành nhiều thẻ. */
+/** Khung viền của nút chữ. Đặt trong `Pressable` cao ít nhất 44; khung nhìn thấy cao 36 để hàng không dày lên. */
+export function TextPill({
+  label,
+  tone,
+  icon,
+  small,
+}: {
+  label: string;
+  tone?: string;
+  /** Mũi tên mở, thu đứng sau chữ; biểu tượng khác đứng trước. */
+  icon?: AppIconName;
+  small?: boolean;
+}) {
+  const K = useInk();
+  const color = tone ?? K.primary;
+  const sign = icon ? <AppIcon name={icon} size={16} color={color} /> : null;
+  const after = !!icon?.startsWith('chevron');
+  return (
+    <View
+      style={{
+        minHeight: 36,
+        maxWidth: '100%',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.xs,
+        paddingHorizontal: space.m,
+        paddingVertical: space.xs,
+        borderWidth: 1,
+        borderColor: color,
+        borderRadius: radius.m,
+        backgroundColor: K.card,
+      }}
+    >
+      {after ? null : sign}
+      <Text style={{ flexShrink: 1, color, fontWeight: '600', ...(small ? { fontSize: T.small } : null) }}>
+        {label}
+      </Text>
+      {after ? sign : null}
+    </View>
+  );
+}
+
 /**
- * Liên kết dạng chữ (Sửa đợt, So sánh, Xem đầy đủ...): có vai trò nút cho trình đọc màn hình
- * và vùng chạm cao tối thiểu 44 pt (Apple HIG 44 pt) dù chữ chỉ cao khoảng 20 pt.
+ * Nút chữ gọn trong nội dung (Sửa, So sánh, Xem thêm...): có viền để nhận ra là nút, vùng chạm cao tối thiểu 44 pt
+ * (Apple HIG). `plain`: liên kết tới một văn bản, chữ gạch chân, không viền.
  */
 export function TextLink({
   label,
   onPress,
   tone: toneProp,
   end,
+  plain,
   accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
   tone?: string;
+  plain?: boolean;
   /** Nằm ở mép phải của hàng: chữ sát mép phải của vùng chạm. */
   end?: boolean;
   accessibilityLabel?: string;
@@ -1748,11 +1795,18 @@ export function TextLink({
         minHeight: 44,
         minWidth: 44,
         justifyContent: 'center',
-        alignItems: end ? 'flex-end' : undefined,
+        maxWidth: '100%',
+        // Nhãn dài xuống dòng thì hai nút xếp chồng vẫn cách nhau.
+        paddingVertical: space.xs,
+        alignItems: end ? 'flex-end' : 'flex-start',
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Text style={{ color: tone, fontWeight: '600' }}>{label}</Text>
+      {plain ? (
+        <Text style={{ color: tone, fontWeight: '600', textDecorationLine: 'underline' }}>{label}</Text>
+      ) : (
+        <TextPill label={label} tone={tone} />
+      )}
     </Pressable>
   );
 }

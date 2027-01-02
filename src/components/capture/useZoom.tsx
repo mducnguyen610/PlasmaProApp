@@ -160,12 +160,17 @@ export function ZoomButton({
   to,
   right = 8,
   bottom = 8,
+  left,
+  top,
 }: {
   zoom: Zoom;
   testID?: string;
   to?: Point;
   right?: number;
   bottom?: number;
+  /** Có left hoặc top thì thay cho right, bottom. */
+  left?: number;
+  top?: number;
 }) {
   const K = useInk();
   const { view, setView, max, edge } = zoom;
@@ -183,8 +188,8 @@ export function ZoomButton({
       }}
       style={({ pressed }) => ({
         position: 'absolute',
-        right,
-        bottom,
+        ...(left === undefined ? { right } : { left }),
+        ...(top === undefined ? { bottom } : { top }),
         minWidth: 56,
         height: 48,
         paddingHorizontal: 6,

@@ -2,6 +2,7 @@
  * Hai ảnh cạnh nhau (lần đầu và gần nhất, hoặc lần trước và lần này), dòng thay đổi diện tích và nét diễn biến.
  * Dùng chung cho màn vết thương của bác sĩ và bệnh nhân, màn sau khi lưu phiếu và màn Phác đồ.
  */
+import { AreaMethod } from '@/components/wound/AreaMethod';
 import { AppIcon } from '@/components/base/AppIcon';
 import { Image, type ImageProps } from 'expo-image';
 import { useState } from 'react';
@@ -18,7 +19,7 @@ import { bar, C, numeric, radius, size, space, stage, T } from '@/theme';
 export type PairItem = { image: WoundImage; label: string; area?: string; onPress: () => void };
 
 const MAX_HEIGHT = 420;
-/** Ảnh thấp hơn 1:2 hoặc cao hơn 3:4 vẫn nằm trọn trong khung, phần thừa là nền tối. */
+/** Khung giữ tỉ lệ từ 2:1 tới 3:4. Ảnh ngoài khoảng này vẫn nằm trọn trong khung. */
 const clampRatio = (r: number) => Math.min(2, Math.max(3 / 4, r));
 
 const PairPhoto = ({ image, onLoad }: { image: WoundImage; onLoad: ImageProps['onLoad'] }) => (
@@ -37,12 +38,14 @@ export function PhotoPair({ items, testID = 'cap-anh' }: { items: PairItem[]; te
   const ratioOf = (im: WoundImage) =>
     im.capture?.width && im.capture.height ? im.capture.width / im.capture.height : (loaded[im.id] ?? 3 / 4);
   const ratio = Math.min(...items.map((i) => clampRatio(ratioOf(i.image))));
-  const each = (width - space.xxs * (items.length - 1)) / items.length;
+  const room = (width - space.xxs * (items.length - 1)) / items.length;
+  // Chạm trần chiều cao thì thu cả chiều rộng, để không hở dải tối hai bên.
+  const each = Math.min(room, MAX_HEIGHT * ratio);
   return (
     <View
       testID={testID}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', gap: space.xxs }}
+      style={{ flexDirection: 'row', justifyContent: 'center', gap: space.xxs }}
     >
       {width > 0 &&
         items.map((item, i) => (
@@ -54,7 +57,7 @@ export function PhotoPair({ items, testID = 'cap-anh' }: { items: PairItem[]; te
             accessibilityLabel={[item.label, item.area, 'Mở ảnh'].filter(Boolean).join(', ')}
             style={({ pressed }) => ({
               width: each,
-              height: Math.min(MAX_HEIGHT, each / ratio),
+              height: each / ratio,
               backgroundColor: stage.bg,
               opacity: pressed ? 0.85 : 1,
             })}
@@ -171,9 +174,7 @@ export function ChangeSummary({
         ) : null}
       </View>
       {extra.map((x) => (
-        <Text key={x} style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>
-          {x}
-        </Text>
+        <AreaMethod key={x} method={x} tone={C.textSoft} />
       ))}
     </>
   );

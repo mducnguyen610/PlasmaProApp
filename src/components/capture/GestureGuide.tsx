@@ -3,6 +3,7 @@ import { AccessibilityInfo, Platform, Pressable, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Polyline, Rect, Text as Label } from 'react-native-svg';
 
 import { Text } from '@/components/base/Text';
+import { TextPill } from '@/components/base/ui';
 import type { Topic } from '@/lib/roles/doctorHelp';
 import { inkFor, radius, T, space } from '@/theme';
 
@@ -377,7 +378,7 @@ export function GestureGuide({ topic, dark }: { topic: Topic; dark?: boolean }) 
       onPress={go}
       style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: space.s }}
     >
-      <Text style={{ fontSize: T.body, color: K.primary, fontWeight: '600' }}>{label}</Text>
+      <TextPill label={label} tone={K.primary} />
     </Pressable>
   );
   return (

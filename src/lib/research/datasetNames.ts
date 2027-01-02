@@ -4,7 +4,12 @@ import { confirmedArea, sameMeasure, tissueVersionOf } from '../assessment/asses
 import { buildFilename } from '../naming.ts';
 
 export type DatasetMode = 'original' | 'area' | 'assessment' | 'all';
-type Rule = { id: string; code: string; values: string[] | 'boolean' | 'cm' | 'cm2' | '%' | 'NRS'; multiple?: boolean };
+type Rule = {
+  id: string;
+  code: string;
+  values: string[] | 'boolean' | 'cm' | 'cm2' | '%' | 'NRS' | 'clock';
+  multiple?: boolean;
+};
 
 // V1 cố định theo mã lựa chọn, độc lập thứ tự hiển thị và tên do khoa chỉnh sửa.
 // Chỉ số trong mảng là mã xuất. Chuỗi rỗng giữ chỗ khi mã bắt đầu từ 1.
@@ -73,6 +78,9 @@ export const DATASET_CODES: Rule[] = [
   { id: 'bed-tissue', code: 'LM', values: ['', 'granulation', 'slough', 'necrotic', 'epithelial'], multiple: true },
   { id: 'size-undermining', code: 'HD', values: ['none', 'present'] },
   { id: 'size-depth-class', code: 'MDS', values: ['', 'superficial', 'full', 'deep', 'obscured'] },
+  // Mục mới của V1.2.
+  { id: 'size-undermining-depth', code: 'HDS', values: 'cm' },
+  { id: 'size-undermining-clock', code: 'HDH', values: 'clock' },
 ];
 
 function encode({ values, multiple }: Rule, { value, status }: CriterionResult): string | null {
@@ -90,6 +98,7 @@ function encode({ values, multiple }: Rule, { value, status }: CriterionResult):
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null;
   if (values === '%' && value > 100) return null;
   if (values === 'NRS' && (!Number.isInteger(value) || value > 10)) return null;
+  if (values === 'clock' && (!Number.isInteger(value) || value < 1 || value > 12)) return null;
   return String(value);
 }
 

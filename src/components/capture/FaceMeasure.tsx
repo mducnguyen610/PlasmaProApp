@@ -1,3 +1,4 @@
+import { AreaMethod } from '@/components/wound/AreaMethod';
 import { AppIcon } from '@/components/base/AppIcon';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -88,7 +89,7 @@ export function FaceMeasure({
         {total !== null ? (
           <Card>
             <InfoRow label="Tổng hai mặt" value={formatAreaDisplay(total)} />
-            <Text style={{ color: stage.amber, fontWeight: '600' }}>{STAMP_REVIEWED_LABEL}</Text>
+            <AreaMethod method={STAMP_REVIEWED_LABEL} tone={stage.amber} />
           </Card>
         ) : (
           both && <Muted>Chỉ cộng hai mặt khi viền không phủ lên nhau.</Muted>

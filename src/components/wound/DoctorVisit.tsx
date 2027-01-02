@@ -2,6 +2,7 @@
  * Một lần khám của một vết, phía bác sĩ: ảnh lớn, dải góc chụp, số đo, phiếu, nguồn đo.
  * Thay phần "bộ ảnh" của tab Ảnh cũ. Thao tác với bộ ảnh nằm trong menu ba chấm; nút chính theo việc còn thiếu (visitFooter).
  */
+import { AreaMethod } from '@/components/wound/AreaMethod';
 import { AppIcon } from '@/components/base/AppIcon';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -20,7 +21,6 @@ import { Card, Chip, Header, Muted, Notice, Screen, SectionTitle, TextLink } fro
 import { useVisitWork, visitFooter } from '@/components/wound/WoundSets';
 import { openVisitSource } from '@/components/wound/WoundVisits';
 import { recordMoment, visitMoment } from '@/lib/roles/activityGroups';
-import { areaMethodText } from '@/lib/wound/areaLabel';
 import { missingMeasure } from '@/lib/assessment/assessmentMeasurement';
 import { reconfirmReasons, setImages, woundSets } from '@/lib/capture/captureSet';
 import { localDay } from '@/lib/plan/course';
@@ -240,7 +240,7 @@ export function DoctorVisit({
               </View>
             ) : null}
           </View>
-          {visit.areaMethod ? <Muted>{areaMethodText(visit.areaMethod)}</Muted> : null}
+          <AreaMethod method={visit.areaMethod} />
         </Card>
         {inline?.criteria ? (
           <View testID="phieu-trong-lan-kham" style={{ gap: space.s }}>

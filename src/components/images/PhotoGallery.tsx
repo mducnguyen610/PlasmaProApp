@@ -6,6 +6,7 @@ import { OverlayPhoto, hasOverlay } from '@/components/images/OverlayPhoto';
 import { ExpandBadge, FullscreenPhoto } from '@/components/images/PhotoViewer';
 import { SetThumbnail } from '@/components/images/SetThumbnail';
 import { Text } from '@/components/base/Text';
+import { TextPill } from '@/components/base/ui';
 import { photoDay } from '@/components/base/history';
 import type { WoundImage } from '@/lib/types';
 import { C, numeric, radius, stage, T, space } from '@/theme';
@@ -298,10 +299,7 @@ export function PhotoGallery({
               onPress={() => setOverlay((v) => !v)}
               style={{ flexDirection: 'row', minHeight: 44, alignItems: 'center', gap: space.s }}
             >
-              <AppIcon name="layers-outline" size={20} color={C.primary} />
-              <Text style={{ color: C.primary, fontSize: T.small, fontWeight: '600' }}>
-                {overlay ? 'Xem ảnh gốc' : 'Xem đánh dấu'}
-              </Text>
+              <TextPill small icon="layers-outline" label={overlay ? 'Xem ảnh gốc' : 'Xem đánh dấu'} />
             </Pressable>
           )}
         </View>

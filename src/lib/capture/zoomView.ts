@@ -47,3 +47,34 @@ export const placeUnder = (point: Point, at: Point, zoom: number, limit: ZoomLim
 export const nextZoom = (zoom: number): 1 | 2 | 4 => (zoom < 1.95 ? 2 : zoom < 3.9 ? 4 : 1);
 
 export const zoomText = (zoom: number) => `${String(Math.round(zoom * 10) / 10).replace('.', ',')}×`;
+
+/** Nút phóng cao 48, rộng tối đa 64, cách mép 8; chừa thêm 4 để không sát tem. */
+const BUTTON = { w: 76, h: 60 },
+  EDGE = 8;
+
+/**
+ * Góc đặt nút phóng để không che các tem ở mức 1×. Ưu tiên dưới phải như mọi màn, rồi dưới trái, trên phải, trên trái.
+ * Góc nào cũng có tem thì giữ dưới phải.
+ */
+export function freeCorner(
+  { width, height }: { width: number; height: number },
+  quads: readonly (readonly Point[])[] = [],
+): { left?: number; top?: number } {
+  const covers = (onLeft: boolean, onTop: boolean) =>
+    quads.some((q) => {
+      const xs = q.map((p) => p[0] * width),
+        ys = q.map((p) => p[1] * height);
+      return (
+        (onLeft ? Math.min(...xs) < BUTTON.w : Math.max(...xs) > width - BUTTON.w) &&
+        (onTop ? Math.min(...ys) < BUTTON.h : Math.max(...ys) > height - BUTTON.h)
+      );
+    });
+  const corners = [
+    [false, false],
+    [true, false],
+    [false, true],
+    [true, true],
+  ] as const;
+  const [onLeft, onTop] = corners.find(([l, t]) => !covers(l, t)) ?? corners[0];
+  return { ...(onLeft ? { left: EDGE } : {}), ...(onTop ? { top: EDGE } : {}) };
+}
