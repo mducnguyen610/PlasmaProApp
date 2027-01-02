@@ -5,12 +5,15 @@ export interface SteadySample {
   reason: string;
   source: SteadySource;
 }
-export const HOLD_MS = 3000;
+/** Giữ xanh liên tục chừng này thì tự chụp. Chốt 1 giây ngày 02/01/2027, trước đó là 3 giây. */
+export const HOLD_MS = 1000;
 export const MAX_SAMPLE_AGE = 1600;
 export interface HoldState {
   since: number | null;
   lastSampleAt: number | null;
   fired: boolean;
+  /** Khung vừa trượt tem trong lúc đang đếm. Chỉ bỏ qua một khung, khung trượt thứ hai liền sau thì đếm lại. */
+  missedAt?: number;
 }
 export const emptyHold = (): HoldState => ({ since: null, lastSampleAt: null, fired: false });
 

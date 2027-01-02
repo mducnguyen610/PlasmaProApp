@@ -14,7 +14,7 @@ export const captions = {
   outline:
     'Kiểm tra đường viền gợi ý nếu có. Khi cần, kéo điểm trên viền đến sát bờ hoặc khoanh thủ công bằng một nét liên tục.',
   target: 'Chạm bên trong vết thương, cách xa bờ.',
-  head: 'Chạm về phía đầu bệnh nhân. Kéo đầu mũi tên để chỉnh hướng.',
+  head: 'Chạm về phần cơ thể được hỏi. Kéo đầu mũi tên để chỉnh hướng.',
   drag: 'Kéo điểm trên đường viền đến sát bờ vết thương.',
   tissue: 'Khoanh kín từng vùng mô. Kiểm tra phần chưa phân loại.',
   points: 'Chạm theo bờ. Đặt ít nhất ba điểm rồi chọn “Khép viền”.',

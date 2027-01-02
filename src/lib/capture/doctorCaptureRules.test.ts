@@ -12,6 +12,7 @@ import { shotWarnings, warningNotice, warningText } from './shotWarnings.ts';
 import { doctorWoundName, hasWoundLocation, woundIdentity } from '../wound/woundIdentity.ts';
 import type { LightIssue } from './readiness';
 import { cameraPrompt, scanArrow } from '../../components/capture/cameraPrompt.ts';
+import { shotInstruction } from './protocol.ts';
 
 const wound = (id: string, startDate?: string, extra = {}) => ({
   id,
@@ -64,6 +65,24 @@ assert.equal(hasWoundLocation({ location: '   ' }), false, 'BC02-A');
 assert.equal(hasWoundLocation({ location: null }), false, 'BC02-A');
 assert.equal(hasWoundLocation({ location: 'Gót phải (ghi tay)' }), true, 'BC02-A hồ sơ cũ có vị trí bằng chữ');
 
+// Đổi góc chụp: câu nhắc nêu cả chỗ đưa máy tới và hướng ống kính. Tem trôi ra mép thì nhắc nghiêng lại, không nhắc dịch tiếp.
+{
+  const at = (index: number, stamps: object) =>
+    cameraPrompt({
+      allowed: true,
+      gate: { checks: [] },
+      reference: {},
+      guidance: { mode: 'standard', index, tip: '', stamps: { count: 1, required: 1, ...stamps } },
+    } as unknown as Parameters<typeof cameraPrompt>[0]).action;
+  const edge = { status: 'review', overlay: { markers: [{ issues: ['near_edge'] }] } };
+  assert.equal(at(1, edge), 'Tem sát mép khung. Hãy nghiêng máy về phía tem');
+  assert.equal(at(0, edge), 'Tem sát mép khung. Hãy đưa tem vào trong');
+  const gone = { missing: true, count: 0, lost: 'edge' };
+  assert.equal(at(4, gone), 'Tem ra khỏi khung. Hãy nghiêng máy về phía tem');
+  assert.equal(at(0, gone), 'Tem ra khỏi khung. Hãy đưa tem vào trong');
+  for (const i of [1, 2, 3, 4]) assert.match(shotInstruction('standard', i).detail, /^Đưa máy .+, hướng vào vết$/);
+}
+
 // BC03: mũi tên theo đúng hướng của câu nhắc, đủ 4 hướng.
 {
   const words = { trái: 'trái', phải: 'phải', lên: 'lên', xuống: 'xuống' };
@@ -94,7 +113,7 @@ assert.equal(hasWoundLocation({ location: 'Gót phải (ghi tay)' }), true, 'BC0
   assert.deepEqual(say('dark', 0), ['Chưa thấy tem. Hãy đưa tem vào khung', true], 'đỏ được nhắc trước cam');
   assert.deepEqual(say(undefined, 1), ['Mới thấy 1 tem. Hãy đưa đủ 2 tem vào khung', true]);
   assert.deepEqual(say('dark'), ['Ảnh hơi tối. Hãy thử bật flash', false]);
-  assert.deepEqual(say('glare'), ['Ảnh bị lóa. Hãy nghiêng máy một chút', false]);
+  assert.deepEqual(say('glare'), ['Ảnh bị lóa. Hãy đổi hướng đèn', false]);
   for (const move of Object.keys(words) as Dir[]) {
     for (const status of ['insufficient', 'weak']) {
       const p = cameraPrompt(controller(move, status));

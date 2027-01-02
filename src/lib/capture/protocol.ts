@@ -17,10 +17,10 @@ export type Mode = Framing['mode'];
 export const isWhole = (mode: Mode) => mode === 'standard' || mode === 'large';
 
 /**
- * Thứ tự chụp toàn vết, theo vị trí trong ANGLES. Hai ảnh nghiêng đi trước để kiểm tra ánh sáng, tem và khung;
- * ảnh chính diện dùng để đo và gán nhãn ở vị trí 3; hai ảnh sau đối chiếu góc với ảnh chính diện.
+ * Thứ tự chụp toàn vết, theo vị trí trong ANGLES. Ảnh chính diện dùng để đo và gán nhãn nên chụp đầu tiên, lúc tay chưa mỏi;
+ * bốn ảnh nghiêng đo và đối chiếu góc theo ảnh đó. Từ 26/12/2026 đến 02/01/2027 ảnh chính diện ở vị trí 3.
  */
-export const SHOT_ORDER = [1, 2, 0, 3, 4] as const;
+export const SHOT_ORDER = [0, 1, 2, 3, 4] as const;
 
 /**
  * Góc chụp của từng vị trí trong bộ: ảnh đã chụp giữ góc của nó, các vị trí còn trống lấy góc chưa có theo SHOT_ORDER.
@@ -63,6 +63,17 @@ export const stampRule = {
   planes: 'Dán ít nhất 1 tem trên mỗi mặt. Ảnh toàn cảnh cần thấy tem của cả hai mặt.',
 } as const;
 
+/**
+ * Đổi góc chụp là một động tác: máy đi vòng sang một bên, ống kính vẫn hướng vào vết. Chỉ dịch thẳng thì góc không đổi,
+ * chỉ nghiêng tại chỗ thì vết ra khỏi khung. Từ "dịch" chỉ dùng khi chụp từng phần, lúc máy giữ song song với da.
+ */
+export const ORBIT_TEXT = {
+  trái: 'Đưa máy sang trái, hướng vào vết',
+  phải: 'Đưa máy sang phải, hướng vào vết',
+  lên: 'Đưa máy lên trên, hướng vào vết',
+  xuống: 'Đưa máy xuống dưới, hướng vào vết',
+} as const;
+
 export function shotInstruction(mode: Framing['mode'], index: number) {
   if (mode === 'planes')
     return {
@@ -78,13 +89,7 @@ export function shotInstruction(mode: Framing['mode'], index: number) {
   if (mode !== 'sections')
     return {
       title: ANGLES[index],
-      detail: [
-        'Lấy trọn bờ vết thương',
-        'Dịch máy sang trái',
-        'Dịch máy sang phải',
-        'Dịch máy lên trên',
-        'Dịch máy xuống dưới',
-      ][index],
+      detail: ['Lấy trọn bờ vết thương', ORBIT_TEXT.trái, ORBIT_TEXT.phải, ORBIT_TEXT.lên, ORBIT_TEXT.xuống][index],
     };
   const part = [
     'Lấy bờ đầu',

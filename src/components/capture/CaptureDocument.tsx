@@ -9,6 +9,7 @@ import { Text } from '../base/Text';
 import { lessons, type Topic } from '@/lib/roles/doctorHelp';
 import { MarkingFrame } from '@/components/capture/MarkingFrame';
 import { useZoom } from '@/components/capture/useZoom';
+import { shareFile } from '@/lib/shareFile';
 import { inkFor, radius, T, space } from '@/theme';
 
 // Bản xem nhanh được kết xuất từ chính PDF. Metro cần đường dẫn tĩnh để đóng gói ngoại tuyến.
@@ -112,7 +113,7 @@ export function CaptureDocument({ topic, dark }: { topic?: Topic; dark?: boolean
       } else {
         const { localUri } = await asset.downloadAsync();
         if (!localUri || !(await Sharing.isAvailableAsync())) throw new Error('PDF');
-        await Sharing.shareAsync(localUri, {
+        await shareFile(localUri, {
           mimeType: 'application/pdf',
           UTI: 'com.adobe.pdf',
           dialogTitle: 'Tài liệu buồng chụp',

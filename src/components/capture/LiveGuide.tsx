@@ -98,7 +98,7 @@ export function ReferenceBand({
 
 export const arrows = { trái: 'arrow-back', phải: 'arrow-forward', lên: 'arrow-up', xuống: 'arrow-down' } as const;
 
-/** Cung chỉ hướng: cam kèm mũi tên khi cần dịch máy, xanh lá khi đã đúng góc. */
+/** Cung chỉ hướng: cam kèm mũi tên khi cần đưa máy tới, xanh lá khi đã đúng góc. */
 export type Arc = ReturnType<typeof arcSpot> & { side: Direction; done: boolean };
 
 export function LiveGuide({
@@ -123,7 +123,7 @@ export function LiveGuide({
       accessibilityRole="image"
       accessibilityLabel={
         [
-          arc && (arc.done ? 'Đã đúng góc' : 'Gợi ý dịch máy sang hướng ' + arc.side),
+          arc && (arc.done ? 'Đã đúng góc' : 'Gợi ý đưa máy sang hướng ' + arc.side),
           stability === 'steady' && 'Khung hình ổn định',
         ]
           .concat(

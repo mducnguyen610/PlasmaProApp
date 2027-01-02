@@ -4,6 +4,7 @@ export interface SmallFrame {
   height: number;
   channels: number;
   focal?: number;
+  patch?: undefined;
 }
 
 export function base64ToBytes(base64: string): Uint8Array {

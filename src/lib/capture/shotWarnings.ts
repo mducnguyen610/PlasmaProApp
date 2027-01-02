@@ -1,4 +1,5 @@
-import { angleBetween, DEFAULT_FOCAL, stampNormal, type Vec } from './viewAngle.ts';
+import { angleBetween, DEFAULT_FOCAL, stampNormal, stampPoses, type Vec } from './viewAngle.ts';
+import type { Quad } from '../measure/stampCalibration';
 import type { CaptureShot } from '../types';
 import { PREVIEW_PROFILE, similarPreview } from './quality.ts';
 import {
@@ -57,6 +58,15 @@ function turned(base: CaptureShot['capture'] | null, other: CaptureShot['capture
   const angles = normals(other).map((n) => Math.min(...from.map((m) => angleBetween(m, n))));
   return Math.max(0, ...angles.filter(Number.isFinite));
 }
+/**
+ * Độ nghiêng của máy so với tem, độ. Độ dẹt tính theo tia nhìn tới tem nên tem nằm xa tâm khung bị tính thừa: trên Sony XQ-AS52
+ * một ảnh thẳng lệch 10° bị tính 15°, và đĩa góc báo đạt còn ảnh chụp lại bị nhắc chụp lại. Chỉ nhắc khi cả hai cách đo cùng vượt.
+ */
+const leastTilt = (q: Quad, width: number, height: number) =>
+  Math.min(
+    stampTilt(q, width, height),
+    ...stampPoses(q, width, height, DEFAULT_FOCAL).map((p) => angleBetween(p.normal, [0, 0, 1])),
+  );
 const flagged = (state: string) => state === 'warn' || state === 'fail';
 
 /** Ảnh dùng để đo: ảnh chính diện của toàn vết, hoặc ảnh chụp thẳng của từng mặt. */
@@ -112,7 +122,7 @@ export function shotWarnings(shots: Pick<CaptureShot, 'previewGrid' | 'capture'>
         });
       else if (
         measures(mode, i, front) &&
-        Math.min(...framing.stamps.map((s) => stampTilt(s, width, height))) >
+        Math.min(...framing.stamps.map((s) => leastTilt(s, width, height))) >
           (isWhole(mode) ? MAX_FRONT_TILT : MAX_MEASURE_TILT)
       )
         out.push({ kind: 'tilt', text: 'Máy nghiêng nhiều so với tem', notice: 'chưa chụp thẳng vào mặt vết' });
@@ -158,7 +168,7 @@ export function frontAdvice({ quality: q, wound }: Pick<CaptureShot['capture'], 
     flagged(q.reflection) ||
     (flagged(q.lighting) && (q.metrics?.clippedFraction ?? 0) > PREVIEW_PROFILE.clippedFraction)
   )
-    return 'Ảnh trước bị lóa. Hãy nghiêng máy một chút';
+    return 'Ảnh trước bị lóa. Hãy đổi hướng đèn';
   if (flagged(q.lighting)) return 'Ảnh trước bị tối. Hãy ra vị trí sáng hơn';
   return null;
 }

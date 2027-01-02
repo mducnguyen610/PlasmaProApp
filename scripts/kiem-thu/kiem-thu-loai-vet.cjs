@@ -114,8 +114,8 @@ const HAI_MAT = [
       'Đủ 5 ảnh, mỗi ảnh hai tem, đo trên ảnh chính diện',
       n.shots.length === 5 &&
         n.shots.every((x) => x.capture.framing.mode === 'large' && x.capture.framing.stamps.length === 2) &&
-        n.representativeKey === n.shots[2].key &&
-        n.shots.map((x) => x.capture.framing.view).join() === '1,2,0,3,4',
+        n.representativeKey === n.shots[0].key &&
+        n.shots.map((x) => x.capture.framing.view).join() === '0,1,2,3,4',
     );
     rec('VL-06', 'Có so diện tích theo hai tem', /Lệch/.test(await body(p)), await body(p));
     await anh(p, 'vet-lon-vien');
@@ -151,7 +151,7 @@ const HAI_MAT = [
         await nhan(p),
       );
       if (n === 2) {
-        await btn(p, 'Tiếp tục tự chụp').click();
+        await btn(p, 'Bật tự chụp').click();
         await wait(p, 900);
         rec('HM-04', 'Tự chụp phải chờ bác sĩ xác nhận đúng mặt', await hoi(p, () => mot(p, 'xac-nhan-goc')));
         await anh(p, 'hai-mat-mat-1');

@@ -16,7 +16,7 @@ const arrows = ['arrow-forward', 'arrow-down', 'arrow-back', 'arrow-up'] as cons
 export function DirectionPicker({ select }: { select: (edge: Edge) => void }) {
   return (
     <View style={{ gap: space.m }}>
-      <Text style={{ color: stage.text, fontSize: T.titleM, fontWeight: '700' }}>Bạn sẽ dịch máy theo hướng nào?</Text>
+      <Text style={{ color: stage.text, fontSize: T.titleM, fontWeight: '700' }}>Bạn sẽ đưa máy theo hướng nào?</Text>
       <Text style={{ color: stage.textSoft }}>
         Bắt đầu ở một đầu vết thương. Chọn hướng đi tới đầu còn lại theo màn hình điện thoại.
       </Text>
@@ -65,7 +65,7 @@ const placeRule = {
 const signals = [
   ['Đỏ', 'Chưa nên chụp, ảnh có thể không dùng được. Hãy làm theo câu nhắc.', stage.red, 'close-circle'],
   ['Cam', 'Chụp được nhưng nên chỉnh thêm theo câu nhắc.', stage.amber, 'alert-circle'],
-  ['Xanh', 'Giữ yên 3 giây để máy tự chụp khi đang bật tự động.', stage.green, 'checkmark-circle'],
+  ['Xanh', 'Bấm để chụp. Nếu đã bật tự chụp, giữ yên 1 giây để máy tự chụp.', stage.green, 'checkmark-circle'],
   ['Xám', 'Đang mở camera, đang chụp hoặc kiểm tra ảnh. Chờ một chút.', stage.textSoft, 'ellipsis-horizontal-circle'],
 ] as const;
 
@@ -188,10 +188,14 @@ export function CaptureTraining({
           <>
             <Grip tilt={false} />
             <Text style={copy}>
-              Cầm chắc hai cạnh bằng hai tay. Giữ điện thoại song song với vùng chụp. Đặt vết ở giữa khung.
+              Cầm chắc hai cạnh bằng hai tay, tì khuỷu tay nếu được. Giữ điện thoại song song với vùng chụp. Đặt vết ở
+              giữa khung.
             </Text>
             <Grip tilt />
-            <Text style={copy}>Khi đổi góc, dịch cả máy rồi nghiêng nhẹ ống kính về tâm. Tránh để tay che sáng.</Text>
+            <Text style={copy}>
+              Khi đổi góc, đưa máy sang bên khoảng 5 đến 7 cm và nghiêng về phía vết. Giữ vết ở giữa khung. Tránh để tay
+              che sáng.
+            </Text>
           </>
         )}
         {practice && (
@@ -216,7 +220,7 @@ export function CaptureTraining({
                         ? '. Giữ máy song song với mặt đó. Ảnh này dùng để đo.'
                         : ' để xem bờ. Xác nhận khi máy yêu cầu.')
                   : view === 0
-                    ? 'Chụp chính diện, lấy trọn bờ và đủ tem. Ảnh này dùng để đo và gán nhãn. Chỉnh theo nhắc nhở của hai ảnh trước rồi mới chụp.'
+                    ? 'Chụp chính diện, lấy trọn bờ và đủ tem. Ảnh này dùng để đo và gán nhãn. Bốn ảnh sau lấy ảnh này làm mốc, nên hãy hướng thẳng vào vết.'
                     : hint.detail + '. Đưa chấm trên đĩa góc vào vòng, hoặc nhấn “Xác nhận góc”.'}
             </Text>
             {/* Vừa khung và Vết lớn học chung bài này nên nêu cả hai quy tắc tem. */}

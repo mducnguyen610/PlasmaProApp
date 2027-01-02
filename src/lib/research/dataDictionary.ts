@@ -15,6 +15,7 @@ import {
 import { AREA_METHOD_LABEL } from './datasetPackage.ts';
 import { PLAN_STATUS, WOUND_STATUS } from '../format.ts';
 import { IMAGE_TYPE_LABEL, TRAIT_LEVEL_LABEL, TRAITS } from '../images/imageLabel.ts';
+import { HEAD_REFERENCE_LABEL, HEAD_SOURCE_LABEL } from '../images/bodyDirection.ts';
 import { FRAME_FIT_LABEL } from '../images/photoMarks.ts';
 import { MODE_NAME } from '../capture/protocol.ts';
 import { PWAT_FIELDS, PWAT_VERSION, pwatItem } from '../assessment/pwat.ts';
@@ -150,6 +151,17 @@ const LABELS: Record<string, Spec> = {
     'Góc chụp trong bộ ảnh',
     'Chính diện, Từ trái, Từ phải, Từ trên, Từ dưới; bộ hai mặt ghi Toàn cảnh, Mặt 1, Mặt 2. Trống khi không xác định. Không suy từ số thứ tự ảnh.',
   ),
+  head_angle_deg: num(
+    'Hướng cơ thể trên ảnh',
+    'độ',
+    '0 là phía trên ảnh, tăng theo chiều kim đồng hồ. Đọc cùng head_reference. Trống khi chưa xác định.',
+  ),
+  head_reference: code(
+    'Mốc của head_angle_deg',
+    HEAD_REFERENCE_LABEL,
+    'Phần cơ thể mà hướng chỉ về, chọn theo vị trí vết. Ảnh lưu trước 02/01/2027 luôn là head.',
+  ),
+  head_source: code('Cách xác định hướng', HEAD_SOURCE_LABEL),
 };
 
 const PATIENTS: Record<string, Spec> = {
@@ -378,7 +390,9 @@ export const LABEL_JSON: Record<string, Spec> = {
   stamp_confirmed: { ...LABELS.stamp_confirmed, type: 'boolean', categories: undefined },
   stamp_comparison_cm2: obj('Diện tích theo các tem đối chiếu', 'Đơn vị cm².', 'array'),
   frame_fit: code('Phạm vi vết trong khung', FRAME_FIT_LABEL),
-  head_angle_deg: num('Hướng đầu người bệnh', 'độ'),
+  head_angle_deg: LABELS.head_angle_deg,
+  head_reference: LABELS.head_reference,
+  head_source: LABELS.head_source,
   measure_lines: obj('Đường đo dài và rộng', 'length và width, mỗi đường hai điểm [x, y].'),
   manual_dims_cm: obj('Dài và rộng đo tay', 'length và width, đơn vị cm.'),
   ai: obj(

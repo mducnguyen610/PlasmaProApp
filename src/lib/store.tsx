@@ -2996,6 +2996,13 @@ export const captureGuidance = {
   writeSeen: (seen: string[]) => AsyncStorage.setItem(guideSeenKey, JSON.stringify(seen)),
 };
 
+const pulseKey = 'plasmapro.capture.pulse.v1';
+/** Rung báo khi chụp ảnh. Mặc định bật. */
+export const capturePulse = {
+  read: async () => (await AsyncStorage.getItem(pulseKey).catch(() => null)) !== 'off',
+  write: (enabled: boolean) => AsyncStorage.setItem(pulseKey, enabled ? 'on' : 'off'),
+};
+
 // Không dùng cờ hướng dẫn cũ để bỏ qua thực hành V5. Mỗi bác sĩ học một lần trên máy.
 export const captureTraining = {
   read: async (id: string) =>

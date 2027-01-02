@@ -8,7 +8,7 @@ import { arrows } from './LiveGuide';
 import { touchArea, useZoom, useZoomGestures, ZoomButton } from './useZoom';
 import { useInk } from '@/components/base/surface';
 import { Text } from '@/components/base/Text';
-import { shotName, type Mode } from '@/lib/capture/protocol';
+import { isWhole, shotName, type Mode } from '@/lib/capture/protocol';
 import { clampView, freeCorner, pointUnder } from '@/lib/capture/zoomView';
 import type { Point } from '@/lib/images/photoMarks';
 import { SET_MAX as MAX } from '@/lib/capture/captureSet';
@@ -18,6 +18,11 @@ export interface ShotView {
   key: string;
   uri: string;
 }
+
+/** Hướng đưa máy của từng góc toàn vết, theo vị trí trong ANGLES. Chính diện không có hướng. */
+const VIEW_ARROW = [null, 'trái', 'phải', 'lên', 'xuống'] as const;
+/** Ô đủ cao để mũi tên đứng dưới số. */
+const STACKED = 56;
 
 /** Dấu cảnh báo ở góc ô, có nền riêng để nhìn rõ trên mọi ảnh. */
 function WarningMark({ index }: { index: number }) {
@@ -84,6 +89,8 @@ export function ShotStrip({
         {Array.from({ length: MAX }, (_, i) => {
           const shot = shots[i],
             active = current === i;
+          // Ô chưa chụp cho biết trước góc sẽ chụp, không phải nhớ số nào là góc nào.
+          const toward = sections ? (active ? arrow : null) : isWhole(mode) ? VIEW_ARROW[views[i]] : null;
           return (
             <Pressable
               key={i}
@@ -109,12 +116,17 @@ export function ShotStrip({
               {shot ? (
                 <Image source={{ uri: shot.uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
               ) : (
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flexDirection: !sections && cell >= STACKED ? 'column' : 'row', alignItems: 'center' }}>
                   <Text style={{ fontSize: T.titleM, fontWeight: '700', color: active ? K.bg : K.textSoft }}>
                     {i + 1}
                   </Text>
-                  {active && !!arrow && (
-                    <AppIcon testID={'mui-ten-o-' + arrow} name={arrows[arrow]} size={20} color={K.bg} />
+                  {!!toward && (
+                    <AppIcon
+                      testID={'mui-ten-o-' + toward}
+                      name={arrows[toward]}
+                      size={20}
+                      color={active ? K.bg : K.textSoft}
+                    />
                   )}
                 </View>
               )}

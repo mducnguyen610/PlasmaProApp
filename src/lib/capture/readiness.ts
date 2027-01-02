@@ -32,7 +32,7 @@ export function lightAdvice(issue: LightIssue, flash = false): string {
     case 'too_bright':
       return flash ? 'Ảnh đang quá sáng. Hãy tắt flash' : 'Ảnh đang quá sáng. Hãy tránh đèn chiếu trực tiếp';
     case 'glare':
-      return flash ? 'Ảnh bị lóa. Hãy thử tắt flash' : 'Ảnh bị lóa. Hãy nghiêng máy một chút';
+      return flash ? 'Ảnh bị lóa. Hãy thử tắt flash' : 'Ảnh bị lóa. Hãy đổi hướng đèn';
     case 'uneven':
       return 'Tem hoặc vết bị bóng che. Hãy đổi vị trí đứng';
   }
@@ -55,7 +55,9 @@ export function lightCheck(
   stamp: StampLight | null = null,
 ): Pick<LiveCheck, 'ok' | 'detail' | 'issue'> {
   if (stamp?.issue) return { ok: false, detail: lightAdvice(stamp.issue), issue: stamp.issue };
-  if (!wound || wound.meanLuma === null) return { ok: null, detail: 'Đang đo độ sáng…' };
+  // Chưa dò được vết (giấy, da lành) mà tem đủ sáng thì vẫn kết luận được.
+  if (!wound || wound.meanLuma === null)
+    return stamp?.read ? { ok: true, detail: 'Đủ sáng' } : { ok: null, detail: 'Đang đo độ sáng…' };
   const issue: LightIssue | null =
     !stamp?.read && wound.meanLuma < TOO_DARK_LUMA
       ? 'too_dark'

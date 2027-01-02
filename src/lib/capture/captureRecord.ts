@@ -43,7 +43,15 @@ import { applyTissue, regionProblems, type TissueRegion } from '../measure/tissu
 import type { CaptureMetadata } from './types.ts';
 import { MEASURE_METHODS } from '../measure/measureMethod.ts';
 import { buildFilename } from '../naming.ts';
-import { marksProblem, measurable, type FrameFit, type ManualDims, type Segment } from '../images/photoMarks.ts';
+import { headByStamp } from '../images/bodyDirection.ts';
+import {
+  marksProblem,
+  measurable,
+  type FrameFit,
+  type HeadMark,
+  type ManualDims,
+  type Segment,
+} from '../images/photoMarks.ts';
 import type {
   Account,
   AppData,
@@ -239,7 +247,7 @@ export interface CaptureRecordInput {
   marks?: {
     frameFit: FrameFit;
     target?: Point | null;
-    head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null;
+    head: Omit<HeadMark, 'at' | 'by'> | null;
     lines: { length: Segment | null; width: Segment | null } | null;
     dims: ManualDims | null;
   };
@@ -692,7 +700,10 @@ function buildRecord(
     const m = input.marks;
     image.frameFit = m.frameFit;
     if (m.target) image.target = { point: [m.target[0], m.target[1]], at: now, by: actor!.id };
-    if (m.head) image.head = { deg: m.head.deg, source: m.head.source, at: now, by: actor!.id };
+    if (m.head) {
+      image.head = { ...m.head, at: now, by: actor!.id };
+      supporting = supporting.map((s) => withHead(s, headByStamp(image, s)));
+    }
     if (m.lines && (m.lines.length || m.lines.width))
       image.lines = { length: m.lines.length, width: m.lines.width, at: now, by: actor!.id };
     if (input.independentArea)
@@ -983,7 +994,7 @@ export interface ImageMarksInput {
   imageId: string;
   frameFit: FrameFit;
   target: Point | null;
-  head: { deg: number; source: 'doctor' | 'previous_confirmed' } | null;
+  head: Omit<HeadMark, 'at' | 'by'> | null;
   outline: { points: Point[]; source: 'ai_edited' | 'seeded' | 'manual' } | null;
   verification: { status: VerificationStatus; referenceAreaCm2: number | null; referenceMethod: string | null } | null;
   lines: { length: Segment | null; width: Segment | null } | null;
@@ -1065,6 +1076,10 @@ export function reconcileReference(im: WoundImage): WoundImage {
   return { ...im, verification: { ...v, referenceAreaCm2: im.areaCm2, referenceMethod: method } };
 }
 
+function withHead({ head: _old, ...im }: WoundImage, head: HeadMark | undefined): WoundImage {
+  return head ? { ...im, head } : im;
+}
+
 export function applyImageMarks(
   d: AppData,
   input: ImageMarksInput,
@@ -1123,9 +1138,11 @@ export function applyImageMarks(
   set(
     'head',
     input.head
-      ? im.head?.deg === input.head.deg && im.head.source === input.head.source
+      ? im.head?.deg === input.head.deg &&
+        im.head.source === input.head.source &&
+        im.head.reference === input.head.reference
         ? im.head
-        : { deg: input.head.deg, source: input.head.source, at: now, by }
+        : { ...input.head, at: now, by }
       : undefined,
   );
   const lines = input.lines && (input.lines.length || input.lines.width) ? input.lines : null;
@@ -1215,7 +1232,15 @@ export function applyImageMarks(
   set('tissue', applyTissue(im.tissue, regions, by, now, input.tissue.confirm && regions.length > 0));
   // Tem đổi (vị trí, kích thước, không có tem) hoặc dấu đổi thì tính lại ước tính từ tem.
   const stamped = applyStamp(next, input.stamp, by, now, fail, input.review);
-  const out = { ...d, images: d.images.map((i) => (i.id === im.id ? stamped : i)) };
+  // Hướng đổi thì các ảnh khác trong bộ suy lại theo tem. Hướng bác sĩ tự đặt trên ảnh khác thì giữ.
+  const turned = (i: WoundImage) =>
+    im.captureSetId && i.captureSetId === im.captureSetId && (!i.head || i.head.source === 'stamp')
+      ? withHead(i, headByStamp(stamped, i))
+      : i;
+  const out = {
+    ...d,
+    images: d.images.map((i) => (i.id === im.id ? stamped : stamped.head === im.head ? i : turned(i))),
+  };
   // Ảnh đại diện mới vừa có số đo: tính lại những gì còn cần xác nhận lại (không tự xóa cờ chỉ vì có hình học).
   return im.captureSetId ? applyRefreshReconfirm(out, im.captureSetId, now) : out;
 }

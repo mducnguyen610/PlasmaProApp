@@ -1,4 +1,5 @@
-import { angleText, cameraPrompt, CHECKING, SHOOTING, READING_ANGLE } from './cameraPrompt';
+import { holdsPrompt, PROMPT_MS, samePrompt, type ShownPrompt } from '@/lib/capture/promptHold';
+import { angleText, cameraPrompt, overshot, CHECKING, SHOOTING, READING_ANGLE } from './cameraPrompt';
 import { AimLayer, aimText } from './AimLayer';
 import { AngleDial } from './AngleDial';
 import { LiveGuide, ReferenceBand } from './LiveGuide';
@@ -9,6 +10,7 @@ import { useCaptureCamera } from '@/lib/capture/useCaptureCamera';
 import type { CaptureOptions } from '@/lib/capture/useCaptureCamera';
 import { AppIcon, type AppIconName } from '@/components/base/AppIcon';
 import { CameraView } from 'expo-camera';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Image } from 'expo-image';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Svg, { Circle } from 'react-native-svg';
@@ -20,8 +22,10 @@ import { Text } from '@/components/base/Text';
 import { ActionPressable, Button, Card, Disclosure, Muted } from '@/components/base/ui';
 import { WoundOverlay } from '@/components/wound/WoundOverlay';
 import { movement } from '@/lib/capture/liveGuidance';
-import { arcSpot, dialSpot, messageBox, messagePlace, pointsBox, type Place } from '@/lib/capture/stageLayout';
-import { coverMap } from '@/lib/capture/woundDetect';
+import { pulseReady, pulseTaken } from '@/lib/capture/pulse';
+import { capturePulse } from '@/lib/store';
+import { TRACE, traceStamp } from '@/lib/capture/stampTrace';
+import { arcSpot, overlaps, pointsBox } from '@/lib/capture/stageLayout';
 import { CAPTURE_DISTANCE } from '@/lib/capture/readiness';
 import { CAPTURE_PROFILE_LABEL, type GateCheck } from '@/lib/capture/gate';
 import { C, captureUI, radius, space, stage, T, type Ink } from '@/theme';
@@ -111,6 +115,11 @@ const SIGNAL = {
 } as const;
 type Signal = keyof typeof SIGNAL;
 const STOP_AFTER_MS = 500;
+/** Mất xanh lâu hơn mức này rồi xanh lại thì báo rung lần nữa. Ngắn hơn là tay run, không báo. */
+const REARM_MS = 2000;
+const FLASH_MS = 140;
+/** Đủ hai dòng chữ cỡ thường. */
+const MESSAGE_MIN = 64;
 
 /** true khi `on` đã giữ liên tục đủ `ms`. Tắt ngay khi `on` tắt. */
 function useSustained(on: boolean, ms: number) {
@@ -124,6 +133,22 @@ function useSustained(on: boolean, ms: number) {
     };
   }, [on, ms]);
   return on && held;
+}
+
+/** Lời nhắc đang hiện: giữ tối thiểu PROMPT_MS khi chỉ đổi từ việc chỉnh này sang việc chỉnh khác. */
+function useHeldPrompt(next: ShownPrompt) {
+  const [held, setHeld] = useState({ prompt: next, free: false });
+  // Mất số liệu thoáng qua thì giữ câu cũ, chỉ báo khi kéo dài.
+  const lost = useSustained(!!next.passing, PROMPT_MS);
+  const free = next.passing ? lost : held.free;
+  if (!samePrompt(held.prompt, next) && (free || !holdsPrompt(held.prompt, next)))
+    setHeld({ prompt: next, free: false });
+  useEffect(() => {
+    if (held.free) return;
+    const timer = setTimeout(() => setHeld((now) => (now === held ? { ...now, free: true } : now)), PROMPT_MS);
+    return () => clearTimeout(timer);
+  }, [held]);
+  return held.prompt;
 }
 
 function GateList({ checks }: { checks: GateCheck[] }) {
@@ -200,6 +225,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     cameraMounted,
     ready,
     busy,
+    locked,
     allowed,
     canTake,
     opening,
@@ -224,7 +250,6 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const { height: winH } = useWindowDimensions();
   const onStage = useSurface() === 'stage';
   const shutterDisabled = live ? !canTake : busy || opening;
-  const steady = stability === 'steady';
   const [countdown, setCountdown] = useState(0);
   // Đèn sáng liên tục, không nháy theo lần chụp: khung xem lấy mẫu bằng ảnh nhỏ nên chế độ nháy sẽ chớp liên tục.
   const [torch, setTorch] = useState(false);
@@ -250,8 +275,18 @@ export function CaptureCamera(props: CaptureCameraProps) {
     !error &&
     !issueCode &&
     (!guideIndex || !needTwo || ghost);
-  const good = canTake && lit && steady && aligned(guidance) && !holding && !error && !issueCode;
+  // Xanh là chụp được ngay, không đòi giữ yên: lúc bấm máy tự chờ tay yên. Chỉ tự chụp mới cần yên từ trước (autoStep).
+  const good = canTake && lit && aligned(guidance) && !holding && !error && !issueCode;
   const green = good && angleReady;
+  // Chỉ trượt tem ở khung này, mọi thứ khác vẫn đúng: tự chụp chưa đếm lại ngay.
+  const missed =
+    !good &&
+    angleReady &&
+    canTake &&
+    !holding &&
+    !error &&
+    !issueCode &&
+    (guidance.stamps.status === 'missing' || guidance.stamps.status === 'unknown');
   // Chỉ báo đỏ khi tình trạng kéo dài, để khung không nhấp nháy theo từng khung xem.
   const stopping = useSustained(!!prompt.stop && canTake, STOP_AFTER_MS);
   // Lỗi cần xử lý là đỏ. Đang mở camera hoặc kiểm tra ảnh chỉ là chờ, dùng màu trung tính.
@@ -266,12 +301,74 @@ export function CaptureCamera(props: CaptureCameraProps) {
             ? 'good'
             : 'adjust';
   const signal = SIGNAL[level].color;
+  // Bản gỡ lỗi: ghi mỗi lần điều kiện của viền xanh đổi, để biết điều kiện nào đang chặn.
+  const why = TRACE
+    ? JSON.stringify({
+        level,
+        auto: !!auto,
+        suspendAuto: !!suspendAuto,
+        step: guideIndex,
+        canTake,
+        lit,
+        light: gate.checks.find((c) => c.key === 'light')?.issue ?? null,
+        angleReady,
+        stability,
+        aligned: aligned(guidance),
+        stamps: guidance.stamps.status,
+        overlay: !!guidance.stamps.overlay,
+        warning: guidance.warning,
+        correction: guidance.correction,
+        quality: guidance.quality?.code,
+        prompt: prompt.action,
+      })
+    : '';
+  useEffect(() => {
+    if (why && liveVisible) traceStamp('gate', undefined, JSON.parse(why));
+  }, [why, liveVisible]);
   const counting = green && auto && autoAvailable && !suspendAuto && !busy;
   const side = Math.max(280, Math.min(440, Math.round(winH * (onStage ? 0.42 : 0.5))));
   const frame = compact && props.frame ? props.frame : { width: side, height: side };
   const K = useInk();
   const TONE_COLOR = toneColor(K);
   const overlayColor = TONE_COLOR[gate.allowed ? 'green' : liveWound?.found ? 'amber' : 'gray'];
+  // Chụp đủ 5 góc mất gần một phút mà không chạm màn hình, máy có thể tự tắt màn.
+  useEffect(() => {
+    if (!liveVisible) return;
+    void activateKeepAwakeAsync('buong-chup').catch(() => undefined);
+    return () => void deactivateKeepAwake('buong-chup').catch(() => undefined);
+  }, [liveVisible]);
+  const pulses = useRef(true);
+  useEffect(() => void capturePulse.read().then((on) => (pulses.current = on)), []);
+  // Bấm tay: rung một nhịp khi vừa đủ điều kiện. Tự chụp thì không, để không lay máy trong lúc đếm.
+  const armed = useRef<{ slot?: number; lostAt: number | null }>({ lostAt: null });
+  const inviting = green && !auto && compact && guideIndex !== undefined && !busy;
+  useEffect(() => {
+    const now = Date.now(),
+      last = armed.current;
+    if (!inviting) {
+      last.lostAt ??= now;
+      return;
+    }
+    const again = last.slot !== guideIndex || (last.lostAt !== null && now - last.lostAt >= REARM_MS);
+    if (again && pulses.current) pulseReady();
+    armed.current = { slot: guideIndex, lostAt: null };
+  }, [inviting, guideIndex]);
+  // Có ảnh: rung hai nhịp và chớp khung, để biết đã được đổi góc mà không phải đọc chữ.
+  const [flashed, setFlashed] = useState(false);
+  const wasShooting = useRef(false);
+  const { shooting } = controller;
+  useEffect(() => {
+    const done = wasShooting.current && !shooting && !error;
+    wasShooting.current = shooting;
+    if (!done || !compact) return;
+    if (pulses.current) pulseTaken();
+    setFlashed(true);
+  }, [shooting, error, compact]);
+  useEffect(() => {
+    if (!flashed) return;
+    const timer = setTimeout(() => setFlashed(false), FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [flashed]);
   // Giữ các thao tác ở chân màn, không chuyển camera hoặc bộ kiểm tra chất lượng ra ngoài.
   const actions = useRef({ start, take });
   useLayoutEffect(() => {
@@ -296,7 +393,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
       if (auto && (error || issueCode)) setAuto?.(false);
       return;
     }
-    const next = autoStep(hold.current, guidance, good, Date.now());
+    const next = autoStep(hold.current, guidance, good, Date.now(), missed);
     hold.current = next.state;
     setCountdown(Math.floor(next.progress * 30) / 30);
     if (next.fire) {
@@ -310,6 +407,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     busy,
     guidance,
     good,
+    missed,
     setAuto,
     verifyAngle,
     guideIndex,
@@ -317,16 +415,18 @@ export function CaptureCamera(props: CaptureCameraProps) {
     issueCode,
     liveVisible,
   ]);
-  const [place, setPlace] = useState<Place>('bottom');
-  const [messageSize, setMessageSize] = useState({ width: 220, height: 40 });
+  // Chỗ chừa cho thông báo ở mép dưới: lấy lần cao nhất đã hiện, để mũi tên không xê dịch theo số dòng.
+  const [messageRoom, setMessageRoom] = useState<number>(MESSAGE_MIN);
   const matched = needTwo && !!guideIndex && guidance.overlap?.status === 'matched';
-  const waiting = auto && (suspendAuto || busy);
+  // Ảnh trước còn đang kiểm mà đã hướng dẫn góc kế thì không hiện câu chờ.
+  const waiting = auto && (busy || (suspendAuto && !locked));
   const needsCorrection = prompt.tone === 'attention' || holding;
   const confirmNow = verifyAngle && manualAngle && !needsCorrection && autoAvailable && !waiting && allowed;
   const manualCheck = !angleReady && !needsCorrection;
   // Chưa có kết quả tem thì chưa có số đo góc: nói rõ đang đọc, không chỉ hướng như đã đo.
-  const readingAngle = manualCheck && manualAngle && !angle && guidance.stamps.status === 'unknown';
-  const instruction = !compact
+  // Ảnh trước còn đang kiểm thì nói luôn góc kế.
+  const readingAngle = !locked && manualCheck && manualAngle && !angle && guidance.stamps.status === 'unknown';
+  const liveText = !compact
     ? tip
     : waiting
       ? controller.shooting
@@ -343,7 +443,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
               ? prompt.action
               : manualCheck
                 ? angle?.toward
-                  ? angleText(angle.toward, !guideIndex)
+                  ? overshot(angle.toward, guideIndex ?? 0) + angleText(angle.toward, !guideIndex)
                   : readingAngle
                     ? READING_ANGLE
                     : tip
@@ -359,7 +459,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
                           ? tip
                           : prompt.action;
   // Một hướng duy nhất cho câu nhắc, cung chỉ hướng và nhãn trợ năng.
-  const move =
+  const liveMove =
     still || waiting || !allowed || readingAngle
       ? null
       : manualCheck
@@ -367,6 +467,16 @@ export function CaptureCamera(props: CaptureCameraProps) {
         : good || (manualAngle && angleReady)
           ? null
           : prompt.move;
+  const shown = useHeldPrompt({
+    text: liveText ?? '',
+    move: liveMove,
+    attention: prompt.tone === 'attention',
+    steady: compact && level === 'adjust' && !still && !waiting && !aimText(controller.aim),
+    passing: readingAngle || guidance.stamps.status === 'unknown',
+    slot: guideIndex,
+  });
+  const instruction = shown.text;
+  const move = shown.move as typeof liveMove;
   const angleDone =
     !still &&
     !readingAngle &&
@@ -379,9 +489,43 @@ export function CaptureCamera(props: CaptureCameraProps) {
   const stampBoxes = (guidance.stamps.overlay?.corners ?? []).map((q) =>
     pointsBox(q, view.width, view.height, space.s),
   );
+  // Mỗi thứ một chỗ cố định, không né tem: né thì tem trôi tới đâu câu nhắc và đĩa góc nhảy theo tới đó.
+  const messageZone = {
+    x: 0,
+    y: view.height - 2 * space.m - messageRoom,
+    width: view.width,
+    height: messageRoom + 2 * space.m,
+  };
+  const dialBox = { x: space.m, y: space.m, width: captureUI.dial, height: captureUI.dial };
+  const torchBox = {
+    x: view.width - space.m - captureUI.touch,
+    y: space.m,
+    width: captureUI.touch,
+    height: captureUI.touch,
+  };
+  // Khung quá nhỏ thì bỏ đĩa, mũi tên và câu nhắc vẫn chỉ đủ hướng.
+  const dial =
+    controller.dial &&
+    !still &&
+    !holding &&
+    guideIndex !== undefined &&
+    view.width > 0 &&
+    !overlaps(dialBox, messageZone) &&
+    !overlaps(dialBox, torchBox)
+      ? dialBox
+      : null;
+  const dialCovers = !!dial && stampBoxes.some((b) => overlaps(b, dial));
   const arc =
     target && view.width > 0
-      ? { ...arcSpot(view.width, view.height, target, stampBoxes), side: target, done: !move }
+      ? {
+          ...arcSpot(view.width, target === 'xuống' ? messageZone.y : view.height, target, [
+            messageZone,
+            torchBox,
+            ...(dial ? [dial] : []),
+          ]),
+          side: target,
+          done: !move,
+        }
       : null;
   // Chỉ một thông báo mỗi lúc: lỗi khóa chụp, rồi cảnh báo của ảnh vừa chụp, rồi hướng dẫn cho ảnh sắp chụp.
   const failure = still ? '' : error || (!allowed && ready ? (blocked[0] ?? statusText) : '');
@@ -402,48 +546,17 @@ export function CaptureCamera(props: CaptureCameraProps) {
         };
   // Nhãn đứng trên câu nhắc, để biết mức độ mà không cần nhớ nghĩa của màu.
   const verdict =
-    message.testID === 'huong-dan-chup' && !failure && !waiting && prompt.tone === 'attention'
+    message.testID === 'huong-dan-chup' && !failure && !waiting && shown.attention
       ? level === 'stop'
         ? 'Chưa nên chụp'
         : level === 'adjust'
           ? 'Nên chỉnh thêm'
           : null
       : null;
-  const woundBox =
-    liveWound?.found && liveWound.box && view.width > 0
-      ? (() => {
-          const map = coverMap(liveWound.width, liveWound.height, view.width, view.height),
-            { x, y, width, height } = liveWound.box;
-          const a = map.toView(x, y),
-            b = map.toView(x + width, y + height);
-          return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
-        })()
-      : null;
-  // Thông báo ở mép dưới, chuyển lên mép trên khi che tem, cung chỉ hướng hoặc vết.
-  const wanted =
-    view.width > 0
-      ? messagePlace(
-          place,
-          view,
-          messageSize,
-          space.m,
-          arc ? [...stampBoxes, arc.box] : stampBoxes,
-          woundBox ? [woundBox] : [],
-        )
-      : place;
-  if (wanted !== place) setPlace(wanted);
-  // Đĩa góc nhường chỗ cho tem, cung chỉ hướng và thông báo.
-  const dial =
-    controller.dial && !still && !holding && !waiting && guideIndex !== undefined && view.width > 0
-      ? dialSpot(view, captureUI.dial, space.m, captureUI.touch, messageBox(wanted, view, messageSize, space.m), [
-          ...stampBoxes,
-          ...(arc ? [arc.box] : []),
-        ])
-      : null;
   useLayoutEffect(() => {
     if (!onControls) return;
     onControls({
-      busy,
+      busy: locked,
       needsPermission,
       autoAvailable: autoAvailable || !!(auto && liveVisible && ready),
       confirmAngle: confirmNow ? () => confirmAngle(guideIndex) : undefined,
@@ -452,12 +565,10 @@ export function CaptureCamera(props: CaptureCameraProps) {
           testID="nut-chup-bo"
           accessibilityRole="button"
           accessibilityLabel={live ? (allowed ? (adding ? 'Chụp thêm' : 'Chụp ảnh') : 'Chờ camera') : 'Mở camera'}
-          accessibilityState={{ disabled: shutterDisabled, busy }}
+          accessibilityState={{ disabled: shutterDisabled, busy: locked }}
           disabled={shutterDisabled}
-          onPress={() => {
-            setAuto?.(false);
-            return live ? actions.current.take() : actions.current.start();
-          }}
+          // Chụp tay một góc khó không tắt tự chụp của các góc sau.
+          onPress={() => (live ? actions.current.take() : actions.current.start())}
           style={({ pressed }) => ({
             width: captureUI.shutter,
             height: captureUI.shutter,
@@ -500,7 +611,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
               justifyContent: 'center',
             }}
           >
-            {busy || opening ? (
+            {locked || opening ? (
               <ActivityIndicator color={stage.bg} />
             ) : !live ? (
               <AppIcon name="camera" size={28} color={stage.bg} />
@@ -518,7 +629,7 @@ export function CaptureCamera(props: CaptureCameraProps) {
     opening,
     live,
     allowed,
-    busy,
+    locked,
     shutterDisabled,
     adding,
     autoAvailable,
@@ -648,7 +759,15 @@ export function CaptureCamera(props: CaptureCameraProps) {
           />
         )}
         {dial && controller.dial && guideIndex !== undefined && (
-          <AngleDial at={dial} angle={controller.dial} index={guideIndex} done={angleReady && level !== 'stop'} />
+          <AngleDial
+            at={dial}
+            angle={controller.dial}
+            target={controller.aimView}
+            index={guideIndex}
+            done={angleReady && level !== 'stop'}
+            paused={!controller.dialLive}
+            faint={dialCovers}
+          />
         )}
         {controller.canAim && !still && !holding && view.width > 0 && (
           <AimLayer width={view.width} height={view.height} aim={controller.aim} onAim={aimAt} />
@@ -692,6 +811,13 @@ export function CaptureCamera(props: CaptureCameraProps) {
             style={{ position: 'absolute', inset: 0, borderWidth: 3, borderColor: signal, borderRadius: radius.m }}
           />
         )}
+        {flashed && !still && (
+          <View
+            pointerEvents="none"
+            testID="chop-da-chup"
+            style={{ position: 'absolute', inset: 0, backgroundColor: stage.text, opacity: 0.45 }}
+          />
+        )}
         {still && (
           <Image
             testID="anh-can-quyet-dinh"
@@ -707,26 +833,23 @@ export function CaptureCamera(props: CaptureCameraProps) {
             testID="thong-bao-anh"
             style={{
               position: 'absolute',
-              // Ở mép trên thì chừa chỗ cho nút đèn, hai bên bằng nhau để câu vẫn nằm giữa.
-              left: place === 'top' && !still ? space.m + captureUI.touch + space.s : space.m,
-              right: place === 'top' && !still ? space.m + captureUI.touch + space.s : space.m,
-              [place]: space.m,
+              left: space.m,
+              right: space.m,
+              bottom: space.m,
               alignItems: 'center',
             }}
           >
             <View
               onLayout={({ nativeEvent: { layout } }) =>
-                setMessageSize((old) =>
-                  old.width === layout.width && old.height === layout.height
-                    ? old
-                    : { width: layout.width, height: layout.height },
-                )
+                setMessageRoom((old) => Math.max(old, Math.ceil(layout.height)))
               }
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: space.s,
-                maxWidth: '100%',
+                // Bề rộng và chiều cao không đổi theo câu dài ngắn, để mắt luôn nhìn một chỗ.
+                width: '100%',
+                minHeight: MESSAGE_MIN,
                 paddingHorizontal: space.m,
                 paddingVertical: space.s,
                 borderRadius: radius.m,

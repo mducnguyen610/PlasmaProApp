@@ -89,6 +89,29 @@ export function fromV5(encoded: string, partial = false): RecognitionResult {
   return regions.length ? { ...regions[0], alternatives: regions.slice(1) } : empty();
 }
 
+/** V5 không biết vị trí tem. Bỏ vùng nằm phần lớn trên tem, ưu tiên vùng lớn nhất còn lại. */
+export function offStamps(result: RecognitionResult, stamps: readonly Point[][]): RecognitionResult {
+  if (result.modelId !== V5_ID || !result.found || !stamps.length) return result;
+  const onStamp = ({ hull, box }: RecognitionResult) => {
+    if (!box) return false;
+    let inside = 0,
+      covered = 0;
+    for (let i = 0; i < 400; i++) {
+      const p: Point = [
+        box.x + (((i % 20) + 0.5) / 20) * box.width,
+        box.y + ((Math.floor(i / 20) + 0.5) / 20) * box.height,
+      ];
+      if (!pointInPolygon(p, hull)) continue;
+      inside++;
+      if (stamps.some((q) => pointInPolygon(p, q))) covered++;
+    }
+    return covered > inside * 0.6;
+  };
+  const { alternatives = [], ...first } = result;
+  const kept = [first as RecognitionResult, ...alternatives].filter((r) => !onStamp(r));
+  return kept.length ? { ...kept[0], alternatives: kept.slice(1) } : empty();
+}
+
 export function forTarget(result: RecognitionResult | null, target: Point | null): RecognitionResult | null {
   if (!target || result?.modelId !== V5_ID || !result.found) return result;
   const matches = [result, ...(result.alternatives ?? [])].filter((r) => pointInPolygon(target, r.hull));

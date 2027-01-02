@@ -42,11 +42,15 @@ async function run() {
       },
     };
     const mocks = {
+      './stampTrace': { TRACE: false, traceStamp: () => {} },
       'expo-image-manipulator': { ImageManipulator: { manipulate: () => context }, SaveFormat: { JPEG: 'jpeg' } },
       './tempPhoto': { discardTempPhoto: async (uris) => deleted.push(...uris) },
       './seedContour': {},
       './stampDetect': {},
+      'react-native': { Platform: { OS: 'android' }, findNodeHandle: () => 1 },
+      'expo-modules-core': { requireOptionalNativeModule: () => null },
       './viewAngle': { focalFromExif: () => null },
+      './readFine': { WHOLE_SIDE: 800 },
       './colorGrid': {
         inspectCharts: () => ({ readings: [], stamps: [], evidence: [], color: { status: 'unavailable' } }),
       },

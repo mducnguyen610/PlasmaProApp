@@ -105,7 +105,7 @@ async function run() {
     await tid('menu-gan-nhan').click();
     await page.getByText('Ảnh chỉ thấy một phần vết', { exact: true }).last().click();
     await tid('nhanh-vuot-khung').waitFor();
-    for (const name of ['Lưu ảnh', 'Bỏ qua hướng đầu', 'Tiếp', 'Lưu nhãn']) {
+    for (const name of ['Lưu ảnh', 'Bỏ qua', 'Tiếp', 'Lưu nhãn']) {
       await page.waitForTimeout(350); // Chờ hiệu ứng chuyển bước và khóa chống nhấn đúp.
       await page.getByRole('button', { name, exact: true }).first().click();
     }

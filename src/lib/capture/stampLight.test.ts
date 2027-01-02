@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 import { inspectPreview, trackingFrame } from './liveGuidance.ts';
 import { assessCapture, lightAdvice, type LightIssue } from './readiness.ts';
-import { STAMP_SRGB } from './stampColor.ts';
+import { sample, STAMP_SRGB } from './stampColor.ts';
 import { findStamps, inspectCharts } from './colorGrid.ts';
 import { evaluateCandidates, evaluatePixels, shrink, withStamps } from './quality.ts';
 import { stampLight } from './stampLight.ts';
@@ -51,7 +51,8 @@ for (const [name, skin] of [
   const at = (gain: number) => issue(scene(skin, () => gain));
   assert.equal(at(1), null, `${name}: đủ sáng`);
   assert.equal(at(0.5), null, `${name}: giảm nửa ánh sáng vẫn đủ`);
-  assert.equal(at(0.25), 'dark', `${name}: hơi tối`);
+  assert.equal(at(0.25), null, `${name}: bằng mức Sony chụp trong phòng, ảnh vẫn nét`);
+  assert.equal(at(0.2), 'dark', `${name}: hơi tối`);
   assert.equal(at(0.08), 'too_dark', `${name}: quá tối`);
 }
 assert.equal(issue(scene(DARK_SKIN, () => 3)), 'too_bright', 'ô trắng và ô xám cùng quá sáng');
@@ -76,6 +77,27 @@ const onCloth = (light: (x: number, y: number) => number) => {
 assert.equal(issue(onCloth(() => 0.8)), null, 'nền trắng không bị báo bóng che');
 assert.equal(issue(onCloth(shade(97, 537, 90))), 'uneven', 'tem trong bóng cạnh nền trắng');
 
+// Tem in trên giấy trắng sáng hơn ô trắng của tem, máy Sony: 34/34 khung bị báo bóng che dù không có bóng trên tem.
+const onPaper = (light: (x: number, y: number) => number) => {
+  const raster = scene([250, 240, 222], light);
+  for (let y = 500; y < 500 + SIDE; y++)
+    for (let x = 60; x < 60 + SIDE; x++) for (let c = 0; c < 3; c++) raster.data[4 * (y * W + x) + c] *= 0.78;
+  return raster;
+};
+const paper = read(onPaper(() => 0.85));
+assert.deepEqual([paper.count, paper.light?.issue], [1, null], 'giấy sáng hơn tem không phải bóng che');
+assert.equal(
+  issue(onPaper((x, y) => 1 - 0.8 * (1 - shade(97, 537, 110)(x, y)))),
+  'uneven',
+  'tem trong bóng trên giấy trắng',
+);
+// Tem dán trên da, cạnh đó là ga trắng sáng hơn ô trắng của tem.
+const besideCloth = scene(SKIN, () => 0.6);
+for (let k = 0; k < 400 * W * 4; k++) if (k % 4 < 3) besideCloth.data[k] = 250;
+assert.notEqual(issue(besideCloth), 'uneven', 'da quanh tem sẫm hơn ga trắng không phải bóng che');
+const edgeShadow = (x: number) => (x > 400 ? 0.3 : 0.85);
+assert.equal(issue(onPaper(edgeShadow)), null, 'bóng ở mép giấy, không chạm tem');
+
 // Hai tem, một tem trong bóng.
 const two: Stamp[] = [
   [60, 500],
@@ -94,6 +116,8 @@ const check = (meanLuma: number, clippedFraction: number, stamp: ReturnType<type
   assessCapture({ wound: { found: true, meanLuma, clippedFraction }, woundAt: 0, now: 10, stamp }).find(
     (c) => c.key === 'light',
   )?.issue;
+assert.equal(read(scene(SKIN, () => 0.45)).light?.room, true, 'còn chỗ để tăng sáng');
+assert.equal(read(scene(SKIN, () => 1)).light?.room, false);
 const lit = { issue: null, read: true };
 assert.deepEqual([check(25, 0, null), check(25, 0, lit), check(25, 0.15, lit)], ['too_dark', undefined, 'glare']);
 assert.equal(check(140, 0, { issue: 'too_dark', read: true }), 'too_dark', 'tem cho mức sáng, không phải vết');
@@ -114,6 +138,49 @@ assert.ok(
 );
 assert.ok(Math.abs(photoDim.readings[0].samples[0][0] - 239 * 0.1 ** (1 / 2.2)) < 4, 'không lưu màu của bản làm sáng');
 assert.equal(photoDim.color.status, 'unavailable', 'quá tối thì không hiệu chỉnh màu');
+
+// Vết keo đen quanh tem, phía trên chỉ rộng 1 mm rồi tới giấy trắng: bước keo sang giấy mạnh hơn bước ô màu sang viền tem.
+// Ô xám và ô đen nhạt như ảnh thật. Sony XQ-AS52 trượt 6 khung và 1 ảnh liền vì bắt nhầm mép keo.
+for (const top of [0.6, 0.8, 1])
+  for (const glue of [60, 35]) {
+    const glued = scene([0, 0, 0], () => 1, [[200, 300]]);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const u = ((x - 200) * 15) / SIDE,
+          v = ((y - 300) * 15) / SIDE;
+        const stamp = Math.min(u, v) >= 0 && Math.max(u, v) < 15;
+        const around = u >= -2.5 && u < 17.5 && v >= -top && v < 17.5;
+        const k = 4 * (y * W + x);
+        for (let c = 0; c < 3; c++)
+          glued.data[k + c] = stamp
+            ? [0.96, 0.88, 0.8][c] * (45 + glued.data[k + c] * 0.44)
+            : around
+              ? glue
+              : [160, 152, 144][c];
+      }
+    const { corners, blurred } = findStamps(blur(glued, 1), 24);
+    assert.equal(corners.length, 1, `keo ${glue}, rộng ${top} mm phía trên tem`);
+    assert.equal(blurred[0], false);
+    const off = Math.max(
+      ...[0, 1, 2, 3].map((i) =>
+        Math.hypot(corners[0][i][0] * W - 200 - (i % 3 ? SIDE : 0), corners[0][i][1] * H - 300 - (i > 1 ? SIDE : 0)),
+      ),
+    );
+    assert.ok(off < 2.5, `góc tem lệch ${off} điểm`);
+  }
+
+// Đèn vàng, tem trong bóng của khung tối: bản làm sáng kịch trần kênh đỏ thì màu gốc vẫn phải đúng, không thành 255.
+{
+  const warm = scene([250, 240, 222], (x, y) => (Math.hypot(x - 97, y - 537) < 100 ? 0.064 : 0.16));
+  for (let k = 0; k < warm.data.length; k += 4) {
+    warm.data[k + 1] *= 0.8;
+    warm.data[k + 2] *= 0.6;
+  }
+  const found = findStamps(warm, 24);
+  assert.equal(found.corners.length, 1);
+  const seen = sample(found.raster, found.corners[0], 24)!.samples.map(found.original)[0];
+  assert.ok(Math.abs(seen[0] - 239 * 0.064 ** (1 / 2.2)) < 6, `ô trắng đọc thành ${seen}`);
+}
 
 /** Nhòe đều hai hướng, trung bình 2n + 1 điểm. */
 function blur(image: Scene, n: number): Scene {
@@ -158,6 +225,32 @@ assert.equal(
   'fail',
   'khe tem nhạt',
 );
+// Đèn phản trên mặt tem, ô đen bị ít hơn: khe nhạt như ảnh nhòe nhưng cạnh vẫn nét. Sony XQ-AS52 bắt chụp lại 4 ảnh nét vì lỗi này.
+const shiny = (image: Scene): Scene => {
+  const data = image.data.slice();
+  for (let y = 440; y < H; y++)
+    for (let x = 0; x < 200; x++) {
+      const veil = x < 60 + 0.68 * SIDE || y > 500 + 0.4 * SIDE ? 0.13 : 0.06;
+      for (let c = 0; c < 3; c++) {
+        const k = 4 * (y * W + x) + c;
+        data[k] = Math.round(255 * ((data[k] / 255) ** 2.2 * 0.3 + veil) ** (1 / 2.2));
+      }
+    }
+  return { ...image, data };
+};
+{
+  const sharp = scene(SKIN, () => 1);
+  const { depth, edge } = inspect(shiny(sharp)).evidence[0];
+  assert.ok(depth! < 0.65 && edge! > 0.9, `khe ${depth}, cạnh ${edge}`);
+  const seen = grade(shiny(sharp));
+  assert.notEqual(seen.sharpness, 'fail', 'tem lóa mà nét thì không bắt chụp lại');
+  assert.ok(seen.warnings.some((w) => w.startsWith('Tem bị lóa')));
+  assert.equal(grade(shiny(blur(sharp, 3))).sharpness, 'fail', 'vừa lóa vừa nhòe thì vẫn phải chụp lại');
+  for (const n of [1, 2, 3, 4]) {
+    const plain = inspect(blur(sharp, n)).evidence[0];
+    assert.ok(plain.edge! <= plain.depth!, `nhòe ${n}: số đo theo cạnh không được dễ hơn theo khe`);
+  }
+}
 assert.equal(grade(scene(SKIN, () => 0.08)).lighting, 'warn', 'ô trắng quá tối');
 assert.equal(grade(scene(SKIN, () => 0.5)).lighting, 'unknown');
 
@@ -174,6 +267,7 @@ assert.notEqual(
   'fail',
   'một tem nét là đủ',
 );
+assert.equal(withStamps({ ...flat, sharpness: 'unknown' }, [{ depth: 0.8, edge: 0.55, white: 200 }]).sharpness, 'warn');
 assert.deepEqual(withStamps(flat, []), flat, 'không có tem thì giữ nguyên');
 
 console.log('đo sáng bằng tem: đạt');
@@ -206,3 +300,9 @@ console.log('đo sáng bằng tem: đạt');
   const other = [4, 2, 0, 1, 4, 5, 3, 0, 2].map((i) => cells[i]);
   assert.equal(read(washed((i) => other[i])).count, 0, 'hình có tâm vàng nhưng sai màu');
 }
+
+// ImageData của trình duyệt để width và height ở prototype. Lượt tìm trên bản làm sáng vẫn phải giữ đủ kích thước.
+const darkShot = scene(SKIN, () => 0.1);
+const browserImage = Object.create({ width: W, height: H }, { data: { value: darkShot.data, enumerable: true } });
+assert.equal(findStamps(browserImage, 24).corners.length, 1, 'ảnh tối trên web vẫn tìm được tem');
+assert.equal(findStamps(browserImage, 24).raster.width, W);

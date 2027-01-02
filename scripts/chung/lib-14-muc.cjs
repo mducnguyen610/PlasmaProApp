@@ -148,11 +148,11 @@ const moiChu = (p) =>
       .replace(/\s+/g, ' '),
   );
 
-async function vao(s, vet, { mode, quet } = {}) {
-  // Toàn vết bắt đầu bằng ảnh từ trái, nên cảnh mặc định là cảnh nghiêng.
-  if (!mode || mode === 'Vừa khung' || mode === 'Vết lớn') await s.canh({ nghieng: 25 });
+async function vao(s, vet, { mode, quet, tuChup } = {}) {
+  // Toàn vết bắt đầu bằng ảnh chính diện, nên cảnh mặc định là cảnh thẳng.
+  if (!mode || mode === 'Vừa khung' || mode === 'Vết lớn') await s.canh({ nghieng: 0 });
   await s.go('/guided-capture?woundId=' + vet);
-  await moBuongChup(s.p, { mode, quet });
+  await moBuongChup(s.p, { mode, quet, tuChup });
   await id(s.p, 'huong-dan-chup').waitFor();
 }
 const dungTuChup = async (p) => {
@@ -170,9 +170,9 @@ async function chup(p, cho) {
 }
 /** Năm cảnh toàn vết khác góc, không sinh cảnh báo gần trùng. */
 const GOC = [
+  { dx: 0, dy: 0, nghieng: 0 },
   { dx: -90, dy: 40, nghieng: 25 },
   { dx: 90, dy: 50, nghieng: 32 },
-  { dx: 0, dy: 0, nghieng: 0 },
   { dx: 30, dy: -70, nghieng: 38 },
   { dx: -40, dy: 100, nghieng: 28 },
 ];
@@ -180,6 +180,7 @@ const GOC = [
 const PHAN = [0, 1, 2, 3, 4].map((i) => ({ dx: 360 - 180 * i, dy: 0, nghieng: 0 }));
 const CAM_PHAN = { temYen: true, tem2: [110, 700], hoaTiet: true, vet: false };
 async function chupBo(s, { tu = 1, den = 5, canhBo = GOC } = {}) {
+  await dungTuChup(s.p);
   for (let n = tu; n <= den; n++) {
     await s.canh(canhBo[n - 1]);
     await wait(s.p, 1100);
@@ -222,6 +223,16 @@ async function xacNhanVien(p) {
   await btn(p, 'Đúng').click();
   await wait(p, 900);
   await traLoiAnhDo(p);
+  await datHuong(p);
+}
+/** Chạm một lần trên ảnh đo để đặt hướng cơ thể, nếu màn đang hỏi. */
+async function datHuong(p) {
+  if (!(await mot(p, 'anh-huong-dau'))) return;
+  const o = await id(p, 'anh-huong-dau').boundingBox();
+  await p.mouse.click(o.x + o.width / 2, o.y + o.height * 0.85);
+  await wait(p, 300);
+  await btn(p, 'Xác nhận hướng').click();
+  await wait(p, 700);
 }
 /** Điền phiếu tới bước Xem lại, chưa lưu. */
 async function dienPhieu(p, { sections } = {}) {
@@ -274,6 +285,7 @@ async function luuPhieu(p, { sections } = {}) {
   return store(p);
 }
 module.exports = {
+  datHuong,
   traLoiAnhDo,
   KEY,
   NOW,

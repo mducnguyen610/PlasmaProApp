@@ -11,8 +11,10 @@ import { assessCapture, WOUND_MAX_AGE_MS } from './readiness';
 import type { DeviceCapabilities } from './types';
 import { frameMirrored } from './grabFrame';
 import { useWoundTracker } from './useWoundTracker';
-import { createViewAngle, type Toward } from './viewAngle';
-import { observeRotation } from './observeRotation';
+import { aimFrom, createViewAngle, type Toward, type View } from './viewAngle';
+import { traceStamp } from './stampTrace';
+import { observeRotation, waitSteady } from './observeRotation';
+import { createMotion } from './steadyHand';
 import { waitForFrame } from './waitForFrame';
 import { cropPhoto, discardShot } from './cropPhoto';
 import { awaitShot, SHOT_TIMEOUT_MS } from './cameraRevival';
@@ -37,6 +39,8 @@ export type CapturedPhoto = PickedPhoto & {
   shutter?: import('./types').CaptureMetadata['shutter'];
   /** Điểm vết bác sĩ đã chạm trên khung xem, tọa độ 0..1 của ảnh này. */
   target?: [number, number];
+  /** Góc máy so với mặt tem lúc bấm, độ. */
+  viewAngle?: View;
 };
 
 export interface CaptureOptions {
@@ -48,8 +52,12 @@ export interface CaptureOptions {
   previous?: string;
   mode?: Mode;
   guideIndex?: number;
+  /** Góc của ảnh chính diện đã nhận, làm mốc cho bốn góc còn lại. */
+  frontView?: View;
   instruction?: string;
   compact?: boolean;
+  /** Đang kiểm tra ảnh vừa chụp và guideIndex đã là góc kế: cho ngắm tiếp trong lúc chờ. */
+  lookAhead?: boolean;
 }
 
 export type CapturePhase = 'inactive' | 'permission' | 'idle' | 'opening' | 'blocked' | 'ready' | 'capturing' | 'error';
@@ -63,8 +71,10 @@ export function useCaptureCamera({
   scanEdge,
   mode = 'standard',
   guideIndex,
+  frontView,
   instruction = 'Hướng camera vào vết thương',
   compact = false,
+  lookAhead = false,
 }: CaptureOptions) {
   const scan = mode === 'sections';
   const [permission, requestPermission, refreshPermission] = useCameraPermissions();
@@ -97,6 +107,9 @@ export function useCaptureCamera({
   const [view, setView] = useState({ width: 0, height: 0 });
 
   const [primary, setPrimary] = useState<{ uri: string } | null>(null);
+  /** Góc ảnh chính diện vừa chụp. Có ngay trong lúc kiểm tra ảnh để vòng đích không nhảy khi ảnh được nhận. */
+  const [shotFront, setShotFront] = useState<View | null>(null);
+  const front = shotFront ?? frontView ?? null;
   const comparePrimary = compact && isWhole(mode) && !!guideIndex && focused && active && live;
   const { reference, dispatch, grid } = useGhostFrame(compact && scan ? previous : undefined, scanEdge);
   // Khung ngắm, bộ dò và ảnh lưu dùng cùng một tỷ lệ: thấy gì trên khung thì có đúng phần đó trong ảnh.
@@ -118,7 +131,14 @@ export function useCaptureCamera({
   const { healthy, revive } = revival;
   const liveVisible = revival.shown;
   const [angle] = useState(createViewAngle);
+  const [motion] = useState(createMotion);
   const measuring = compact && isWhole(mode) && guideIndex !== undefined;
+  // Ảnh đã có, chỉ còn kiểm tra: khung ngắm chạy tiếp để bác sĩ đưa máy tới góc kế. Nút chụp vẫn khóa tới khi kiểm xong.
+  // Giữ tới hết lượt, vì tắt khung ngắm giữa chừng là mất cả giây để đọc lại tem.
+  const [released, setReleased] = useState(false);
+  if (released ? !busy : lookAhead && busy && !shooting) setReleased(!released);
+  const working = busy && !released;
+  // Đo góc chờ đọc tem xong, vì hai việc giành nhau bộ xử lý. Hình xem trước và lời hướng dẫn vẫn chạy.
   const tracking = liveVisible && ready && !busy;
   const tracker = useWoundTracker(
     tracking,
@@ -130,18 +150,26 @@ export function useCaptureCamera({
     ratio,
     { onFrame: healthy, onStall: revive },
     measuring ? angle : undefined,
+    motion,
   );
   useLayoutEffect(() => {
+    angle.from(front);
     if (guideIndex !== undefined) angle.aim(guideIndex);
-  }, [angle, guideIndex]);
+  }, [angle, guideIndex, front]);
+  // Giữ cảm biến và góc đã theo dõi trong lúc chụp và kiểm tra ảnh. Xóa đi thì ngay sau mỗi ảnh app phải đoán lại hướng nghiêng
+  // từ một khung, mà một khung thường khớp được với hai hướng đối nhau.
+  const sensing = liveVisible && ready;
   useEffect(() => {
-    if (!tracking || !measuring) return;
-    const stop = observeRotation(angle.rotate);
+    if (!sensing) return;
+    const stop = observeRotation((rate, at) => {
+      motion.rotate(rate, Date.now(), at);
+      if (measuring) angle.rotate(rate, at);
+    });
     return () => {
       stop();
       angle.reset();
     };
-  }, [angle, measuring, tracking]);
+  }, [angle, measuring, motion, sensing]);
   // Chỉ vẽ lại khi đổi kết luận, không theo từng nhịp cảm biến.
   const angleKey = useSyncExternalStore(
     angle.subscribe,
@@ -149,6 +177,11 @@ export function useCaptureCamera({
       const s = measuring && tracking ? angle.status(Date.now()) : null;
       return s && (s.inside ? 'inside' : s.toward);
     },
+    () => null,
+  );
+  const quiet = useSyncExternalStore(
+    motion.subscribe,
+    () => (tracking ? motion.quiet(Date.now()) : null),
     () => null,
   );
   const primaryGrid = usePhotoReference(comparePrimary ? primary?.uri : undefined)?.grid ?? null;
@@ -293,10 +326,12 @@ export function useCaptureCamera({
   const take = async (autoHoldMs?: number) => {
     if (!mounted.current || busy || inFlight.current || shutter.current.locked) return;
     inFlight.current = true;
+    traceStamp('gate', undefined, { shutter: autoHoldMs ? 'auto' : 'manual' });
     setError('');
     setBlocked([]);
     setBusy(true);
     setShooting(true);
+    let viewAtShot: View | null = null;
     const token = generation.current;
     // Đọc trước khi khung xem dừng, vì lúc đó điểm chạm bị xóa.
     const aimed = scan ? null : tracker.aimPoint();
@@ -309,14 +344,23 @@ export function useCaptureCamera({
         () => gateRef.current(),
         async (g) => {
           // Chờ vòng lấy khung bám vết thương dừng hẳn trước khi chụp ảnh thật.
-          if (Platform.OS === 'android') await tracker.waitForIdle();
-          else await new Promise((resolve) => setTimeout(resolve, Platform.OS === 'web' ? 50 : 450));
+          // Chờ tay yên cùng lúc, không nối đuôi, để ảnh tới sớm hơn.
+          const settle = async () => {
+            if (Platform.OS === 'android') {
+              await tracker.waitForIdle();
+              await tracker.focusShot();
+            } else await new Promise((resolve) => setTimeout(resolve, Platform.OS === 'web' ? 50 : 450));
+          };
+          await waitSteady(settle());
           await waitForFrame();
+          await tracker.keepUpright();
           if (!mounted.current || token !== generation.current || !camera.current)
             throw new Error('Camera chưa sẵn sàng.');
           const capturedAt = new Date().toISOString();
           // Busy pauses preview tracking. Recheck the age of the frame that armed this shot.
           if (autoHoldMs && !lightOk(checkNow())) throw new Error('Điều kiện đã thay đổi. Hãy căn lại ảnh.');
+          viewAtShot = measuring ? angle.read(Date.now()) : null;
+          traceStamp('gate', undefined, { shotView: viewAtShot, aim: aimFrom(guideIndex ?? 0, front) });
           const shot = await awaitShot(
             cameraGate.track(
               camera.current.takePictureAsync({
@@ -345,6 +389,11 @@ export function useCaptureCamera({
           const picture = shot.value;
           setShooting(false);
           if (!picture?.uri) throw new Error('Camera chưa trả về ảnh.');
+          // Ảnh nằm ngang mà cắt theo khung dọc thì mất hai mép, tem ở mép bị cắt theo.
+          if (Platform.OS === 'android' && picture.width > picture.height) {
+            await discardTempPhoto([picture.uri]);
+            throw new Error('Ảnh bị xoay ngang. Hãy dựng đầu máy lên một chút rồi chụp lại.');
+          }
           return {
             g,
             capturedAt,
@@ -382,11 +431,13 @@ export function useCaptureCamera({
       // activates it only if the caller accepts the shot and advances the index.
       if (compact && isWhole(mode) && guideIndex === 0) {
         setPrimary({ uri: photo.uri });
+        setShotFront(viewAtShot);
       }
       await onCaptured({
         ...photo,
         imageSource: 'live_camera',
         takenAt: capturedAt,
+        ...(viewAtShot ? { viewAngle: viewAtShot } : {}),
         sessionId: session.current,
         target,
         gate: gateRecord(g, capturedAt),
@@ -437,7 +488,7 @@ export function useCaptureCamera({
       mode,
       index: guideIndex,
       allowed,
-      busy,
+      busy: working,
       edge: reference.edge,
       referenceVisible: reference.visible,
       holding: reference.holding,
@@ -450,6 +501,7 @@ export function useCaptureCamera({
       manualOutline: !compact && allowed && !liveWound?.found,
       instruction,
       posed: !!angleKey,
+      quiet,
     },
     registered,
   );
@@ -461,7 +513,9 @@ export function useCaptureCamera({
     /** Có gắn CameraView không. Còn gắn thêm chút sau liveVisible để ảnh dở kịp xong. */
     cameraMounted: revival.mounted,
     ready,
-    busy,
+    busy: working,
+    /** Nút chụp còn khóa: đang chụp hoặc đang kiểm tra ảnh. */
+    locked: busy,
     shooting,
     allowed,
     opening,
@@ -472,7 +526,7 @@ export function useCaptureCamera({
     view,
     liveWound,
     aim: tracker.aim,
-    canAim: liveVisible && ready && !busy && !scan,
+    canAim: liveVisible && ready && !working && !scan,
     gate,
     statusText,
     firstBlock,
@@ -482,7 +536,11 @@ export function useCaptureCamera({
     guidance,
     reference,
     /** Đĩa góc chỉ có khi chụp toàn vết. */
-    dial: measuring && tracking ? angle : null,
+    dial: measuring && liveVisible ? angle : null,
+    /** Góc cần chụp, lấy ảnh chính diện làm mốc. */
+    aimView: aimFrom(guideIndex ?? 0, front),
+    /** Đĩa góc đang được đo. false khi đang chụp hoặc đọc ảnh. */
+    dialLive: tracking,
     /** Góc máy đo từ tem. null: chưa đo được, bác sĩ tự xác nhận góc. */
     angle: angleKey && {
       inside: angleKey === 'inside',

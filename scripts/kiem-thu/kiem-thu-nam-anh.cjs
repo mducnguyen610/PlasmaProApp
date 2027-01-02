@@ -180,7 +180,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         console.log('PASS không nhận phần thiếu tem khi chụp tự động và chụp tay');
         return;
       }
-      if (!process.env.AUTO && !process.env.SERIES) await btn('Tạm dừng tự chụp').click();
+      if (process.env.AUTO || process.env.SERIES) await btn('Bật tự chụp').click();
       if (process.env.COLOR) {
         // Mỗi tem nhận được có hai nét khung trên lớp chỉ dẫn.
         await p.waitForFunction(
@@ -201,7 +201,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
             await click('Thoát, làm tiếp sau');
             await go('/guided-capture?woundId=w-1');
             await p.getByTestId('o-anh-1').waitFor();
-            await btn('Tiếp tục tự chụp').waitFor();
+            await btn('Bật tự chụp').waitFor();
             await shot('restored');
           }
         }
@@ -236,19 +236,19 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
             if (!unclear) assert.match(action, /Dịch máy sang trái đến khi khớp dải mờ/);
             // Mũi tên theo đúng câu nhắc: căn lại sang trái, hoặc không có khi chưa rõ hướng.
             assert.equal(await p.getByTestId('mui-ten-dich').count(), unclear ? 0 : 1);
-            assert.equal(await p.getByLabel(/^Gợi ý dịch máy sang hướng trái/).count(), unclear ? 0 : 1);
+            assert.equal(await p.getByLabel(/^Gợi ý đưa máy sang hướng trái/).count(), unclear ? 0 : 1);
           }
           await shot('ghost');
           await click('Đổi hướng');
           await click('Xuống dưới');
           await p.getByTestId('vung-chong-lan').waitFor();
-          await btn('Tiếp tục tự chụp').waitFor();
+          await btn('Bật tự chụp').waitFor();
           const top = await p.getByTestId('vung-chong-lan').boundingBox();
           assert.ok(top.width > top.height);
           await shot('vertical');
           await click('Đổi hướng');
           await click('Sang phải');
-          await btn('Tiếp tục tự chụp').waitFor();
+          await btn('Bật tự chụp').waitFor();
         }
         if (process.env.SERIES && i === 1) {
           await btn('Tạm dừng tự chụp').waitFor();
@@ -260,7 +260,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
           await shot('auto');
         } else if (process.env.SERIES && !sections) {
           await p.getByTestId('xac-nhan-goc').waitFor();
-          assert.match(await p.getByTestId('huong-dan-chup').innerText(), /^Dịch máy /);
+          assert.match(await p.getByTestId('huong-dan-chup').innerText(), /^Đưa máy /);
           await p.getByTestId('mui-ten-dich').waitFor();
           await shot('confirm' + i);
           if (i === 2) {
@@ -272,7 +272,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
             await click('Tạm dừng tự chụp');
             await p.waitForTimeout(3300);
             assert.equal(await p.getByTestId('o-anh-2').count(), 0);
-            await click('Tiếp tục tự chụp');
+            await click('Bật tự chụp');
             await p.getByTestId('xac-nhan-goc').waitFor();
           }
           await p.getByTestId('xac-nhan-goc').click();
@@ -485,6 +485,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         }
         // Hỏi ảnh đo ngay sau khi duyệt viền.
         await click('Đạt');
+        await click('Bỏ qua');
         assert.equal(await btn('Bỏ qua gán vùng mô').count(), 0);
         if (process.env.NO_TISSUE) {
           await p.getByRole('checkbox', { name: 'Không thể khoanh vùng mô' }).last().click();
@@ -739,7 +740,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
           const part = process.env.FIRST ? 1 : 3;
           await click('Xem phần ' + part);
           await click('Chụp lại phần ' + part);
-          await btn('Tiếp tục tự chụp').waitFor();
+          await btn('Bật tự chụp').waitFor();
           await p.getByTestId('vung-chong-lan').waitFor({ state: part === 1 ? 'hidden' : 'visible' });
           await p.waitForTimeout(550);
           await shot('retake');
