@@ -1,4 +1,3 @@
-import { ColorReview } from '@/components/capture/ColorReview';
 import { imageCode } from '@/lib/format';
 import { ExpandBadge, PhotoCanvas, PhotoLightbox } from '@/components/images/PhotoViewer';
 /**
@@ -29,7 +28,7 @@ import {
 } from '@/lib/assessment/criteriaAssessment';
 import { activeOptions, CRITERIA_GROUPS, type CatalogCriterion } from '@/lib/assessment/criteriaCatalog';
 import { choiceColumns } from '@/lib/typography';
-import { originalUri, sourceKey, usePhotoSource } from '@/lib/images/photoFiles';
+import { sourceKey, usePhotoSource } from '@/lib/images/photoFiles';
 import { regionPath, TISSUE_COLOR } from '@/lib/measure/tissueRegions';
 import type { WoundImage } from '@/lib/types';
 import { C, numeric, radius, size, space, T } from '@/theme';
@@ -157,7 +156,6 @@ export function AssessPhoto({
   const [loaded, setLoaded] = useState<{ id: string; ratio: number }>();
   const source = usePhotoSource(image);
   const id = sourceKey(source);
-  const original = originalUri(image);
   const ratio =
     loaded?.id === id
       ? loaded.ratio
@@ -266,7 +264,6 @@ export function AssessPhoto({
           <View onLayout={(e) => setBoxW(e.nativeEvent.layout.width)} style={{ width: '100%', alignItems: 'center' }}>
             {photo}
           </View>
-          {original && <ColorReview key={id} uri={original} color={image.capture?.framing?.color} />}
         </>
       )}
       {zoom && (

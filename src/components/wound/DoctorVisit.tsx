@@ -10,7 +10,6 @@ import { Pressable, View } from 'react-native';
 
 import { useActivityDay } from '@/components/base/ActivityHeading';
 import { AssessmentReport } from '@/components/assessment/AssessmentReport';
-import { ColorReview } from '@/components/capture/ColorReview';
 import { MoreMenu, type MenuItem } from '@/components/base/MoreMenu';
 import { PhotoGallery } from '@/components/images/PhotoGallery';
 import { ChangeSummary } from '@/components/images/PhotoPair';
@@ -27,7 +26,6 @@ import { localDay } from '@/lib/plan/course';
 import { confirmDanger, notify, success } from '@/lib/dialog';
 import { scaleName } from '@/lib/assessment/evaluationView';
 import { formatAreaDisplay } from '@/lib/naming';
-import { originalUri } from '@/lib/images/photoFiles';
 import { patientTitle } from '@/lib/patient/patientIdentity';
 import { useLookups, useStore } from '@/lib/store';
 import type { Evaluation, Patient, Wound, WoundImage } from '@/lib/types';
@@ -202,9 +200,6 @@ export function DoctorVisit({
               withLabels
               initialOverlay
             />
-            {originalUri(im) ? (
-              <ColorReview key={im.id} uri={originalUri(im)!} color={im.capture?.framing?.color} />
-            ) : null}
           </View>
         ) : (
           <Muted>Lần khám này chỉ có phiếu, chưa có ảnh.</Muted>

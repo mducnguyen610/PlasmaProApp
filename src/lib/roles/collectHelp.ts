@@ -85,7 +85,8 @@ export const COLLECT_LESSONS: Readonly<Record<string, Lesson>> = {
       'Xem lại ảnh sẽ xuất. Nếu ảnh có khuôn mặt, giấy tờ hoặc bệnh nhân không muốn dùng ảnh, mở ảnh đó và chọn “Không sử dụng ảnh” trong menu ba chấm.',
       'Khi có ảnh đủ điều kiện, chọn mã nghiên cứu. Với ảnh có nhãn, chọn cách đặt tên rồi nhấn “Tải bộ dữ liệu”. Gửi tệp qua kênh được đơn vị cho phép.',
     ],
-    result: 'Tệp ZIP dùng mã nghiên cứu. Ảnh chỉnh màu có dữ liệu tem. Ảnh có nhãn đi kèm labels.csv và labels.json.',
+    result:
+      'Tệp ZIP dùng mã nghiên cứu. Bộ 5 ảnh giữ màu lúc chụp, kèm dữ liệu tem. Ảnh có nhãn đi kèm labels.csv và labels.json.',
     note: 'Tệp có thể gồm cả ảnh đã xuất lần trước nếu còn phù hợp với lựa chọn.',
   },
 };

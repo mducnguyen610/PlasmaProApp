@@ -8,7 +8,6 @@ import { Text } from '@/components/base/Text';
 import { Button, Field, Muted, SectionTitle } from '@/components/base/ui';
 import { radius, space, stage } from '@/theme';
 import type { CaptureSetDraft, CaptureShot } from '@/lib/types';
-import { ColorReview } from './ColorReview';
 import { shotName, type Mode } from '@/lib/capture/protocol';
 import { ShotPreview } from './PhotoSet';
 
@@ -59,11 +58,6 @@ export function PartPair({
                 photo={zoom === 0 ? first : second}
                 title={shotName(mode, index + zoom)}
                 onSwipe={(step) => setZoom(Math.max(0, Math.min(1, zoom + step)))}
-              />
-              <ColorReview
-                key={'color' + zoom}
-                uri={zoom === 0 ? first.uri : second.uri}
-                color={(zoom === 0 ? first : second).capture?.framing?.color}
               />
               <Button variant="secondary" label="Đóng" icon="close" onPress={() => setZoom(null)} />
             </View>

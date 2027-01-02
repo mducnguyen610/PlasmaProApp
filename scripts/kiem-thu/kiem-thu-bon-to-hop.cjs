@@ -184,6 +184,7 @@ async function chiAnh(env) {
     await btn(p, 'Xong').click();
     await wait(p, 700);
     await anhMan(p, 'chi-anh-ho-so');
+    rec('CA-00', 'Màn lần khám không có nút xem màu theo tem', !(await btn(p, 'Xem màu hiệu chỉnh theo tem').count()));
     const moi = await store(p),
       bo = moi.captureSets.at(-1);
     rec(
