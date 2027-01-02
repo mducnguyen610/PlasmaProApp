@@ -1,7 +1,7 @@
 /**
- * Ảnh nhỏ đứng yên dưới thanh bước của phiếu đánh giá: câu hỏi cuộn, ảnh ở lại để đối chiếu.
- * Chạm ảnh để mở lớn ngay tại chỗ, chạm ảnh lớn để xem toàn màn hình. Đổi góc, ẩn viền hay xem ảnh lần trước chỉ đổi cách xem,
- * không đổi ảnh đánh giá, số đo hay câu trả lời.
+ * Ảnh đại diện nhỏ, đứng yên dưới thanh bước của phiếu đánh giá: câu hỏi cuộn, ảnh ở lại để đối chiếu.
+ * Chạm ảnh để mở lớn ngay tại chỗ, chạm ảnh lớn để xem toàn màn hình. Bốn ảnh còn lại của bộ chỉ hiện ở Xem lại phiếu.
+ * Ẩn viền hay xem ảnh lần trước chỉ đổi cách xem, không đổi ảnh đánh giá, số đo hay câu trả lời.
  */
 import { AreaMethod } from '@/components/wound/AreaMethod';
 import { AppIcon } from '@/components/base/AppIcon';
@@ -12,8 +12,6 @@ import Svg, { Polygon } from 'react-native-svg';
 
 import { Text } from '@/components/base/Text';
 import { FullWoundPhoto } from '@/components/images/PhotoGallery';
-import { SetThumbnail } from '@/components/images/SetThumbnail';
-import { shotName } from '@/lib/capture/protocol';
 import { sourceKey, usePhotoSource } from '@/lib/images/photoFiles';
 import { cropToWound, type PhotoReach } from '@/lib/images/woundCrop';
 import type { WoundImage } from '@/lib/types';
@@ -122,7 +120,7 @@ function Pill({
 }
 
 export function PhotoStrip({
-  shots,
+  image: current,
   last,
   lastDate,
   lastArea,
@@ -132,7 +130,8 @@ export function PhotoStrip({
   children,
   testID,
 }: {
-  shots: { image: WoundImage; seq: number; representative: boolean }[];
+  /** Ảnh đại diện đang được đánh giá. */
+  image: WoundImage;
   last?: WoundImage;
   lastDate?: string | null;
   /** Diện tích của ảnh lần trước, thay số đo hiện tại trong lúc giữ để không đọc nhầm. */
@@ -149,25 +148,15 @@ export function PhotoStrip({
 }) {
   const { width: screen, height: tall, fontScale } = useWindowDimensions();
   const typing = useTyping();
-  const start = Math.max(
-    0,
-    shots.findIndex((x) => x.representative),
-  );
-  const [picked, setPicked] = useState<number | null>(null);
   const [outline, setOutline] = useState(false);
   const [old, setOld] = useState(false);
   const [big, setBig] = useState(false);
   const [full, setFull] = useState(false);
   const [room, setRoom] = useState(0);
-  const at = picked !== null && picked < shots.length ? picked : start;
-  const shot = shots[at];
-  if (typing || !shot) return null;
-  const image = old && last ? last : shot.image;
+  if (typing) return null;
+  const image = old && last ? last : current;
   const areaShown = old && last ? (lastArea ?? 'Chưa có số đo') : area;
-  const framing = shot.image.capture?.framing;
-  const name = framing?.view === undefined ? '' : (shotName(framing.mode, framing.view) ?? '');
-  const title =
-    old && last ? `Ảnh lần trước${lastDate ? ` · ${lastDate}` : ''}` : `Ảnh ${shot.seq}${name ? ` · ${name}` : ''}`;
+  const title = old && last ? `Ảnh lần trước${lastDate ? ` · ${lastDate}` : ''}` : 'Ảnh đại diện';
   const small = tall < 640 || screen < 360;
   const side = { width: small ? 88 : 128, height: small ? 96 : 138 };
   const large = { width: room, height: Math.min(300, tall * (small ? 0.28 : 0.34)) };
@@ -198,7 +187,7 @@ export function PhotoStrip({
   );
   const tools = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginLeft: 'auto' }}>
-      {(shot.image.label?.outline?.length ?? 0) >= 3 ? (
+      {(current.label?.outline?.length ?? 0) >= 3 ? (
         <Pill
           testID="bat-vien"
           label="Viền"
@@ -231,26 +220,6 @@ export function PhotoStrip({
       ) : null}
     </View>
   );
-  // Máy thấp: hàng góc chụp chỉ hiện khi mở lớn, để dành chỗ cho câu hỏi.
-  const angles = shots.length > 1 && (big || !small) && (
-    <View style={{ flexDirection: 'row', gap: space.xs, maxWidth: 260 }} accessibilityRole="radiogroup">
-      {shots.map((x, i) => (
-        <Pressable
-          key={x.image.id}
-          testID={`goc-anh-${x.seq}`}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: i === at }}
-          aria-checked={i === at}
-          accessibilityLabel={`Xem ảnh ${x.seq}${x.representative ? ', ảnh đo' : ''}`}
-          onPress={() => setPicked(i)}
-          hitSlop={{ top: space.s, bottom: space.s }}
-          style={{ flex: 1 }}
-        >
-          <SetThumbnail image={x.image} representative={false} selected={i === at} />
-        </Pressable>
-      ))}
-    </View>
-  );
   const facts = (
     <View testID={testID} style={{ gap: space.xxs }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}>
@@ -263,7 +232,7 @@ export function PhotoStrip({
         </Text>
         {tools}
       </View>
-      {old || at !== start ? (
+      {old ? (
         <Text style={{ color: C.primary, fontSize: T.caption, fontWeight: '600' }}>{title}</Text>
       ) : source ? (
         <View testID={testID ? 'nguon-do' : undefined}>
@@ -283,10 +252,7 @@ export function PhotoStrip({
         style={{ flexDirection: big ? 'column' : 'row', gap: big ? space.s : space.m }}
       >
         {view}
-        <View style={{ flex: big ? undefined : 1, minWidth: 0, gap: space.s, justifyContent: 'space-between' }}>
-          {facts}
-          {angles}
-        </View>
+        <View style={{ flex: big ? undefined : 1, minWidth: 0 }}>{facts}</View>
       </View>
       {full ? (
         <Modal visible animationType="fade" onRequestClose={() => setFull(false)}>

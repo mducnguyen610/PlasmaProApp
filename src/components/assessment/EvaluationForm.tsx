@@ -2372,22 +2372,15 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     );
   };
   // Dải ảnh đứng yên dưới thanh bước. Chỉ dùng khi còn tệp ảnh.
-  const stripShots = (() => {
-    if (!cards || !image || (!image.uri && image.demoAsset == null)) return [];
-    const set = setOf(data, image.captureSetId);
-    const list = set ? setImages(data, set) : [];
-    // Ảnh đang đánh giá có thể mang viền chưa lưu, nên luôn lấy bản đang sửa.
-    return list.length
-      ? list.map((x) => (x.image.id === image.id ? { ...x, image } : x))
-      : [{ image, seq: 1, representative: true }];
-  })();
+  /** Các bước trả lời chỉ kèm ảnh đại diện, đủ 5 ảnh thì xem ở bước Xem lại. */
+  const stripImage = cards && image && (image.uri || image.demoAsset != null) ? image : null;
   const areaValue = linkedValue('measure.area', image, comp);
   const areaText = collecting ? (reading.value?.areaCm2 ?? null) : areaValue.value;
   const stripLast = [prev.image, lastPhoto].find((x) => x && x.id !== image?.id && (x.uri || x.demoAsset != null));
   const stripLastArea = (stripLast && stripLast.id === prev.image?.id ? prev.area : null) ?? stripLast?.areaCm2 ?? null;
   /** Số đo đã có và không cần bác sĩ xử lý gì: ghi ngay cạnh ảnh, bỏ thẻ diện tích ở bước đầu. */
   const areaInStrip =
-    stripShots.length > 0 &&
+    !!stripImage &&
     !collecting &&
     !sectioned &&
     areaValue.value !== null &&
@@ -2395,13 +2388,13 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
     !setOf(data, image?.captureSetId)?.needsReconfirm &&
     !problems.some((x) => x.criterionId === 'size-area');
   const strip = () => {
-    if (!page || !stripShots.length) return null;
+    if (!page || !stripImage) return null;
     const here = areaInStrip && page.has({ id: 'size-area', group: 'size' });
     const c = cat.criteria.find((x) => x.active && x.link === 'measure.area');
     const method = image ? methodOfArea(image) : undefined;
     return (
       <PhotoStrip
-        shots={stripShots}
+        image={stripImage}
         last={stripLast}
         lastDate={stripLast ? fmtDate(stripLast.captureDate) : null}
         lastArea={stripLast ? formatAreaDisplay(stripLastArea) : undefined}
@@ -2475,7 +2468,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
               ) : null}
               {measureBlock()}
             </>
-          ) : stripShots.length && !setOf(data, image.captureSetId)?.needsReconfirm ? (
+          ) : stripImage && !setOf(data, image.captureSetId)?.needsReconfirm ? (
             body
           ) : setOf(data, image.captureSetId) ? (
             collecting ? (

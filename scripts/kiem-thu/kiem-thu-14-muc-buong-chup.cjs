@@ -2068,8 +2068,7 @@ const CA = {
       await wait(p, 400);
       const lon = await o('anh-dung-yen');
       ok(lon.width > truoc.width * 2, 'chạm ảnh không mở lớn');
-      await tap(p, 'goc-anh-2');
-      ok((await id(p, 'goc-anh-2').last().getAttribute('aria-checked')) === 'true', 'không đổi được góc ảnh');
+      ok((await p.locator('[data-testid^="goc-anh-"]').count()) === 0, 'bước trả lời vẫn hiện dải 5 ảnh');
       await s.anh('anh-lon');
       await tap(p, 'thu-nho-anh');
       ok((await o('anh-dung-yen')).width === truoc.width, 'không thu nhỏ lại được');
