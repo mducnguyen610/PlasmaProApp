@@ -359,3 +359,77 @@ console.log('PASS kiểm tra khe màu, xoay, lật, sai lệch kênh và mất c
   assert.deepEqual(findStamps(smeared, 24, true).blurred, [true]);
   assert.deepEqual(findStamps(sharp, 24, true).blurred, [false]);
 }
+
+// Sony XQ-AS52, tay để ngang dưới đèn vàng: số đo thật của 9 ô. Ô lục và ô lam mất sắc xanh nên tem từng bị loại 9 giây liền.
+const paint = (colors: readonly (readonly number[])[], border: readonly number[]) => {
+  const side = 200,
+    data = new Uint8ClampedArray(side * side * 4);
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) {
+      const u = (x + 0.5 - 55) / 6,
+        v = (y + 0.5 - 55) / 6;
+      const cell = (t: number) => {
+        if (t < 1 || t >= 14) return -1;
+        const k = Math.floor((t - 1) / 4.5);
+        return t - 1 - 4.5 * k < 4 ? k : -2;
+      };
+      const [i, j] = [cell(u), cell(v)];
+      // Nền da ngoài tem, có một dải sáng trắng để lượt cân theo mức sáng nhất của khung không cứu được.
+      const skin = y < 12 ? [252, 252, 252] : [150, 105, 75];
+      const inside = Math.min(u, v) >= 0 && Math.max(u, v) < 15;
+      const rgb = !inside ? skin : i === -1 || j === -1 ? border : i < 0 || j < 0 ? [25, 18, 12] : colors[j * 3 + i];
+      data.set([...rgb, 255], 4 * (y * side + x));
+    }
+  return { data, width: side, height: side };
+};
+const lamplit = [
+  [
+    [174, 153, 110],
+    [95, 71, 49],
+    [59, 45, 27],
+    [164, 55, 42],
+    [169, 107, 20],
+    [72, 72, 43],
+    [118, 54, 40],
+    [167, 93, 45],
+    [57, 55, 63],
+  ],
+  [
+    [180, 152, 105],
+    [101, 68, 46],
+    [59, 42, 28],
+    [169, 56, 43],
+    [174, 106, 18],
+    [70, 74, 36],
+    [121, 53, 39],
+    [171, 92, 42],
+    [58, 53, 59],
+  ],
+  [
+    [198, 175, 131],
+    [123, 95, 64],
+    [80, 60, 37],
+    [186, 75, 54],
+    [201, 133, 21],
+    [92, 100, 54],
+    [144, 72, 53],
+    [194, 118, 58],
+    [76, 71, 82],
+  ],
+];
+for (const colors of lamplit) {
+  const im = paint(colors, colors[0]);
+  const { corners, original } = findStamps(im, 36);
+  assert.equal(corners.length, 1, 'tem dưới đèn vàng');
+  for (const [k, v] of readCharts(im, 200, 200)[0].samples[0].entries()) assert.ok(Math.abs(v - colors[0][k]) <= 2);
+  assert.equal(typeof original, 'function');
+  // Cùng ánh đèn đó mà ô lục hoặc ô lam là màu khác thì không phải tem.
+  for (const [cell, wrong] of [
+    [5, 3],
+    [8, 7],
+    [8, 2],
+  ]) {
+    const fake = colors.map((c, i) => (i === cell ? colors[wrong] : c));
+    assert.equal(findStamps(paint(fake, colors[0]), 36).corners.length, 0, `ô ${cell} sai màu`);
+  }
+}

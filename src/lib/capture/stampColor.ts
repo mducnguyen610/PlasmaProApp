@@ -54,7 +54,9 @@ const distance = (a: RGB, b: RGB) => Math.max(...a.map((v, k) => Math.abs(v - b[
 
 /** Lệch màu cho phép khi so thẳng, và khi đã bù độ sáng. Bù rồi thì so chặt hơn, vì phép bù cũng kéo vật khác lại gần tem. */
 const RAW_LIMIT = 76,
-  EVEN_LIMIT = 40;
+  EVEN_LIMIT = 40,
+  /** Tem dưới đèn vàng trên Sony XQ-AS52 lệch 20 đến 24. */
+  TINTED_LIMIT = 30;
 
 /**
  * Độ lệch sau khi bù sáng từng kênh (nhân và cộng). Ảnh quá sáng nâng cả ô đen lẫn ô màu nên so thẳng thì tem rõ vẫn bị loại.
@@ -81,6 +83,17 @@ function evenedLoss(patches: RGB[]) {
     0,
   );
 }
+
+/** Ô trắng, xám, đen tách nhau ở cả ba kênh. Thiếu sáng thì ô xám và ô đen sát nhau: trên máy thật còn chênh 18 mức dù tem vẫn rõ. */
+const stepped = ([light, mid, dark]: RGB[]) => light.every((v, k) => v > mid[k] + 25 && mid[k] > dark[k] + 10);
+/** Ô đỏ, vàng, lục, lam đúng sắc. */
+const hued = ([, , , red, yellow, green, , , blue]: RGB[], greener = 10) =>
+  red[0] >= red[1] + 30 && yellow[1] >= yellow[2] + 24 && green[1] >= green[0] + greener && blue[2] >= blue[0] + 20;
+/** Cân theo ô trắng để bỏ sắc của đèn. Chỉ dùng để nhận dạng, không đổi màu được lưu. */
+const whitened = (samples: RGB[]) =>
+  samples.map((p) => p.map((v, k) => (v * reference[0][k]) / Math.max(1, samples[0][k])) as RGB);
+/** Sau khi cân, ô lục ở khung tối nhất trên Sony XQ-AS52 chỉ còn lục hơn đỏ 13 mức. Phép khớp đã chặt nên nới được. */
+const TINTED_GREENER = 5;
 
 // Tâm ô 4 mm cách nhau 4,5 mm, viền ngoài 1 mm. Chiếu theo đúng bốn góc tem.
 export function sample(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
@@ -146,17 +159,14 @@ export function sample(image: Raster, corners: Quad, minimum = MIN_STAMP_SIDE) {
     if (evened > 9 * EVEN_LIMIT ** 2) return null;
     samples = evenedSamples;
   }
-  const [light, mid, dark, red, yellow, green, , , blue] = samples;
   // Nhận dạng bảng màu độc lập với phép khớp, kể cả khi ô trắng cháy sáng.
-  if (
-    // Thiếu sáng thì ô xám và ô đen sát nhau: trên máy thật còn chênh 18 mức dù tem vẫn rõ.
-    !light.every((v, k) => v > mid[k] + 25 && mid[k] > dark[k] + 10) ||
-    red[0] < red[1] + 30 ||
-    yellow[1] < yellow[2] + 24 ||
-    green[1] < green[0] + 10 ||
-    blue[2] < blue[0] + 20
-  )
-    return null;
+  if (!stepped(samples) || !hued(samples)) {
+    // Đèn vàng làm ô lục và ô lam mất sắc dù tem rõ: Sony XQ-AS52, ô trắng 180/152/105, ô lam hơn đỏ có 1 mức, mất tem 9 giây.
+    // Khi đó chỉ nhận nếu phép khớp đã bù sáng rất sát.
+    if (evened > 9 * TINTED_LIMIT ** 2 || !stepped(evenedSamples) || !hued(whitened(evenedSamples), TINTED_GREENER))
+      return null;
+    samples = evenedSamples;
+  }
   return { samples, bad, centers: samples.map((rgb) => centers[patches.indexOf(rgb)]) };
 }
 
