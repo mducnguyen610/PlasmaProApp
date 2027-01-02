@@ -98,12 +98,20 @@ const [base, out] = process.argv.slice(2);
       await page.getByText(/Ảnh quá tối nên chưa dùng được/).waitFor();
       await snap('dark320-khong-tinh');
       assert.equal(await id('o-anh-1').count(), 0);
-      // Thiếu sáng nhưng còn chi tiết: giữ ảnh, tem khó đọc thì chuyển sang tìm tem bằng tay.
+      // Thiếu sáng nhưng còn chi tiết: tem đọc trên bản làm sáng, ảnh được giữ.
       await page.evaluate(() => {
         window.__canh.toi = 0.75;
       });
       await page.waitForTimeout(1500);
       assert.match(await id('khung-camera').innerText(), /quá tối/);
+      await id('nut-chup-bo').click();
+      await id('o-anh-1').waitFor();
+      await click(btn('Tiếp tục ảnh 2'));
+      // Không thấy tem trong ảnh tối thì chuyển sang tìm tem bằng tay.
+      await page.evaluate(() => {
+        window.__canh.tem = false;
+      });
+      await page.waitForTimeout(1500);
       await id('nut-chup-bo').click();
       await btn('Tìm tem trong ảnh').waitFor();
       await snap('dark320-da-chup');
