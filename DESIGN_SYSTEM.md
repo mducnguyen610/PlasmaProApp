@@ -80,7 +80,7 @@ Buồng chụp là mẫu về cách phân cấp thông tin và tách vùng bấm
 | Kiểm tra ảnh | Phạm vi và tem | Tự nhận diện tem trên cả 5 ảnh. Chỉ mở công cụ chọn vùng khi chưa nhận diện đủ. |
 | Khoanh bờ, gán nhãn | Ảnh đại diện và vùng đang thao tác | Chỉ hiện công cụ liên quan đến bước hiện tại. Giữ vùng cần quan sát và nút hoàn tác dễ tiếp cận. |
 | Đánh giá | Nhóm tiêu chí đang nhập cho toàn vết thương | Ảnh và số đo ở đầu, mỗi câu một thẻ thu gọn được, chỉ rõ mục bắt buộc còn thiếu |
-| Xem lại phiếu | Mục còn thiếu, diện tích, 5 ảnh, tiến triển và dấu hiệu nghi nhiễm trùng | Một thẻ chính với một ảnh lớn: ảnh đang chọn trong dải 5 ảnh. Dòng dưới ảnh ghi góc chụp, “Ảnh đo”, “Ảnh bìa”. Không thêm ảnh đại diện lần nữa. Cảnh báo xem ngay trên dải: ô có dấu, chạm thì lý do hiện trên ảnh lớn, không có nút hay bảng riêng. Nút phóng đổi góc khi che tem. Ảnh lần trước là ảnh nhỏ, chạm để phóng. “Sửa” ở hàng tên của từng nhóm, thấy được cả khi thu. |
+| Xem lại phiếu | Mục còn thiếu, diện tích, 5 ảnh, tiến triển và dấu hiệu nghi nhiễm trùng | Một thẻ chính: diện tích một hàng, rồi “Bộ ảnh” với một ảnh lớn ở trên, dải 5 ảnh đánh số ngay dưới. Không ghi chữ góc chụp, chỉ đọc qua nhãn trợ năng. Dòng dưới dải chỉ hiện khi là “Ảnh đo”, “Ảnh bìa” hoặc “Chỉ tham khảo”. Không thêm ảnh đại diện lần nữa. Cảnh báo xem ngay trên dải: ô có dấu, chạm thì lý do hiện dưới dải, không có nút hay bảng riêng. Nút phóng đổi góc khi che tem. Ảnh lần trước là ảnh nhỏ, chạm để phóng. “Sửa” ở hàng tên của từng nhóm, thấy được cả khi thu. |
 | Xem lại nhãn | Bốn nhóm khớp bốn bước gán, ảnh viền nhỏ cạnh diện tích | Mỗi nhóm có “Sửa” về đúng bước. “Quay lại” và nút chính ở chân màn, còn thiếu gì thì ghi ngay trên nút. “Lưu nháp” ở hàng tên bước, nút × đóng phần gán. |
 
 Buồng chụp bác sĩ chỉ nhận ảnh từ camera. Trước khi chụp, yêu cầu chọn khả năng lấy trọn vết trong một ảnh, không chọn sẵn. Hướng dẫn dán tem theo lựa chọn. Chỉ chuyển sang chọn ảnh đại diện khi đủ 5 ảnh hợp lệ. Khi thiếu tem, cho phép kéo, phóng ảnh và chọn vùng để ứng dụng dò lại trên ảnh đã chụp. Giữ tem đã nhận diện được. Không yêu cầu bác sĩ chỉnh góc hoặc hiệu chuẩn màu.
@@ -721,7 +721,7 @@ Quy tắc của buồng chụp bác sĩ:
 
 - Lệnh di chuyển và mũi tên luôn nói về ảnh sắp chụp. Cảnh báo của ảnh đã chụp nằm trong khung camera, thay chỗ câu hướng dẫn, nêu số ảnh và lý do, không ra lệnh di chuyển.
 - Lúc ngắm chỉ đánh dấu tem, không vẽ viền vết. Viền gợi ý chỉ hiện trên ảnh đã chụp để bác sĩ xác nhận.
-- Diện tích đo theo tem luôn ghi “Ước tính theo tem” (`src/lib/wound/areaLabel.ts`). Trước khi bác sĩ bấm “Đúng”, màn đang hỏi về viền không ghi thêm gì; nơi khác ghi thêm “Chưa kiểm chứng”. Sau đó ghi “Bác sĩ đã duyệt viền”. Không ghi “Đã kiểm chứng”.
+- Diện tích đo theo tem luôn ghi “Ước tính theo tem” (`src/lib/wound/areaLabel.ts`). Trước khi bác sĩ bấm “Đúng”, màn đang hỏi về viền không ghi thêm gì; nơi khác ghi thêm “Chưa kiểm chứng”. Sau đó ghi “Bác sĩ đã duyệt viền”. Không ghi “Đã kiểm chứng”. Ở chỗ có dòng riêng, hai ý nằm trên hai dòng (`AreaMethod`), không viết liền một câu để gãy giữa cụm từ.
 - Ô ảnh, chip và biểu đồ dùng dạng ngắn “· Ước tính”; chi tiết số đo giữ nhãn đầy đủ. Bệnh nhân chỉ thấy “Số ước tính”, không thấy tên phương pháp và người nhập.
 - Màn đọc số đo lấy qua `src/lib/measure/stampArea.ts`, không đọc thẳng `areaCm2`. Ảnh góc bổ sung ghi tên góc, không ghi “Chưa đo”.
 - Tên vết ở màn bác sĩ lấy từ `src/lib/wound/woundIdentity.ts`, không hiện mã vết.

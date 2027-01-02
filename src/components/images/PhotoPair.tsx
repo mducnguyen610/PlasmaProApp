@@ -2,6 +2,7 @@
  * Hai ảnh cạnh nhau (lần đầu và gần nhất, hoặc lần trước và lần này), dòng thay đổi diện tích và nét diễn biến.
  * Dùng chung cho màn vết thương của bác sĩ và bệnh nhân, màn sau khi lưu phiếu và màn Phác đồ.
  */
+import { AreaMethod } from '@/components/wound/AreaMethod';
 import { AppIcon } from '@/components/base/AppIcon';
 import { Image, type ImageProps } from 'expo-image';
 import { useState } from 'react';
@@ -173,9 +174,7 @@ export function ChangeSummary({
         ) : null}
       </View>
       {extra.map((x) => (
-        <Text key={x} style={[{ color: C.textSoft, fontSize: T.caption }, numeric]}>
-          {x}
-        </Text>
+        <AreaMethod key={x} method={x} tone={C.textSoft} />
       ))}
     </>
   );

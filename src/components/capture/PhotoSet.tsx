@@ -12,7 +12,7 @@ import { shotName, type Mode } from '@/lib/capture/protocol';
 import { clampView, freeCorner, pointUnder } from '@/lib/capture/zoomView';
 import type { Point } from '@/lib/images/photoMarks';
 import { SET_MAX as MAX } from '@/lib/capture/captureSet';
-import { numeric, primaryActionWeight, radius, space, T } from '@/theme';
+import { numeric, primaryActionWeight, radius, radiusExtra, space, T } from '@/theme';
 
 export interface ShotView {
   key: string;
@@ -266,8 +266,16 @@ export function RepresentativeStrip({
   select: (key: string) => void;
 }) {
   const K = useInk();
+  // Có cảnh báo là màn xem lại: dải nằm dưới ảnh lớn, ô vuông ghi số. Góc chụp chỉ đọc qua nhãn trợ năng.
   return (
-    <View testID="dai-dai-dien" style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+    <View
+      testID="dai-dai-dien"
+      style={{
+        flexDirection: 'row',
+        alignItems: warnings ? 'flex-start' : 'center',
+        gap: warnings ? space.s : space.xs,
+      }}
+    >
       {shots.map((shot, i) => (
         <Pressable
           key={shot.key}
@@ -283,23 +291,49 @@ export function RepresentativeStrip({
             flex: 1,
             maxWidth: 76,
             minHeight: 44,
-            overflow: 'hidden',
-            borderRadius: radius.m,
-            borderWidth: 2,
+            ...(warnings ? null : { overflow: 'hidden', borderRadius: radius.m, borderWidth: 2 }),
             borderColor: i === index ? K.primary : K.border,
           }}
         >
           <Image
             source={{ uri: shot.uri }}
             contentFit="cover"
-            style={{ width: '100%', aspectRatio: 1.2, minHeight: 40 }}
+            style={
+              warnings
+                ? {
+                    width: '100%',
+                    aspectRatio: 1,
+                    borderRadius: radius.m,
+                    borderWidth: 2,
+                    borderColor: i === index ? K.primary : K.border,
+                  }
+                : { width: '100%', aspectRatio: 1.2, minHeight: 40 }
+            }
           />
           {!!warnings && (
-            <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
-              <Text style={{ color: K.text }}>{i + 1}</Text>
-              {!!warnings[i] && (
-                <AppIcon testID={'canh-bao-anh-' + (i + 1)} name="alert-circle" size={20} color={K.amber} />
-              )}
+            <Text
+              style={{
+                textAlign: 'center',
+                fontSize: T.caption,
+                color: i === index ? K.primary : K.textBody,
+                fontWeight: i === index ? '700' : '400',
+              }}
+            >
+              {i + 1}
+            </Text>
+          )}
+          {!!warnings?.[i] && (
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                right: -space.xs,
+                top: -space.xs,
+                borderRadius: radiusExtra.pill,
+                backgroundColor: K.card,
+              }}
+            >
+              <AppIcon testID={'canh-bao-anh-' + (i + 1)} name="alert-circle" size={20} color={K.amber} />
             </View>
           )}
         </Pressable>

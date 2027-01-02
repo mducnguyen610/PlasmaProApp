@@ -1,3 +1,4 @@
+import { AreaMethod } from '@/components/wound/AreaMethod';
 import { methodOfArea } from '@/lib/wound/visits';
 import { areaMethodText, isStampMethod, stampLabel } from '@/lib/wound/areaLabel';
 import { patientTitle } from '@/lib/patient/patientIdentity';
@@ -1301,9 +1302,9 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
       return (
         <View testID="do-area" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.s }}>
           <Text style={{ color: C.text, fontWeight: '700' }}>Diện tích {formatAreaDisplay(lv.value)}</Text>
-          <Text testID="nguon-do" style={{ color: C.textSoft, fontSize: T.small }}>
-            {image && isStampMethod(methodOfArea(image)) ? stampLabel(methodOfArea(image)) : 'Đo độc lập'}
-          </Text>
+          <View testID="nguon-do">
+            <AreaMethod method={image && isStampMethod(methodOfArea(image)) ? methodOfArea(image) : 'Đo độc lập'} />
+          </View>
           {historyLine(c)}
         </View>
       );
@@ -3269,7 +3270,7 @@ function CompareCol({
       <Text testID={testID + '-so-do'} style={[{ color: C.text, fontWeight: '700', fontSize: T.titleM }, numeric]}>
         {area !== null ? formatAreaDisplay(area) : 'Chưa đo'}
       </Text>
-      {area !== null && <Muted>{areaMethodText(method) || 'Chưa ghi phương pháp đo'}</Muted>}
+      {area !== null && <AreaMethod method={method || 'Chưa ghi phương pháp đo'} />}
       {open && available && (
         <Modal visible animationType="fade" onRequestClose={() => setOpen(false)}>
           <FullWoundPhoto image={photo} title={title + ' · ' + date} overlay close={() => setOpen(false)} />

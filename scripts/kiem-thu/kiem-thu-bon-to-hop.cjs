@@ -153,7 +153,7 @@ async function toHop(env, sections) {
         ? 'Mở lại phiếu: chưa có số đo, không hiện 0'
         : 'Mở lại phiếu: số đo còn nhãn ước tính, bác sĩ đã duyệt viền',
       /Gót chân phải/.test(mo) &&
-        (sections ? !/(^|\s)0([.,]0+)? cm²/.test(mo) : /Ước tính theo tem · Bác sĩ đã duyệt viền/.test(mo)),
+        (sections ? !/(^|\s)0([.,]0+)? cm²/.test(mo) : /Ước tính theo tem\s+(· )?Bác sĩ đã duyệt viền/.test(mo)),
       mo,
     );
     await s.go('/images/' + bo.representativeImageId, 1300);

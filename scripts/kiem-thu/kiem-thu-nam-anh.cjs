@@ -766,7 +766,7 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
         .evaluate((el) => el.scrollIntoView({ block: 'start' }));
       await p.waitForTimeout(380);
       await shot('completed');
-      const flagged = /Cần xem lại/.test(await p.getByTestId('chat-luong-bo').innerText());
+      const flagged = /cần xem/i.test(await p.getByTestId('chat-luong-bo').innerText());
       if (flagged) {
         // Dải ảnh là lối xem cảnh báo duy nhất: chạm ô có dấu thì lý do hiện ngay trên ảnh.
         const marked = p.getByTestId(/^canh-bao-anh-\d$/).filter({ visible: true });
@@ -777,7 +777,8 @@ const useShot = sections ? 'Dùng phần này' : 'Dùng ảnh này';
             .last()
             .click();
           await p
-            .getByText(new RegExp(`^(Ảnh|Phần) ${n} · `))
+            .getByTestId('ly-do-canh-bao')
+            .or(p.getByText(new RegExp(`^Phần ${n} · `)))
             .last()
             .waitFor();
         }

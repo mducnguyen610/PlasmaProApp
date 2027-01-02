@@ -3,6 +3,7 @@
  * Chạm ảnh để mở lớn ngay tại chỗ, chạm ảnh lớn để xem toàn màn hình. Đổi góc, ẩn viền hay xem ảnh lần trước chỉ đổi cách xem,
  * không đổi ảnh đánh giá, số đo hay câu trả lời.
  */
+import { AreaMethod } from '@/components/wound/AreaMethod';
 import { AppIcon } from '@/components/base/AppIcon';
 import { Image } from 'expo-image';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -265,9 +266,9 @@ export function PhotoStrip({
       {old || at !== start ? (
         <Text style={{ color: C.primary, fontSize: T.caption, fontWeight: '600' }}>{title}</Text>
       ) : source ? (
-        <Text testID={testID ? 'nguon-do' : undefined} style={{ color: C.textBody, fontSize: T.caption }}>
-          {source}
-        </Text>
+        <View testID={testID ? 'nguon-do' : undefined}>
+          <AreaMethod method={source} />
+        </View>
       ) : null}
       {children}
     </View>

@@ -1,3 +1,4 @@
+import { AreaMethod } from '@/components/wound/AreaMethod';
 import { STAMP_AREA_LABEL, STAMP_REVIEWED_LABEL } from '@/lib/wound/areaLabel';
 import { patientTitle } from '@/lib/patient/patientIdentity';
 import { FaceMeasure } from '@/components/capture/FaceMeasure';
@@ -2703,6 +2704,13 @@ export default function CaptureFlow() {
     );
     const flaggedIndex = urgent >= 0 ? urgent : warnings.findIndex(Boolean);
     const selectedShot = shots.find((s) => s.key === reviewPhoto) ?? shots[flaggedIndex] ?? browsing;
+    const photoRoles = [
+      selectedShot.key === measuredKey && 'Ảnh đo',
+      selectedShot.key === (coverKey ?? measuredKey) && 'Ảnh bìa',
+      selectedShot.capture.referenceOnly && 'Chỉ tham khảo',
+    ]
+      .filter(Boolean)
+      .join(' · ');
     const selectedIndex = shots.indexOf(selectedShot);
     return (
       <EvaluationForm
@@ -2723,19 +2731,30 @@ export default function CaptureFlow() {
           reviewSet: (retake, measureCoverage) => (
             <View testID="kiem-chung-bo-anh" style={{ gap: space.s }}>
               {sections && <SectionTitle>1. Chất lượng ảnh</SectionTitle>}
-              <Text
-                testID="chat-luong-bo"
+              <View
                 style={{
-                  fontSize: flagged.length ? T.body : T.small,
-                  fontWeight: flagged.length ? '600' : '400',
-                  color: flagged.length ? inkFor('light').amber : inkFor('light').text,
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  alignItems: 'baseline',
+                  justifyContent: 'space-between',
+                  columnGap: space.s,
                 }}
               >
-                {flagged.length
-                  ? 'Cần xem lại ' + flagged.length + '/' + shots.length + ' ảnh'
-                  : 'Chưa có cảnh báo. Kiểm tra từng ảnh.'}
-              </Text>
-              {!sections && flagged.length > 1 && <Muted>Chạm ảnh để xem lý do.</Muted>}
+                {!sections && <SectionTitle>Bộ ảnh</SectionTitle>}
+                <Text
+                  testID="chat-luong-bo"
+                  style={{
+                    fontWeight: flagged.length ? '600' : '400',
+                    color: inkFor('light')[flagged.length ? 'amber' : 'textBody'],
+                  }}
+                >
+                  {!flagged.length
+                    ? 'Chưa có cảnh báo'
+                    : sections
+                      ? `Cần xem lại ${flagged.length}/${shots.length} ảnh`
+                      : `${flagged.length} ảnh cần xem`}
+                </Text>
+              </View>
               {sections ? (
                 <CoverageReview
                   mode={mode!}
@@ -2751,23 +2770,7 @@ export default function CaptureFlow() {
                 />
               ) : (
                 <>
-                  <RepresentativeStrip
-                    views={views}
-                    mode={mode ?? 'standard'}
-                    shots={shots}
-                    index={selectedIndex}
-                    select={setReviewPhoto}
-                    warnings={warnings}
-                  />
-                  {!!warnings[selectedIndex] && (
-                    <WarningShown key={selectedShot.key} onShown={() => markSeen(selectedIndex)} />
-                  )}
-                  {!!warnings[selectedIndex] && (
-                    <Text accessibilityLiveRegion="polite" style={{ color: inkFor('light').amber }}>
-                      Ảnh {selectedIndex + 1} · {warnings[selectedIndex]}
-                    </Text>
-                  )}
-                  <View style={{ height: Math.min(360, screenHeight * 0.42) }}>
+                  <View style={{ height: Math.min(300, screenHeight * 0.29) }}>
                     <ShotPreview
                       key={selectedShot.key}
                       photo={selectedShot}
@@ -2779,18 +2782,45 @@ export default function CaptureFlow() {
                       }}
                     />
                   </View>
-                  <Text testID="ten-anh-dang-xem" style={{ color: inkFor('light').text, fontWeight: '600' }}>
-                    {[
-                      shotName(mode ?? 'standard', views[selectedIndex]),
-                      selectedShot.key === measuredKey && 'Ảnh đo',
-                      selectedShot.key === (coverKey ?? measuredKey) && 'Ảnh bìa',
-                      selectedShot.capture.referenceOnly && 'Chỉ tham khảo',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>
-                    <TextLink label="Chụp lại ảnh này" onPress={() => retake(selectedShot.key)} />
+                  <RepresentativeStrip
+                    views={views}
+                    mode={mode ?? 'standard'}
+                    shots={shots}
+                    index={selectedIndex}
+                    select={setReviewPhoto}
+                    warnings={warnings}
+                  />
+                  {!!photoRoles && (
+                    <Text testID="ten-anh-dang-xem" style={{ color: inkFor('light').text, fontWeight: '600' }}>
+                      {photoRoles}
+                    </Text>
+                  )}
+                  {!!warnings[selectedIndex] && (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
+                      <WarningShown key={selectedShot.key} onShown={() => markSeen(selectedIndex)} />
+                      <AppIcon name="alert-circle" size={20} color={inkFor('light').amber} />
+                      <Text
+                        testID="ly-do-canh-bao"
+                        accessibilityLiveRegion="polite"
+                        style={{ flex: 1, color: inkFor('light').amber, fontWeight: '600' }}
+                      >
+                        {warnings[selectedIndex]}
+                      </Text>
+                    </View>
+                  )}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      justifyContent: 'space-between',
+                      columnGap: space.l,
+                    }}
+                  >
+                    <TextLink
+                      label="Chụp lại"
+                      accessibilityLabel="Chụp lại ảnh này"
+                      onPress={() => retake(selectedShot.key)}
+                    />
                     {selectedShot.key !== (coverKey ?? measuredKey) && (
                       <TextLink label="Đặt làm ảnh bìa" onPress={() => setCoverKey(selectedShot.key)} />
                     )}
@@ -3343,9 +3373,9 @@ export default function CaptureFlow() {
           columnGap: space.s,
         }}
       >
-        <Text testID="uoc-tinh-tem" style={{ flexShrink: 1, color: K.amber, fontSize: T.caption, fontWeight: '600' }}>
-          {approved ? STAMP_REVIEWED_LABEL : 'Diện tích ước tính theo tem'}
-        </Text>
+        <View testID="uoc-tinh-tem" style={{ flexShrink: 1 }}>
+          <AreaMethod method={approved ? STAMP_REVIEWED_LABEL : 'Diện tích ước tính theo tem'} tone={K.amber} />
+        </View>
         <Text style={[{ color: K.text, fontSize: screenWidth < 360 ? T.titleL : T.stat, fontWeight: '700' }, numeric]}>
           {formatAreaDisplay(stampEst!.areaCm2!)}
         </Text>
