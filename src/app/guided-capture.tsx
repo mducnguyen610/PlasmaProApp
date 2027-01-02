@@ -3423,16 +3423,12 @@ export default function CaptureFlow() {
       )}
     </View>
   );
-  /** Lối lưu bộ ảnh khi chưa có phiếu, luôn thấy ngay sau ảnh thứ năm. */
-  const photosLink = setMode && !editing && shots.length >= SET_MAX && (
-    <TextLink
-      label={SAVE_PHOTOS}
-      onPress={() => {
-        if (busy || draftSave !== 'saved') setError('Ảnh đang được lưu. Hãy chờ một chút.');
-        else askSavePhotos();
-      }}
-    />
-  );
+  // Lối lưu bộ ảnh khi chưa có phiếu, luôn thấy ngay sau ảnh thứ năm.
+  const canSavePhotos = setMode && !editing && shots.length >= SET_MAX;
+  const savePhotosNow = () => {
+    if (busy || draftSave !== 'saved') setError('Ảnh đang được lưu. Hãy chờ một chút.');
+    else askSavePhotos();
+  };
   const areaActions = (combined || name === 'verify') && currentFrame && !sections && !manual && !refArea;
   /** Thẻ dưới ảnh chỉ hiện khi có cảnh báo, lựa chọn hoặc ô nhập, để ảnh và diện tích vừa một màn. */
   const hasMeasureNotes =
@@ -3819,7 +3815,7 @@ export default function CaptureFlow() {
             <MarkedPhoto
               key="outline"
               prompt={<StepPrompt {...outlinePrompt()} />}
-              reserved={photosLink ? CUT_FOOT + SAVE_ROW : undefined}
+              reserved={canSavePhotos ? CUT_FOOT + SAVE_ROW : undefined}
               testID="anh-duong-vien"
               uri={photo!.uri}
               width={photo!.width}
@@ -3858,7 +3854,7 @@ export default function CaptureFlow() {
             {currentFrame && !keptOutline && (
               <TextLink label="Không thể khoanh viền" onPress={continueWithoutOutline} />
             )}
-            {!areaActions && photosLink}
+            {!areaActions && canSavePhotos && <TextLink label={SAVE_PHOTOS} onPress={savePhotosNow} />}
             {staleNotice('outline')}
             {errText}
             {/* Nút chính của bước (Xác nhận đường viền, Khoanh thủ công) cố định ở chân màn; trong màn chỉ còn lựa chọn phụ. */}
@@ -4082,7 +4078,6 @@ export default function CaptureFlow() {
                     ? infoHeight +
                       AREA_FOOT +
                       (remeasure ? LENGTH_ROW : 0) +
-                      (photosLink ? SAVE_ROW : 0) +
                       footerEdge.bottom(insets.bottom, screenHeight)
                     : undefined
                 }
@@ -4774,6 +4769,9 @@ export default function CaptureFlow() {
       {areaLine}
       <BottomActionBar>
         <Button label="Sai" variant="secondary" onPress={() => setEditArea(true)} />
+        {canSavePhotos && (
+          <Button label="Để sau" accessibilityLabel={SAVE_PHOTOS} variant="secondary" onPress={savePhotosNow} />
+        )}
         <Button
           label="Đúng"
           disabled={
@@ -4796,7 +4794,6 @@ export default function CaptureFlow() {
           }}
         />
       </BottomActionBar>
-      {photosLink && <View style={{ alignItems: 'center' }}>{photosLink}</View>}
     </View>
   ) : setMode && name === 'capture' ? (
     <View style={{ paddingBottom: cameraOpen ? Math.floor(layout.spare / 2) : 0 }}>
