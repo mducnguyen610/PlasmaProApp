@@ -219,6 +219,21 @@ test('lưu bộ ảnh lỗi ở bước phiếu, tiếp tục từ máy khác: k
   assert.ok((await row(draft.id)).closed_at);
 });
 
+test('lưu bộ ảnh khi chưa có phiếu: máy chủ nhận ảnh, đóng nháp, không tạo phiếu, điền sau được', async () => {
+  const draft = captureDraft(app, wound);
+  keepCapture(app, draft);
+  await settled(app, 'capture', draft.id);
+  const r = await app.clinical.saveCaptureRecord(captureInput(draft), draft, true);
+  const forms = async () => (await server.db.query('SELECT count(*)::int n FROM evaluation WHERE capture_set_id = $1', [r.captureSetId])).rows[0].n;
+  assert.equal(await forms(), 0);
+  assert.ok((await row(draft.id)).closed_at);
+  assert.equal(app.data().captureSets.find((s) => s.id === r.captureSetId).assessmentId, undefined);
+  // Phần phiếu đã điền thành phiếu nháp của bộ ảnh, lưu chính thức như mọi phiếu khác.
+  const form = mine(app, 'evaluationDrafts').find((x) => x.captureSetId === r.captureSetId);
+  await app.clinical.finalizeCriteria(form.id);
+  assert.equal(await forms(), 1);
+});
+
 test('hết phiên rồi đăng nhập lại đúng tài khoản: nháp chưa gửi được gửi tiếp', async () => {
   app.intercept = (url) => (url.includes('/drafts/') || url.includes('/auth/refresh') ? new Response('{"message":"hết hạn"}', { status: 401 }) : undefined);
   const id = keepPlan(app, { title: 'lúc hết phiên' });

@@ -2,6 +2,7 @@
 // 16/12/2026 (buổi làm việc với bệnh viện 15/12/2026, mục IV, V, IX, XI, XIII A01..A16): bộ ảnh 1 đến 5 ảnh, một ảnh đại diện.
 import {
   applyCompletedCapture,
+  applyPhotosOnly,
   captureSaveIds,
   previewCapture,
   readIndependent,
@@ -11,6 +12,7 @@ import { currentCatalog, newCriteriaDraft, type CriteriaDraft } from '../assessm
 import assert from 'node:assert/strict';
 import { applyCaptureRecord, applyImageMarks, exportReasons, type CaptureRecordInput } from './captureRecord.ts';
 import {
+  setAssessmentState,
   matchingCoverage,
   retainClinicalEntries,
   isHistoricalSource,
@@ -434,6 +436,36 @@ t('Bộ mới chỉ được ghi cùng phiếu đủ mục, đúng bộ và đú
   assert.equal(repeat.duplicate, true);
   assert.equal(repeat.evaluationId, result.evaluationId);
   assert.equal(repeat.data, data);
+});
+
+t('Lưu bộ ảnh khi chưa có phiếu: chưa đánh giá, giữ phần đã điền làm phiếu nháp', () => {
+  const input = setInput(5, 2);
+  const ctx = sctx('IMG0021');
+  const dr = fill(5);
+  const d = applySaveCaptureDraft(base(), dr, doctor);
+  assert.throws(() => applyPhotosOnly(d, input, ctx, { ...dr, updatedAt: 'stale' }), /Bộ ảnh đã thay đổi/);
+  assert.throws(() => applyPhotosOnly(d, setInput(4, 1), ctx, dr));
+  const result = applyPhotosOnly(d, input, ctx, dr);
+  const set = result.data.captureSets!.at(-1)!;
+  assert.equal(result.evaluationId, '');
+  assert.equal(result.data.images.length, d.images.length + 5);
+  assert.equal(result.data.evaluations.length, d.evaluations.length);
+  assert.equal(result.data.captureDrafts?.length, 0);
+  assert.equal(result.data.evaluationDrafts?.length ?? 0, 0);
+  assert.equal(set.assessmentId, undefined);
+  assert.equal(setAssessmentState(result.data, set, doctor.id), 'none');
+  assert.equal(applyPhotosOnly(result.data, input, ctx, dr).duplicate, true);
+  // Đã điền một phần: thành phiếu nháp của đúng bộ ảnh này.
+  const criteria = {
+    ...newCriteriaDraft(currentCatalog(d)),
+    entries: { 'exu-amount': { status: 'assessed' as const, value: 'low' } },
+  };
+  const annotation = { state: '{}', captureId: input.photo.capture.captureId, criteria };
+  const half = applyPhotosOnly(applySaveCaptureDraft(d, { ...dr, annotation }, doctor), input, ctx, dr).data;
+  const form = half.evaluationDrafts!.at(-1)!;
+  assert.equal(form.captureSetId, half.captureSets!.at(-1)!.id);
+  assert.deepEqual(form.criteria!.entries, criteria.entries);
+  assert.equal(setAssessmentState(half, half.captureSets!.at(-1)!, doctor.id), 'draft');
 });
 
 t('A01 chưa có ảnh: bộ trống, không hoàn tất được', () => {

@@ -556,7 +556,7 @@ export const lessons = {
     quick: [
       'Chụp toàn vết thì gán vùng mô ngay từ phiếu. Với 5 phần, nhập số đo độc lập hoặc chọn “Chưa có số đo” hay “Không thể đo”. Chọn mọi loại mô quan sát được.',
       'Đối chiếu ảnh đại diện và số đo, điền các mục bắt buộc rồi chọn “Xem lại”.',
-      'Kiểm chứng cả 5 ảnh và phiếu trên cùng màn hình rồi chọn “Lưu ảnh và phiếu”.',
+      'Kiểm chứng cả 5 ảnh và phiếu trên cùng màn hình rồi chọn “Lưu ảnh và phiếu”. Chưa kịp điền thì chọn “Lưu ảnh, điền phiếu sau”, bộ ảnh nằm ở “Cần đánh giá”.',
     ],
     purpose: 'Gắn phiếu với đúng bộ ảnh và vết thương.',
     steps: [

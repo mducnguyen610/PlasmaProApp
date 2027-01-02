@@ -214,7 +214,7 @@ async function admin(browser, base) {
   }, KEY);
   await go('/admin/dataset');
   for (const [kind, label] of [
-    ['Chỉnh màu', 'Tải bộ ảnh'],
+    ['Bộ 5 ảnh', 'Tải bộ ảnh'],
     ['Có nhãn', 'Tải bộ dữ liệu'],
   ]) {
     await p.getByText(kind, { exact: true }).first().click();
@@ -277,7 +277,7 @@ async function collector(browser, base) {
   await shot(p, 'xuat-trong-130');
   await p.reload();
   await why.waitFor();
-  await p.getByText('Chỉnh màu', { exact: true }).click();
+  await p.getByText('Bộ 5 ảnh', { exact: true }).click();
   assert.match(await text(why), /5 ảnh có tem/);
   assert.ok(await button(p, 'Tải bộ ảnh').isDisabled());
   await p.evaluate((k) => {

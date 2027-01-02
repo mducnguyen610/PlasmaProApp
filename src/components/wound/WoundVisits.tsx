@@ -432,6 +432,7 @@ export function VisitHistory({
           }).length;
           const notes = [
             set?.coverageReview?.status === 'partial' && 'Ảnh chưa phủ đủ vết',
+            set && !set.coverageReview && rep?.capture?.framing?.whole === false && 'Chưa xác nhận độ phủ',
             retake && 'Cần chụp lại',
             forms > 1 && `${forms} phiếu`,
             !rep && 'Không có ảnh',

@@ -70,6 +70,23 @@ const zip = await colorArchive(data, 'a', ['s'], async (im) => png(im.setSeq!));
 const read = await JSZip.loadAsync(await zip.generateAsync({ type: 'uint8array' }), { checkCRC32: true });
 const rows = JSON.parse(await read.file('manifest.json')!.async('string'));
 assert.equal(rows.length, 5);
+// Bộ chỉ có ảnh vẫn xuất, ghi rõ là chưa có phiếu.
+assert.ok(
+  rows.every((row: Record<string, unknown>) => row.assessment_status === 'none' && row.coverage_status === null),
+);
+const reviewed = structuredClone(data);
+reviewed.captureSets![0].assessmentId = 'e';
+assert.equal(colorSets(reviewed, 'a')[0].assessment, 'confirmed');
+for (const im of reviewed.images) {
+  const f = im.capture!.framing!;
+  Object.assign(f, {
+    whole: false,
+    mode: 'sections',
+    readings: undefined,
+    stamps: [f.stamps[0], f.stamps[0].map(([x, y]) => [x + 0.5, y + 0.5])],
+  });
+}
+assert.equal(colorSets(reviewed, 'a')[0].coverage, 'not_confirmed');
 for (const [i, row] of rows.entries()) {
   assert.equal(row.set_seq, i + 1);
   assert.equal(row.image_id, members[i].id);

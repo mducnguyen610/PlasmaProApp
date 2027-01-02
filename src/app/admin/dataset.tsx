@@ -39,7 +39,12 @@ import { C, radius, space, T } from '@/theme';
 
 export default function TechnicalDataset() {
   const { me, data } = useStore();
-  const [kind, setKind] = useState<'color' | 'labels'>(features.doctorExport ? 'labels' : 'color');
+  // Bản thu thập mở ở mục đang có dữ liệu để tải: chỉ mới chụp, chưa gán nhãn thì mở thẳng Bộ 5 ảnh.
+  const [kind, setKind] = useState<'color' | 'labels'>(() =>
+    features.doctorExport && (!me || trainingImages(data, me).length > 0 || !colorSets(data, me.id).length)
+      ? 'labels'
+      : 'color',
+  );
   const color = kind === 'color';
   const [subject, setSubject] = useState('all');
   const [mode, setMode] = useState<DatasetMode>('original');
@@ -146,7 +151,7 @@ export default function TechnicalDataset() {
           setSubject('all');
         }}
         options={[
-          { value: 'color', label: 'Chỉnh màu' },
+          { value: 'color', label: 'Bộ 5 ảnh' },
           { value: 'labels', label: 'Có nhãn' },
         ]}
       />
@@ -211,7 +216,8 @@ export default function TechnicalDataset() {
         )}
         {color && (
           <Muted>
-            Mỗi bộ gồm 5 ảnh chưa chỉnh màu. Mỗi ảnh có dữ liệu tem riêng, kể cả ảnh bổ sung và ảnh chụp từng phần.
+            Gồm cả bộ chưa có phiếu đánh giá. Mỗi bộ có 5 ảnh chưa chỉnh màu. Mỗi ảnh có dữ liệu tem riêng, kể cả ảnh bổ
+            sung và ảnh chụp từng phần.
           </Muted>
         )}
       </Card>
@@ -220,7 +226,7 @@ export default function TechnicalDataset() {
           {color ? (
             <Muted>
               {features.consent ? 'Chỉ xuất bộ ảnh của bệnh nhân đã đồng ý nghiên cứu. ' : ''}Cả bộ bị bỏ nếu thiếu ảnh,
-              thiếu tem, hoặc có ảnh bị loại, không đạt, đang chờ chụp lại. Không cần nhãn mô.
+              thiếu tem, hoặc có ảnh bị loại, không đạt, đang chờ chụp lại. Không cần nhãn hay phiếu đánh giá.
             </Muted>
           ) : (
             <Muted>
