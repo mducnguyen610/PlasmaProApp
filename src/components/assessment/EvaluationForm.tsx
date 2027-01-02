@@ -70,6 +70,7 @@ import {
   SwitchRow,
   TextLink,
   IdentityLine,
+  TextPill,
 } from '@/components/base/ui';
 import { CausePicker } from './AssessmentForm';
 import { Onset } from '@/components/wound/Onset';
@@ -1048,13 +1049,10 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             style={{
               minHeight: size.touch,
               justifyContent: 'center',
-              paddingHorizontal: space.s,
-              backgroundColor: C.surfaceMuted,
-              borderRadius: radius.s,
               maxWidth: '48%',
             }}
           >
-            <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>Giữ nguyên</Text>
+            <TextPill small label="Giữ nguyên" />
           </Pressable>
         )}
       </View>
@@ -1348,9 +1346,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
                   {unable ? 'Không thể đo' : note}
                 </Text>
               )}
-              <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>
-                {unable ? 'Bỏ chọn' : 'Ghi nhận không thể đo'}
-              </Text>
+              <TextPill small label={unable ? 'Bỏ chọn' : 'Ghi nhận không thể đo'} />
             </Pressable>
           )}
         </View>
@@ -2220,7 +2216,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
             <Text style={{ flex: 1, color: C.text, fontWeight: '600' }}>
               {GROUP_TITLE[g]} · {items.length}/{items.length}
             </Text>
-            <Text style={{ color: C.primary, fontWeight: '600' }}>{closed ? 'Mở rộng' : 'Thu gọn'}</Text>
+            <TextPill label={closed ? 'Mở rộng' : 'Thu gọn'} />
           </Pressable>
         )}
         {closed ? (
@@ -2806,7 +2802,7 @@ export default function EvaluationForm({ pending }: { pending?: PendingAssessmen
           Ngày xuất hiện · {onset.error ?? (intake.onsetUnknown ? 'Không rõ ngày' : onsetText(onset.value))}
         </Muted>
       </View>
-      <Text style={{ color: C.primary, fontWeight: '600' }}>Sửa</Text>
+      <TextPill label="Sửa" />
     </Pressable>
   );
   const owner = patientTitle(p, today);

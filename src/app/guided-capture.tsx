@@ -87,6 +87,7 @@ import {
   Screen,
   SectionTitle,
   TextLink,
+  TextPill,
 } from '@/components/base/ui';
 import EvaluationForm, { type PendingAssessment } from '@/components/assessment/EvaluationForm';
 import { captureSaveIds, previewCapture, readIndependent, withoutHalfSaved } from '@/lib/capture/captureAssessment';
@@ -4293,7 +4294,7 @@ export default function CaptureFlow() {
             >
               <Text style={{ width: 104, color: K.textSoft, fontSize: T.small }}>{label}</Text>
               <Text style={[{ flex: 1, color: K.text, fontSize: T.small, fontWeight: '600' }, numeric]}>{value}</Text>
-              {can ? <Text style={{ color: K.primary, fontSize: T.small, fontWeight: '600' }}>Sửa</Text> : null}
+              {can ? <TextPill small label="Sửa" /> : null}
             </Pressable>
           );
         };

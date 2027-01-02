@@ -134,7 +134,7 @@ export default function Login() {
           </View>
         )}
         <View style={{ alignItems: 'center' }}>
-          <TextLink label="Điều khoản và quyền riêng tư" onPress={() => router.push('/terms')} />
+          <TextLink plain label="Điều khoản và quyền riêng tư" onPress={() => router.push('/terms')} />
         </View>
       </View>
     </ScrollView>

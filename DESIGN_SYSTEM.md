@@ -551,8 +551,10 @@ Tìm trong bảng này trước khi viết component mới. Thiếu biến thể
 | `secondary` | Nền trắng, viền `primary`. Trong chân màn: nền `neutralSoft`, không viền | Hành động thay thế |
 | `danger` | Nền `redSoft`, chữ `red` | Xóa, kết thúc, đăng xuất, luôn có xác nhận |
 | `dangerSolid` | Nền đỏ đặc, cao `size.buttonDanger` | Dừng khi máy đang chạy |
-| `ghost` | Không nền, chữ `primary` | Thoát, quay lại trong bước |
-| `TextLink` | Chữ, vùng chạm 44 × 44 | Thao tác riêng của một dòng |
+| `ghost` | Viền mảnh `primary`, chữ `primary`. Trong chân màn: nền `neutralSoft`, không viền | Thoát, quay lại trong bước |
+| `TextLink` | Viền mảnh `primary`, khung cao 36, vùng chạm 44 × 44 (`TextPill`). `plain`: chữ gạch chân, chỉ cho liên kết tới văn bản | Thao tác riêng của một dòng |
+
+Không dùng chữ xanh trơn làm nút. Hàng bấm cả hàng thì có mũi tên ở cuối; nút tự dựng bằng `Pressable` đặt `TextPill` bên trong.
 
 Nhãn: động từ và đối tượng, một dòng ở 360 px, không chứa chú thích kỹ thuật. Nút khóa truyền `reason` để hiện lý do ngay dưới nút. Nút đang chạy truyền `loading`.
 

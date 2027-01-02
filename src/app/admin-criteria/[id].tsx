@@ -19,6 +19,7 @@ import {
   Notice,
   Screen,
   SwitchRow,
+  TextPill,
 } from '@/components/base/ui';
 import {
   canConfigureCatalog,
@@ -355,9 +356,7 @@ export default function AdminCriterion() {
                       onPress={() => setOpt(i, { inactive: !o.inactive || undefined })}
                       style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.s }}
                     >
-                      <Text style={{ color: C.primary, fontWeight: '600', fontSize: T.small }}>
-                        {o.inactive ? 'Dùng lại' : 'Ngừng'}
-                      </Text>
+                      <TextPill small label={o.inactive ? 'Dùng lại' : 'Ngừng'} />
                     </Pressable>
                   ) : (
                     <Pressable

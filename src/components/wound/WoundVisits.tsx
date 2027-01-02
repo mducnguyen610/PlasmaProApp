@@ -16,7 +16,7 @@ import { areaMethodText, withAreaStatus } from '@/lib/wound/areaLabel';
 import { captureTimeAt, recordDay, visitMoment } from '@/lib/roles/activityGroups';
 import { Text, useScaledSize } from '@/components/base/Text';
 import { Sheet } from '@/components/base/Sheet';
-import { Chip, Disclosure, Muted, Segmented, WoundPhoto } from '@/components/base/ui';
+import { Chip, Disclosure, Muted, Segmented, WoundPhoto, TextPill } from '@/components/base/ui';
 import { visitRecords } from '@/components/wound/WoundSets';
 import { isHistoricalSource } from '@/lib/capture/captureSet';
 import { shortChange, VISIT_STATE, visitState } from '@/lib/wound/woundPage';
@@ -535,8 +535,10 @@ export function VisitHistory({
             opacity: pressed ? 0.6 : 1,
           })}
         >
-          <Text style={{ color: C.primary, fontWeight: '700' }}>{all ? 'Thu gọn' : `Xem tất cả (${rows.length})`}</Text>
-          <AppIcon name={all ? 'chevron-up' : 'chevron-down'} size={16} color={C.primary} />
+          <TextPill
+            label={all ? 'Thu gọn' : `Xem tất cả (${rows.length})`}
+            icon={all ? 'chevron-up' : 'chevron-down'}
+          />
         </Pressable>
       ) : null}
       {looseCount > 0 && (
